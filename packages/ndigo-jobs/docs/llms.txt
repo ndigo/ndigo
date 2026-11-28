@@ -28,7 +28,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `InProcessJobDriverOptions` *(type)* — Options for InProcessJobDriver.
 - `JobQueue` — The producer-facing queue: `enqueue` one job, inspect `size` — nothing else (claiming and completion belong to "job-runner".JobRunner).
 - `JobQueueOptions` *(type)* — Options for JobQueue.
-- `JOB_HANDLER_METADATA_PREFIX` — Metadata key prefix under which `@jobHandler` writes its per-method registration (`jobs:handler:<methodName>`).
+- `JOB_HANDLER_METADATA_PREFIX`
 - `getJobHandlerMetadata` — Reads the registration recorded by `@jobHandler` for a method.
 - `jobHandler` — Marks a method as the handler for one job type.
 - `JobHandler` *(type)* — A job handler: receives the payload and execution context, resolves when the work is done. Failures (throw / rejection) drive the retry policy.

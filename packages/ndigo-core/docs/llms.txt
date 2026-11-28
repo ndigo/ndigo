@@ -9,8 +9,6 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Public exports
 
-- `parseMediaType` — Parses a media type string into a MediaType instance.
-- `SpecificityComparator`
 - `MediaTypes`
 - `RingBuffer` — A fixed-capacity ring buffer implementing `ArrayLike` and `Iterable`.
 - `Deque` — A dynamic double-ended queue with O(1) amortized push/pop on both ends.
@@ -104,7 +102,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `prependMetadata` — Prepends a value to an array-valued metadata key, copy-on-write.
 - `writeMetadata` — Writes a single metadata value into a record — the single-value sibling of appendMetadata.
 - `makeMethodDiscoverable` — Makes a decorated method enumerable on the prototype level where it is actually declared.
+- `isAdvisedAnnotationKey` — Whether a method-advice rule is expected to claim the annotation a key was declared as.
 - `ServerSentEvent` *(type)* — One Server-Sent Event on the wire.
+- `MediaType` — An interned, immutable media type (`type/subtype;param=value`) with comparison, matching, and content-negotiation helpers. Instances are interned process-wide:…
+- `parseMediaType` — Parses a media type string into a MediaType instance.
+- `SpecificityComparator`
 - `Null` — An object with a `null` prototype.
 - `createNull` — Creates a plain object whose prototype is `null`.
 - `PathMatcher` *(type)* — Defines a contract for matching and merging path patterns. This interface extends `PatternMatcher` for string patterns and paths.

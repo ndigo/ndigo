@@ -40,7 +40,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `getServiceConfig` — Reads the service config recorded by `@service`.
 - `getServiceCalls` — Reads the call configs recorded by `@*Call`.
 - `SERVICE_METADATA_KEY` — Metadata key under which `@service` writes its config.
-- `SERVICE_CALL_METADATA_KEY` — Metadata key (prefix) under which `@*Call` writes per-method call config.
+- `SERVICE_CALL_METADATA_KEY` — Metadata key (base) under which `@*Call` writes per-method call config (`service:call:<method>`).
 - `ServiceClientConfig` *(type)* — Configuration for a `@service`-decorated client.
 - `ServiceCallConfig` *(type)* — Configuration for a `@*Call`-decorated method.
 - `serviceClient` — Builds a runtime service client from `@service`/`@*Call` metadata.

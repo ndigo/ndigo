@@ -12,7 +12,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ruleOrder` — The order a rule's advice executes in: the rule's own `order` when set, otherwise the interceptor's, otherwise DEFAULT_ADVICE_ORDER.
 - `sortRules` — Stable sort of rules by effective order; equal orders keep registration order, so a registry's insertion sequence is the tie-breaker.
 - `invokeChain` — Runs one call through the compiled advice chain.
-- `annotatedMembers` — The member-scoped keys a class declares.
+- `annotatedMembers` — The member-scoped keys a class declares, walking the class hierarchy so inherited declarations appear. Deduplicated; own declarations first.
 - `unadvisedAnnotationWarning` — Builds the warning for a class whose annotated methods nothing advises, or `undefined` when there is nothing to report.
 - `AnnotationKey` *(type)*
 - `ClassAnnotationKey` *(type)*

@@ -61,7 +61,8 @@ class Maintenance {
 `NodeAutoConfiguration` provisions a `taskScheduler` entry and a
 `scheduleRegistry` entry that:
 
-- scans every entry's `Symbol.metadata` for `schedule:` entries at refresh,
+- scans every entry's `Symbol.metadata` for `schedule:scheduled:` entries at
+  refresh,
 - binds each run to its owner instance,
 - wraps each run in an OpenTelemetry span,
 - **auto-starts** (ManagedLifecycle), and

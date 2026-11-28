@@ -168,6 +168,14 @@ advises them — those methods run unadvised. Register a rule for the annotation
 or remove it.
 ```
 
+Only **advice-claiming** annotations are counted. Every annotation defaults to
+that (`methodAnnotation('my:audited')` warns when nothing claims it); a
+declaration whose value a scanner, guard, binder, or interceptor consumes opts
+out at the factory — `methodAnnotation('my:scanned', { advised: false })` —
+which is exactly what the framework's routes, config properties, schedules,
+handlers, and guards do. The scan walks the class hierarchy, so an inherited
+unclaimed declaration is reported on the subclass too.
+
 The warning is per class, never per call. On the standalone path there is no
 processor to notice, so `planFor(instance, rules)` is the equivalent check: it
 returns the plans that _would_ be compiled.

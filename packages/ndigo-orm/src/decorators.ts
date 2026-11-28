@@ -2,14 +2,15 @@
  * Entity, column, and relation decorators.
  */
 import '@tsmetadata/polyfill';
+import { appendMetadata, Constructable, writeMetadata } from '@ndigo/core';
 import {
-    COLUMNS_METADATA_KEY,
-    ENTITY_METADATA_KEY,
-    ENTITY_NAME_METADATA_KEY,
-    GENERATED_COLUMN_METADATA_KEY,
-    PRIMARY_METADATA_KEY,
-    RELATIONS_METADATA_KEY,
-    ENTITY_HOOKS_METADATA_KEY,
+    columnsSpec,
+    entityHooksSpec,
+    entityNameSpec,
+    entitySpec,
+    generatedColumnsSpec,
+    primarySpec,
+    relationsSpec,
 } from './_constants';
 import {
     ColumnDefinition,
@@ -19,7 +20,6 @@ import {
     EntityHookDefinition,
     EntityHookEvent,
 } from './metadata';
-import { appendMetadata, Constructable } from '@ndigo/core';
 
 /**
  * Decorator that marks a class as an entity.
@@ -35,8 +35,8 @@ import { appendMetadata, Constructable } from '@ndigo/core';
  */
 export function entity(tableName?: string) {
     return function <T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
-        context.metadata[ENTITY_METADATA_KEY] = true;
-        context.metadata[ENTITY_NAME_METADATA_KEY] = tableName ?? target.name;
+        entitySpec(true)(target, context);
+        entityNameSpec(tableName ?? target.name)(target, context);
         return target;
     };
 }
@@ -55,7 +55,7 @@ export function entity(tableName?: string) {
  */
 export function column(options?: ColumnOptions) {
     return function (_value: undefined, context: ClassFieldDecoratorContext) {
-        appendMetadata(context.metadata, COLUMNS_METADATA_KEY, {
+        appendMetadata(context.metadata, columnsSpec.key, {
             fieldName: String(context.name),
             columnName: options?.name ?? String(context.name),
             type: options?.type,
@@ -79,7 +79,9 @@ export function column(options?: ColumnOptions) {
 export function primaryColumn() {
     return function (value: undefined, context: ClassFieldDecoratorContext) {
         column()(value, context);
-        context.metadata[PRIMARY_METADATA_KEY] = String(context.name);
+        // Class-level fact captured from the field's context: which field is
+        // the entity's primary column.
+        writeMetadata(context.metadata, primarySpec.key, String(context.name));
     };
 }
 
@@ -97,11 +99,11 @@ export function primaryColumn() {
  */
 export function generatedColumn() {
     return function (_value: undefined, context: ClassFieldDecoratorContext) {
-        const existing = (context.metadata[GENERATED_COLUMN_METADATA_KEY] as string[] | undefined) ?? [];
+        const existing = (context.metadata[generatedColumnsSpec.key] as string[] | undefined) ?? [];
         const fieldName = String(context.name);
 
         if (!existing.includes(fieldName)) {
-            appendMetadata(context.metadata, GENERATED_COLUMN_METADATA_KEY, fieldName);
+            appendMetadata(context.metadata, generatedColumnsSpec.key, fieldName);
         }
     };
 }
@@ -134,7 +136,7 @@ function relationDecorator(
     options: RelationOptions = {}
 ) {
     return function (_value: undefined, context: ClassFieldDecoratorContext): void {
-        appendMetadata(context.metadata, RELATIONS_METADATA_KEY, {
+        appendMetadata(context.metadata, relationsSpec.key, {
             kind,
             fieldName: String(context.name),
             targetEntity,
@@ -231,7 +233,7 @@ export function oneToOne(targetEntity: () => Constructable<object>, options: Rel
  */
 function entityHookDecorator(event: EntityHookEvent) {
     return function (_value: unknown, context: ClassMethodDecoratorContext): void {
-        appendMetadata(context.metadata, ENTITY_HOOKS_METADATA_KEY, {
+        appendMetadata(context.metadata, entityHooksSpec.key, {
             event,
             methodName: String(context.name),
         } satisfies EntityHookDefinition);

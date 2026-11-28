@@ -107,6 +107,29 @@ export function prependMetadata<T>(metadata: Record<string, unknown>, key: strin
 }
 
 /**
+ * Writes a single metadata value into a record — the single-value sibling of
+ * {@link appendMetadata}.
+ *
+ * The one legitimate use is a **cross-kind fact**: a class-level key whose
+ * value can only be captured from a member decorator's context (the ORM's
+ * `@primaryColumn` records which field is primary). The decorator authors the
+ * value; the helper performs the write, so every metadata write lives in core.
+ *
+ * @typeParam T - The value type.
+ * @param metadata - The metadata record to write into (`context.metadata`).
+ * @param key - The metadata key.
+ * @param value - The value to store.
+ *
+ * @example
+ * ```ts
+ * writeMetadata(context.metadata, primarySpec.key, String(context.name));
+ * ```
+ */
+export function writeMetadata<T>(metadata: Record<string, unknown>, key: string, value: T): void {
+    metadata[key] = value;
+}
+
+/**
  * Makes a decorated method enumerable on the prototype level where it is
  * actually declared.
  *

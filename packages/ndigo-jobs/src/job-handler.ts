@@ -2,7 +2,7 @@
  * `@jobHandler` — declarative, Node-only job handler registration.
  */
 import '@tsmetadata/polyfill';
-import { assertDecoratorTarget, FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { assertDecoratorTarget, FrameworkError, getSymbolMetadata, writeMetadata } from '@ndigo/core';
 
 /**
  * Metadata key prefix under which `@jobHandler` writes its per-method
@@ -113,11 +113,14 @@ export function jobHandler(type: string, options: JobHandlerOptions = {}) {
     return function (value: Function, context: ClassMethodDecoratorContext): void {
         assertDecoratorTarget(context, ['method'], 'jobHandler');
         void value;
-        context.metadata[`${JOB_HANDLER_METADATA_PREFIX}${String(context.name)}`] = {
+        // `jobs:handler:<method>` is a prefix key — no annotation-name
+        // segment, so it cannot be a handle (see the grammar note in
+        // AD-118). The write still goes through core's write helper.
+        writeMetadata(context.metadata, `${JOB_HANDLER_METADATA_PREFIX}${String(context.name)}`, {
             type,
             ...(maxAttempts !== undefined ? { maxAttempts } : {}),
             ...(timeoutMs !== undefined ? { timeoutMs } : {}),
-        } satisfies JobHandlerMetadata;
+        } satisfies JobHandlerMetadata);
     };
 }
 

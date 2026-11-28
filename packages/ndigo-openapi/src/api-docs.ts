@@ -7,7 +7,7 @@
  * `@routeMapping` / `@parameters`.
  */
 import type { z } from 'zod';
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { FrameworkError, methodAnnotation } from '@ndigo/core';
 
 /**
  * Documentation for one response status.
@@ -62,7 +62,11 @@ export interface APIDocsMetadata {
     security?: string[];
 }
 
-const API_DOCS_KEY = (name: string | symbol) => `api:docs:${String(name)}`;
+/**
+ * The `@apiDocs` handle: the decorator writes it per method, the OpenAPI
+ * generator reads it.
+ */
+const apiDocsSpec = methodAnnotation<APIDocsMetadata>('api:docs');
 
 /**
  * Decorator: attach documentation metadata to a handler method.
@@ -88,7 +92,7 @@ export function apiDocs(docs: APIDocsMetadata) {
         if (context.kind !== 'method') {
             throw new FrameworkError('@apiDocs is method-only — annotate each handler method.');
         }
-        context.metadata[API_DOCS_KEY(context.name)] = docs;
+        apiDocsSpec(docs)(_target as Function, context);
     };
 }
 
@@ -105,5 +109,5 @@ export function apiDocs(docs: APIDocsMetadata) {
  * ```
  */
 export function getApiDocs(target: unknown, propertyKey: string | symbol): APIDocsMetadata | undefined {
-    return getSymbolMetadata(target)[API_DOCS_KEY(propertyKey)];
+    return apiDocsSpec.of(target, propertyKey);
 }

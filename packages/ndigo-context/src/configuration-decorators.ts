@@ -1,15 +1,15 @@
 /**
  * Configuration class decorators: `@configuration`, `@property`, `@defaultValue`, `@nestedConfig`, `@propertySource`.
  */
-import { Constructable, FrameworkError, JSONObject, JSONValue, createNull, prependMetadata } from '@ndigo/core';
+import { Constructable, JSONObject, JSONValue, createNull, prependMetadata } from '@ndigo/core';
 import { Enumerable, likeEnumerable } from '@ndigo/core';
 import {
-    CONFIG_CONSTRUCTOR,
-    CONFIG_DEFAULT_VALUE,
-    CONFIG_NESTED,
-    CONFIG_PROPERTY,
-    CONFIG_PROPERTY_SOURCE,
-    CONFIG_PROPERTY_TYPE,
+    configurationSpec,
+    defaultValueSpec,
+    nestedConfigSpec,
+    propertySpec,
+    propertySourceSpec,
+    propertyTypeSpec,
 } from './_configuration-metadata.js';
 
 /**
@@ -47,7 +47,7 @@ import {
  * ```
  */
 export function configuration<T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
-    context.metadata[CONFIG_CONSTRUCTOR] = true;
+    configurationSpec(true)(target, context);
     return target;
 }
 
@@ -80,14 +80,9 @@ export function property(
         | string
 ) {
     return function (value: undefined, context: ClassFieldDecoratorContext) {
-        if (context.kind !== 'field') {
-            throw new FrameworkError('@property can only be applied to class fields');
-        }
-
-        // Store metadata
-        context.metadata[`${CONFIG_PROPERTY}:${String(context.name)}`] = path;
+        propertySpec(path)(value, context);
         if (propertyType) {
-            context.metadata[`${CONFIG_PROPERTY_TYPE}:${String(context.name)}`] = propertyType;
+            propertyTypeSpec(propertyType)(value, context);
         }
     };
 }
@@ -110,10 +105,7 @@ export function property(
  */
 export function defaultValue(rawDefault: string) {
     return function (value: undefined, context: ClassFieldDecoratorContext) {
-        if (context.kind !== 'field') {
-            throw new FrameworkError('@defaultValue can only be applied to class fields');
-        }
-        context.metadata[`${CONFIG_DEFAULT_VALUE}:${String(context.name)}`] = rawDefault;
+        defaultValueSpec(rawDefault)(value, context);
         return value;
     };
 }
@@ -137,10 +129,7 @@ export function defaultValue(rawDefault: string) {
  * ```
  */
 export function nestedConfig(value: undefined, context: ClassFieldDecoratorContext): void {
-    if (context.kind !== 'field') {
-        throw new FrameworkError('@nestedConfig can only be applied to class fields');
-    }
-    context.metadata[`${CONFIG_NESTED}:${String(context.name)}`] = true;
+    nestedConfigSpec(true)(value, context);
 }
 
 /**
@@ -167,7 +156,7 @@ export function propertySource(source: JSONObject | Enumerable<string, JSONValue
 
         // Sources layer first-to-last at read time, so each new declaration
         // goes in front of the ones recorded before it.
-        prependMetadata(context.metadata, CONFIG_PROPERTY_SOURCE, ps);
+        prependMetadata(context.metadata, propertySourceSpec.key, ps);
 
         return target;
     };

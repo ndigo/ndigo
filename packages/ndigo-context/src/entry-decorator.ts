@@ -3,7 +3,7 @@
  */
 import { FrameworkError, makeMethodDiscoverable } from '@ndigo/core';
 import { ContextToken, isContextToken } from '@ndigo/factory';
-import { CONFIG_ENTRY, type EntryMetadata } from './_configuration-metadata.js';
+import { entrySpec, type EntryMetadata } from './_configuration-metadata.js';
 
 /**
  * Marks a method as a configuration entry factory.
@@ -31,7 +31,7 @@ function createEntryDecorator(entryName?: string | ContextToken<unknown>) {
             name = entryName ?? String(context.name);
         }
         const metadata: EntryMetadata = { name, token };
-        context.metadata[`${CONFIG_ENTRY}:${String(context.name)}`] = metadata;
+        entrySpec(metadata)(target, context);
 
         // Make the method enumerable so it can be found by for...in loops.
         // The walk covers subclasses too: the `@entry` descriptor lives on

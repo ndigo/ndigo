@@ -2,16 +2,15 @@
  * Socket dispatch support: authorization-requirement extraction and
  * async-generator pumping.
  */
-import { getSymbolMetadata } from '@ndigo/core';
-import { AUTH_REQUIRED_KEY, AUTH_ROLES_KEY, AUTH_SCOPES_KEY } from '@ndigo/auth-core';
+import { authenticatedSpec, authorizedRoles, authorizedScopesSpec } from '@ndigo/auth-core';
 import { getLogger } from '@ndigo/log';
 
 const logger = getLogger('ndigo-platform-node:node-http-server-adapter');
 
 /**
  * Reads a socket handler's `@authenticated`/`@authorized` metadata — the
- * same `AUTH_REQUIRED_KEY`/`AUTH_ROLES_KEY` contract `AuthRouteGuard`
- * enforces on HTTP requests. Both decorators are class- and
+ * same contract `AuthRouteGuard` enforces on HTTP requests, read through
+ * the exported annotation handles. Both decorators are class- and
  * method-scoped; the method form writes `${key}:${methodName}` into the
  * class's `Symbol.metadata` record.
  *
@@ -23,14 +22,14 @@ export function socketAuthRequirements(target: { instance: object; method: strin
     requiredRoles: string[];
     requiredScopes: string[];
 } {
-    const metadata = getSymbolMetadata(target.instance);
+    const instance = target.instance;
     const method = target.method;
-    const classRequiresAuth = metadata[AUTH_REQUIRED_KEY] === true;
-    const methodRequiresAuth = metadata[`${AUTH_REQUIRED_KEY}:${method}`] === true;
-    const classRoles = (metadata[AUTH_ROLES_KEY] as string[] | undefined) ?? [];
-    const methodRoles = (metadata[`${AUTH_ROLES_KEY}:${method}`] as string[] | undefined) ?? [];
-    const classScopes = (metadata[AUTH_SCOPES_KEY] as string[] | undefined) ?? [];
-    const methodScopes = (metadata[`${AUTH_SCOPES_KEY}:${method}`] as string[] | undefined) ?? [];
+    const classRequiresAuth = authenticatedSpec.has(instance);
+    const methodRequiresAuth = authenticatedSpec.has(instance, method);
+    const classRoles = authorizedRoles.of(instance) ?? [];
+    const methodRoles = authorizedRoles.of(instance, method) ?? [];
+    const classScopes = authorizedScopesSpec.of(instance) ?? [];
+    const methodScopes = authorizedScopesSpec.of(instance, method) ?? [];
     return {
         requiresAuth: classRequiresAuth || methodRequiresAuth,
         requiredRoles: [...classRoles, ...methodRoles],

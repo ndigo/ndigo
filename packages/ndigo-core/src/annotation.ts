@@ -20,7 +20,7 @@
  */
 import '@tsmetadata/polyfill';
 import { assertDecoratorTarget } from './annotation-util.js';
-import { ensureSymbolMetadata, getSymbolMetadata, metadataMembers } from './metadata.js';
+import { ensureSymbolMetadata, metadataOf, metadataMembers } from './metadata.js';
 
 /**
  * The reader-facing half of an annotation handle: the metadata key and the
@@ -276,13 +276,22 @@ function parseAnnotationKey(name: string): { namespace: string; name: string } {
 
 /**
  * The object a decorator context or an instance resolves to for metadata
- * lookups: the class constructor itself.
+ * lookups: the constructor itself — a class, or any prototype-like carrier
+ * holding `Symbol.metadata`.
  *
- * @param target - A class constructor or instance.
- * @returns The constructor to read `Symbol.metadata` from.
+ * @param target - A class constructor, a constructor-like object, or an instance.
+ * @returns The carrier to read `Symbol.metadata` from.
  */
 function carrierOf(target: unknown): unknown {
     return typeof target === 'function' ? target : (target as { constructor?: unknown } | undefined)?.constructor;
+}
+
+/**
+ * Whether a metadata carrier can still carry a record — a class, a
+ * constructor-like object, or anything with a prototype left to walk.
+ */
+function isCarrier(carrier: unknown): boolean {
+    return carrier !== null && carrier !== undefined;
 }
 
 /**
@@ -307,8 +316,8 @@ function metadataKeyOf(key: string, member?: PropertyKey): string {
  */
 function readAnnotation<T>(target: unknown, metadataKey: string): T | undefined {
     let carrier = carrierOf(target);
-    while (typeof carrier === 'function') {
-        const metadata = getSymbolMetadata(carrier);
+    while (isCarrier(carrier)) {
+        const metadata = metadataOf(carrier);
         if (metadataKey in metadata) {
             return metadata[metadataKey] as T;
         }
@@ -339,8 +348,8 @@ function handleMethods<T>(key: string): HandleMethods<T> {
         delete: (target: unknown, member?: PropertyKey) => {
             const metadataKey = metadataKeyOf(key, member);
             let carrier = carrierOf(target);
-            while (typeof carrier === 'function') {
-                const metadata = getSymbolMetadata(carrier);
+            while (isCarrier(carrier)) {
+                const metadata = metadataOf(carrier);
                 if (Object.hasOwn(metadata, metadataKey)) {
                     delete metadata[metadataKey];
                     return true;

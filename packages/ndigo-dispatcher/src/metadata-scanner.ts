@@ -3,7 +3,7 @@
  */
 
 import { MultiValueMap } from '@ndigo/collections';
-import { getSymbolMetadata, metadataMembers } from '@ndigo/core';
+import { getSymbolMetadata, metadataMembers, metadataOf } from '@ndigo/core';
 
 const { getPrototypeOf } = Reflect;
 
@@ -95,8 +95,8 @@ export class MetadataScanner {
         // which previously made inherited declarations undiscoverable.
         const recordKeys = new Set<string>();
         let carrier: unknown = typeof target === 'function' ? target : target?.constructor;
-        while (typeof carrier === 'function') {
-            for (const key of Object.keys(getSymbolMetadata(carrier))) {
+        while (carrier !== null && carrier !== undefined) {
+            for (const key of Object.keys(metadataOf(carrier))) {
                 recordKeys.add(key);
             }
             carrier = getPrototypeOf(carrier);

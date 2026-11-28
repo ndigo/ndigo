@@ -1,8 +1,7 @@
 /**
  * Router guard enforcing `@authenticated` / `@authorized` metadata.
  */
-import { AUTH_REQUIRED_KEY, AUTH_ROLES_KEY } from '@ndigo/auth-core';
-import { getSymbolMetadata } from '@ndigo/core';
+import { authenticatedSpec, authorizedRoles } from '@ndigo/auth-core';
 import { type AuthClient } from './client';
 
 /**
@@ -32,18 +31,17 @@ export interface AuthRouteMetadata {
  * ```
  */
 export function extractAuthMetadata(handler: object | undefined): AuthRouteMetadata {
-    // The metadata lives on the handler's constructor; getSymbolMetadata
-    // unwraps the instance and yields {} when nothing was recorded.
-    const metadata = getSymbolMetadata(handler) as Record<string, unknown>;
+    // The handles unwrap the instance and walk the hierarchy; a handler with
+    // no recorded metadata reads as absent.
     const methodName: string | null =
         typeof (handler as { method?: unknown } | undefined)?.method === 'string'
             ? ((handler as { method?: unknown } | undefined)?.method as string)
             : null;
 
-    const classRequiresAuth = Boolean(metadata[AUTH_REQUIRED_KEY]);
-    const methodRequiresAuth = methodName ? Boolean(metadata[`${AUTH_REQUIRED_KEY}:${methodName}`]) : false;
-    const classRoles = (metadata[AUTH_ROLES_KEY] as string[] | undefined) ?? [];
-    const methodRoles = methodName ? ((metadata[`${AUTH_ROLES_KEY}:${methodName}`] as string[] | undefined) ?? []) : [];
+    const classRequiresAuth = authenticatedSpec.has(handler);
+    const methodRequiresAuth = methodName !== null && authenticatedSpec.has(handler, methodName);
+    const classRoles = authorizedRoles.of(handler) ?? [];
+    const methodRoles = methodName !== null ? (authorizedRoles.of(handler, methodName) ?? []) : [];
 
     return {
         requiresAuth: classRequiresAuth || methodRequiresAuth,

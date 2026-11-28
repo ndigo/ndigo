@@ -9,8 +9,7 @@ import {
     denialOf,
 } from '@ndigo/dispatcher';
 import { type Route } from '@ndigo/router';
-import { getSymbolMetadata } from '@ndigo/core';
-import { AUTH_REQUIRED_KEY, AUTH_ROLES_KEY, AUTH_SCOPES_KEY } from '@ndigo/auth-core';
+import { authenticatedSpec, authorizedRoles, authorizedScopesSpec } from '@ndigo/auth-core';
 import { type AuthServer } from './server';
 
 /** Denial behavior overrides for {@link AuthRouteGuard}. */
@@ -98,21 +97,17 @@ export class AuthRouteGuard implements RouteHandlerInterceptor {
      */
     async preHandle(route: Route, handler: object | undefined): Promise<boolean | InterceptorDenial> {
         const methodHandler = handler as RouteHandlerMethod | undefined;
-        // The metadata lives on the handler instance's constructor;
-        // getSymbolMetadata unwraps it and yields {} when nothing was recorded.
-        const metadata = getSymbolMetadata(methodHandler?.handler) as Record<string, unknown>;
+        // Handles unwrap the instance and walk the hierarchy; a handler with
+        // no recorded metadata reads as absent.
+        const target = methodHandler?.handler;
         const methodName: string | null = typeof methodHandler?.method === 'string' ? methodHandler.method : null;
 
-        const classRequiresAuth = Boolean(metadata[AUTH_REQUIRED_KEY]);
-        const methodRequiresAuth = methodName ? Boolean(metadata[`${AUTH_REQUIRED_KEY}:${methodName}`]) : false;
-        const classRoles = (metadata[AUTH_ROLES_KEY] as string[] | undefined) ?? [];
-        const methodRoles = methodName
-            ? ((metadata[`${AUTH_ROLES_KEY}:${methodName}`] as string[] | undefined) ?? [])
-            : [];
-        const classScopes = (metadata[AUTH_SCOPES_KEY] as string[] | undefined) ?? [];
-        const methodScopes = methodName
-            ? ((metadata[`${AUTH_SCOPES_KEY}:${methodName}`] as string[] | undefined) ?? [])
-            : [];
+        const classRequiresAuth = authenticatedSpec.has(target);
+        const methodRequiresAuth = methodName !== null && authenticatedSpec.has(target, methodName);
+        const classRoles = authorizedRoles.of(target) ?? [];
+        const methodRoles = methodName !== null ? (authorizedRoles.of(target, methodName) ?? []) : [];
+        const classScopes = authorizedScopesSpec.of(target) ?? [];
+        const methodScopes = methodName !== null ? (authorizedScopesSpec.of(target, methodName) ?? []) : [];
 
         const requiredRoles = [...classRoles, ...methodRoles];
         const requiredScopes = [...classScopes, ...methodScopes];

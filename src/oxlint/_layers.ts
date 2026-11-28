@@ -13,14 +13,15 @@
  */
 export const LAYER_RANK: Record<string, number> = {
     // 0 — foundations: no framework imports
-    'auth-core': 0,
     log: 0,
     ui: 0,
     util: 0,
     // 1 — kernel primitives
     core: 1,
     signals: 1,
-    // 2 — building blocks
+    // 2 — building blocks (auth-core joins: its decorators declare through
+    // @ndigo/core's annotation primitives, AD-118)
+    'auth-core': 2,
     cluster: 2,
     collections: 2,
     factory: 2,

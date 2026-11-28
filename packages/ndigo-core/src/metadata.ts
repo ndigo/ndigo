@@ -73,6 +73,25 @@ export function ensureSymbolMetadata(target: unknown): Record<string, any> {
 }
 
 /**
+ * Reads the metadata record a **carrier** holds directly — without the
+ * constructor unwrapping {@link getSymbolMetadata} applies. The hierarchy
+ * walks already resolved the carrier (constructor, constructor-like object,
+ * or class), so re-unwrapping would look up `.constructor` a second time and
+ * lose the record on any carrier that is not a real class.
+ *
+ * @param carrier - A class constructor or constructor-like object.
+ * @returns The record it carries, or an empty one.
+ *
+ * @example
+ * ```ts
+ * metadataOf(MyClass)['my:key']; // the recorded value
+ * ```
+ */
+export function metadataOf(carrier: unknown): Record<string, unknown> {
+    return ((carrier as MetadataCarrier | undefined)?.[Symbol.metadata] as Record<string, unknown> | undefined) ?? {};
+}
+
+/**
  * Lists the member names that carry a `<key>:<member>` declaration on a class
  * or instance, walking the class hierarchy so inherited declarations appear —
  * nearest declaration first, deduplicated.
@@ -102,8 +121,8 @@ export function metadataMembers(target: unknown, key: string): readonly string[]
     const names = new Set<string>();
 
     let carrier: unknown = typeof target === 'function' ? target : (target as MetadataCarrier | undefined)?.constructor;
-    while (typeof carrier === 'function') {
-        for (const metadataKey of Object.keys(getSymbolMetadata(carrier))) {
+    while (carrier !== null && carrier !== undefined) {
+        for (const metadataKey of Object.keys(metadataOf(carrier))) {
             if (metadataKey.startsWith(prefix)) {
                 names.add(metadataKey.slice(prefix.length));
             }

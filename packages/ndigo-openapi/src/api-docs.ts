@@ -66,7 +66,7 @@ export interface APIDocsMetadata {
  * The `@apiDocs` handle: the decorator writes it per method, the OpenAPI
  * generator reads it.
  */
-const apiDocsSpec = methodAnnotation<APIDocsMetadata>('api:docs');
+const apiDocsSpec = methodAnnotation<APIDocsMetadata>('api:docs', { advised: false });
 
 /**
  * Decorator: attach documentation metadata to a handler method.

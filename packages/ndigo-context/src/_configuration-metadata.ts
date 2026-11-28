@@ -31,13 +31,13 @@ export const { defineProperty, getOwnPropertyDescriptor } = Reflect,
  * per-field (`key:field`); `config:property:source` accumulates an array via
  * `prependMetadata`, so it has no decorator factory.
  */
-export const configurationSpec = classAnnotation<true>(CONFIG_CONSTRUCTOR),
-    propertySpec = fieldAnnotation<string>(CONFIG_PROPERTY),
-    propertyTypeSpec = fieldAnnotation<unknown>(CONFIG_PROPERTY_TYPE),
-    defaultValueSpec = fieldAnnotation<string>(CONFIG_DEFAULT_VALUE),
-    nestedConfigSpec = fieldAnnotation<true>(CONFIG_NESTED),
-    entrySpec = methodAnnotation<EntryMetadata>(CONFIG_ENTRY),
-    propertySourceSpec = annotationHandle<JSONObject[]>(CONFIG_PROPERTY_SOURCE);
+export const configurationSpec = classAnnotation<true>(CONFIG_CONSTRUCTOR, { advised: false }),
+    propertySpec = fieldAnnotation<string>(CONFIG_PROPERTY, { advised: false }),
+    propertyTypeSpec = fieldAnnotation<unknown>(CONFIG_PROPERTY_TYPE, { advised: false }),
+    defaultValueSpec = fieldAnnotation<string>(CONFIG_DEFAULT_VALUE, { advised: false }),
+    nestedConfigSpec = fieldAnnotation<true>(CONFIG_NESTED, { advised: false }),
+    entrySpec = methodAnnotation<EntryMetadata>(CONFIG_ENTRY, { advised: false }),
+    propertySourceSpec = annotationHandle<JSONObject[]>(CONFIG_PROPERTY_SOURCE, { advised: false });
 
 // Metadata getter functions — all reads go through the handles, which
 // accept a class or an instance and resolve inherited declarations.

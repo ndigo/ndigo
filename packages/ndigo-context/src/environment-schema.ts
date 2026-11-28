@@ -10,7 +10,7 @@ const ENV_SCHEMA = 'boot:environmentSchema';
 /**
  * The `@environment` handle: the decorator writes it, the reader reads it.
  */
-const environmentSpec = classAnnotation<z.ZodType>(ENV_SCHEMA);
+const environmentSpec = classAnnotation<z.ZodType>(ENV_SCHEMA, { advised: false });
 
 /**
  * Marks a configuration class with the zod schema of its resolved

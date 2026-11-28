@@ -16,8 +16,10 @@ export const SERVICE_CALL_METADATA_KEY = 'service:call';
  * `@*Call` per method, stacked onto one record), so it has no decorator
  * factory; the `@*Call` decorators merge copy-on-write.
  */
-const serviceSpec = classAnnotation<ServiceClientConfig>(SERVICE_METADATA_KEY),
-    serviceCallsSpec = annotationHandle<Record<string, ServiceCallConfig>>(SERVICE_CALL_METADATA_KEY);
+const serviceSpec = classAnnotation<ServiceClientConfig>(SERVICE_METADATA_KEY, { advised: false }),
+    serviceCallsSpec = annotationHandle<Record<string, ServiceCallConfig>>(SERVICE_CALL_METADATA_KEY, {
+        advised: false,
+    });
 
 /**
  * Configuration for a `@service`-decorated client.

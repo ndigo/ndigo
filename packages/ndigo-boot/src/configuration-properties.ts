@@ -32,10 +32,10 @@ const CONFIG_PROPS = 'boot:configurationProperties';
  * The prefix/relaxed/schema keys predate the primitives and keep their
  * strings (the binder in this file and `@ndigo/inspect` read them).
  */
-const configurationPropertiesSpec = classAnnotation<true>(CONFIG_PROPS),
-    configurationPropertiesPrefix = classAnnotation<string>(CONFIG_PROPS_PREFIX),
-    configurationPropertiesRelaxed = classAnnotation<true>(CONFIG_PROPS_RELAXED),
-    configurationPropertiesSchema = classAnnotation<z.ZodObject>(CONFIG_PROPS_SCHEMA);
+const configurationPropertiesSpec = classAnnotation<true>(CONFIG_PROPS, { advised: false }),
+    configurationPropertiesPrefix = classAnnotation<string>(CONFIG_PROPS_PREFIX, { advised: false }),
+    configurationPropertiesRelaxed = classAnnotation<true>(CONFIG_PROPS_RELAXED, { advised: false }),
+    configurationPropertiesSchema = classAnnotation<z.ZodObject>(CONFIG_PROPS_SCHEMA, { advised: false });
 
 /**
  * Options for {@link configurationProperties}.

@@ -27,7 +27,7 @@ export const RATE_LIMIT_KEY = 'rate:limit';
 /**
  * The `@rateLimit` handle: the decorator writes it, the interceptor reads it.
  */
-const rateLimitSpec = dualAnnotation<RateLimitPolicy>(RATE_LIMIT_KEY);
+const rateLimitSpec = dualAnnotation<RateLimitPolicy>(RATE_LIMIT_KEY, { advised: false });
 
 /**
  * Declares a rate-limit policy for a class or method (passive metadata —

@@ -35,6 +35,8 @@ export * from './matchable.js';
 export * from './metadata.js';
 export * from './annotation.js';
 export * from './annotation-util.js';
+export type { AnnotationOptions } from './annotation-registry.js';
+export { isAdvisedAnnotationKey } from './annotation-registry.js';
 export * from './server-sent-event.js';
 export { MediaType, parseMediaType, SpecificityComparator } from './media-type.js';
 export * from './null.js';

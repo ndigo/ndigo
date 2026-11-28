@@ -20,9 +20,9 @@ export const AUTH_SCOPES_KEY = 'auth:scopes';
  * scopes accumulate (stacked declarations union), so their handles carry no
  * decorator factory and the decorators append through `appendMetadata`.
  */
-export const authenticatedSpec = dualAnnotation<true>(AUTH_REQUIRED_KEY),
-    authorizedRoles = annotationHandle<string[]>(AUTH_ROLES_KEY),
-    authorizedScopesSpec = annotationHandle<string[]>(AUTH_SCOPES_KEY);
+export const authenticatedSpec = dualAnnotation<true>(AUTH_REQUIRED_KEY, { advised: false }),
+    authorizedRoles = annotationHandle<string[]>(AUTH_ROLES_KEY, { advised: false }),
+    authorizedScopesSpec = annotationHandle<string[]>(AUTH_SCOPES_KEY, { advised: false });
 
 /**
  * Marks a class or method as requiring authentication.

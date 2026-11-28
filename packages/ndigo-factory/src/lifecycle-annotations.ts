@@ -22,17 +22,19 @@ import type { DestructionAwareProcessor, InitializationAwareProcessor } from './
 /**
  * `@preInit` annotation key.
  */
-export const preInitSpec: MethodAnnotationKey<true> = methodAnnotation<true>('factory:preInit');
+export const preInitSpec: MethodAnnotationKey<true> = methodAnnotation<true>('factory:preInit', { advised: false });
 
 /**
  * `@postInit` annotation key.
  */
-export const postInitSpec: MethodAnnotationKey<true> = methodAnnotation<true>('factory:postInit');
+export const postInitSpec: MethodAnnotationKey<true> = methodAnnotation<true>('factory:postInit', { advised: false });
 
 /**
  * `@preDestroy` annotation key.
  */
-export const preDestroySpec: MethodAnnotationKey<true> = methodAnnotation<true>('factory:preDestroy');
+export const preDestroySpec: MethodAnnotationKey<true> = methodAnnotation<true>('factory:preDestroy', {
+    advised: false,
+});
 
 function collectMethodNames(instance: unknown): (string | symbol)[] {
     const names = new Set<string | symbol>();

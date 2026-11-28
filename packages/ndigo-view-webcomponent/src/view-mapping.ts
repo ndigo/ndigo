@@ -11,7 +11,7 @@ import { classAnnotation, type Constructable } from '@ndigo/core';
 /**
  * `@viewMapping` annotation key: the view name declared for a class.
  */
-const viewMapping = classAnnotation<string>('view:mapping');
+const viewMapping = classAnnotation<string>('view:mapping', { advised: false });
 
 /**
  * Registers a view name in decorator metadata for later lookup.

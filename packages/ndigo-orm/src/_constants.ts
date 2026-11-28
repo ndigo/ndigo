@@ -23,10 +23,10 @@ export const TRANSACTIONAL_METADATA_KEY = 'orm:transactional';
  * captured from a `@primaryColumn` field's context but stored at class level,
  * so the decorator writes it through `writeMetadata`.
  */
-export const entitySpec = classAnnotation<true>(ENTITY_METADATA_KEY),
-    entityNameSpec = classAnnotation<string>(ENTITY_NAME_METADATA_KEY),
-    columnsSpec = annotationHandle<ColumnDefinition[]>(COLUMNS_METADATA_KEY),
-    primarySpec = annotationHandle<string>(PRIMARY_METADATA_KEY),
-    generatedColumnsSpec = annotationHandle<string[]>(GENERATED_COLUMN_METADATA_KEY),
-    relationsSpec = annotationHandle<RelationDefinition[]>(RELATIONS_METADATA_KEY),
-    entityHooksSpec = annotationHandle<EntityHookDefinition[]>(ENTITY_HOOKS_METADATA_KEY);
+export const entitySpec = classAnnotation<true>(ENTITY_METADATA_KEY, { advised: false }),
+    entityNameSpec = classAnnotation<string>(ENTITY_NAME_METADATA_KEY, { advised: false }),
+    columnsSpec = annotationHandle<ColumnDefinition[]>(COLUMNS_METADATA_KEY, { advised: false }),
+    primarySpec = annotationHandle<string>(PRIMARY_METADATA_KEY, { advised: false }),
+    generatedColumnsSpec = annotationHandle<string[]>(GENERATED_COLUMN_METADATA_KEY, { advised: false }),
+    relationsSpec = annotationHandle<RelationDefinition[]>(RELATIONS_METADATA_KEY, { advised: false }),
+    entityHooksSpec = annotationHandle<EntityHookDefinition[]>(ENTITY_HOOKS_METADATA_KEY, { advised: false });

@@ -18,7 +18,7 @@ export const STOMP_MAPPING_KEY = 'route:stomp';
 /**
  * The STOMP-endpoint marker handle: `@stompMapping` writes it per method.
  */
-const stompMappingSpec = methodAnnotation<true>(STOMP_MAPPING_KEY);
+const stompMappingSpec = methodAnnotation<true>(STOMP_MAPPING_KEY, { advised: false });
 
 /**
  * Marks a method as a STOMP endpoint at the given path.

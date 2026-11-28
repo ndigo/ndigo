@@ -1,11 +1,11 @@
 /**
  * Schedule registry: collects and manages declared schedules.
  */
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { FrameworkError } from '@ndigo/core';
 import type { AsyncDestroyable } from '@ndigo/factory';
 import type { ApplicationContext } from '@ndigo/context';
 import { TASK_SCHEDULER } from './context-tokens';
-import { SCHEDULED_METADATA_PREFIX } from './scheduled';
+import { scheduledSpec } from './scheduled';
 import { NormalizedScheduledSpec } from './spec';
 import { scheduleFromSpec } from './schedule';
 import { ScheduledTaskDefinition, TaskScheduler, likeTaskScheduler } from './task-scheduler';
@@ -39,7 +39,7 @@ const likeNormalizedSpec = (value: unknown): value is NormalizedScheduledSpec =>
  *
  * Scan model mirrors the handler-mapping scan (`Object.keys(context)` →
  * per-name value): every entry instance's class metadata is read through
- * `Symbol.metadata`, and each `schedule:<method>` entry is bound to its
+ * `Symbol.metadata`, and each `schedule:scheduled:<method>` entry is bound to its
  * owner instance. A `@scheduled` class registered as a prototype (not an
  * instance) has no resolvable owner and fails start loudly.
  *
@@ -242,10 +242,8 @@ export class ScheduleRegistry implements AsyncDestroyable {
      * @param scheduler - The scheduler to register with.
      */
     #scanValue(name: string, value: unknown, scheduler: TaskScheduler): void {
-        const metadata = getSymbolMetadata(value);
-
         if (typeof value === 'function') {
-            const hasScheduledMethods = Object.keys(metadata).some((key) => key.startsWith(SCHEDULED_METADATA_PREFIX));
+            const hasScheduledMethods = scheduledSpec.members(value).length > 0;
             if (hasScheduledMethods) {
                 throw new FrameworkError(
                     `ScheduleRegistry: entry '${name}' has @scheduled methods but is registered as a class, not an ` +
@@ -256,11 +254,11 @@ export class ScheduleRegistry implements AsyncDestroyable {
         }
 
         const owner = value as Record<string, unknown>;
-        for (const [key, raw] of Object.entries(metadata)) {
-            if (!key.startsWith(SCHEDULED_METADATA_PREFIX) || !likeNormalizedSpec(raw)) {
+        for (const methodName of scheduledSpec.members(value)) {
+            const raw = scheduledSpec.of(value, methodName);
+            if (!likeNormalizedSpec(raw)) {
                 continue;
             }
-            const methodName = key.substring(SCHEDULED_METADATA_PREFIX.length);
             const method = owner[methodName];
             if (typeof method !== 'function') {
                 throw new FrameworkError(

@@ -163,7 +163,7 @@ describe('@property Decorator', () => {
         }
 
         const metadata = metadataOf(TestConfig);
-        expect(metadata['config:property:myProp']).toBe('foo.bar');
+        expect(metadata['config:property:myProp']).toEqual({ path: 'foo.bar' });
     });
 
     it('preserves field initializers for type inference', () => {

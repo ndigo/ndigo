@@ -93,7 +93,7 @@ export interface ScopedFactory {
 /**
  * `@scope` annotation key: the scope name declared for a class.
  */
-const scopeMapping = classAnnotation<PossibleScope>('scope:mapping');
+const scopeMapping = classAnnotation<PossibleScope>('scope:mapping', { advised: false });
 
 /**
  * Defines scope metadata on a class

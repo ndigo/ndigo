@@ -1,6 +1,6 @@
 # ndigo Decision Records (ADRs)
 
-Architecture Decision Records for the ndigo monorepo — **AD-01..AD-118**,
+Architecture Decision Records for the ndigo monorepo — **AD-01..AD-119**,
 contiguous. Every record captures a decision with its context, the evidence
 (plan, code, commits), the decided shape, consequences, and a revisit trigger.
 
@@ -130,6 +130,7 @@ contiguous. Every record captures a decision with its context, the evidence
 | **AD-116** | 2026-11-24    | Accepted                     | [Error disposition and problem status are data](2026-11-24_AD116_ERROR_DISPOSITION.md)                                                                                                                                         |
 | **AD-117** | 2026-11-24    | Accepted                     | [The collections package — standalone containers move, kernel-coupled containers stay](2026-11-24_AD117_COLLECTIONS_PACKAGE.md)                                                                                                |
 | **AD-118** | 2026-11-28    | Accepted                     | [Every annotation declares through the primitives — one write path, one read path, one enforcement](2026-11-28_AD118_ANNOTATION_DECLARATION_PRIMITIVES.md)                                                                     |
+| **AD-119** | 2026-11-28    | Accepted                     | [Annotation keys — grammar-complete, one fact per key, and an advised marker](2026-11-28_AD119_ANNOTATION_KEY_SPACE.md)                                                                                                        |
 
 ## Archived ADRs
 

@@ -11,7 +11,7 @@ import { classAnnotation, type Constructable } from '@ndigo/core';
 /**
  * `@tagMapping` annotation key: the custom-element name declared for a class.
  */
-const tagMappingOf = classAnnotation<string>('tag:mapping');
+const tagMappingOf = classAnnotation<string>('tag:mapping', { advised: false });
 
 /**
  * Registers a custom element name and stores it in decorator metadata.

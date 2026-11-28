@@ -20,10 +20,10 @@ export type ConditionalPlatform = 'browser' | 'node';
  * `@ndigo/context`'s behavior tests read them from captured contexts. Every
  * decorator below is a thin wrapper; every reader goes through the handles.
  */
-const whenPlatform = classAnnotation<ConditionalPlatform>('boot:whenPlatform');
-const whenPropertySpec = classAnnotation<WhenPropertyOptions>('boot:whenProperty');
-const whenMissingSpec = classAnnotation<string>('boot:whenMissingEntry');
-const whenProfileSpec = dualAnnotation<string>('boot:whenProfile');
+const whenPlatform = classAnnotation<ConditionalPlatform>('boot:whenPlatform', { advised: false });
+const whenPropertySpec = classAnnotation<WhenPropertyOptions>('boot:whenProperty', { advised: false });
+const whenMissingSpec = classAnnotation<string>('boot:whenMissingEntry', { advised: false });
+const whenProfileSpec = dualAnnotation<string>('boot:whenProfile', { advised: false });
 
 /**
  * The runtime surface an active-condition evaluation needs: the environment

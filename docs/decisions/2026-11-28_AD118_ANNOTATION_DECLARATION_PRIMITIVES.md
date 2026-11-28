@@ -1,7 +1,7 @@
 # AD-118: Every annotation declares through the primitives — one write path, one read path, one enforcement
 
 **Date:** 2026-11-28
-**Status:** Accepted
+**Status:** Accepted — D-8 superseded by [AD-119](2026-11-28_AD119_ANNOTATION_KEY_SPACE.md) (the prefix keys became handles)
 **See also:** AD-109 (annotation/advice model), AD-110 (annotation execution runtime), AD-111 (lifecycle hooks), AD-113 (public surface policy)
 **Refs:** #837 (this decision); plan `docs/plans/2026-11-28_ANNOTATION_CONSISTENCY.md`
 
@@ -112,6 +112,12 @@ decorator name (`@authenticated`, not `@required`).
 
 ### D-8 — Two prefix keys are the documented grammar exception
 
+> **Superseded by [AD-119](2026-11-28_AD119_ANNOTATION_KEY_SPACE.md) D-1:**
+> the classifier now distinguishes advice-claiming annotations from scanner
+> metadata (the `advised` marker), so `@jobHandler` declared through a handle
+> on its unchanged key and `@scheduled` renamed to
+> `schedule:scheduled:<method>`.
+
 `schedule:<method>` and `jobs:handler:<method>` have no annotation-name
 segment and cannot be handles. Renaming them to three-segment keys would make
 `annotatedMembers` classify them as advice annotations, so
@@ -153,6 +159,6 @@ count, is the point.
 
 ## Revisit trigger
 
-If a fourth target kind is standardized (accessors), or when the
-`unadvisedAnnotationWarning` classifier learns to distinguish annotation
-consumers, revisit D-8 and fold the two prefix keys into handles.
+If a fourth target kind is standardized (accessors), revisit the factory
+surface. The D-8 revisit trigger (the prefix keys) was resolved by
+[AD-119](2026-11-28_AD119_ANNOTATION_KEY_SPACE.md).

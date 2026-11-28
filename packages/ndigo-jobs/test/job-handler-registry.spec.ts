@@ -98,6 +98,29 @@ describe('JobHandlerRegistry', () => {
         expect(() => registry.start()).toThrow(/duplicate handler for job type 'email.send'/);
     });
 
+    test('inherited @jobHandler methods register on the subclass', () => {
+        class BaseWorker {
+            @jobHandler('base.work')
+            work(): void {
+                /* no-op */
+            }
+        }
+        class SubWorker extends BaseWorker {
+            @jobHandler('sub.work')
+            subWork(): void {
+                /* no-op */
+            }
+        }
+
+        context.setValue('subWorker', new SubWorker());
+        registry.setApplicationContext(context);
+
+        registry.start();
+
+        expect(registry.get('base.work')?.name).toBe('subWorker.work');
+        expect(registry.get('sub.work')?.name).toBe('subWorker.subWork');
+    });
+
     test('@jobHandler methods on a scannable class value fail loud', () => {
         // Test double: this container classifies `setValue` classes as
         // constructors and instantiates them on getValue, so a scannable

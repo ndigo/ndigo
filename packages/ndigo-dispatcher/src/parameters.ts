@@ -43,14 +43,14 @@ export function parameters(paramMap: ParameterMap) {
  * source-vs-mapping-kind compatibility) also happens there, not at
  * decoration time, so the same decorator works across all three.
  */
-const parametersSpec = methodAnnotation<ParameterMap>('method:parameters');
+const parametersSpec = methodAnnotation<ParameterMap>('method:parameters', { advised: false });
 
 /**
  * The resolved-parameter handle: `storeResolvedParameters` writes the
  * converted array imperatively (registration time), the dispatch pipeline
  * reads it.
  */
-const resolvedParametersSpec = annotationHandle<MethodParameter[]>('method:parameter');
+const resolvedParametersSpec = annotationHandle<MethodParameter[]>('method:parameter', { advised: false });
 
 /**
  * The mapping kind determines which sources exist for a handler method.

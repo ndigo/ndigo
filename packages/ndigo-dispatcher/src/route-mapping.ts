@@ -68,7 +68,7 @@ const toRouteMappingConfiguration = (value: string | RouteMappingConfiguration):
  * The `route:mapping` handle: the class form writes the bare key, the method
  * form `route:mapping:<method>`. Both store the full configuration.
  */
-const routeMappingSpec = dualAnnotation<RouteMappingConfiguration>('route:mapping');
+const routeMappingSpec = dualAnnotation<RouteMappingConfiguration>('route:mapping', { advised: false });
 
 /**
  * Get route mapping metadata from a class or method.

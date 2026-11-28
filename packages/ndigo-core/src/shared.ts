@@ -10,7 +10,7 @@ export const SHARED_KEY = 'ndigo:shared';
 /**
  * The `@sharedDependency` handle: the decorator writes it, the readers read it.
  */
-const sharedSpec = classAnnotation<SharedOptions>(SHARED_KEY);
+const sharedSpec = classAnnotation<SharedOptions>(SHARED_KEY, { advised: false });
 
 /**
  * Options for the `@sharedDependency` class decorator.

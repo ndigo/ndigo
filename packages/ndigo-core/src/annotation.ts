@@ -20,6 +20,7 @@
  */
 import '@tsmetadata/polyfill';
 import { assertDecoratorTarget } from './annotation-util.js';
+import { registerUnadvisedAnnotationKey, type AnnotationOptions } from './annotation-registry.js';
 import { ensureSymbolMetadata, metadataOf, metadataMembers } from './metadata.js';
 
 /**
@@ -403,6 +404,8 @@ function createAnnotationKey<T, K extends AnnotationKey<T>>(
  *
  * @typeParam T - The annotation value type.
  * @param name - The qualified annotation key (`"<namespace>:<name>"`).
+ * @param options - Declaration options; pass `{ advised: false }` when a
+ *   scanner rather than an advice rule consumes the value.
  * @returns The annotation handle.
  *
  * @example
@@ -415,9 +418,12 @@ function createAnnotationKey<T, K extends AnnotationKey<T>>(
  * }
  * ```
  */
-export function methodAnnotation<T>(name: string): MethodAnnotationKey<T> {
+export function methodAnnotation<T>(name: string, options?: AnnotationOptions): MethodAnnotationKey<T> {
     const parsed = parseAnnotationKey(name);
     const key = name;
+    if (options?.advised === false) {
+        registerUnadvisedAnnotationKey(key);
+    }
 
     return createAnnotationKey<T, MethodAnnotationKey<T>>(key, parsed.name, (value) => {
         return function <M extends Function>(target: M, context: ClassMethodDecoratorContext): M {
@@ -436,6 +442,8 @@ export function methodAnnotation<T>(name: string): MethodAnnotationKey<T> {
  *
  * @typeParam T - The annotation value type.
  * @param name - The qualified annotation key (`"<namespace>:<name>"`).
+ * @param options - Declaration options; pass `{ advised: false }` when a
+ *   scanner rather than an advice rule consumes the value.
  * @returns The annotation handle.
  *
  * @example
@@ -446,9 +454,12 @@ export function methodAnnotation<T>(name: string): MethodAnnotationKey<T> {
  * class OrderService {}
  * ```
  */
-export function classAnnotation<T>(name: string): ClassAnnotationKey<T> {
+export function classAnnotation<T>(name: string, options?: AnnotationOptions): ClassAnnotationKey<T> {
     const parsed = parseAnnotationKey(name);
     const key = name;
+    if (options?.advised === false) {
+        registerUnadvisedAnnotationKey(key);
+    }
 
     return createAnnotationKey<T, ClassAnnotationKey<T>>(key, parsed.name, (value) => {
         return function (target: unknown, context: ClassDecoratorContext): void {
@@ -466,6 +477,8 @@ export function classAnnotation<T>(name: string): ClassAnnotationKey<T> {
  *
  * @typeParam T - The annotation value type.
  * @param name - The qualified annotation key (`"<namespace>:<name>"`).
+ * @param options - Declaration options; pass `{ advised: false }` when a
+ *   scanner rather than an advice rule consumes the value.
  * @returns The annotation handle.
  *
  * @example
@@ -478,9 +491,12 @@ export function classAnnotation<T>(name: string): ClassAnnotationKey<T> {
  * }
  * ```
  */
-export function fieldAnnotation<T>(name: string): FieldAnnotationKey<T> {
+export function fieldAnnotation<T>(name: string, options?: AnnotationOptions): FieldAnnotationKey<T> {
     const parsed = parseAnnotationKey(name);
     const key = name;
+    if (options?.advised === false) {
+        registerUnadvisedAnnotationKey(key);
+    }
 
     return createAnnotationKey<T, FieldAnnotationKey<T>>(key, parsed.name, (value) => {
         return function (target: undefined, context: ClassFieldDecoratorContext): void {
@@ -498,6 +514,8 @@ export function fieldAnnotation<T>(name: string): FieldAnnotationKey<T> {
  *
  * @typeParam T - The annotation value type.
  * @param name - The qualified annotation key (`"<namespace>:<name>"`).
+ * @param options - Declaration options; pass `{ advised: false }` when a
+ *   scanner rather than an advice rule consumes the value.
  * @returns The annotation handle.
  *
  * @example
@@ -511,9 +529,12 @@ export function fieldAnnotation<T>(name: string): FieldAnnotationKey<T> {
  * }
  * ```
  */
-export function dualAnnotation<T>(name: string): DualAnnotationKey<T> {
+export function dualAnnotation<T>(name: string, options?: AnnotationOptions): DualAnnotationKey<T> {
     const parsed = parseAnnotationKey(name);
     const key = name;
+    if (options?.advised === false) {
+        registerUnadvisedAnnotationKey(key);
+    }
 
     return createAnnotationKey<T, DualAnnotationKey<T>>(key, parsed.name, (value) => {
         return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
@@ -535,6 +556,8 @@ export function dualAnnotation<T>(name: string): DualAnnotationKey<T> {
  *
  * @typeParam T - The annotation value type.
  * @param name - The qualified annotation key (`"<namespace>:<name>"`).
+ * @param options - Declaration options; pass `{ advised: false }` when a
+ *   scanner rather than an advice rule consumes the value.
  * @returns The annotation handle.
  *
  * @example
@@ -544,8 +567,11 @@ export function dualAnnotation<T>(name: string): DualAnnotationKey<T> {
  * sources.of(AppConfig); // [{ 'server.port': 8080 }]
  * ```
  */
-export function annotationHandle<T>(name: string): AnnotationHandle<T> {
+export function annotationHandle<T>(name: string, options?: AnnotationOptions): AnnotationHandle<T> {
     const parsed = parseAnnotationKey(name);
+    if (options?.advised === false) {
+        registerUnadvisedAnnotationKey(name);
+    }
     return Object.freeze({
         key: name,
         name: parsed.name,

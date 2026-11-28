@@ -409,6 +409,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Annotation key space (issue #838): every annotation key now follows the
+  `<namespace>:<name>[:<member>]` grammar and every decorator writes one key.
+  `@scheduled` stores under `schedule:scheduled:<method>` (was
+  `schedule:<method>`); `@configurationProperties` stores one
+  `{ prefix, relaxed, schema }` record (was four class keys); `@entity`
+  stores `{ name }` (was marker + `orm:entityName`); `@property` stores
+  `{ path, type }` (was path + `config:propertyType:<field>`); the `@*Call`
+  family stores per-method keys (was one class-level map), so a subclass's
+  call configs union with the ones it inherits. Inherited `@scheduled` and
+  `@jobHandler` methods now register on decorated subclasses, and the
+  startup diagnostic warns only about annotations an advice rule is expected
+  to claim (`{ advised: false }` opts scanner metadata out). Decorator names,
+  call signatures, and the supported read functions are unchanged. See the
+  [migration guide](docs/migrations/2026-11-28_ANNOTATION_KEY_SPACE.md).
 - Annotation and advice model:
   `@cached`, `@traced`, `@counted`, and `@transactional` now declare instead of
   wrapping the method, and an interceptor runs each one. A decorated method on

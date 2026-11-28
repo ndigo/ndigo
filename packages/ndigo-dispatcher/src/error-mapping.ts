@@ -30,7 +30,7 @@ const { assign } = Object;
  * The `error:handler` handle: the `@errorHandler` decorator writes it, the
  * utility object and `likeErrorHandler` read it.
  */
-const errorHandlerSpec = classAnnotation<true>('error:handler');
+const errorHandlerSpec = classAnnotation<true>('error:handler', { advised: false });
 
 /**
  * Invoked via the `errorHandler` decorator.
@@ -56,7 +56,7 @@ const hasErrorHandler = (target: unknown): boolean => {
 /**
  * The `error:mapping` handle: `@errorMapping` writes the per-method value.
  */
-const errorMappingSpec = methodAnnotation<Constructable<Error>[]>('error:mapping');
+const errorMappingSpec = methodAnnotation<Constructable<Error>[]>('error:mapping', { advised: false });
 
 /**
  * Invoked via the `errorMapping` decorator.

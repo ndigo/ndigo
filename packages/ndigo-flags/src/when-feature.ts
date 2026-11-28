@@ -22,7 +22,7 @@ export const WHEN_FEATURE_KEY = 'flags:whenFeature';
 /**
  * The `@whenFeature` handle: the decorator writes it, the reader reads it.
  */
-const whenFeatureSpec = dualAnnotation<string>(WHEN_FEATURE_KEY);
+const whenFeatureSpec = dualAnnotation<string>(WHEN_FEATURE_KEY, { advised: false });
 
 /**
  * Marks a class or method as gated on a feature flag: the handler is only

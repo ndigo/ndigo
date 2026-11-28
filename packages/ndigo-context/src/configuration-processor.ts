@@ -14,7 +14,6 @@ import {
     getPropertySourceMetadata,
     hasConfigurationMetadata,
     hasEntryMetadata,
-    hasPropertyMetadata,
     hasPropertySourceMetadata,
     type EntryMetadata,
 } from './_configuration-metadata.js';
@@ -106,9 +105,9 @@ class ConfigurationParser {
         // Config instances are plain decorated classes: iterate via string keys
         const properties: Record<string, unknown> = config as Record<string, unknown>;
         for (const key in properties) {
-            if (hasPropertyMetadata(config, key)) {
-                const path = getPropertyMetadata(config, key),
-                    value = this.environment.getProperty(path);
+            const path = getPropertyMetadata(config, key);
+            if (path !== undefined) {
+                const value = this.environment.getProperty(path);
                 defineProperty(config, key, {
                     value: value,
                     configurable: true,

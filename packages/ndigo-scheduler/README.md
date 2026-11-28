@@ -69,8 +69,8 @@ Complete generated reference (all exports): run `pnpm doc:api`.
 
 - `@scheduled(spec)` — marks a method as a scheduled task
 - `resolveScheduledSpec(spec)` — normalize + validate a spec
-- `getScheduledSpec(cls, method)`, `SCHEDULED_METADATA_PREFIX` — metadata
-  access (used by the registry)
+- `getScheduledSpec(cls, method)`, `scheduledSpec` / `SCHEDULED_METADATA_KEY`
+  (`schedule:scheduled`) — metadata access (used by the registry)
 - `TimeZones` — curated common IANA identifiers
 - `isValidTimeZone(zone)` — `Intl`-backed validation
 - `parseDuration(value)` — `'10s'`-style → milliseconds

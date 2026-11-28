@@ -11,18 +11,29 @@
 import { compareBy, getSymbolMetadata, stringComparator } from '@ndigo/core';
 import { z } from 'zod';
 
+/**
+ * A `@property` field's declaration: the environment keypath the field binds
+ * from and, when `@property(path, Type)` carried one, the conversion target
+ * (a type constructor or its name).
+ *
+ * @example
+ * ```ts
+ * const declaration: PropertyDeclaration = { path: 'server.port', type: Number };
+ * ```
+ */
+export interface PropertyDeclaration {
+    /** The property path to resolve from the environment. */
+    path: string;
+    /** The declared conversion target, when one was given. */
+    type?: unknown;
+}
+
 /** Metadata-key constants and helpers shared with `@ndigo/boot`'s binding
  * (and its schema decorator) — the metadata keys are written by the context
  * decorators and read here, so they live with the writer. */
 
-/** The `@configurationProperties` class prefix marker (`boot:configurationPropertiesPrefix`). */
-export const CONFIG_PROPS_PREFIX = 'boot:configurationPropertiesPrefix';
-
-/** The relaxed-binding opt-in marker (`boot:configurationPropertiesRelaxed`). */
-export const CONFIG_PROPS_RELAXED = 'boot:configurationPropertiesRelaxed';
-
-/** The schema-mode marker (`boot:configurationPropertiesSchema`, a zod type). */
-export const CONFIG_PROPS_SCHEMA = 'boot:configurationPropertiesSchema';
+/** The `@configurationProperties` class marker, carrying the declared binding spec. */
+export const CONFIG_PROPS = 'boot:configurationProperties';
 
 /** Field-level property metadata keys (set by the context decorators). */
 export const PROPERTY_KEY = 'config:property:';
@@ -30,8 +41,6 @@ export const PROPERTY_KEY = 'config:property:';
 export const DEFAULT_KEY = 'config:defaultValue:';
 /** Metadata key marking a nested configuration. */
 export const NESTED_KEY = 'config:nested:';
-/** Metadata key for a field's declared type. */
-export const PROPERTY_KEY_TYPE = 'config:propertyType:';
 
 /**
  * Reads configuration metadata from a class constructor.
@@ -98,10 +107,11 @@ function collectDeclaredProperties(
             }
             continue;
         }
-        const fieldPath = meta[`${PROPERTY_KEY}${fieldName}`] as string | undefined;
+        const declaration = meta[`${PROPERTY_KEY}${fieldName}`] as PropertyDeclaration | undefined;
+        const fieldPath = declaration?.path;
         if (!fieldPath) continue;
         const key = prefix ? `${prefix}.${fieldPath}` : fieldPath;
-        if (!into.has(key)) into.set(key, declaredTypeOf(meta[`${PROPERTY_KEY_TYPE}${fieldName}`]));
+        if (!into.has(key)) into.set(key, declaredTypeOf(declaration?.type));
     }
 }
 
@@ -129,15 +139,15 @@ function collectDeclaredPropertiesFromMetadata(
             continue;
         }
         if (!metaKey.startsWith(PROPERTY_KEY)) continue;
-        const fieldPath = meta[metaKey];
-        // `@property` stores the keypath string; other `config:property*`
-        // keys (`config:propertySource` from `@propertySource`, the
-        // `config:propertyType:` type entry) carry other shapes and are not
-        // field declarations.
+        // The stored value is a `PropertyDeclaration` (`{ path, type? }`);
+        // other `config:*` keys (`config:propertySource` from
+        // `@propertySource`, the `config:defaultValue:`/`config:nested:`
+        // entries) carry other shapes and are not field declarations.
+        const declaration = meta[metaKey] as PropertyDeclaration | undefined;
+        const fieldPath = declaration?.path;
         if (typeof fieldPath !== 'string') continue;
-        const fieldName = metaKey.slice(PROPERTY_KEY.length);
         const key = prefix ? `${prefix}.${fieldPath}` : fieldPath;
-        if (!into.has(key)) into.set(key, declaredTypeOf(meta[`${PROPERTY_KEY_TYPE}${fieldName}`]));
+        if (!into.has(key)) into.set(key, declaredTypeOf(declaration?.type));
     }
 }
 
@@ -213,8 +223,9 @@ function declaredTypeFromSchema(field: unknown): string | undefined {
  */
 export function declaredConfigurationProperties(ctor: new () => unknown): DeclaredConfigurationProperty[] {
     const meta = getMetadata(ctor);
-    const prefix = meta[CONFIG_PROPS_PREFIX] as string | undefined;
-    const schema = meta[CONFIG_PROPS_SCHEMA] as z.ZodObject | undefined;
+    const spec = meta[CONFIG_PROPS] as { prefix?: string; schema?: z.ZodObject } | undefined;
+    const prefix = spec?.prefix;
+    const schema = spec?.schema;
     const declared = new Map<string, string | undefined>();
 
     if (schema) {

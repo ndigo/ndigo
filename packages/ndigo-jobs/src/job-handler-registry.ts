@@ -1,11 +1,11 @@
 /**
  * `JobHandlerRegistry` — discovers `@jobHandler` methods and holds handlers.
  */
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { FrameworkError } from '@ndigo/core';
 import { like } from '@ndigo/util/types';
 import type { ApplicationContext } from '@ndigo/context';
 import type { AsyncDestroyable } from '@ndigo/factory';
-import { JOB_HANDLER_METADATA_PREFIX, type JobHandler, type JobHandlerMetadata } from './job-handler';
+import { jobHandlerSpec, type JobHandler, type JobHandlerMetadata } from './job-handler';
 
 /**
  * One registered handler, ready to execute.
@@ -198,10 +198,8 @@ export class JobHandlerRegistry implements AsyncDestroyable {
     }
 
     #scanValue(name: string, value: unknown): void {
-        const metadata = getSymbolMetadata(value);
-
         if (typeof value === 'function') {
-            const hasHandlers = Object.keys(metadata).some((key) => key.startsWith(JOB_HANDLER_METADATA_PREFIX));
+            const hasHandlers = jobHandlerSpec.members(value).length > 0;
             if (hasHandlers) {
                 throw new FrameworkError(
                     `JobHandlerRegistry: entry '${name}' has @jobHandler methods but is registered as a class, not an ` +
@@ -212,15 +210,11 @@ export class JobHandlerRegistry implements AsyncDestroyable {
         }
 
         const owner = value as Record<string, unknown>;
-        for (const [key, raw] of Object.entries(metadata)) {
-            if (!key.startsWith(JOB_HANDLER_METADATA_PREFIX)) {
-                continue;
-            }
-            const registration = raw as JobHandlerMetadata; // written by @jobHandler at decoration time
+        for (const methodName of jobHandlerSpec.members(value)) {
+            const registration = jobHandlerSpec.of(value, methodName) as JobHandlerMetadata; // written by @jobHandler at decoration time
             if (registration === null || typeof registration !== 'object' || typeof registration.type !== 'string') {
                 continue;
             }
-            const methodName = key.substring(JOB_HANDLER_METADATA_PREFIX.length);
             const method = owner[methodName];
             if (typeof method !== 'function') {
                 throw new FrameworkError(

@@ -13,29 +13,30 @@ import type { ApplicationContext } from '@ndigo/context';
 // tooling (`@ndigo/inspect`) can consume it without the boot layer;
 // the public functions are re-exported below unchanged.
 import {
-    CONFIG_PROPS_PREFIX,
-    CONFIG_PROPS_RELAXED,
-    CONFIG_PROPS_SCHEMA,
+    CONFIG_PROPS,
     DEFAULT_KEY,
     NESTED_KEY,
     PROPERTY_KEY,
-    PROPERTY_KEY_TYPE,
     getMetadata,
     relaxedKeyCandidates,
     toLookupKey,
+    type PropertyDeclaration,
 } from '@ndigo/context';
 
-const CONFIG_PROPS = 'boot:configurationProperties';
+/**
+ * The declaration `@configurationProperties` records: the keypath prefix,
+ * the relaxed-binding opt-in, and the schema-mode zod type.
+ */
+interface ConfigurationPropertiesSpec {
+    prefix?: string;
+    relaxed?: boolean;
+    schema?: z.ZodObject;
+}
 
 /**
- * The `@configurationProperties` handles — one per key the decorator writes.
- * The prefix/relaxed/schema keys predate the primitives and keep their
- * strings (the binder in this file and `@ndigo/inspect` read them).
+ * The `@configurationProperties` handle — one key for the whole declaration.
  */
-const configurationPropertiesSpec = classAnnotation<true>(CONFIG_PROPS),
-    configurationPropertiesPrefix = classAnnotation<string>(CONFIG_PROPS_PREFIX),
-    configurationPropertiesRelaxed = classAnnotation<true>(CONFIG_PROPS_RELAXED),
-    configurationPropertiesSchema = classAnnotation<z.ZodObject>(CONFIG_PROPS_SCHEMA);
+const configurationPropertiesSpec = classAnnotation<ConfigurationPropertiesSpec>(CONFIG_PROPS, { advised: false });
 
 /**
  * Options for {@link configurationProperties}.
@@ -114,16 +115,11 @@ export interface ConfigurationPropertiesOptions {
  */
 export function configurationProperties(prefix?: string, options?: ConfigurationPropertiesOptions) {
     return function <T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
-        configurationPropertiesSpec(true)(target, context);
-        if (prefix) {
-            configurationPropertiesPrefix(prefix)(target, context);
-        }
-        if (options?.relaxed) {
-            configurationPropertiesRelaxed(true)(target, context);
-        }
-        if (options?.schema) {
-            configurationPropertiesSchema(options.schema)(target, context);
-        }
+        configurationPropertiesSpec({
+            ...(prefix !== undefined ? { prefix } : {}),
+            ...(options?.relaxed ? { relaxed: true } : {}),
+            ...(options?.schema ? { schema: options.schema } : {}),
+        })(target, context);
         return target;
     };
 }
@@ -157,7 +153,7 @@ export function isConfigurationProperties(target: unknown): boolean {
  * ```
  */
 export function getConfigurationPropertiesPrefix(target: unknown): string | undefined {
-    return configurationPropertiesPrefix.of(target);
+    return configurationPropertiesSpec.of(target)?.prefix;
 }
 
 export { property, defaultValue, nestedConfig };
@@ -275,9 +271,10 @@ export function resolveConfigurationProperties<T>(
     context: ApplicationContext
 ): ConfigurationPropertiesResult<T> {
     const meta = getMetadata(ctor);
-    const prefix = meta[CONFIG_PROPS_PREFIX] as string | undefined;
-    const relaxed = meta[CONFIG_PROPS_RELAXED] === true;
-    const schema = meta[CONFIG_PROPS_SCHEMA] as z.ZodObject | undefined;
+    const spec = meta[CONFIG_PROPS] as ConfigurationPropertiesSpec | undefined;
+    const prefix = spec?.prefix;
+    const relaxed = spec?.relaxed === true;
+    const schema = spec?.schema;
     const instance = new ctor();
 
     if (schema) {
@@ -299,7 +296,8 @@ export function resolveConfigurationProperties<T>(
             continue;
         }
 
-        const fieldPath = meta[`${PROPERTY_KEY}${key}`] as string | undefined;
+        const declaration = meta[`${PROPERTY_KEY}${key}`] as PropertyDeclaration | undefined;
+        const fieldPath = declaration?.path;
         if (!fieldPath) continue;
 
         const fullPath = prefix ? `${prefix}.${fieldPath}` : fieldPath;
@@ -421,10 +419,8 @@ function resolveFromSchema<T>(
  * declared type first, else inference from the instance's current value.
  */
 function targetFor(instance: unknown, key: string, meta: Record<string, unknown>): string {
-    const declared = meta[`${PROPERTY_KEY_TYPE}${key}`] as
-        | Constructable<number | boolean | Date | string>
-        | string
-        | undefined;
+    const declaration = meta[`${PROPERTY_KEY}${key}`] as PropertyDeclaration | undefined;
+    const declared = declaration?.type as Constructable<number | boolean | Date | string> | string | undefined;
     if (typeof declared === 'string') return declared;
     if (typeof declared === 'function') return declared.name.toLowerCase();
     // No declared type: infer from the field's current value (initialized by
@@ -540,7 +536,8 @@ function resolveNested<T>(
     const base = prefix ? `${prefix}.${fieldPath}` : fieldPath;
 
     for (const key of Object.getOwnPropertyNames(nestedInstance)) {
-        const fieldPathInner = nestedMeta[`${PROPERTY_KEY}${key}`] as string | undefined;
+        const innerDeclaration = nestedMeta[`${PROPERTY_KEY}${key}`] as PropertyDeclaration | undefined;
+        const fieldPathInner = innerDeclaration?.path;
         if (!fieldPathInner) continue;
         const innerNested = nestedMeta[`${NESTED_KEY}${key}`] === true;
         const fullPath = `${base}.${fieldPathInner}`;

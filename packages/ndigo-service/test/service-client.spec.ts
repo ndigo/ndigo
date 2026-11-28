@@ -6,7 +6,17 @@ import { describe, expect, test, vi, beforeEach, beforeAll } from 'vitest';
 import type { SpanExporter } from '@opentelemetry/sdk-trace-base';
 import { z } from 'zod';
 import { HTTP } from '@ndigo/http';
-import { service, getCall, postCall, putCall, deleteCall, patchCall, queryCall, serviceClient } from '../src';
+import {
+    service,
+    getCall,
+    postCall,
+    putCall,
+    deleteCall,
+    patchCall,
+    queryCall,
+    serviceClient,
+    getServiceCalls,
+} from '../src';
 
 const AccountSchema = z.object({
     id: z.number(),
@@ -161,6 +171,42 @@ describe('serviceClient', () => {
         expect(() => String(client)).not.toThrow();
         expect(typeof client.toString()).toBe('string');
         expect(client.hasOwnProperty('toString')).toBe(false);
+    });
+
+    test('a subclass unions its calls with the ones it inherits', () => {
+        @service('accounts', { baseUrl: 'https://api.example.com' })
+        class BaseAPI {
+            @getCall('/users/{id}')
+            getById(id: number): unknown {
+                return undefined as unknown;
+            }
+        }
+        class ExtendedAPI extends BaseAPI {
+            @getCall('/users/{id}/profile')
+            getProfile(id: number): unknown {
+                return undefined as unknown;
+            }
+        }
+
+        const calls = getServiceCalls(ExtendedAPI);
+        expect(Object.keys(calls).sort()).toEqual(['getById', 'getProfile']);
+
+        // A redeclared method wins over the inherited config.
+        @service('accounts', { baseUrl: 'https://api.example.com' })
+        class OverridingAPI {
+            @getCall('/users/{id}')
+            getById(id: number): unknown {
+                return undefined as unknown;
+            }
+        }
+        class V2API extends OverridingAPI {
+            @getCall('/v2/users/{id}')
+            getById(id: number): unknown {
+                return undefined as unknown;
+            }
+        }
+
+        expect(getServiceCalls(V2API).getById?.path).toBe('/v2/users/{id}');
     });
 });
 

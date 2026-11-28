@@ -203,9 +203,10 @@ Every annotation declares through the primitives in `@ndigo/core`
 (`methodAnnotation` / `classAnnotation` / `fieldAnnotation` /
 `dualAnnotation`) and is read through its handle (`of`, `has`, `members`) —
 one write path, one read path, one enforcement
-(`internal/no-hand-rolled-annotations`). The decision, the two prefix-key
-exceptions, and the key normalizations it forced are recorded in the
-annotation-declaration decision record.
+(`internal/no-hand-rolled-annotations`). The key space — grammar-complete
+keys, one fact per key, and the `advised` marker that separates advice
+annotations from scanner metadata — is recorded in the key-space decision
+record.
 
 ## Naming
 

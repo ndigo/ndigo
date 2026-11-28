@@ -17,7 +17,7 @@ export const TOOL_MAPPING_KEY = 'mcp:toolMapping';
 /**
  * The tool-mapping handle: `@toolMapping` writes it, the projector reads it.
  */
-const toolMappingSpec = methodAnnotation<ToolMappingMetadata>(TOOL_MAPPING_KEY);
+const toolMappingSpec = methodAnnotation<ToolMappingMetadata>(TOOL_MAPPING_KEY, { advised: false });
 
 const toolNamePattern = /^[a-z][a-z0-9_]*$/u;
 const secretPathPattern = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/u;

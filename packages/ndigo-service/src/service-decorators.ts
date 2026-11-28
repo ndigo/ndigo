@@ -2,22 +2,22 @@
  * Declarative service-client decorators.
  */
 import { HTTPMethod } from '@ndigo/http';
-import { annotationHandle, classAnnotation, writeMetadata } from '@ndigo/core';
+import { classAnnotation, methodAnnotation } from '@ndigo/core';
 import { z } from 'zod';
 
 /** Metadata key under which `@service` writes its config. */
 export const SERVICE_METADATA_KEY = 'service:client';
 
-/** Metadata key (prefix) under which `@*Call` writes per-method call config. */
+/** Metadata key (base) under which `@*Call` writes per-method call config (`service:call:<method>`). */
 export const SERVICE_CALL_METADATA_KEY = 'service:call';
 
 /**
- * The service handles. `service:call` accumulates a per-method map (one
- * `@*Call` per method, stacked onto one record), so it has no decorator
- * factory; the `@*Call` decorators merge copy-on-write.
+ * The service handles. `service:call` is per method (one `@*Call` per
+ * method), so reads walk the hierarchy and a subclass's calls union with the
+ * ones it inherits — nearest declaration wins per method.
  */
-const serviceSpec = classAnnotation<ServiceClientConfig>(SERVICE_METADATA_KEY),
-    serviceCallsSpec = annotationHandle<Record<string, ServiceCallConfig>>(SERVICE_CALL_METADATA_KEY);
+const serviceSpec = classAnnotation<ServiceClientConfig>(SERVICE_METADATA_KEY, { advised: false }),
+    serviceCallSpec = methodAnnotation<ServiceCallConfig>(SERVICE_CALL_METADATA_KEY, { advised: false });
 
 /**
  * Configuration for a `@service`-decorated client.
@@ -95,7 +95,14 @@ export function getServiceConfig(target: object): ServiceClientConfig | undefine
  * ```
  */
 export function getServiceCalls(target: object): Record<string, ServiceCallConfig> {
-    return serviceCallsSpec.of(target) ?? {};
+    const calls: Record<string, ServiceCallConfig> = {};
+    for (const methodName of serviceCallSpec.members(target)) {
+        const config = serviceCallSpec.of(target, methodName);
+        if (config !== undefined) {
+            calls[methodName] = config;
+        }
+    }
+    return calls;
 }
 
 /**
@@ -141,14 +148,7 @@ function callDecorator(method: HTTPMethod) {
                         `Use @service on the class and @getCall/@postCall (etc.) on its methods.`
                 );
             }
-            // Copy-on-write merge: the previous record is never mutated, so a
-            // subclass inheriting calls keeps the parent's map intact.
-            const calls =
-                (context.metadata[serviceCallsSpec.key] as Record<string, ServiceCallConfig> | undefined) ?? {};
-            writeMetadata(context.metadata, serviceCallsSpec.key, {
-                ...calls,
-                [String(context.name)]: { method, path, ...config } satisfies ServiceCallConfig,
-            });
+            serviceCallSpec({ method, path, ...config })(_target as Function, context);
         };
     };
 }

@@ -13,6 +13,7 @@ import {
     type DualAnnotationKey,
     type MethodAnnotationKey,
 } from '../src/annotation';
+import { isAdvisedAnnotationKey } from '../src/annotation-registry';
 
 function methodContext(name: string, metadata: Record<string, unknown> = {}): ClassMethodDecoratorContext {
     return { kind: 'method', name, metadata } as unknown as ClassMethodDecoratorContext;
@@ -380,5 +381,34 @@ describe('annotationHandle', () => {
         sources.define(AppConfig, [{ 'server.port': '8080' }]);
         expect(sources.delete(AppConfig)).toBe(true);
         expect(sources.has(AppConfig)).toBe(false);
+    });
+});
+
+describe('the advised marker', () => {
+    test('defaults to advised', () => {
+        const audited = methodAnnotation<{ action: string }>('markers:audited');
+        const sources = annotationHandle<string>('markers:sources');
+
+        expect(isAdvisedAnnotationKey(audited.key)).toBe(true);
+        expect(isAdvisedAnnotationKey(sources.key)).toBe(true);
+    });
+
+    test('opts a key out of the diagnostic, through every factory', () => {
+        const scanned = methodAnnotation<true>('markers:scannedMethod', { advised: false });
+        const marker = classAnnotation<true>('markers:scannedClass', { advised: false });
+        const bound = fieldAnnotation<true>('markers:scannedField', { advised: false });
+        const either = dualAnnotation<true>('markers:scannedDual', { advised: false });
+        const reader = annotationHandle<true>('markers:scannedHandle', { advised: false });
+
+        for (const key of [scanned.key, marker.key, bound.key, either.key, reader.key]) {
+            expect(isAdvisedAnnotationKey(key)).toBe(false);
+        }
+    });
+
+    test('the opt-out is sticky — a later default declaration cannot re-arm it', () => {
+        const first = methodAnnotation<true>('markers:sticky', { advised: false });
+        methodAnnotation<true>('markers:sticky');
+
+        expect(isAdvisedAnnotationKey(first.key)).toBe(false);
     });
 });

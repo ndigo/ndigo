@@ -57,6 +57,26 @@ describe('@ndigo/scheduler ScheduleRegistry', () => {
         expect(scheduler.taskNames().sort()).toEqual(['housekeeping.beat', 'housekeeping.purge']);
     });
 
+    test('inherited @scheduled methods register on the subclass', () => {
+        class BaseTasks {
+            @scheduled('0 0 * * *')
+            nightly(): void {
+                /* no-op */
+            }
+        }
+        class SubTasks extends BaseTasks {
+            @scheduled({ fixedRate: '10s' })
+            heartbeat(): void {
+                /* no-op */
+            }
+        }
+
+        context.setValue('subTasks', new SubTasks());
+        registry.scan(context, scheduler);
+
+        expect(scheduler.taskNames().sort()).toEqual(['subTasks.heartbeat', 'subTasks.nightly']);
+    });
+
     test('binds each run to its owner instance', async () => {
         const home = new Housekeeping();
         context.setValue('housekeeping', home);

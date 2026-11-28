@@ -42,13 +42,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `entry` — Creates an entry decorator from an explicit entry name (or context token).
 - `ConfigurationProcessor` — A EntryRegistryProcessor used for processing of `configuration` classes. This processor should be prioritized as it is important that any `entry` methods decla…
 - `MetadataConfigApplicationContext` — Application context that parses `@configuration` classes and registers their `@entry` values.
-- `CONFIG_PROPS_PREFIX` — The `@configurationProperties` class prefix marker (`boot:configurationPropertiesPrefix`).
-- `CONFIG_PROPS_RELAXED` — The relaxed-binding opt-in marker (`boot:configurationPropertiesRelaxed`).
-- `CONFIG_PROPS_SCHEMA` — The schema-mode marker (`boot:configurationPropertiesSchema`, a zod type).
+- `PropertyDeclaration` *(type)* — A `@property` field's declaration: the environment keypath the field binds from and, when `@property(path, Type)` carried one, the conversion target (a type co…
+- `CONFIG_PROPS` — The `@configurationProperties` class marker, carrying the declared binding spec.
 - `PROPERTY_KEY` — Field-level property metadata keys (set by the context decorators).
 - `DEFAULT_KEY` — Metadata key for a field's default value.
 - `NESTED_KEY` — Metadata key marking a nested configuration.
-- `PROPERTY_KEY_TYPE` — Metadata key for a field's declared type.
 - `getMetadata` — Reads configuration metadata from a class constructor.
 - `DeclaredConfigurationProperty` *(type)* — A configuration property declared by a `@configurationProperties` class.
 - `declaredConfigurationProperties` — Enumerate the configuration keys a `@configurationProperties` class declares, without resolving any value.

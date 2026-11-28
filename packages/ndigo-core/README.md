@@ -82,7 +82,11 @@ that applies to a class or a method. Each returns a **handle** carrying the
 read/write surface: `of(target, member?)`, `has(...)`, `members(target)`
 (every annotated member across the hierarchy), `define(...)`, and
 `delete(...)`; `annotationHandle(name)` gives that surface alone for
-annotations that accumulate or write more than one key.
+annotations that accumulate or write more than one key. A declaration also
+says whether method advice is expected to claim it — the default — or passes
+`{ advised: false }` when a scanner, guard, or interceptor consumes the value
+instead; `isAdvisedAnnotationKey(key)` reads that marker, and the startup
+diagnostic in `@ndigo/advice` warns only about advised keys nothing claims.
 
 `ensureSymbolMetadata(target)` returns a class's metadata record, creating it
 when absent — the one supported way to write a declaration imperatively, since

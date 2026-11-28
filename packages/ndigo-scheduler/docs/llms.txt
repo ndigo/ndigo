@@ -18,7 +18,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `NormalizedScheduledSpec` *(type)* — The normalized, validated schedule record written into `Symbol.metadata` by `@scheduled`.
 - `TimeZones` — Curated common IANA time-zone identifiers.
 - `isValidTimeZone` — Validates an IANA time-zone identifier using the platform's ICU data.
-- `SCHEDULED_METADATA_PREFIX` — Metadata key prefix under which `@scheduled` writes its per-method spec (`schedule:<methodName>`).
+- `SCHEDULED_METADATA_KEY` — Metadata key under which `@scheduled` writes its per-method spec (`schedule:scheduled:<methodName>`).
+- `scheduledSpec` — The `schedule:scheduled` handle: the decorator writes it, the registry reads it.
 - `resolveScheduledSpec` — Normalizes and validates a ScheduledSpec into its canonical form.
 - `scheduled` — Marks a method as a scheduled task.
 - `getScheduledSpec` — Reads the schedule recorded by `@scheduled` for a method.

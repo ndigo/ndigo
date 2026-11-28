@@ -10,7 +10,7 @@ export const SOCKET_MAPPING_KEY = 'route:socket';
 /**
  * The socket-endpoint marker handle: `@socketMapping` writes it per method.
  */
-const socketMappingSpec = methodAnnotation<true>(SOCKET_MAPPING_KEY);
+const socketMappingSpec = methodAnnotation<true>(SOCKET_MAPPING_KEY, { advised: false });
 
 /**
  * Marks a method as a WebSocket endpoint at the given path.

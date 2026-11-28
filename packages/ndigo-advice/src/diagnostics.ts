@@ -6,7 +6,7 @@
  * methods run unadvised and the omission is invisible until someone notices
  * missing traces. This diagnostic names it once per class, at weave time.
  */
-import { getSymbolMetadata } from '@ndigo/core';
+import { isAdvisedAnnotationKey, metadataOf } from '@ndigo/core';
 
 /**
  * Classes already reported. A class can be instantiated many times; the
@@ -15,14 +15,28 @@ import { getSymbolMetadata } from '@ndigo/core';
 const REPORTED = new WeakSet<Function>();
 
 /**
- * The member-scoped keys a class declares.
+ * The annotation key a member-scoped metadata key was written under, and the
+ * member it names. The grammar is `<namespace>:<name>[:<member>]`, so the
+ * base is everything before the last colon.
+ *
+ * @param metadataKey - The member-scoped metadata key.
+ * @returns The `[baseKey, member]` pair.
+ */
+function splitMemberKey(metadataKey: string): [string, string] {
+    const lastColon = metadataKey.lastIndexOf(':');
+    return [metadataKey.slice(0, lastColon), metadataKey.slice(lastColon + 1)];
+}
+
+/**
+ * The member-scoped keys a class declares, walking the class hierarchy so
+ * inherited declarations appear. Deduplicated; own declarations first.
  *
  * Metadata keys use `<namespace>:<name>[:<member>]`. A two-segment key is a
  * class-level declaration; three or more segments name a member. Values that
- * are not strings are ignored — the grammar belongs to the declaring package,
- * and this scan must never throw on unusual keys.
+ * are not strings are ignored — the grammar belongs to the declaring
+ * package, and this scan must never throw on unusual keys.
  *
- * @param targetType - The declaring class.
+ * @param targetType - The declaring class, or an instance of it.
  * @returns The member-scoped metadata keys.
  *
  * @example
@@ -30,18 +44,24 @@ const REPORTED = new WeakSet<Function>();
  * annotatedMembers();
  * ```
  */
-export function annotatedMembers(targetType: Function): readonly string[] {
-    const metadata = getSymbolMetadata(targetType);
-    const keys: string[] = [];
+export function annotatedMembers(targetType: unknown): readonly string[] {
+    const keys = new Set<string>();
 
-    for (const key of Object.keys(metadata)) {
-        const segments = key.split(':');
-        if (segments.length >= 3 && segments.every((segment) => segment.length > 0)) {
-            keys.push(key);
+    let carrier: unknown =
+        typeof targetType === 'function'
+            ? targetType
+            : (targetType as { constructor?: unknown } | undefined)?.constructor;
+    while (carrier !== null && carrier !== undefined) {
+        for (const key of Object.keys(metadataOf(carrier))) {
+            keys.add(key);
         }
+        carrier = Object.getPrototypeOf(carrier);
     }
 
-    return keys;
+    return [...keys].filter((key) => {
+        const segments = key.split(':');
+        return segments.length >= 3 && segments.every((segment) => segment.length > 0);
+    });
 }
 
 /**
@@ -76,12 +96,20 @@ function claimReport(targetType: Function): boolean {
  * ```
  */
 export function unadvisedAnnotationWarning(targetType: Function, entryName: string): string | undefined {
-    const annotated = annotatedMembers(targetType);
-    if (annotated.length === 0 || !claimReport(targetType)) {
+    // Only annotations a rule is expected to claim count — routes, config
+    // properties, guards, and scanner metadata declare member-scoped keys
+    // nothing advises by design (isAdvisedAnnotationKey).
+    const members = [
+        ...new Set(
+            annotatedMembers(targetType)
+                .filter((key) => isAdvisedAnnotationKey(splitMemberKey(key)[0]))
+                .map((key) => splitMemberKey(key)[1])
+        ),
+    ].sort();
+    if (members.length === 0 || !claimReport(targetType)) {
         return undefined;
     }
 
-    const members = [...new Set(annotated.map((key) => key.split(':').slice(2).join(':')))].sort();
     return (
         `entry '${entryName}' declares annotations on ${members.map((member) => `'${member}'`).join(', ')} ` +
         `but no registered rule advises them — those methods run unadvised. ` +

@@ -38,6 +38,7 @@ oxlint executes the TypeScript directly (Node ≥24 type stripping), so:
 | `internal/no-mixed-case-acronyms`              | Acronyms follow `STYLE_GUIDE` casing                                                                                                                |
 | `internal/no-uppercase-regexp-constants`       | RegExp instances are objects — camelCase                                                                                                            |
 | `internal/no-global-state-in-create-factories` | `create*` factories must not reference mutable module/class state — the `create*` vs `get*` split                                                   |
+| `internal/no-hand-rolled-annotations`          | Decorator metadata is written only by the annotation primitives and their write helpers in `@ndigo/core` — never by a decorator body (see AD-118)   |
 | `internal/require-doc-header`                  | Source files begin with a canonical doc header carrying a module summary (TSDoc standard; no tags)                                                  |
 | `internal/valid-tsdoc`                         | TSDoc syntax in doc comments is valid (`@microsoft/tsdoc`): no unknown/legacy tags, well-formed inline tags, escaped braces, standard `@param` form |
 | `internal/no-upward-layer-imports`             | Package imports flow only downward through the derived layer ranks (see below)                                                                      |

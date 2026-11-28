@@ -21,7 +21,7 @@ ruleTester.run('no-upward-layer-imports', noUpwardLayerImports, {
         {
             // Equal ranks are siblings — free to cross-import.
             code: "import { signal } from '@ndigo/signals';",
-            filename: '/packages/ndigo-core/src/container.ts',
+            filename: '/packages/ndigo-cluster/src/registry.ts',
         },
         {
             code: "import { X } from '@ndigo/core/container';",

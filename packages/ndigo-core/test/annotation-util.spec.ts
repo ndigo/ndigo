@@ -91,8 +91,10 @@ describe('makeMethodDiscoverable', () => {
     });
 
     test('leaves an already-enumerable method untouched', () => {
-        class Base {}
-        Base.prototype.enumerated = function enumerated(): void {};
+        class Base {
+            enumerated(): void {}
+        }
+        // Upgrade the method to enumerable before the helper sees it.
         Object.defineProperty(Base.prototype, 'enumerated', { enumerable: true });
         const instance = new Base();
         const before = Object.getOwnPropertyDescriptor(Base.prototype, 'enumerated');

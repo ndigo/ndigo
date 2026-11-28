@@ -18,13 +18,13 @@ export const LAYER_RANK: Record<string, number> = {
     util: 0,
     // 1 — kernel primitives
     core: 1,
-    signals: 1,
-    // 2 — building blocks (auth-core joins: its decorators declare through
-    // @ndigo/core's annotation primitives, AD-118)
+    // 2 — building blocks (signals joins: it depends on core/log/util — the
+    // map had drifted; caught by the layers spec)
     'auth-core': 2,
     cluster: 2,
     collections: 2,
     factory: 2,
+    signals: 2,
     // 3 — primitives
     advice: 3,
     content: 3,

@@ -3,14 +3,12 @@
  */
 
 import '@tsmetadata/polyfill';
-import { ensureSymbolMetadata, getSymbolMetadata, IllegalStateError } from '@ndigo/core';
+import { annotationHandle, IllegalStateError, methodAnnotation } from '@ndigo/core';
 import { getFunctionParamNames } from './_decorator-util';
 import { isSocketMapping } from './socket-mapping';
 import { getRouteMapping } from './route-mapping';
 import { InvalidParameterMappingError } from './error';
 import { MethodParameter, MethodParameterType, type ParameterExtractor, type ParameterMap } from './parameter-types';
-
-const { defineProperty } = Reflect;
 
 export * from './parameter-types';
 export * from './parameter-factories';
@@ -33,22 +31,26 @@ export * from './parameter-factories';
  * @returns The method decorator.
  */
 export function parameters(paramMap: ParameterMap) {
-    return function (target: unknown, context: ClassMethodDecoratorContext): void {
-        // Store the raw parameter map declaratively. The framework converts
-        // it to MethodParameter[] at registration time, where the mapping
-        // kind (route/request/socket) is known: HTTP and browser mappings
-        // bind method arguments positionally; socket mappings resolve the
-        // sources into `session.params`. Validation (names-in-signature and
-        // source-vs-mapping-kind compatibility) also happens there, not at
-        // decoration time, so the same decorator works across all three.
-        context.metadata[`method:parameters:${String(context.name)}`] = paramMap;
-    };
+    return parametersSpec(paramMap);
 }
 
-/** Metadata key suffix for the raw parameter map (name → extractor). */
-const PARAMETER_MAP_KEY = (name: string | symbol) => `method:parameters:${String(name)}`;
-/** Metadata key suffix for the converted positional parameters array. */
-const PARAMETER_ARRAY_KEY = (name: string | symbol) => `method:parameter:${String(name)}`;
+/**
+ * The `@parameters` handle: the decorator writes the raw map per method;
+ * the framework converts it to `MethodParameter[]` at registration time,
+ * where the mapping kind (route/request/socket) is known — HTTP and browser
+ * mappings bind method arguments positionally, socket mappings resolve the
+ * sources into `session.params`. Validation (names-in-signature and
+ * source-vs-mapping-kind compatibility) also happens there, not at
+ * decoration time, so the same decorator works across all three.
+ */
+const parametersSpec = methodAnnotation<ParameterMap>('method:parameters');
+
+/**
+ * The resolved-parameter handle: `storeResolvedParameters` writes the
+ * converted array imperatively (registration time), the dispatch pipeline
+ * reads it.
+ */
+const resolvedParametersSpec = annotationHandle<MethodParameter[]>('method:parameter');
 
 /**
  * The mapping kind determines which sources exist for a handler method.
@@ -169,7 +171,7 @@ export function parameterMappingKind(target: unknown, propertyKey: string | symb
  * ```
  */
 export function getParameterMap(target: unknown, propertyKey: string | symbol): ParameterMap | undefined {
-    return getSymbolMetadata(target)[PARAMETER_MAP_KEY(propertyKey)];
+    return parametersSpec.of(target, propertyKey);
 }
 
 /**
@@ -319,15 +321,7 @@ export function storeResolvedParameters(
     resolvedParams: MethodParameter[]
 ): void {
     if (resolvedParams.length > 0) {
-        // `ensureSymbolMetadata`, not `getSymbolMetadata`: the latter returns a
-        // fresh `{}` for a class that never received decorator metadata, so the
-        // write would land in a temporary record and be lost.
-        defineProperty(ensureSymbolMetadata(target), PARAMETER_ARRAY_KEY(propertyKey), {
-            value: resolvedParams,
-            configurable: true,
-            enumerable: false,
-            writable: false,
-        });
+        resolvedParametersSpec.define(target, resolvedParams, propertyKey);
     }
 }
 
@@ -344,8 +338,7 @@ export function storeResolvedParameters(
  * ```
  */
 export function getMethodParameter(target: unknown, propertyKey: string | symbol): MethodParameter[] | undefined {
-    const metadata = getSymbolMetadata(target);
-    return metadata[PARAMETER_ARRAY_KEY(propertyKey)];
+    return resolvedParametersSpec.of(target, propertyKey);
 }
 
 /**

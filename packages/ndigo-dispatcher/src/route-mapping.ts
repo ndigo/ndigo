@@ -3,7 +3,7 @@
  */
 
 import '@tsmetadata/polyfill';
-import { FrameworkError, getSymbolMetadata, makeMethodDiscoverable } from '@ndigo/core';
+import { FrameworkError, dualAnnotation, makeMethodDiscoverable } from '@ndigo/core';
 import type { HTTPMethod } from '@ndigo/http';
 import { isString } from '@ndigo/util/types';
 
@@ -65,6 +65,12 @@ const toRouteMappingConfiguration = (value: string | RouteMappingConfiguration):
     isString(value) ? withDefaults(configurationOf(value)) : (value as RouteMappingConfiguration);
 
 /**
+ * The `route:mapping` handle: the class form writes the bare key, the method
+ * form `route:mapping:<method>`. Both store the full configuration.
+ */
+const routeMappingSpec = dualAnnotation<RouteMappingConfiguration>('route:mapping');
+
+/**
  * Get route mapping metadata from a class or method.
  *
  * @param target - The class constructor or prototype to inspect.
@@ -75,11 +81,7 @@ export const getRouteMapping = (
     target: unknown,
     propertyKey?: string | symbol
 ): RouteMappingConfiguration | undefined => {
-    const metadata = getSymbolMetadata(target);
-    if (propertyKey) {
-        return metadata[`route:mapping:${String(propertyKey)}`];
-    }
-    return metadata['route:mapping'];
+    return routeMappingSpec.of(target, propertyKey);
 };
 
 /**
@@ -90,7 +92,7 @@ export const getRouteMapping = (
  * @returns `true` when route mapping metadata is present.
  */
 export const hasRouteMapping = (target: unknown, propertyKey?: string | symbol): boolean => {
-    return getRouteMapping(target, propertyKey) !== undefined;
+    return routeMappingSpec.has(target, propertyKey);
 };
 
 /**
@@ -121,14 +123,9 @@ export function routeMapping(route: string | RouteMappingConfiguration = default
     }
 
     return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
-        if (context.kind === 'class') {
-            // Class decorator
-            context.metadata['route:mapping'] = conf;
-            return;
-        } else if (context.kind === 'method') {
-            // Method decorator
-            context.metadata[`route:mapping:${String(context.name)}`] = conf;
+        routeMappingSpec(conf)(target, context);
 
+        if (context.kind === 'method') {
             // Make the method enumerable where it is declared so `Object.keys`
             // and for...in discovery find base-class-declared methods too.
             context.addInitializer(function (this: unknown) {

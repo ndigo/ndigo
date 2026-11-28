@@ -14,7 +14,7 @@
  */
 
 import '@tsmetadata/polyfill';
-import { Constructable, getSymbolMetadata, makeMethodDiscoverable } from '@ndigo/core';
+import { Constructable, classAnnotation, makeMethodDiscoverable, methodAnnotation } from '@ndigo/core';
 import { isNotNil } from '@ndigo/util/types';
 
 function _hasFunction(key: string, obj: unknown): boolean {
@@ -27,18 +27,23 @@ function _hasFunction(key: string, obj: unknown): boolean {
 const { assign } = Object;
 
 /**
+ * The `error:handler` handle: the `@errorHandler` decorator writes it, the
+ * utility object and `likeErrorHandler` read it.
+ */
+const errorHandlerSpec = classAnnotation<true>('error:handler');
+
+/**
  * Invoked via the `errorHandler` decorator.
  */
 function errorHandlerDecorator(target: unknown, context: ClassDecoratorContext): void {
-    context.metadata['error:handler'] = true;
+    errorHandlerSpec(true)(target, context);
 }
 
 /**
  * Get error handler status
  */
 const getErrorHandler = (target: unknown): boolean => {
-    const metadata = getSymbolMetadata(target);
-    return metadata['error:handler'] === true;
+    return errorHandlerSpec.has(target);
 };
 
 /**
@@ -49,12 +54,17 @@ const hasErrorHandler = (target: unknown): boolean => {
 };
 
 /**
+ * The `error:mapping` handle: `@errorMapping` writes the per-method value.
+ */
+const errorMappingSpec = methodAnnotation<Constructable<Error>[]>('error:mapping');
+
+/**
  * Invoked via the `errorMapping` decorator.
  */
 function errorMappingDecorator(errorClass: Constructable<Error> | Constructable<Error>[] = Error) {
     return function (target: unknown, context: ClassMethodDecoratorContext): void {
         const errors = Array.isArray(errorClass) ? errorClass : [errorClass];
-        context.metadata[`error:mapping:${String(context.name)}`] = errors;
+        errorMappingSpec(errors)(target as Function, context);
 
         // Make the method enumerable where it is declared so `Object.keys`
         // and for...in discovery find base-class-declared methods too.
@@ -68,15 +78,16 @@ function errorMappingDecorator(errorClass: Constructable<Error> | Constructable<
  * Get error mapping for a method
  */
 const getErrorMapping = (target: unknown, propertyKey: string | symbol): Constructable<Error>[] => {
-    const metadata = getSymbolMetadata(target);
-    return metadata[`error:mapping:${String(propertyKey)}`];
+    // The declared type predates the handle; an absent mapping reads as
+    // `undefined` at runtime and `hasErrorMapping` is the presence probe.
+    return errorMappingSpec.of(target, propertyKey) as Constructable<Error>[];
 };
 
 /**
  * Check if method has error mapping
  */
 const hasErrorMapping = (target: unknown, propertyKey: string | symbol): boolean => {
-    return getErrorMapping(target, propertyKey) !== undefined;
+    return errorMappingSpec.has(target, propertyKey);
 };
 
 /**

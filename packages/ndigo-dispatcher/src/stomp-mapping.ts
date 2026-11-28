@@ -8,12 +8,17 @@
  * negotiate the `v12.stomp` / `v11.stomp` / `v10.stomp` WebSocket
  * subprotocol during the upgrade handshake.
  */
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { FrameworkError, methodAnnotation } from '@ndigo/core';
 import { socketMapping } from './socket-mapping';
 import type { RouteMappingConfiguration } from './route-mapping';
 
 /** Metadata key marking a method as a STOMP endpoint. */
 export const STOMP_MAPPING_KEY = 'route:stomp';
+
+/**
+ * The STOMP-endpoint marker handle: `@stompMapping` writes it per method.
+ */
+const stompMappingSpec = methodAnnotation<true>(STOMP_MAPPING_KEY);
 
 /**
  * Marks a method as a STOMP endpoint at the given path.
@@ -39,8 +44,7 @@ export function stompMapping(route: string | RouteMappingConfiguration) {
         if (context.kind !== 'method') {
             throw new FrameworkError('@stompMapping is a method-only decorator.');
         }
-        const name = String(context.name);
-        context.metadata[`${STOMP_MAPPING_KEY}:${name}`] = true;
+        stompMappingSpec(true)(target as Function, context);
         // A STOMP endpoint is also a socket endpoint: the upgrade/dispatch
         // path must recognize and dispatch it.
         socketMapping(route)(target, context);
@@ -65,6 +69,5 @@ export function stompMapping(route: string | RouteMappingConfiguration) {
  * ```
  */
 export function isStompMapping(target: unknown, propertyKey: string | symbol): boolean {
-    const metadata = getSymbolMetadata(target);
-    return metadata[`${STOMP_MAPPING_KEY}:${String(propertyKey)}`] === true;
+    return stompMappingSpec.has(target, propertyKey);
 }

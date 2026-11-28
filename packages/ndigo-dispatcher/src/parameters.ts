@@ -3,7 +3,7 @@
  */
 
 import '@tsmetadata/polyfill';
-import { getSymbolMetadata, IllegalStateError } from '@ndigo/core';
+import { ensureSymbolMetadata, getSymbolMetadata, IllegalStateError } from '@ndigo/core';
 import { getFunctionParamNames } from './_decorator-util';
 import { isSocketMapping } from './socket-mapping';
 import { getRouteMapping } from './route-mapping';
@@ -319,7 +319,10 @@ export function storeResolvedParameters(
     resolvedParams: MethodParameter[]
 ): void {
     if (resolvedParams.length > 0) {
-        defineProperty(getSymbolMetadata(target), PARAMETER_ARRAY_KEY(propertyKey), {
+        // `ensureSymbolMetadata`, not `getSymbolMetadata`: the latter returns a
+        // fresh `{}` for a class that never received decorator metadata, so the
+        // write would land in a temporary record and be lost.
+        defineProperty(ensureSymbolMetadata(target), PARAMETER_ARRAY_KEY(propertyKey), {
             value: resolvedParams,
             configurable: true,
             enumerable: false,

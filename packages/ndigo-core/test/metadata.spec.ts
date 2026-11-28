@@ -62,3 +62,38 @@ describe('getSymbolMetadata', () => {
         });
     });
 });
+
+describe('metadata inheritance (characterization)', () => {
+    /**
+     * Applies a class-level marker the way a decorator would.
+     */
+    function flag(value: string) {
+        return (target: Function, context: ClassDecoratorContext): void => {
+            context.metadata[value] = true;
+        };
+    }
+
+    test('a subclass with no decorators reads the base record', () => {
+        @flag('base')
+        class Base {}
+        class Sub extends Base {}
+
+        // The subclass has no own record; the constructor prototype chain
+        // resolves `Symbol.metadata` to the base's record.
+        expect(Object.hasOwn(Sub, Symbol.metadata)).toBe(false);
+        expect(getSymbolMetadata(Sub)).toMatchObject({ base: true });
+    });
+
+    test('a decorated subclass reads inherited keys but enumerates only its own', () => {
+        @flag('base')
+        class Base {}
+        @flag('sub')
+        class Sub extends Base {}
+
+        // The subclass's own record inherits from the base's record, so a
+        // single-key read sees both. `Object.keys` sees own keys only — the
+        // gap `metadataMembers` exists to close.
+        expect(getSymbolMetadata(Sub)).toMatchObject({ base: true, sub: true });
+        expect(Object.keys(getSymbolMetadata(Sub))).toEqual(['sub']);
+    });
+});

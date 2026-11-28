@@ -12,6 +12,11 @@ import {
     parameters,
     RadixMetadataHandlerMapping,
     InvalidParameterMappingError,
+    getMethodParameter,
+    hasMethodParameter,
+    storeResolvedParameters,
+    MethodParameter,
+    MethodParameterType,
     type SocketSession,
 } from '../src/index';
 
@@ -109,5 +114,34 @@ describe('@parameters source-vs-mapping-kind compatibility', () => {
             expect(error).toBeInstanceOf(InvalidParameterMappingError);
             expect(String(error)).toMatch(/not available for that mapping kind/);
         }
+    });
+});
+
+describe('storeResolvedParameters', () => {
+    test('writes on a class that carries no metadata record yet', () => {
+        // A plain class never decorated with `@parameters` has no
+        // `Symbol.metadata` record. The write must create one, not land in a
+        // temporary `{}` returned by `getSymbolMetadata`.
+        class Bare {
+            handle(): void {}
+        }
+
+        const resolved = [
+            new MethodParameter(MethodParameterType.QUERY, 'q', false, null, undefined, null, undefined, 'q'),
+        ];
+        storeResolvedParameters(Bare.prototype, 'handle', resolved);
+
+        expect(hasMethodParameter(Bare.prototype, 'handle')).toBe(true);
+        expect(getMethodParameter(Bare.prototype, 'handle')).toEqual(resolved);
+    });
+
+    test('stores nothing for an empty parameter list', () => {
+        class Bare {
+            handle(): void {}
+        }
+
+        storeResolvedParameters(Bare.prototype, 'handle', []);
+
+        expect(hasMethodParameter(Bare.prototype, 'handle')).toBe(false);
     });
 });

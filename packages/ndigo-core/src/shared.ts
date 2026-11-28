@@ -1,12 +1,16 @@
 /**
  * TC39 Stage 3 decorator and metadata utilities for shared dependency declarations.
  */
-import '@tsmetadata/polyfill';
 import semver from 'semver';
-import { getSymbolMetadata } from './metadata.js';
+import { classAnnotation } from './annotation.js';
 
 /** Metadata key under which `@sharedDependency` stores its options. */
 export const SHARED_KEY = 'ndigo:shared';
+
+/**
+ * The `@sharedDependency` handle: the decorator writes it, the readers read it.
+ */
+const sharedSpec = classAnnotation<SharedOptions>(SHARED_KEY);
 
 /**
  * Options for the `@sharedDependency` class decorator.
@@ -42,8 +46,8 @@ export interface SharedOptions {
 export function sharedDependency(
     options?: SharedOptions
 ): (target: Function, context: ClassDecoratorContext) => Function {
-    return function (target: Function, context: ClassDecoratorContext): Function {
-        context.metadata[SHARED_KEY] = { singleton: true, ...options };
+    return (target: Function, context: ClassDecoratorContext): Function => {
+        sharedSpec({ singleton: true, ...options })(target, context);
         return target;
     };
 }
@@ -60,8 +64,7 @@ export function sharedDependency(
  * ```
  */
 export function getSharedOptions(target: unknown): SharedOptions | undefined {
-    // Metadata polyfill guarantees a record on decorated classes; read and cast once.
-    return getSymbolMetadata(target)[SHARED_KEY] as SharedOptions | undefined;
+    return sharedSpec.of(target);
 }
 
 /**
@@ -76,7 +79,7 @@ export function getSharedOptions(target: unknown): SharedOptions | undefined {
  * ```
  */
 export function isShared(target: unknown): boolean {
-    return getSharedOptions(target) !== undefined;
+    return sharedSpec.has(target);
 }
 
 /**

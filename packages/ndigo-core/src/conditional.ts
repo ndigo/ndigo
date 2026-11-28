@@ -2,8 +2,8 @@
  * Conditional auto-configuration metadata helpers.
  */
 import '@tsmetadata/polyfill';
+import { classAnnotation, dualAnnotation } from './annotation.js';
 import { FrameworkError } from './error.js';
-import { getSymbolMetadata } from './metadata.js';
 import { Profile } from './profile.js';
 import type { ProfileTerm } from './profile.js';
 
@@ -15,10 +15,15 @@ import type { ProfileTerm } from './profile.js';
  */
 export type ConditionalPlatform = 'browser' | 'node';
 
-const WHEN_PLATFORM = 'boot:whenPlatform';
-const WHEN_PROPERTY = 'boot:whenProperty';
-const WHEN_PROFILE = 'boot:whenProfile';
-const WHEN_MISSING = 'boot:whenMissingEntry';
+/**
+ * The condition handles. The keys predate the primitives and stay stable —
+ * `@ndigo/context`'s behavior tests read them from captured contexts. Every
+ * decorator below is a thin wrapper; every reader goes through the handles.
+ */
+const whenPlatform = classAnnotation<ConditionalPlatform>('boot:whenPlatform');
+const whenPropertySpec = classAnnotation<WhenPropertyOptions>('boot:whenProperty');
+const whenMissingSpec = classAnnotation<string>('boot:whenMissingEntry');
+const whenProfileSpec = dualAnnotation<string>('boot:whenProfile');
 
 /**
  * The runtime surface an active-condition evaluation needs: the environment
@@ -58,19 +63,6 @@ export interface ConditionContext {
 }
 
 /**
- * Class decorator that marks a configuration class as requiring a specific platform.
- *
- * @param condition - The metadata condition key.
- * @param value - The condition value.
- * @param target - The decorated class.
- * @param context - The decorator context.
- * @returns The target class unchanged.
- */
-function conditionalDecorator(key: string, value: unknown, target: Function, context: ClassDecoratorContext): void {
-    context.metadata[key] = value;
-}
-
-/**
  * Marks a configuration class as browser-only.
  *
  * @example
@@ -83,7 +75,7 @@ function conditionalDecorator(key: string, value: unknown, target: Function, con
  * @param context - The decorator context.
  */
 export function whenBrowser(target: Function, context: ClassDecoratorContext): void {
-    conditionalDecorator(WHEN_PLATFORM, 'browser', target, context);
+    whenPlatform('browser')(target, context);
 }
 
 /**
@@ -99,7 +91,7 @@ export function whenBrowser(target: Function, context: ClassDecoratorContext): v
  * @param context - The decorator context.
  */
 export function whenNode(target: Function, context: ClassDecoratorContext): void {
-    conditionalDecorator(WHEN_PLATFORM, 'node', target, context);
+    whenPlatform('node')(target, context);
 }
 
 /**
@@ -132,9 +124,7 @@ export interface WhenPropertyOptions {
  * @param options - Property condition options.
  */
 export function whenProperty(options: WhenPropertyOptions) {
-    return function (target: Function, context: ClassDecoratorContext): void {
-        conditionalDecorator(WHEN_PROPERTY, options, target, context);
-    };
+    return whenPropertySpec(options);
 }
 
 /**
@@ -178,19 +168,7 @@ const normalizeProfileCondition = (expressions: Array<string | ProfileTerm>): st
  * ```
  */
 export function whenProfile(...expressions: Array<string | ProfileTerm>) {
-    const condition = normalizeProfileCondition(expressions);
-    // Generic target keeps the decorator's return type assignable to both
-    // classes and methods (TS1270 would reject a bare `Function` return).
-    return function <M extends Function>(target: M, context: ClassDecoratorContext | ClassMethodDecoratorContext): M {
-        if (context.kind === 'class') {
-            context.metadata[WHEN_PROFILE] = condition;
-        } else if (context.kind === 'method') {
-            context.metadata[`${WHEN_PROFILE}:${String(context.name)}`] = condition;
-        } else {
-            throw new FrameworkError('@whenProfile can only be applied to classes or methods');
-        }
-        return target;
-    };
+    return whenProfileSpec(normalizeProfileCondition(expressions));
 }
 
 /**
@@ -206,9 +184,7 @@ export function whenProfile(...expressions: Array<string | ProfileTerm>) {
  * @param entryName - The entry name that must be absent.
  */
 export function whenMissingEntry(entryName: string) {
-    return function (target: Function, context: ClassDecoratorContext): void {
-        conditionalDecorator(WHEN_MISSING, entryName, target, context);
-    };
+    return whenMissingSpec(entryName);
 }
 
 /**
@@ -223,8 +199,7 @@ export function whenMissingEntry(entryName: string) {
  * ```
  */
 export function getConditionalPlatform(target: unknown): ConditionalPlatform | undefined {
-    const meta = getSymbolMetadata(target);
-    return meta[WHEN_PLATFORM] as ConditionalPlatform | undefined;
+    return whenPlatform.of(target);
 }
 
 /**
@@ -243,8 +218,7 @@ export function getConditionalPlatform(target: unknown): ConditionalPlatform | u
  * ```
  */
 export function getProfileCondition(target: unknown, methodName?: string): string | undefined {
-    const meta = getSymbolMetadata(target);
-    return meta[methodName === undefined ? WHEN_PROFILE : `${WHEN_PROFILE}:${methodName}`] as string | undefined;
+    return whenProfileSpec.of(target, methodName);
 }
 
 /**
@@ -298,9 +272,7 @@ export function isActive(target: unknown, ctx?: ConditionContext): boolean {
         return false;
     }
 
-    const meta: Record<string, unknown> = getSymbolMetadata(target);
-
-    const property = meta[WHEN_PROPERTY] as WhenPropertyOptions | undefined;
+    const property = whenPropertySpec.of(target);
     if (property) {
         if (!ctx) {
             return true;
@@ -310,7 +282,7 @@ export function isActive(target: unknown, ctx?: ConditionContext): boolean {
         }
     }
 
-    const profile = meta[WHEN_PROFILE] as string | undefined;
+    const profile = whenProfileSpec.of(target);
     if (profile) {
         if (!ctx?.acceptsProfiles) {
             return true;
@@ -320,7 +292,7 @@ export function isActive(target: unknown, ctx?: ConditionContext): boolean {
         }
     }
 
-    const missing = meta[WHEN_MISSING] as string | undefined;
+    const missing = whenMissingSpec.of(target);
     if (missing) {
         if (!ctx) {
             return true;

@@ -1,18 +1,21 @@
 /**
- * The `@scheduled` decorator and its metadata key.
+ * `@scheduled` — declarative, Node-only task scheduling.
  */
 import '@tsmetadata/polyfill';
 import { Cron } from 'croner';
-import { assertDecoratorTarget, FrameworkError, getSymbolMetadata, writeMetadata } from '@ndigo/core';
+import { assertDecoratorTarget, FrameworkError, methodAnnotation } from '@ndigo/core';
 import { getErrorMessage } from '@ndigo/util';
 import { isValidTimeZone } from './time-zones';
 import { NormalizedScheduledSpec, ScheduledSpec, parseDuration } from './spec';
 
 /**
- * Metadata key prefix under which `@scheduled` writes its per-method spec
- * (`schedule:<methodName>`).
+ * Metadata key under which `@scheduled` writes its per-method spec
+ * (`schedule:scheduled:<methodName>`).
  */
-export const SCHEDULED_METADATA_PREFIX = 'schedule:';
+export const SCHEDULED_METADATA_KEY = 'schedule:scheduled';
+
+/** The `schedule:scheduled` handle: the decorator writes it, the registry reads it. */
+export const scheduledSpec = methodAnnotation<NormalizedScheduledSpec>(SCHEDULED_METADATA_KEY, { advised: false });
 
 /**
  * Parses a duration field that arrived as `unknown` (from object spread
@@ -180,12 +183,7 @@ export function scheduled(spec: ScheduledSpec) {
     return function (value: Function, context: ClassMethodDecoratorContext): void {
         assertDecoratorTarget(context, ['method'], 'scheduled');
         void value;
-        // `schedule:<method>` is a prefix key — no annotation-name segment,
-        // so it cannot be a handle (a documented grammar exception: renaming
-        // it would make advice's unadvised-annotation diagnostic treat
-        // scheduled methods as advised members). The write still goes
-        // through core's write helper.
-        writeMetadata(context.metadata, `${SCHEDULED_METADATA_PREFIX}${String(context.name)}`, normalized);
+        scheduledSpec(normalized)(value, context);
     };
 }
 
@@ -202,7 +200,5 @@ export function scheduled(spec: ScheduledSpec) {
  * ```
  */
 export function getScheduledSpec(target: object, methodName: string): NormalizedScheduledSpec | undefined {
-    return getSymbolMetadata(target)[`${SCHEDULED_METADATA_PREFIX}${methodName}`] as
-        | NormalizedScheduledSpec
-        | undefined;
+    return scheduledSpec.of(target, methodName);
 }

@@ -8,9 +8,6 @@ import { annotationHandle, classAnnotation } from '@ndigo/core';
 import type { ColumnDefinition, EntityHookDefinition, RelationDefinition } from './metadata';
 
 export const ENTITY_METADATA_KEY = 'orm:entity';
-// Two-segment per the annotation grammar (`<namespace>:<name>`); the previous
-// form, `orm:entity:name`, read like a member annotation.
-export const ENTITY_NAME_METADATA_KEY = 'orm:entityName';
 export const COLUMNS_METADATA_KEY = 'orm:columns';
 export const PRIMARY_METADATA_KEY = 'orm:primary';
 export const GENERATED_COLUMN_METADATA_KEY = 'orm:generatedColumn';
@@ -23,8 +20,7 @@ export const TRANSACTIONAL_METADATA_KEY = 'orm:transactional';
  * captured from a `@primaryColumn` field's context but stored at class level,
  * so the decorator writes it through `writeMetadata`.
  */
-export const entitySpec = classAnnotation<true>(ENTITY_METADATA_KEY, { advised: false }),
-    entityNameSpec = classAnnotation<string>(ENTITY_NAME_METADATA_KEY, { advised: false }),
+export const entitySpec = classAnnotation<{ name: string }>(ENTITY_METADATA_KEY, { advised: false }),
     columnsSpec = annotationHandle<ColumnDefinition[]>(COLUMNS_METADATA_KEY, { advised: false }),
     primarySpec = annotationHandle<string>(PRIMARY_METADATA_KEY, { advised: false }),
     generatedColumnsSpec = annotationHandle<string[]>(GENERATED_COLUMN_METADATA_KEY, { advised: false }),

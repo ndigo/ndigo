@@ -2,13 +2,17 @@
  * `@jobHandler` — declarative, Node-only job handler registration.
  */
 import '@tsmetadata/polyfill';
-import { assertDecoratorTarget, FrameworkError, getSymbolMetadata, writeMetadata } from '@ndigo/core';
+import { assertDecoratorTarget, FrameworkError, methodAnnotation } from '@ndigo/core';
 
 /**
- * Metadata key prefix under which `@jobHandler` writes its per-method
- * registration (`jobs:handler:<methodName>`).
+ * Metadata key under which `@jobHandler` writes its per-method registration
+ * (`jobs:handler:<methodName>`): the base key and its member-scan form.
  */
-export const JOB_HANDLER_METADATA_PREFIX = 'jobs:handler:';
+export const JOB_HANDLER_METADATA_KEY = 'jobs:handler';
+export const JOB_HANDLER_METADATA_PREFIX = `${JOB_HANDLER_METADATA_KEY}:`;
+
+/** The `jobs:handler` handle: the decorator writes it, the registry reads it. */
+export const jobHandlerSpec = methodAnnotation<JobHandlerMetadata>(JOB_HANDLER_METADATA_KEY, { advised: false });
 
 /**
  * Per-handler policy overrides. Either value, when set, wins over the
@@ -113,16 +117,11 @@ export function jobHandler(type: string, options: JobHandlerOptions = {}) {
     return function (value: Function, context: ClassMethodDecoratorContext): void {
         assertDecoratorTarget(context, ['method'], 'jobHandler');
         void value;
-        // `jobs:handler:<method>` is a prefix key — no annotation-name
-        // segment, so it cannot be a handle (a documented grammar exception:
-        // renaming it would make advice's unadvised-annotation diagnostic
-        // treat handler methods as advised members). The write still goes
-        // through core's write helper.
-        writeMetadata(context.metadata, `${JOB_HANDLER_METADATA_PREFIX}${String(context.name)}`, {
+        jobHandlerSpec({
             type,
             ...(maxAttempts !== undefined ? { maxAttempts } : {}),
             ...(timeoutMs !== undefined ? { timeoutMs } : {}),
-        } satisfies JobHandlerMetadata);
+        })(value, context);
     };
 }
 
@@ -139,5 +138,5 @@ export function jobHandler(type: string, options: JobHandlerOptions = {}) {
  * ```
  */
 export function getJobHandlerMetadata(target: object, methodName: string): JobHandlerMetadata | undefined {
-    return getSymbolMetadata(target)[`${JOB_HANDLER_METADATA_PREFIX}${methodName}`] as JobHandlerMetadata | undefined;
+    return jobHandlerSpec.of(target, methodName);
 }

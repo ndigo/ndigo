@@ -9,7 +9,6 @@ import {
     nestedConfigSpec,
     propertySpec,
     propertySourceSpec,
-    propertyTypeSpec,
 } from './_configuration-metadata.js';
 
 /**
@@ -80,10 +79,7 @@ export function property(
         | string
 ) {
     return function (value: undefined, context: ClassFieldDecoratorContext) {
-        propertySpec(path)(value, context);
-        if (propertyType) {
-            propertyTypeSpec(propertyType)(value, context);
-        }
+        propertySpec({ path, ...(propertyType !== undefined ? { type: propertyType } : {}) })(value, context);
     };
 }
 

@@ -8,6 +8,7 @@
 import { annotationHandle, classAnnotation, fieldAnnotation, methodAnnotation } from '@ndigo/core';
 import type { JSONObject } from '@ndigo/core';
 import type { ContextToken } from '@ndigo/factory';
+import type { PropertyDeclaration } from './configuration-metadata.js';
 
 export interface EntryMetadata {
     name: string;
@@ -23,17 +24,15 @@ export const { defineProperty, getOwnPropertyDescriptor } = Reflect,
     CONFIG_PROPERTY_SOURCE = 'config:propertySource',
     CONFIG_DEFAULT_VALUE = 'config:defaultValue',
     CONFIG_NESTED = 'config:nested',
-    CONFIG_PROPERTY_TYPE = 'config:propertyType',
     CONFIG_ENTRY = 'config:entry';
 
 /**
  * The configuration annotation handles, one per key. Field keys are
- * per-field (`key:field`); `config:property:source` accumulates an array via
+ * per-field (`key:field`); `config:propertySource` accumulates an array via
  * `prependMetadata`, so it has no decorator factory.
  */
 export const configurationSpec = classAnnotation<true>(CONFIG_CONSTRUCTOR, { advised: false }),
-    propertySpec = fieldAnnotation<string>(CONFIG_PROPERTY, { advised: false }),
-    propertyTypeSpec = fieldAnnotation<unknown>(CONFIG_PROPERTY_TYPE, { advised: false }),
+    propertySpec = fieldAnnotation<PropertyDeclaration>(CONFIG_PROPERTY, { advised: false }),
     defaultValueSpec = fieldAnnotation<string>(CONFIG_DEFAULT_VALUE, { advised: false }),
     nestedConfigSpec = fieldAnnotation<true>(CONFIG_NESTED, { advised: false }),
     entrySpec = methodAnnotation<EntryMetadata>(CONFIG_ENTRY, { advised: false }),
@@ -46,8 +45,8 @@ export const hasConfigurationMetadata = (target: unknown): boolean => configurat
         propertySpec.has(target, propertyKey),
     hasPropertySourceMetadata = (target: unknown): boolean => propertySourceSpec.has(target),
     hasEntryMetadata = (target: unknown, propertyKey: string | symbol): boolean => entrySpec.has(target, propertyKey),
-    getPropertyMetadata = (target: unknown, propertyKey: string | symbol): string =>
-        propertySpec.of(target, propertyKey) as string,
+    getPropertyMetadata = (target: unknown, propertyKey: string | symbol): string | undefined =>
+        propertySpec.of(target, propertyKey)?.path,
     getPropertySourceMetadata = (target: unknown): JSONObject[] => propertySourceSpec.of(target) ?? [],
     getEntryMetadataRecord = (target: unknown, propertyKey: string | symbol): EntryMetadata =>
         entrySpec.of(target, propertyKey) as EntryMetadata;

@@ -6,7 +6,6 @@ import { Constructable } from '@ndigo/core';
 import {
     columnsSpec,
     entityHooksSpec,
-    entityNameSpec,
     entitySpec,
     generatedColumnsSpec,
     primarySpec,
@@ -190,7 +189,7 @@ export function getEntityMetadata(target: Constructable): EntityMetadata {
     }
 
     const entityMetadata: EntityMetadata = {
-        entityName: entityNameSpec.of(target) ?? target.name,
+        entityName: entitySpec.of(target)?.name ?? target.name,
         columns: columnsSpec.of(target) ?? [],
         primaryColumn: primarySpec.of(target) ?? '',
         generatedColumns: generatedColumnsSpec.of(target) ?? [],

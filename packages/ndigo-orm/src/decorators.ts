@@ -6,7 +6,6 @@ import { appendMetadata, Constructable, writeMetadata } from '@ndigo/core';
 import {
     columnsSpec,
     entityHooksSpec,
-    entityNameSpec,
     entitySpec,
     generatedColumnsSpec,
     primarySpec,
@@ -35,8 +34,7 @@ import {
  */
 export function entity(tableName?: string) {
     return function <T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
-        entitySpec(true)(target, context);
-        entityNameSpec(tableName ?? target.name)(target, context);
+        entitySpec({ name: tableName ?? target.name })(target, context);
         return target;
     };
 }

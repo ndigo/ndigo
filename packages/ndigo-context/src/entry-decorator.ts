@@ -1,14 +1,9 @@
 /**
  * The `@entry` method decorator.
  */
-import { FrameworkError } from '@ndigo/core';
+import { FrameworkError, makeMethodDiscoverable } from '@ndigo/core';
 import { ContextToken, isContextToken } from '@ndigo/factory';
-import {
-    CONFIG_ENTRY,
-    defineProperty,
-    getOwnPropertyDescriptor,
-    type EntryMetadata,
-} from './_configuration-metadata.js';
+import { CONFIG_ENTRY, type EntryMetadata } from './_configuration-metadata.js';
 
 /**
  * Marks a method as a configuration entry factory.
@@ -38,28 +33,12 @@ function createEntryDecorator(entryName?: string | ContextToken<unknown>) {
         const metadata: EntryMetadata = { name, token };
         context.metadata[`${CONFIG_ENTRY}:${String(context.name)}`] = metadata;
 
-        // Make the method enumerable so it can be found by for...in loops
+        // Make the method enumerable so it can be found by for...in loops.
+        // The walk covers subclasses too: the `@entry` descriptor lives on
+        // the *base* class's prototype (FOLLOW-1), and the parser's `for...in`
+        // must discover inherited factories.
         context.addInitializer(function (this: unknown) {
-            // `this` is the decorated method's instance (runtime-provided).
-            // Walk the entire prototype chain: on a subclassed configuration
-            // the `@entry` method descriptor lives on the *base* class's
-            // prototype, not the instance or its immediate prototype
-            // (FOLLOW-1). Mark it enumerable where it is actually declared so
-            // the parser's `for...in` discovers inherited factories too.
-            let owner: object | null = this as object;
-            while (owner !== null) {
-                const descriptor = getOwnPropertyDescriptor(owner, context.name);
-                if (descriptor) {
-                    if (!descriptor.enumerable) {
-                        defineProperty(owner, context.name, {
-                            ...descriptor,
-                            enumerable: true,
-                        });
-                    }
-                    break;
-                }
-                owner = Object.getPrototypeOf(owner) as object | null;
-            }
+            makeMethodDiscoverable(this as object, context.name);
         });
 
         return target;

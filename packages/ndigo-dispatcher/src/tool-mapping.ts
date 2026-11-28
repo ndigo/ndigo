@@ -6,7 +6,7 @@
  * decorator only opts it into an agent-facing tool surface.
  */
 import '@tsmetadata/polyfill';
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { assertDecoratorTarget, FrameworkError, getSymbolMetadata } from '@ndigo/core';
 
 /**
  * Metadata key for `@toolMapping`; the method name is appended as
@@ -96,9 +96,7 @@ export function toolMapping(options: ToolMappingMetadata = {}) {
     }
     return function (target: unknown, context: ClassMethodDecoratorContext): void {
         void target;
-        if (context.kind !== 'method') {
-            throw new TypeError(`@toolMapping can only be applied to a method — received '${context.kind}'.`);
-        }
+        assertDecoratorTarget(context, ['method'], 'toolMapping');
         context.metadata[`${TOOL_MAPPING_KEY}:${String(context.name)}`] = options;
     };
 }

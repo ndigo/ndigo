@@ -16,7 +16,7 @@
  * ```
  */
 import '@tsmetadata/polyfill';
-import { annotationOf, methodAnnotation, type MethodAnnotationKey } from '@ndigo/core';
+import { methodAnnotation, type MethodAnnotationKey } from '@ndigo/core';
 import type { DestructionAwareProcessor, InitializationAwareProcessor } from './entry-processor';
 
 /**
@@ -67,7 +67,7 @@ function runAnnotated(instance: unknown, key: MethodAnnotationKey<true>): void {
 
     const names = collectMethodNames(instance);
     for (const name of names) {
-        if (annotationOf(instance, key, name) === undefined) {
+        if (key.of(instance, name) === undefined) {
             continue;
         }
         const method = (instance as Record<PropertyKey, unknown>)[name];

@@ -14,9 +14,8 @@
  */
 
 import '@tsmetadata/polyfill';
-import { Constructable, getSymbolMetadata } from '@ndigo/core';
+import { Constructable, getSymbolMetadata, makeMethodDiscoverable } from '@ndigo/core';
 import { isNotNil } from '@ndigo/util/types';
-import { makeMethodEnumerable } from './_decorator-util';
 
 function _hasFunction(key: string, obj: unknown): boolean {
     if (obj == null) return false;
@@ -60,7 +59,7 @@ function errorMappingDecorator(errorClass: Constructable<Error> | Constructable<
         // Make the method enumerable where it is declared so `Object.keys`
         // and for...in discovery find base-class-declared methods too.
         context.addInitializer(function (this: unknown) {
-            makeMethodEnumerable(this as object, context.name);
+            makeMethodDiscoverable(this as object, context.name);
         });
     };
 }

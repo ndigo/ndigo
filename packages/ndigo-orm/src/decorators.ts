@@ -19,7 +19,7 @@ import {
     EntityHookDefinition,
     EntityHookEvent,
 } from './metadata';
-import { Constructable } from '@ndigo/core';
+import { appendMetadata, Constructable } from '@ndigo/core';
 
 /**
  * Decorator that marks a class as an entity.
@@ -55,17 +55,13 @@ export function entity(tableName?: string) {
  */
 export function column(options?: ColumnOptions) {
     return function (_value: undefined, context: ClassFieldDecoratorContext) {
-        const columns = ((context.metadata[COLUMNS_METADATA_KEY] as ColumnDefinition[]) ?? []).slice();
-
-        columns.push({
+        appendMetadata(context.metadata, COLUMNS_METADATA_KEY, {
             fieldName: String(context.name),
             columnName: options?.name ?? String(context.name),
             type: options?.type,
             nullable: options?.nullable,
             schema: options?.schema,
-        });
-
-        context.metadata[COLUMNS_METADATA_KEY] = columns;
+        } satisfies ColumnDefinition);
     };
 }
 
@@ -101,14 +97,12 @@ export function primaryColumn() {
  */
 export function generatedColumn() {
     return function (_value: undefined, context: ClassFieldDecoratorContext) {
-        const generatedColumns = ((context.metadata[GENERATED_COLUMN_METADATA_KEY] as string[]) ?? []).slice();
+        const existing = (context.metadata[GENERATED_COLUMN_METADATA_KEY] as string[] | undefined) ?? [];
         const fieldName = String(context.name);
 
-        if (!generatedColumns.includes(fieldName)) {
-            generatedColumns.push(fieldName);
+        if (!existing.includes(fieldName)) {
+            appendMetadata(context.metadata, GENERATED_COLUMN_METADATA_KEY, fieldName);
         }
-
-        context.metadata[GENERATED_COLUMN_METADATA_KEY] = generatedColumns;
     };
 }
 
@@ -140,15 +134,13 @@ function relationDecorator(
     options: RelationOptions = {}
 ) {
     return function (_value: undefined, context: ClassFieldDecoratorContext): void {
-        const relations = ((context.metadata[RELATIONS_METADATA_KEY] as RelationDefinition[]) ?? []).slice();
-        relations.push({
+        appendMetadata(context.metadata, RELATIONS_METADATA_KEY, {
             kind,
             fieldName: String(context.name),
             targetEntity,
             joinColumn: options.joinColumn,
             inverseJoinColumn: options.inverseJoinColumn,
-        });
-        context.metadata[RELATIONS_METADATA_KEY] = relations;
+        } satisfies RelationDefinition);
     };
 }
 
@@ -239,9 +231,10 @@ export function oneToOne(targetEntity: () => Constructable<object>, options: Rel
  */
 function entityHookDecorator(event: EntityHookEvent) {
     return function (_value: unknown, context: ClassMethodDecoratorContext): void {
-        const hooks = ((context.metadata[ENTITY_HOOKS_METADATA_KEY] as EntityHookDefinition[]) ?? []).slice();
-        hooks.push({ event, methodName: String(context.name) });
-        context.metadata[ENTITY_HOOKS_METADATA_KEY] = hooks;
+        appendMetadata(context.metadata, ENTITY_HOOKS_METADATA_KEY, {
+            event,
+            methodName: String(context.name),
+        } satisfies EntityHookDefinition);
     };
 }
 

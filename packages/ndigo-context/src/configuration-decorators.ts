@@ -1,7 +1,7 @@
 /**
  * Configuration class decorators: `@configuration`, `@property`, `@defaultValue`, `@nestedConfig`, `@propertySource`.
  */
-import { Constructable, FrameworkError, JSONObject, JSONValue, createNull } from '@ndigo/core';
+import { Constructable, FrameworkError, JSONObject, JSONValue, createNull, prependMetadata } from '@ndigo/core';
 import { Enumerable, likeEnumerable } from '@ndigo/core';
 import {
     CONFIG_CONSTRUCTOR,
@@ -165,10 +165,9 @@ export function propertySource(source: JSONObject | Enumerable<string, JSONValue
             ps = source;
         }
 
-        // Get existing sources or create new array
-        const existing = (context.metadata[CONFIG_PROPERTY_SOURCE] as JSONObject[]) || [];
-        existing.unshift(ps);
-        context.metadata[CONFIG_PROPERTY_SOURCE] = existing;
+        // Sources layer first-to-last at read time, so each new declaration
+        // goes in front of the ones recorded before it.
+        prependMetadata(context.metadata, CONFIG_PROPERTY_SOURCE, ps);
 
         return target;
     };

@@ -3,7 +3,7 @@
  */
 import { getErrorMessage } from '@ndigo/util';
 import '@tsmetadata/polyfill';
-import { annotationOf, methodAnnotation, type MethodAnnotationKey } from '@ndigo/core';
+import { assertDecoratorTarget, methodAnnotation, type MethodAnnotationKey } from '@ndigo/core';
 import { AdviceOrder, type MethodInterceptor, type MethodInvocation } from '@ndigo/advice';
 import { isDevMode, type ApplicationContext } from '@ndigo/context';
 import { CACHE_MANAGER } from './context-tokens';
@@ -178,9 +178,7 @@ export function cached(spec: CachedSpec = {}) {
     const normalized = resolveCachedSpec(spec);
 
     return function <M extends Function>(target: M, context: ClassMethodDecoratorContext): M {
-        if (context.kind !== 'method') {
-            throw new TypeError(`@cached can only be applied to a method — received '${context.kind}'.`);
-        }
+        assertDecoratorTarget(context, ['method'], 'cached');
         return cachedSpec(normalized)(target, context);
     };
 }
@@ -359,5 +357,5 @@ function resolveCacheManager(target: object): CacheManager | undefined {
  * ```
  */
 export function getCachedSpec(target: object, methodName: string): NormalizedCachedSpec | undefined {
-    return annotationOf(target, cachedSpec, methodName);
+    return cachedSpec.of(target, methodName);
 }

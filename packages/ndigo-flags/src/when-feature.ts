@@ -10,7 +10,7 @@
  * interceptor.
  */
 import '@tsmetadata/polyfill';
-import { getSymbolMetadata } from '@ndigo/core';
+import { assertDecoratorTarget, getSymbolMetadata } from '@ndigo/core';
 import { validateFlagKey } from './flag-evaluator';
 
 /**
@@ -49,10 +49,8 @@ export function whenFeature(flag: string) {
     validateFlagKey(flag, '@whenFeature');
     return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
         void target;
+        assertDecoratorTarget(context, ['class', 'method'], 'whenFeature');
         const kind = context.kind;
-        if (kind !== 'class' && kind !== 'method') {
-            throw new TypeError(`@whenFeature can only be applied to a class or method — received '${kind}'.`);
-        }
         context.metadata[kind === 'class' ? WHEN_FEATURE_KEY : `${WHEN_FEATURE_KEY}:${String(context.name)}`] = flag;
     };
 }

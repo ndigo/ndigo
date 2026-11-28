@@ -3,7 +3,7 @@
  */
 import '@tsmetadata/polyfill';
 import { Cron } from 'croner';
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { assertDecoratorTarget, FrameworkError, getSymbolMetadata } from '@ndigo/core';
 import { getErrorMessage } from '@ndigo/util';
 import { isValidTimeZone } from './time-zones';
 import { NormalizedScheduledSpec, ScheduledSpec, parseDuration } from './spec';
@@ -178,9 +178,7 @@ export function scheduled(spec: ScheduledSpec) {
     }
 
     return function (value: Function, context: ClassMethodDecoratorContext): void {
-        if (context.kind !== 'method') {
-            throw new TypeError(`@scheduled can only be applied to a method — received '${context.kind}'.`);
-        }
+        assertDecoratorTarget(context, ['method'], 'scheduled');
         void value;
         context.metadata[`${SCHEDULED_METADATA_PREFIX}${String(context.name)}`] = normalized;
     };

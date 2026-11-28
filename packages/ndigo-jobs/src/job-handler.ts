@@ -2,7 +2,7 @@
  * `@jobHandler` — declarative, Node-only job handler registration.
  */
 import '@tsmetadata/polyfill';
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { assertDecoratorTarget, FrameworkError, getSymbolMetadata } from '@ndigo/core';
 
 /**
  * Metadata key prefix under which `@jobHandler` writes its per-method
@@ -111,9 +111,7 @@ export function jobHandler(type: string, options: JobHandlerOptions = {}) {
     }
 
     return function (value: Function, context: ClassMethodDecoratorContext): void {
-        if (context.kind !== 'method') {
-            throw new TypeError(`@jobHandler can only be applied to a method — received '${context.kind}'.`);
-        }
+        assertDecoratorTarget(context, ['method'], 'jobHandler');
         void value;
         context.metadata[`${JOB_HANDLER_METADATA_PREFIX}${String(context.name)}`] = {
             type,

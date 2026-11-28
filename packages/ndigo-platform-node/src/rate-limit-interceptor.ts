@@ -9,7 +9,7 @@ import {
     type RouteHandlerMethod,
     denialOf,
 } from '@ndigo/dispatcher';
-import { getSymbolMetadata } from '@ndigo/core';
+import { assertDecoratorTarget, getSymbolMetadata } from '@ndigo/core';
 import { getNodeRequest } from './node-request';
 import { HTTPHeaders } from '@ndigo/http';
 import { type RateLimiter, type RateLimitPolicy, validateRateLimitPolicy } from '@ndigo/rate-limit';
@@ -48,10 +48,8 @@ export const RATE_LIMIT_KEY = 'rate:limit';
 export function rateLimit(options: RateLimitPolicy) {
     validateRateLimitPolicy(options, '@rateLimit');
     return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
+        assertDecoratorTarget(context, ['class', 'method'], 'rateLimit');
         const kind = context.kind;
-        if (kind !== 'class' && kind !== 'method') {
-            throw new TypeError(`@rateLimit can only be applied to a class or method — received '${kind}'.`);
-        }
         context.metadata[kind === 'class' ? RATE_LIMIT_KEY : `${RATE_LIMIT_KEY}:${String(context.name)}`] = options;
     };
 }

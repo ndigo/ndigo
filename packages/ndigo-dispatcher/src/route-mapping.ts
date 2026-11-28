@@ -3,10 +3,9 @@
  */
 
 import '@tsmetadata/polyfill';
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { FrameworkError, getSymbolMetadata, makeMethodDiscoverable } from '@ndigo/core';
 import type { HTTPMethod } from '@ndigo/http';
 import { isString } from '@ndigo/util/types';
-import { makeMethodEnumerable } from './_decorator-util';
 
 /**
  * Basic value shared by route mapping metadata objects.
@@ -133,7 +132,7 @@ export function routeMapping(route: string | RouteMappingConfiguration = default
             // Make the method enumerable where it is declared so `Object.keys`
             // and for...in discovery find base-class-declared methods too.
             context.addInitializer(function (this: unknown) {
-                makeMethodEnumerable(this as object, context.name);
+                makeMethodDiscoverable(this as object, context.name);
             });
         }
     };

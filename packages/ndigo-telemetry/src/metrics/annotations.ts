@@ -5,11 +5,9 @@
  * `CountedInterceptor` (see `interceptor.ts`).
  */
 import '@tsmetadata/polyfill';
-import { annotationOf } from '@ndigo/core';
 import type { LogAttributes } from '@ndigo/log';
 import type { FeatureMetricAggregator } from './feature-metric-aggregator';
-import { countedCounter } from './interceptor';
-import type { CountedMethodConfig } from './interceptor';
+import { countedCounter, type CountedMethodConfig } from './interceptor';
 
 export type { CountedMethodConfig } from './interceptor';
 export { CountedInterceptor, countedCounter } from './interceptor';
@@ -29,7 +27,7 @@ export { CountedInterceptor, countedCounter } from './interceptor';
  * ```
  */
 export function getCounted(target: object, propertyKey: string | symbol): CountedMethodConfig | undefined {
-    return annotationOf(target, countedCounter, propertyKey);
+    return countedCounter.of(target, propertyKey);
 }
 
 /**
@@ -45,7 +43,7 @@ export function getCounted(target: object, propertyKey: string | symbol): Counte
  * ```
  */
 export function hasCounted(target: object, propertyKey: string | symbol): boolean {
-    return getCounted(target, propertyKey) !== undefined;
+    return countedCounter.has(target, propertyKey);
 }
 
 /**

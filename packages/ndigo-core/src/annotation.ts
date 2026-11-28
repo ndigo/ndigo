@@ -19,6 +19,7 @@
  * use, so one object carries the whole declaration contract.
  */
 import '@tsmetadata/polyfill';
+import { assertDecoratorTarget } from './annotation-util.js';
 import { ensureSymbolMetadata, getSymbolMetadata, metadataMembers } from './metadata.js';
 
 /**
@@ -411,9 +412,7 @@ export function methodAnnotation<T>(name: string): MethodAnnotationKey<T> {
 
     return createAnnotationKey<T, MethodAnnotationKey<T>>(key, parsed.name, (value) => {
         return function <M extends Function>(target: M, context: ClassMethodDecoratorContext): M {
-            if (context.kind !== 'method') {
-                throw new TypeError(`@${parsed.name} can only be applied to a method — received '${context.kind}'.`);
-            }
+            assertDecoratorTarget(context, ['method'], parsed.name);
             context.metadata[`${key}:${String(context.name)}`] = value;
             return target;
         };
@@ -444,9 +443,7 @@ export function classAnnotation<T>(name: string): ClassAnnotationKey<T> {
 
     return createAnnotationKey<T, ClassAnnotationKey<T>>(key, parsed.name, (value) => {
         return function (target: unknown, context: ClassDecoratorContext): void {
-            if (context.kind !== 'class') {
-                throw new TypeError(`@${parsed.name} can only be applied to a class — received '${context.kind}'.`);
-            }
+            assertDecoratorTarget(context, ['class'], parsed.name);
             context.metadata[key] = value;
         };
     });
@@ -478,9 +475,7 @@ export function fieldAnnotation<T>(name: string): FieldAnnotationKey<T> {
 
     return createAnnotationKey<T, FieldAnnotationKey<T>>(key, parsed.name, (value) => {
         return function (target: undefined, context: ClassFieldDecoratorContext): void {
-            if (context.kind !== 'field') {
-                throw new TypeError(`@${parsed.name} can only be applied to a field — received '${context.kind}'.`);
-            }
+            assertDecoratorTarget(context, ['field'], parsed.name);
             context.metadata[`${key}:${String(context.name)}`] = value;
         };
     });
@@ -513,18 +508,12 @@ export function dualAnnotation<T>(name: string): DualAnnotationKey<T> {
 
     return createAnnotationKey<T, DualAnnotationKey<T>>(key, parsed.name, (value) => {
         return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
-            // Widen past the union: after the two kinds are handled, the
-            // narrowed type is `never` and the message could not interpolate it.
-            const kind: string = context.kind;
-            if (kind === 'class') {
+            assertDecoratorTarget(context, ['class', 'method'], parsed.name);
+            if (context.kind === 'class') {
                 context.metadata[key] = value;
                 return;
             }
-            if (kind === 'method') {
-                context.metadata[`${key}:${String(context.name)}`] = value;
-                return;
-            }
-            throw new TypeError(`@${parsed.name} can only be applied to a class or method — received '${kind}'.`);
+            context.metadata[`${key}:${String(context.name)}`] = value;
         };
     });
 }

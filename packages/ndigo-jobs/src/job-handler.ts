@@ -114,8 +114,10 @@ export function jobHandler(type: string, options: JobHandlerOptions = {}) {
         assertDecoratorTarget(context, ['method'], 'jobHandler');
         void value;
         // `jobs:handler:<method>` is a prefix key — no annotation-name
-        // segment, so it cannot be a handle (see the grammar note in
-        // AD-118). The write still goes through core's write helper.
+        // segment, so it cannot be a handle (a documented grammar exception:
+        // renaming it would make advice's unadvised-annotation diagnostic
+        // treat handler methods as advised members). The write still goes
+        // through core's write helper.
         writeMetadata(context.metadata, `${JOB_HANDLER_METADATA_PREFIX}${String(context.name)}`, {
             type,
             ...(maxAttempts !== undefined ? { maxAttempts } : {}),

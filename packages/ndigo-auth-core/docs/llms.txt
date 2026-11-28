@@ -39,6 +39,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `authenticated` — Marks a class or method as requiring authentication.
 - `authorized` — Marks a class or method as requiring a specific role.
 - `authorizedScopes` — Marks a class or method as requiring specific OAuth scopes.
-- `AUTH_REQUIRED_KEY`
-- `AUTH_ROLES_KEY`
-- `AUTH_SCOPES_KEY`
+- `authenticatedSpec` — The auth handles. `authenticated` is a bare dual decorator; roles and scopes accumulate (stacked declarations union), so their handles carry no decorator facto…
+- `authorizedRoles`
+- `authorizedScopesSpec`
+- `AUTH_REQUIRED_KEY` — Metadata key for `@authenticated` — class-level or per-method.
+- `AUTH_ROLES_KEY` — Metadata key for `@authorized` — an accumulated role array.
+- `AUTH_SCOPES_KEY` — Metadata key for `@authorizedScopes` — an accumulated scope array.

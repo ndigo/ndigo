@@ -203,7 +203,7 @@ pnpm --filter @ndigo/advice test
 
 ## See Also
 
-- [@ndigo/core](../ndigo-core/README.md) — the annotation primitives (`methodAnnotation`, `classAnnotation`, `annotationOf`)
+- [@ndigo/core](../ndigo-core/README.md) — the annotation primitives (`methodAnnotation`, `classAnnotation`, `fieldAnnotation`, `dualAnnotation`, `annotationOf`)
 - [@ndigo/resilience](../ndigo-resilience/README.md) — retry and circuit breaking built on this runtime
 - [@ndigo/factory](../ndigo-factory/README.md) — the processor contract the container path plugs into
 

@@ -199,6 +199,14 @@ and service clients — not as "advanced" or "internal".
 The full mechanism classification for every decorator in the tree lives in
 [annotation-and-transformer-model-inventory.md](./annotation-and-transformer-model-inventory.md).
 
+Every annotation declares through the primitives in `@ndigo/core`
+(`methodAnnotation` / `classAnnotation` / `fieldAnnotation` /
+`dualAnnotation`) and is read through its handle (`of`, `has`, `members`) —
+one write path, one read path, one enforcement
+(`internal/no-hand-rolled-annotations`). The decision, the two prefix-key
+exceptions, and the key normalizations it forced are recorded in the
+annotation-declaration decision record.
+
 ## Naming
 
 ### Interceptors are qualified by the pipeline they plug into
@@ -278,4 +286,5 @@ describing a different framework.
 Resolved questions are recorded where they belong: `@transactional` joins an
 open boundary rather than nesting, `@preInit` fronts
 `processBeforeInitialization`, destruction processors run in reverse
-registration order, and `@cached` is advice (`CachedInterceptor`).
+registration order, `@cached` is advice (`CachedInterceptor`), and how an
+annotation gets declared is fixed — through the primitives in `@ndigo/core`.

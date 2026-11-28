@@ -181,8 +181,10 @@ export function scheduled(spec: ScheduledSpec) {
         assertDecoratorTarget(context, ['method'], 'scheduled');
         void value;
         // `schedule:<method>` is a prefix key — no annotation-name segment,
-        // so it cannot be a handle (see the grammar note in AD-118). The
-        // write still goes through core's write helper.
+        // so it cannot be a handle (a documented grammar exception: renaming
+        // it would make advice's unadvised-annotation diagnostic treat
+        // scheduled methods as advised members). The write still goes
+        // through core's write helper.
         writeMetadata(context.metadata, `${SCHEDULED_METADATA_PREFIX}${String(context.name)}`, normalized);
     };
 }

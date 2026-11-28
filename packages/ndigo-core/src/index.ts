@@ -34,6 +34,7 @@ export * from './iterable.js';
 export * from './matchable.js';
 export * from './metadata.js';
 export * from './annotation.js';
+export * from './annotation-util.js';
 export * from './server-sent-event.js';
 export { MediaType, parseMediaType, SpecificityComparator } from './media-type.js';
 export * from './null.js';

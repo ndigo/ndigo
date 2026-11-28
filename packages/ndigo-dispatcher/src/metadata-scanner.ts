@@ -3,7 +3,9 @@
  */
 
 import { MultiValueMap } from '@ndigo/collections';
-import { getSymbolMetadata } from '@ndigo/core';
+import { getSymbolMetadata, metadataMembers, metadataOf } from '@ndigo/core';
+
+const { getPrototypeOf } = Reflect;
 
 const { defineProperty } = Reflect;
 
@@ -88,63 +90,37 @@ export class MetadataScanner {
             return undefined;
         }
 
-        // Scan ALL metadata keys in Symbol.metadata and cache them all at once
-        // This matches the legacy behavior where the cache is primed with all metadata
-        const allMetadataKeys = Object.keys(symbolMetadata);
-        const allMetadataKeysLength = allMetadataKeys.length;
-
-        // Group metadata keys by their base pattern
-        // We need to identify which keys are "base" keys (class-level) vs "extended" keys (method-level)
-        // Strategy: A key is method-level if there exists another key that is a prefix of it
-        const baseKeys = new Set<string>();
-        const methodKeys = new MultiValueMap<string, string>(); // baseKey -> [propertyName, ...]
-
-        // First pass: identify all unique base keys
-        for (let i = 0; i < allMetadataKeysLength; i++) {
-            const fullKey = allMetadataKeys[i];
-            const metadataValue = symbolMetadata[fullKey];
-
-            if (typeof metadataValue === 'undefined') {
-                continue;
+        // Collect the record's keys across the class hierarchy: a decorated
+        // subclass's own record hides its base's keys from `Object.keys`,
+        // which previously made inherited declarations undiscoverable.
+        const recordKeys = new Set<string>();
+        let carrier: unknown = typeof target === 'function' ? target : target?.constructor;
+        while (carrier !== null && carrier !== undefined) {
+            for (const key of Object.keys(metadataOf(carrier))) {
+                recordKeys.add(key);
             }
-
-            // Check if this key is a class-level key (no property suffix)
-            // by seeing if other keys start with this key + ':'
-            let isClassLevel = false;
-            for (let j = 0; j < allMetadataKeysLength; j++) {
-                if (i !== j && allMetadataKeys[j].startsWith(`${fullKey}:`)) {
-                    isClassLevel = true;
-                    baseKeys.add(fullKey);
-                    break;
-                }
-            }
-
-            if (!isClassLevel) {
-                // This might be a method-level key, check if it has a base
-                const lastColonIndex = fullKey.lastIndexOf(':');
-                if (lastColonIndex !== -1) {
-                    const potentialBase = fullKey.substring(0, lastColonIndex);
-                    const propertyName = fullKey.substring(lastColonIndex + 1);
-
-                    // Add to method keys
-                    methodKeys.add(potentialBase, propertyName);
-                } else {
-                    // No colon: standalone class-level key
-                    cache.add(fullKey, '');
-                }
-            }
+            carrier = getPrototypeOf(carrier);
         }
 
-        // Second pass: add base keys and method keys to cache
-        baseKeys.forEach((baseKey) => {
-            cache.add(baseKey, ''); // Class-level entry
-        });
+        // Prime every base key at once. The grammar is `<key>[:<member>]`, so
+        // a record key's base is everything up to its last segment;
+        // `metadataMembers` resolves each base's members across the hierarchy,
+        // replacing the pairwise prefix scan. A bare base key contributes the
+        // class-level '' entry; member keys contribute their names.
+        for (const fullKey of recordKeys) {
+            const lastColonIndex = fullKey.lastIndexOf(':');
+            const baseKey = lastColonIndex === -1 ? fullKey : fullKey.slice(0, lastColonIndex);
 
-        methodKeys.forEach((propertyNames, baseKey) => {
-            propertyNames.forEach((propName) => {
-                cache.add(baseKey, propName);
-            });
-        });
+            if (cache.has(baseKey)) {
+                continue;
+            }
+            if (recordKeys.has(baseKey)) {
+                cache.add(baseKey, '');
+            }
+            for (const member of metadataMembers(target, baseKey)) {
+                cache.add(baseKey, member);
+            }
+        }
 
         return cache.get(metadataKey);
     }

@@ -2,7 +2,7 @@
  * `@transactional` annotation and its interceptor.
  */
 import '@tsmetadata/polyfill';
-import { methodAnnotation, type MethodAnnotationKey } from '@ndigo/core';
+import { assertDecoratorTarget, methodAnnotation, type MethodAnnotationKey } from '@ndigo/core';
 import { AdviceOrder, type MethodInterceptor, type MethodInvocation } from '@ndigo/advice';
 import type { TransactionManager } from './transaction-manager';
 import { TRANSACTIONAL_METADATA_KEY } from './_constants';
@@ -41,9 +41,7 @@ export const transactionalMethod: MethodAnnotationKey<true> = methodAnnotation<t
  */
 export function transactional() {
     return function <M extends Function>(target: M, context: ClassMethodDecoratorContext): M {
-        if (context.kind !== 'method') {
-            throw new TypeError(`@transactional can only be applied to a method — received '${context.kind}'.`);
-        }
+        assertDecoratorTarget(context, ['method'], 'transactional');
         return transactionalMethod(true)(target, context);
     };
 }

@@ -271,7 +271,7 @@ describe('@propertySource Decorator', () => {
         class TestConfig {}
 
         const metadata = metadataOf(TestConfig);
-        expect(metadata['config:property:source']).toEqual([{ foo: 'bar' }]);
+        expect(metadata['config:propertySource']).toEqual([{ foo: 'bar' }]);
     });
 
     it('supports multiple property sources', () => {
@@ -282,7 +282,7 @@ describe('@propertySource Decorator', () => {
 
         const metadata = metadataOf(TestConfig);
         // The decorator wrote the property source array under this key
-        const sources = metadata['config:property:source'] as JSONObject[];
+        const sources = metadata['config:propertySource'] as JSONObject[];
         expect(sources).toHaveLength(2);
         // First applied decorator is first in array
         expect(sources[0]).toEqual({ foo: 'first' });
@@ -300,7 +300,7 @@ describe('@propertySource Decorator', () => {
         class TestConfig {}
 
         const metadata = metadataOf(TestConfig);
-        const sources = metadata['config:property:source'] as JSONObject[];
+        const sources = metadata['config:propertySource'] as JSONObject[];
         expect(sources[0]).toEqual({ key1: 'value1', key2: 'value2' });
     });
 
@@ -311,7 +311,7 @@ describe('@propertySource Decorator', () => {
         class TestConfig {}
 
         const metadata = metadataOf(TestConfig);
-        const sources = metadata['config:property:source'] as unknown[];
+        const sources = metadata['config:propertySource'] as unknown[];
         expect(sources).toHaveLength(1);
         // Implementation detail: non-enumerable values are stored as-is
         expect(sources[0]).toBe('string');

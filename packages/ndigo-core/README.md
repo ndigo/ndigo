@@ -69,12 +69,20 @@ annotationOf(OrderService, audited, 'place'); // { action: 'order.place' }
 ```
 
 Keys follow `<namespace>:<name>[:<member>]`, and the **namespace names the
-declaring package** — `resilience:retry`, not `core:retry` or the consumer's
-name. `annotationOf` walks the class hierarchy, so an inherited declaration
-resolves and the nearest declaration wins. Reading without a member gives the
-class-level value; reading _with_ a member is the member read, and
+declaring concern or capability** — `resilience:retry`, not `core:retry` or the
+consumer's name. `annotationOf` walks the class hierarchy, so an inherited
+declaration resolves and the nearest declaration wins. Reading without a member
+gives the class-level value; reading _with_ a member is the member read, and
 `MethodDescriptor.annotation` in `@ndigo/advice` applies the class-level fallback
 on top of it.
+
+One primitive factory exists per target kind — `methodAnnotation`,
+`classAnnotation`, `fieldAnnotation`, and `dualAnnotation` for a declaration
+that applies to a class or a method. Each returns a **handle** carrying the
+read/write surface: `of(target, member?)`, `has(...)`, `members(target)`
+(every annotated member across the hierarchy), `define(...)`, and
+`delete(...)`; `annotationHandle(name)` gives that surface alone for
+annotations that accumulate or write more than one key.
 
 `ensureSymbolMetadata(target)` returns a class's metadata record, creating it
 when absent — the one supported way to write a declaration imperatively, since

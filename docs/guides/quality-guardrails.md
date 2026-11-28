@@ -104,6 +104,7 @@ root `.oxlintrc.json`. It enforces:
 - `internal/no-mixed-case-acronyms` — acronym casing.
 - `internal/require-doc-header` — the module summary block.
 - `internal/no-global-state-in-create-factories` — `create*` stays global-free.
+- `internal/no-hand-rolled-annotations` — decorator metadata is written only by the annotation primitives and their write helpers in `@ndigo/core` (`methodAnnotation` / `classAnnotation` / `fieldAnnotation` / `dualAnnotation` / `annotationHandle`, or `appendMetadata` / `prependMetadata` / `writeMetadata`). A decorator body never assigns `context.metadata` directly; reads are unaffected.
 
 Two rules that used to live here — the raw-console policy and the browser-global
 guard — are now consumer rules (`no-raw-console`, `no-browser-globals`) because

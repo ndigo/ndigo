@@ -15,14 +15,14 @@ import { z } from 'zod';
  * (and its schema decorator) — the metadata keys are written by the context
  * decorators and read here, so they live with the writer. */
 
-/** The `@configurationProperties` class prefix marker (`boot:configurationProperties:prefix`). */
-export const CONFIG_PROPS_PREFIX = 'boot:configurationProperties:prefix';
+/** The `@configurationProperties` class prefix marker (`boot:configurationPropertiesPrefix`). */
+export const CONFIG_PROPS_PREFIX = 'boot:configurationPropertiesPrefix';
 
-/** The relaxed-binding opt-in marker (`boot:configurationProperties:relaxed`). */
-export const CONFIG_PROPS_RELAXED = 'boot:configurationProperties:relaxed';
+/** The relaxed-binding opt-in marker (`boot:configurationPropertiesRelaxed`). */
+export const CONFIG_PROPS_RELAXED = 'boot:configurationPropertiesRelaxed';
 
-/** The schema-mode marker (`boot:configurationProperties:schema`, a zod type). */
-export const CONFIG_PROPS_SCHEMA = 'boot:configurationProperties:schema';
+/** The schema-mode marker (`boot:configurationPropertiesSchema`, a zod type). */
+export const CONFIG_PROPS_SCHEMA = 'boot:configurationPropertiesSchema';
 
 /** Field-level property metadata keys (set by the context decorators). */
 export const PROPERTY_KEY = 'config:property:';
@@ -131,7 +131,7 @@ function collectDeclaredPropertiesFromMetadata(
         if (!metaKey.startsWith(PROPERTY_KEY)) continue;
         const fieldPath = meta[metaKey];
         // `@property` stores the keypath string; other `config:property*`
-        // keys (`config:property:source` from `@propertySource`, the
+        // keys (`config:propertySource` from `@propertySource`, the
         // `config:propertyType:` type entry) carry other shapes and are not
         // field declarations.
         if (typeof fieldPath !== 'string') continue;

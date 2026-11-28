@@ -77,9 +77,12 @@ const scheduled = classAnnotation<{ cron: string }>('app:scheduled');
 ```
 
 The key grammar is `<namespace>:<name>`, and the namespace names the
-**declaring** package — `resilience:retry`, not `core:retry`. `annotationOf`
+**declaring** concern — `resilience:retry`, not `core:retry`. `annotationOf`
 walks the class hierarchy, so an inherited declaration resolves and the
-nearest declaration wins.
+nearest declaration wins. One factory exists per target kind
+(`methodAnnotation`, `classAnnotation`, `fieldAnnotation`, `dualAnnotation`
+for class-or-method); each returns a handle that also reads and enumerates
+(`of`, `has`, `members`, `define`, `delete`).
 
 Execution — how a value turns into behaviour:
 
@@ -294,7 +297,7 @@ operation.
 
 ## See also
 
-- Declaration: `@ndigo/core` (`methodAnnotation`, `classAnnotation`, `annotationOf`)
+- Declaration: `@ndigo/core` (`methodAnnotation`, `classAnnotation`, `fieldAnnotation`, `dualAnnotation`, `annotationOf`)
 - Execution: `@ndigo/advice`
 - Resilience: `@ndigo/resilience`
 - The model in full: [Annotation, advice, and member transformers](../architecture/annotation-and-transformer-model.md)

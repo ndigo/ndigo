@@ -14,7 +14,7 @@
  */
 import { toError } from '@ndigo/util';
 import '@tsmetadata/polyfill';
-import { annotationOf, classAnnotation, Constructable, ensureSymbolMetadata, IllegalStateError } from '@ndigo/core';
+import { classAnnotation, Constructable, IllegalStateError } from '@ndigo/core';
 import { getLogger } from '@ndigo/log';
 
 const logger = getLogger('ndigo-factory:scope');
@@ -101,7 +101,7 @@ const scopeMapping = classAnnotation<PossibleScope>('scope:mapping');
  * @param target - - Class constructor
  */
 export const defineScope = (value: PossibleScope, target: unknown): void => {
-    ensureSymbolMetadata(target)[scopeMapping.key] = value;
+    scopeMapping.define(target, value);
 };
 
 /**
@@ -110,7 +110,7 @@ export const defineScope = (value: PossibleScope, target: unknown): void => {
  * @returns Scope name or undefined
  */
 export const getScope = (target: unknown): PossibleScope | undefined => {
-    return annotationOf(target, scopeMapping);
+    return scopeMapping.of(target);
 };
 
 /**
@@ -119,7 +119,7 @@ export const getScope = (target: unknown): PossibleScope | undefined => {
  * @returns Whether or not the target has a scope mapping defined
  */
 export const hasScope = (target: unknown): boolean => {
-    return annotationOf(target, scopeMapping) !== undefined;
+    return scopeMapping.has(target);
 };
 
 /**

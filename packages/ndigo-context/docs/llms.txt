@@ -42,9 +42,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `entry` — Creates an entry decorator from an explicit entry name (or context token).
 - `ConfigurationProcessor` — A EntryRegistryProcessor used for processing of `configuration` classes. This processor should be prioritized as it is important that any `entry` methods decla…
 - `MetadataConfigApplicationContext` — Application context that parses `@configuration` classes and registers their `@entry` values.
-- `CONFIG_PROPS_PREFIX` — The `@configurationProperties` class prefix marker (`boot:configurationProperties:prefix`).
-- `CONFIG_PROPS_RELAXED` — The relaxed-binding opt-in marker (`boot:configurationProperties:relaxed`).
-- `CONFIG_PROPS_SCHEMA` — The schema-mode marker (`boot:configurationProperties:schema`, a zod type).
+- `CONFIG_PROPS_PREFIX` — The `@configurationProperties` class prefix marker (`boot:configurationPropertiesPrefix`).
+- `CONFIG_PROPS_RELAXED` — The relaxed-binding opt-in marker (`boot:configurationPropertiesRelaxed`).
+- `CONFIG_PROPS_SCHEMA` — The schema-mode marker (`boot:configurationPropertiesSchema`, a zod type).
 - `PROPERTY_KEY` — Field-level property metadata keys (set by the context decorators).
 - `DEFAULT_KEY` — Metadata key for a field's default value.
 - `NESTED_KEY` — Metadata key marking a nested configuration.

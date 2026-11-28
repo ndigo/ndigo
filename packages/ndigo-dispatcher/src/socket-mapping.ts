@@ -1,11 +1,16 @@
 /**
  * `@socketMapping` — WebSocket route mapping decorator (RFC 6455).
  */
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
-import { routeMapping, RouteMappingConfiguration } from './route-mapping';
+import { FrameworkError, methodAnnotation } from '@ndigo/core';
+import { hasRouteMapping, routeMapping, RouteMappingConfiguration } from './route-mapping';
 
 /** Metadata key marking a method as a WebSocket endpoint. */
 export const SOCKET_MAPPING_KEY = 'route:socket';
+
+/**
+ * The socket-endpoint marker handle: `@socketMapping` writes it per method.
+ */
+const socketMappingSpec = methodAnnotation<true>(SOCKET_MAPPING_KEY);
 
 /**
  * Marks a method as a WebSocket endpoint at the given path.
@@ -29,7 +34,7 @@ export function socketMapping(route: string | RouteMappingConfiguration) {
         }
         // Per-method marker so isSocketMapping can distinguish the socket
         // endpoint from sibling HTTP methods on the same controller.
-        context.metadata[`${SOCKET_MAPPING_KEY}:${String(context.name)}`] = true;
+        socketMappingSpec(true)(target as Function, context);
         const routeDecorator = routeMapping(route);
         routeDecorator(target, context);
     };
@@ -52,9 +57,5 @@ export function socketMapping(route: string | RouteMappingConfiguration) {
  * ```
  */
 export function isSocketMapping(target: unknown, propertyKey: string | symbol): boolean {
-    const metadata = getSymbolMetadata(target);
-    return (
-        metadata[`${SOCKET_MAPPING_KEY}:${String(propertyKey)}`] === true &&
-        metadata[`route:mapping:${String(propertyKey)}`] !== undefined
-    );
+    return socketMappingSpec.has(target, propertyKey) && hasRouteMapping(target, propertyKey);
 }

@@ -1,7 +1,7 @@
 /**
  * `@configurationProperties` — type-safe binding from environment properties.
  */
-import { Constructable, IllegalStateError, JSONValue } from '@ndigo/core';
+import { Constructable, IllegalStateError, JSONValue, classAnnotation } from '@ndigo/core';
 import { getErrorMessage } from '@ndigo/util';
 import { z } from 'zod';
 import { property } from '@ndigo/context';
@@ -26,6 +26,16 @@ import {
 } from '@ndigo/context';
 
 const CONFIG_PROPS = 'boot:configurationProperties';
+
+/**
+ * The `@configurationProperties` handles — one per key the decorator writes.
+ * The prefix/relaxed/schema keys predate the primitives and keep their
+ * strings (the binder in this file and `@ndigo/inspect` read them).
+ */
+const configurationPropertiesSpec = classAnnotation<true>(CONFIG_PROPS),
+    configurationPropertiesPrefix = classAnnotation<string>(CONFIG_PROPS_PREFIX),
+    configurationPropertiesRelaxed = classAnnotation<true>(CONFIG_PROPS_RELAXED),
+    configurationPropertiesSchema = classAnnotation<z.ZodObject>(CONFIG_PROPS_SCHEMA);
 
 /**
  * Options for {@link configurationProperties}.
@@ -104,15 +114,15 @@ export interface ConfigurationPropertiesOptions {
  */
 export function configurationProperties(prefix?: string, options?: ConfigurationPropertiesOptions) {
     return function <T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
-        context.metadata[CONFIG_PROPS] = true;
+        configurationPropertiesSpec(true)(target, context);
         if (prefix) {
-            context.metadata[CONFIG_PROPS_PREFIX] = prefix;
+            configurationPropertiesPrefix(prefix)(target, context);
         }
         if (options?.relaxed) {
-            context.metadata[CONFIG_PROPS_RELAXED] = true;
+            configurationPropertiesRelaxed(true)(target, context);
         }
         if (options?.schema) {
-            context.metadata[CONFIG_PROPS_SCHEMA] = options.schema;
+            configurationPropertiesSchema(options.schema)(target, context);
         }
         return target;
     };
@@ -132,7 +142,7 @@ export function configurationProperties(prefix?: string, options?: Configuration
  * ```
  */
 export function isConfigurationProperties(target: unknown): boolean {
-    return getMetadata(target)[CONFIG_PROPS] === true;
+    return configurationPropertiesSpec.has(target);
 }
 
 /**
@@ -147,7 +157,7 @@ export function isConfigurationProperties(target: unknown): boolean {
  * ```
  */
 export function getConfigurationPropertiesPrefix(target: unknown): string | undefined {
-    return getMetadata(target)[CONFIG_PROPS_PREFIX] as string | undefined;
+    return configurationPropertiesPrefix.of(target);
 }
 
 export { property, defaultValue, nestedConfig };

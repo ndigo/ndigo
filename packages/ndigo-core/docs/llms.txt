@@ -81,14 +81,29 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `PatternMatcher` *(type)* — Represents an object that can match a pattern against a value.
 - `getSymbolMetadata`
 - `ensureSymbolMetadata`
+- `metadataOf` — Reads the metadata record a **carrier** holds directly — without the constructor unwrapping getSymbolMetadata applies. The hierarchy walks already resolved the…
+- `metadataMembers` — Lists the member names that carry a `<key>:<member>` declaration on a class or instance, walking the class hierarchy so inherited declarations appear — nearest…
 - `AnnotationKey` *(type)* — The reader-facing half of an annotation handle: the metadata key and the unqualified name. `annotationOf` and every matcher accept this shape, so a reader neve…
+- `AnnotationHandle` *(type)* — The read/write surface every annotation handle carries, on top of the key identity. Reads walk the class hierarchy; writes are imperative and go through ensure…
 - `MethodAnnotationDecorator` *(type)* — A decorator that records a value on a method and returns it unchanged.
 - `ClassAnnotationDecorator` *(type)* — A decorator that records a value on a class and changes nothing.
+- `FieldAnnotationDecorator` *(type)* — A decorator that records a value on a class field and changes nothing. The field's initializer is untouched — an annotation never replaces the member.
+- `DualAnnotationDecorator` *(type)* — A decorator that records a value on a class **or** a method and changes nothing: the class form writes the bare key, the method form writes `key:member`.
 - `MethodAnnotationKey` *(type)* — An annotation handle whose decorator applies to methods.
 - `ClassAnnotationKey` *(type)* — An annotation handle whose decorator applies to classes.
+- `FieldAnnotationKey` *(type)* — An annotation handle whose decorator applies to class fields.
+- `DualAnnotationKey` *(type)* — An annotation handle whose decorator applies to a class **or** a method.
 - `methodAnnotation` — Defines a method annotation.
 - `classAnnotation` — Defines a class annotation.
+- `fieldAnnotation` — Defines a field annotation.
+- `dualAnnotation` — Defines an annotation that applies to a class **or** a method: the class form writes the bare key, the method form writes `<namespace>:<name>:<method>`. Use it…
+- `annotationHandle` — Defines an annotation handle without a decorator factory: the read/write surface for annotations that accumulate values, write more than one key, or are writte…
 - `annotationOf` — Reads an annotation value from a class or instance, walking the class hierarchy so inherited declarations resolve (nearest declaration wins).
+- `assertDecoratorTarget` — Rejects a decorator applied to a target kind it does not support.
+- `appendMetadata` — Appends a value to an array-valued metadata key, copy-on-write.
+- `prependMetadata` — Prepends a value to an array-valued metadata key, copy-on-write.
+- `writeMetadata` — Writes a single metadata value into a record — the single-value sibling of appendMetadata.
+- `makeMethodDiscoverable` — Makes a decorated method enumerable on the prototype level where it is actually declared.
 - `ServerSentEvent` *(type)* — One Server-Sent Event on the wire.
 - `Null` — An object with a `null` prototype.
 - `createNull` — Creates a plain object whose prototype is `null`.

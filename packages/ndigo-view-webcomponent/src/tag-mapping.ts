@@ -6,13 +6,7 @@
  * class it did not decorate.
  */
 import '@tsmetadata/polyfill';
-import {
-    annotationOf,
-    classAnnotation,
-    ensureSymbolMetadata,
-    getSymbolMetadata,
-    type Constructable,
-} from '@ndigo/core';
+import { classAnnotation, type Constructable } from '@ndigo/core';
 
 /**
  * `@tagMapping` annotation key: the custom-element name declared for a class.
@@ -49,7 +43,7 @@ export const TagMapping = Object.assign(
          * @param target - The decorated class or an instance of it.
          */
         define(value: string, target: unknown): void {
-            ensureSymbolMetadata(target)[tagMappingOf.key] = value;
+            tagMappingOf.define(target, value);
         },
 
         /**
@@ -58,9 +52,7 @@ export const TagMapping = Object.assign(
          * @param target - The class or instance to clear.
          */
         delete(target: unknown): void {
-            // Read rather than ensure: deleting from a class that never
-            // declared a mapping must not attach an empty metadata record.
-            delete getSymbolMetadata(target)[tagMappingOf.key];
+            tagMappingOf.delete(target);
         },
 
         /**
@@ -70,7 +62,7 @@ export const TagMapping = Object.assign(
          * @returns The tag name, or `undefined` when none has been recorded.
          */
         get(target: unknown): string | undefined {
-            return annotationOf(target, tagMappingOf);
+            return tagMappingOf.of(target);
         },
 
         /**
@@ -80,7 +72,7 @@ export const TagMapping = Object.assign(
          * @returns `true` when a tag mapping is present.
          */
         has(target: unknown): boolean {
-            return annotationOf(target, tagMappingOf) !== undefined;
+            return tagMappingOf.has(target);
         },
     }
 );

@@ -2,14 +2,15 @@
  * Entity, column, and relation decorators.
  */
 import '@tsmetadata/polyfill';
+import { appendMetadata, Constructable, writeMetadata } from '@ndigo/core';
 import {
-    COLUMNS_METADATA_KEY,
-    ENTITY_METADATA_KEY,
-    ENTITY_NAME_METADATA_KEY,
-    GENERATED_COLUMN_METADATA_KEY,
-    PRIMARY_METADATA_KEY,
-    RELATIONS_METADATA_KEY,
-    ENTITY_HOOKS_METADATA_KEY,
+    columnsSpec,
+    entityHooksSpec,
+    entityNameSpec,
+    entitySpec,
+    generatedColumnsSpec,
+    primarySpec,
+    relationsSpec,
 } from './_constants';
 import {
     ColumnDefinition,
@@ -19,7 +20,6 @@ import {
     EntityHookDefinition,
     EntityHookEvent,
 } from './metadata';
-import { Constructable } from '@ndigo/core';
 
 /**
  * Decorator that marks a class as an entity.
@@ -35,8 +35,8 @@ import { Constructable } from '@ndigo/core';
  */
 export function entity(tableName?: string) {
     return function <T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
-        context.metadata[ENTITY_METADATA_KEY] = true;
-        context.metadata[ENTITY_NAME_METADATA_KEY] = tableName ?? target.name;
+        entitySpec(true)(target, context);
+        entityNameSpec(tableName ?? target.name)(target, context);
         return target;
     };
 }
@@ -55,17 +55,13 @@ export function entity(tableName?: string) {
  */
 export function column(options?: ColumnOptions) {
     return function (_value: undefined, context: ClassFieldDecoratorContext) {
-        const columns = ((context.metadata[COLUMNS_METADATA_KEY] as ColumnDefinition[]) ?? []).slice();
-
-        columns.push({
+        appendMetadata(context.metadata, columnsSpec.key, {
             fieldName: String(context.name),
             columnName: options?.name ?? String(context.name),
             type: options?.type,
             nullable: options?.nullable,
             schema: options?.schema,
-        });
-
-        context.metadata[COLUMNS_METADATA_KEY] = columns;
+        } satisfies ColumnDefinition);
     };
 }
 
@@ -83,7 +79,9 @@ export function column(options?: ColumnOptions) {
 export function primaryColumn() {
     return function (value: undefined, context: ClassFieldDecoratorContext) {
         column()(value, context);
-        context.metadata[PRIMARY_METADATA_KEY] = String(context.name);
+        // Class-level fact captured from the field's context: which field is
+        // the entity's primary column.
+        writeMetadata(context.metadata, primarySpec.key, String(context.name));
     };
 }
 
@@ -101,14 +99,12 @@ export function primaryColumn() {
  */
 export function generatedColumn() {
     return function (_value: undefined, context: ClassFieldDecoratorContext) {
-        const generatedColumns = ((context.metadata[GENERATED_COLUMN_METADATA_KEY] as string[]) ?? []).slice();
+        const existing = (context.metadata[generatedColumnsSpec.key] as string[] | undefined) ?? [];
         const fieldName = String(context.name);
 
-        if (!generatedColumns.includes(fieldName)) {
-            generatedColumns.push(fieldName);
+        if (!existing.includes(fieldName)) {
+            appendMetadata(context.metadata, generatedColumnsSpec.key, fieldName);
         }
-
-        context.metadata[GENERATED_COLUMN_METADATA_KEY] = generatedColumns;
     };
 }
 
@@ -140,15 +136,13 @@ function relationDecorator(
     options: RelationOptions = {}
 ) {
     return function (_value: undefined, context: ClassFieldDecoratorContext): void {
-        const relations = ((context.metadata[RELATIONS_METADATA_KEY] as RelationDefinition[]) ?? []).slice();
-        relations.push({
+        appendMetadata(context.metadata, relationsSpec.key, {
             kind,
             fieldName: String(context.name),
             targetEntity,
             joinColumn: options.joinColumn,
             inverseJoinColumn: options.inverseJoinColumn,
-        });
-        context.metadata[RELATIONS_METADATA_KEY] = relations;
+        } satisfies RelationDefinition);
     };
 }
 
@@ -239,9 +233,10 @@ export function oneToOne(targetEntity: () => Constructable<object>, options: Rel
  */
 function entityHookDecorator(event: EntityHookEvent) {
     return function (_value: unknown, context: ClassMethodDecoratorContext): void {
-        const hooks = ((context.metadata[ENTITY_HOOKS_METADATA_KEY] as EntityHookDefinition[]) ?? []).slice();
-        hooks.push({ event, methodName: String(context.name) });
-        context.metadata[ENTITY_HOOKS_METADATA_KEY] = hooks;
+        appendMetadata(context.metadata, entityHooksSpec.key, {
+            event,
+            methodName: String(context.name),
+        } satisfies EntityHookDefinition);
     };
 }
 

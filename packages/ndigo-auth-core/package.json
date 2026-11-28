@@ -14,6 +14,7 @@
   "author": "Jeff Rose <jeff_rose@outlook.com>",
   "license": "ISC",
   "dependencies": {
+    "@ndigo/core": "~0.0.1",
     "@tsmetadata/polyfill": "catalog:"
   },
   "devDependencies": {

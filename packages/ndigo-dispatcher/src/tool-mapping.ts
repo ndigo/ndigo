@@ -6,13 +6,18 @@
  * decorator only opts it into an agent-facing tool surface.
  */
 import '@tsmetadata/polyfill';
-import { FrameworkError, getSymbolMetadata } from '@ndigo/core';
+import { assertDecoratorTarget, FrameworkError, methodAnnotation } from '@ndigo/core';
 
 /**
  * Metadata key for `@toolMapping`; the method name is appended as
  * `${TOOL_MAPPING_KEY}:<methodName>` (one tool per method).
  */
 export const TOOL_MAPPING_KEY = 'mcp:toolMapping';
+
+/**
+ * The tool-mapping handle: `@toolMapping` writes it, the projector reads it.
+ */
+const toolMappingSpec = methodAnnotation<ToolMappingMetadata>(TOOL_MAPPING_KEY);
 
 const toolNamePattern = /^[a-z][a-z0-9_]*$/u;
 const secretPathPattern = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/u;
@@ -96,10 +101,8 @@ export function toolMapping(options: ToolMappingMetadata = {}) {
     }
     return function (target: unknown, context: ClassMethodDecoratorContext): void {
         void target;
-        if (context.kind !== 'method') {
-            throw new TypeError(`@toolMapping can only be applied to a method — received '${context.kind}'.`);
-        }
-        context.metadata[`${TOOL_MAPPING_KEY}:${String(context.name)}`] = options;
+        assertDecoratorTarget(context, ['method'], 'toolMapping');
+        toolMappingSpec(options)(target as Function, context);
     };
 }
 
@@ -146,5 +149,5 @@ export function defaultToolName(methodName: string): string {
  * ```
  */
 export function getToolMapping(target: unknown, methodName: string): ToolMappingMetadata | undefined {
-    return getSymbolMetadata(target)[`${TOOL_MAPPING_KEY}:${methodName}`] as ToolMappingMetadata | undefined;
+    return toolMappingSpec.of(target, methodName);
 }

@@ -6,13 +6,7 @@
  * clear a mapping on a class it did not decorate.
  */
 import '@tsmetadata/polyfill';
-import {
-    annotationOf,
-    classAnnotation,
-    ensureSymbolMetadata,
-    getSymbolMetadata,
-    type Constructable,
-} from '@ndigo/core';
+import { classAnnotation, type Constructable } from '@ndigo/core';
 
 /**
  * `@viewMapping` annotation key: the view name declared for a class.
@@ -45,7 +39,7 @@ export const ViewMapping = Object.assign(
          * @param target - The decorated class or an instance of it.
          */
         define(value: string, target: unknown): void {
-            ensureSymbolMetadata(target)[viewMapping.key] = value;
+            viewMapping.define(target, value);
         },
 
         /**
@@ -54,9 +48,7 @@ export const ViewMapping = Object.assign(
          * @param target - The class or instance to clear.
          */
         delete(target: unknown): void {
-            // Read rather than ensure: deleting from a class that never
-            // declared a mapping must not attach an empty metadata record.
-            delete getSymbolMetadata(target)[viewMapping.key];
+            viewMapping.delete(target);
         },
 
         /**
@@ -66,7 +58,7 @@ export const ViewMapping = Object.assign(
          * @returns The view name, or `undefined` when none has been recorded.
          */
         get(target: unknown): string | undefined {
-            return annotationOf(target, viewMapping);
+            return viewMapping.of(target);
         },
 
         /**
@@ -76,7 +68,7 @@ export const ViewMapping = Object.assign(
          * @returns `true` when a view mapping is present.
          */
         has(target: unknown): boolean {
-            return annotationOf(target, viewMapping) !== undefined;
+            return viewMapping.has(target);
         },
     }
 );

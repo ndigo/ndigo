@@ -13,17 +13,18 @@
  */
 export const LAYER_RANK: Record<string, number> = {
     // 0 — foundations: no framework imports
-    'auth-core': 0,
     log: 0,
     ui: 0,
     util: 0,
     // 1 — kernel primitives
     core: 1,
-    signals: 1,
-    // 2 — building blocks
+    // 2 — building blocks (signals joins: it depends on core/log/util — the
+    // map had drifted; caught by the layers spec)
+    'auth-core': 2,
     cluster: 2,
     collections: 2,
     factory: 2,
+    signals: 2,
     // 3 — primitives
     advice: 3,
     content: 3,

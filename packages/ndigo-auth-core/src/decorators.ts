@@ -1,11 +1,28 @@
 /**
  * `@authenticated` / `@authorized` metadata decorators.
+ *
+ * The decorators are thin wrappers over the annotation handles; the guards
+ * and client-side readers (`@ndigo/auth-client`, `@ndigo/auth-server`) share
+ * them, so a key rename or value shape change cannot split the two.
  */
 import '@tsmetadata/polyfill';
+import { annotationHandle, appendMetadata, assertDecoratorTarget, dualAnnotation } from '@ndigo/core';
 
-export const AUTH_REQUIRED_KEY = 'auth:required';
+/** Metadata key for `@authenticated` — class-level or per-method. */
+export const AUTH_REQUIRED_KEY = 'auth:authenticated';
+/** Metadata key for `@authorized` — an accumulated role array. */
 export const AUTH_ROLES_KEY = 'auth:roles';
+/** Metadata key for `@authorizedScopes` — an accumulated scope array. */
 export const AUTH_SCOPES_KEY = 'auth:scopes';
+
+/**
+ * The auth handles. `authenticated` is a bare dual decorator; roles and
+ * scopes accumulate (stacked declarations union), so their handles carry no
+ * decorator factory and the decorators append through `appendMetadata`.
+ */
+export const authenticatedSpec = dualAnnotation<true>(AUTH_REQUIRED_KEY),
+    authorizedRoles = annotationHandle<string[]>(AUTH_ROLES_KEY),
+    authorizedScopesSpec = annotationHandle<string[]>(AUTH_SCOPES_KEY);
 
 /**
  * Marks a class or method as requiring authentication.
@@ -23,15 +40,7 @@ export const AUTH_SCOPES_KEY = 'auth:scopes';
  * ```
  */
 export function authenticated(target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
-    const kind = context.kind;
-    if (kind !== 'class' && kind !== 'method') {
-        throw new TypeError(`@authenticated can only be applied to a class or method — received '${kind}'.`);
-    }
-    if (kind === 'class') {
-        context.metadata[AUTH_REQUIRED_KEY] = true;
-    } else {
-        context.metadata[`${AUTH_REQUIRED_KEY}:${String(context.name)}`] = true;
-    }
+    authenticatedSpec(true)(target, context);
 }
 
 /**
@@ -55,13 +64,9 @@ export function authenticated(target: unknown, context: ClassDecoratorContext | 
  */
 export function authorized(role: string) {
     return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
-        const kind = context.kind;
-        if (kind !== 'class' && kind !== 'method') {
-            throw new TypeError(`@authorized can only be applied to a class or method — received '${kind}'.`);
-        }
-        const key = kind === 'class' ? AUTH_ROLES_KEY : `${AUTH_ROLES_KEY}:${String(context.name)}`;
-        const existing = (context.metadata[key] as string[] | undefined) ?? [];
-        context.metadata[key] = [...existing, role];
+        assertDecoratorTarget(context, ['class', 'method'], 'authorized');
+        const key = context.kind === 'class' ? authorizedRoles.key : `${authorizedRoles.key}:${String(context.name)}`;
+        appendMetadata(context.metadata, key, role);
     };
 }
 
@@ -87,12 +92,11 @@ export function authorized(role: string) {
  */
 export function authorizedScopes(...scopes: string[]) {
     return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
-        const kind = context.kind;
-        if (kind !== 'class' && kind !== 'method') {
-            throw new TypeError(`@authorizedScopes can only be applied to a class or method — received '${kind}'.`);
+        assertDecoratorTarget(context, ['class', 'method'], 'authorizedScopes');
+        const key =
+            context.kind === 'class' ? authorizedScopesSpec.key : `${authorizedScopesSpec.key}:${String(context.name)}`;
+        for (const scope of scopes) {
+            appendMetadata(context.metadata, key, scope);
         }
-        const key = kind === 'class' ? AUTH_SCOPES_KEY : `${AUTH_SCOPES_KEY}:${String(context.name)}`;
-        const existing = (context.metadata[key] as string[] | undefined) ?? [];
-        context.metadata[key] = [...existing, ...scopes];
     };
 }

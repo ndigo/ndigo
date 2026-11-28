@@ -1889,6 +1889,9 @@ importers:
 
   packages/ndigo-auth-core:
     dependencies:
+      '@ndigo/core':
+        specifier: ~0.0.1
+        version: link:../ndigo-core
       '@tsmetadata/polyfill':
         specifier: 'catalog:'
         version: 1.1.3

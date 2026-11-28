@@ -11,6 +11,7 @@ import { eslintCompatPlugin } from '@oxlint/plugins';
 import { noAbstractClassWithoutPrefix } from './rules/no-abstract-class-without-prefix.ts';
 import { noDirectIntegrationImports } from './rules/no-direct-integration-imports.ts';
 import { noGlobalStateInCreateFactories } from './rules/no-global-state-in-create-factories.ts';
+import { noHandRolledAnnotations } from './rules/no-hand-rolled-annotations.ts';
 import { noInternalFileExports } from './rules/no-internal-file-exports.ts';
 import { noInternalFileImports } from './rules/no-internal-file-imports.ts';
 import { noMixedCaseAcronyms } from './rules/no-mixed-case-acronyms.ts';
@@ -27,6 +28,7 @@ const plugin = eslintCompatPlugin({
         'no-abstract-class-without-prefix': noAbstractClassWithoutPrefix,
         'no-direct-integration-imports': noDirectIntegrationImports,
         'no-global-state-in-create-factories': noGlobalStateInCreateFactories,
+        'no-hand-rolled-annotations': noHandRolledAnnotations,
         'no-internal-file-exports': noInternalFileExports,
         'no-internal-file-imports': noInternalFileImports,
         'no-mixed-case-acronyms': noMixedCaseAcronyms,

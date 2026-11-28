@@ -2,15 +2,15 @@
  * Entity metadata recorded by the ORM decorators.
  */
 import type { z } from 'zod';
-import { Constructable, getSymbolMetadata } from '@ndigo/core';
+import { Constructable } from '@ndigo/core';
 import {
-    COLUMNS_METADATA_KEY,
-    ENTITY_METADATA_KEY,
-    ENTITY_NAME_METADATA_KEY,
-    GENERATED_COLUMN_METADATA_KEY,
-    PRIMARY_METADATA_KEY,
-    RELATIONS_METADATA_KEY,
-    ENTITY_HOOKS_METADATA_KEY,
+    columnsSpec,
+    entityHooksSpec,
+    entityNameSpec,
+    entitySpec,
+    generatedColumnsSpec,
+    primarySpec,
+    relationsSpec,
 } from './_constants';
 
 /**
@@ -158,8 +158,7 @@ export interface EntityMetadata {
  * ```
  */
 export function isEntity(target: Constructable): boolean {
-    const metadata = getSymbolMetadata(target);
-    return metadata[ENTITY_METADATA_KEY] === true;
+    return entitySpec.has(target);
 }
 
 /**
@@ -190,14 +189,13 @@ export function getEntityMetadata(target: Constructable): EntityMetadata {
         return cached;
     }
 
-    const metadata = getSymbolMetadata(target);
     const entityMetadata: EntityMetadata = {
-        entityName: (metadata[ENTITY_NAME_METADATA_KEY] as string) ?? target.name,
-        columns: (metadata[COLUMNS_METADATA_KEY] as ColumnDefinition[]) ?? [],
-        primaryColumn: (metadata[PRIMARY_METADATA_KEY] as string) ?? '',
-        generatedColumns: (metadata[GENERATED_COLUMN_METADATA_KEY] as string[]) ?? [],
-        relations: (metadata[RELATIONS_METADATA_KEY] as RelationDefinition[]) ?? [],
-        entityHooks: (metadata[ENTITY_HOOKS_METADATA_KEY] as EntityHookDefinition[]) ?? [],
+        entityName: entityNameSpec.of(target) ?? target.name,
+        columns: columnsSpec.of(target) ?? [],
+        primaryColumn: primarySpec.of(target) ?? '',
+        generatedColumns: generatedColumnsSpec.of(target) ?? [],
+        relations: relationsSpec.of(target) ?? [],
+        entityHooks: entityHooksSpec.of(target) ?? [],
     };
     entityMetadataCache.set(target, entityMetadata);
     return entityMetadata;

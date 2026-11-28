@@ -10,7 +10,7 @@
  * interceptor.
  */
 import '@tsmetadata/polyfill';
-import { getSymbolMetadata } from '@ndigo/core';
+import { dualAnnotation } from '@ndigo/core';
 import { validateFlagKey } from './flag-evaluator';
 
 /**
@@ -18,6 +18,11 @@ import { validateFlagKey } from './flag-evaluator';
  * method-level under `${WHEN_FEATURE_KEY}:<methodName>` (method wins).
  */
 export const WHEN_FEATURE_KEY = 'flags:whenFeature';
+
+/**
+ * The `@whenFeature` handle: the decorator writes it, the reader reads it.
+ */
+const whenFeatureSpec = dualAnnotation<string>(WHEN_FEATURE_KEY);
 
 /**
  * Marks a class or method as gated on a feature flag: the handler is only
@@ -47,14 +52,7 @@ export const WHEN_FEATURE_KEY = 'flags:whenFeature';
  */
 export function whenFeature(flag: string) {
     validateFlagKey(flag, '@whenFeature');
-    return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
-        void target;
-        const kind = context.kind;
-        if (kind !== 'class' && kind !== 'method') {
-            throw new TypeError(`@whenFeature can only be applied to a class or method — received '${kind}'.`);
-        }
-        context.metadata[kind === 'class' ? WHEN_FEATURE_KEY : `${WHEN_FEATURE_KEY}:${String(context.name)}`] = flag;
-    };
+    return whenFeatureSpec(flag);
 }
 
 /**
@@ -72,10 +70,9 @@ export function whenFeature(flag: string) {
  * ```
  */
 export function getWhenFeature(target: unknown, methodName?: string): string | undefined {
-    const metadata = getSymbolMetadata(target);
     if (methodName !== undefined) {
-        const methodFlag = metadata[`${WHEN_FEATURE_KEY}:${methodName}`] as string | undefined;
+        const methodFlag = whenFeatureSpec.of(target, methodName);
         if (methodFlag !== undefined) return methodFlag;
     }
-    return (metadata[WHEN_FEATURE_KEY] as string | undefined) ?? undefined;
+    return whenFeatureSpec.of(target);
 }

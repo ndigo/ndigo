@@ -5,7 +5,6 @@
  * opened by `TracedInterceptor` (see `interceptor.ts`).
  */
 import '@tsmetadata/polyfill';
-import { annotationOf } from '@ndigo/core';
 import { tracedSpan } from './interceptor';
 
 /**
@@ -23,7 +22,7 @@ import { tracedSpan } from './interceptor';
  * ```
  */
 export function getTraced(target: object, propertyKey: string | symbol): string | undefined {
-    return annotationOf(target, tracedSpan, propertyKey);
+    return tracedSpan.of(target, propertyKey);
 }
 
 /**
@@ -39,7 +38,7 @@ export function getTraced(target: object, propertyKey: string | symbol): string 
  * ```
  */
 export function hasTraced(target: object, propertyKey: string | symbol): boolean {
-    return getTraced(target, propertyKey) !== undefined;
+    return tracedSpan.has(target, propertyKey);
 }
 
 /**

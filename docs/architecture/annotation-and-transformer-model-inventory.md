@@ -8,29 +8,39 @@ naming rules are in
 [annotation-and-transformer-model-design-notes.md](./annotation-and-transformer-model-design-notes.md).
 This file is not published as a concept page.
 
-"Declaration-only" means the decorator writes metadata and returns the target
-unchanged.
+Counting basis: **77 exported decorator names** (aliases counted separately —
+`@publicMapping`/`@privateMapping` against `@routeMapping`,
+`@singletonScope` against `@scope`). Classification verified against the
+source on 2026-11-28; the declaration state is enforced by
+`internal/no-hand-rolled-annotations` (see the annotation-declaration
+decision record).
 
-## Declaration-only
+## Annotations — 73
 
-| Package                    | Decorators                                                                                                                                                                                                                                                                 |
-| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ndigo/core`              | `@sharedDependency`, `@whenProperty`, `@whenProfile`, `@whenNode`, `@whenBrowser`, `@whenMissingEntry`                                                                                                                                                                     |
-| `@ndigo/flags`             | `@whenFeature`                                                                                                                                                                                                                                                             |
-| `@ndigo/context`           | `@configuration`, `@environment`, `@entry`, `@property`, `@defaultValue`, `@propertySource`, `@nestedConfig`                                                                                                                                                               |
-| `@ndigo/factory`           | `@scope`                                                                                                                                                                                                                                                                   |
-| `@ndigo/boot`              | `@configurationProperties`                                                                                                                                                                                                                                                 |
-| `@ndigo/dispatcher`        | `@routeMapping` (`@publicMapping`/`@privateMapping`), `@getMapping`, `@postMapping`, `@putMapping`, `@deleteMapping`, `@patchMapping`, `@queryMapping`, `@socketMapping`, `@stompMapping`, `@toolMapping`, `@parameters`, `@validatedBy`, `@errorHandler`, `@errorMapping` |
-| `@ndigo/openapi`           | `@apiDocs`                                                                                                                                                                                                                                                                 |
-| `@ndigo/orm`               | `@entity`, `@column`, `@primaryColumn`, `@generatedColumn`, `@oneToMany`, `@manyToOne`, `@manyToMany`, `@oneToOne`, `@prePersist`, `@postLoad`, `@preUpdate`, `@postRemove`                                                                                                |
-| `@ndigo/auth-core`         | `@authenticated`, `@authorized`, `@authorizedScopes`                                                                                                                                                                                                                       |
-| `@ndigo/service`           | `@service`, `@getCall`, `@postCall`, `@putCall`, `@deleteCall`, `@patchCall`, `@queryCall`                                                                                                                                                                                 |
-| `@ndigo/scheduler`         | `@scheduled`                                                                                                                                                                                                                                                               |
-| `@ndigo/jobs`              | `@jobHandler`                                                                                                                                                                                                                                                              |
-| `@ndigo/resilience`        | `@retry`, `@circuitBreaker` (declaration half — see below)                                                                                                                                                                                                                 |
-| `@ndigo/platform-node`     | `@rateLimit` (policy SPI in `@ndigo/rate-limit`)                                                                                                                                                                                                                           |
-| `@ndigo/view-webcomponent` | `@ViewMapping`, `@TagMapping`                                                                                                                                                                                                                                              |
-| `@ndigo/signals`           | `@signal`, `@computed`, `@effect` (see the note below)                                                                                                                                                                                                                     |
+A decorator that writes a value into the class's `Symbol.metadata` record and
+returns the target unchanged. Sixteen declare directly on a primitive
+factory; the rest are thin wrappers over one (normalization, validation, or
+an enumerability initializer stays in the wrapper).
+
+| Package                    | Names                                                                                                                                                                                                                                                                                                                                               | Declaration                                                |
+| :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
+| `@ndigo/core`              | `@sharedDependency`, `@whenBrowser`, `@whenNode`, `@whenProperty`, `@whenMissingEntry` (class); `@whenProfile` (class or method)                                                                                                                                                                                                                    | `classAnnotation` / `dualAnnotation`                       |
+| `@ndigo/flags`             | `@whenFeature` (class or method)                                                                                                                                                                                                                                                                                                                    | `dualAnnotation`                                           |
+| `@ndigo/factory`           | `@scope`, `@singletonScope`, `@prototypeScope`, `@hashScope`, `@refreshScope` (class); `@preInit`, `@postInit`, `@preDestroy` (method)                                                                                                                                                                                                              | `classAnnotation` / `methodAnnotation`                     |
+| `@ndigo/context`           | `@configuration`, `@environment`, `@propertySource` (class); `@entry` (method + enumerability initializer); `@property`, `@defaultValue`, `@nestedConfig` (field)                                                                                                                                                                                   | `classAnnotation` / `methodAnnotation` / `fieldAnnotation` |
+| `@ndigo/boot`              | `@configurationProperties` (class — writes marker, prefix, relaxed, and schema keys)                                                                                                                                                                                                                                                                | `classAnnotation`                                          |
+| `@ndigo/dispatcher`        | `@routeMapping`, `@publicMapping`, `@privateMapping`, `@requestMapping` (class or method + initializer); `@getMapping`, `@postMapping`, `@putMapping`, `@deleteMapping`, `@patchMapping`, `@queryMapping` (method + initializer via delegation); `@socketMapping`, `@stompMapping`, `@toolMapping`, `@parameters`, `@errorHandler`, `@errorMapping` | `dualAnnotation` / `methodAnnotation` / `classAnnotation`  |
+| `@ndigo/openapi`           | `@apiDocs` (method)                                                                                                                                                                                                                                                                                                                                 | `methodAnnotation`                                         |
+| `@ndigo/orm`               | `@entity` (class — writes marker + name); `@prePersist`, `@postLoad`, `@preUpdate`, `@postRemove` (method); `@column`, `@primaryColumn`, `@generatedColumn`, `@oneToMany`, `@manyToOne`, `@manyToMany`, `@oneToOne` (field — accumulate)                                                                                                            | `classAnnotation` / `methodAnnotation` / `appendMetadata`  |
+| `@ndigo/auth-core`         | `@authenticated` (class or method); `@authorized`, `@authorizedScopes` (class or method — accumulate)                                                                                                                                                                                                                                               | `dualAnnotation` / `appendMetadata`                        |
+| `@ndigo/service`           | `@service` (class); `@getCall`, `@postCall`, `@putCall`, `@deleteCall`, `@patchCall`, `@queryCall` (method — merge one map)                                                                                                                                                                                                                         | `classAnnotation` / `methodAnnotation`                     |
+| `@ndigo/scheduler`         | `@scheduled` (method — prefix key, see D-8)                                                                                                                                                                                                                                                                                                         | `writeMetadata`                                            |
+| `@ndigo/jobs`              | `@jobHandler` (method — prefix key, see D-8)                                                                                                                                                                                                                                                                                                        | `writeMetadata`                                            |
+| `@ndigo/resilience`        | `@retry`, `@circuitBreaker` (method)                                                                                                                                                                                                                                                                                                                | `methodAnnotation`                                         |
+| `@ndigo/cache`             | `@cached` (method)                                                                                                                                                                                                                                                                                                                                  | `methodAnnotation`                                         |
+| `@ndigo/telemetry`         | `@traced`, `@counted` (method)                                                                                                                                                                                                                                                                                                                      | `methodAnnotation`                                         |
+| `@ndigo/platform-node`     | `@rateLimit` (class or method)                                                                                                                                                                                                                                                                                                                      | `dualAnnotation`                                           |
+| `@ndigo/view-webcomponent` | `@ViewMapping`, `@TagMapping` (class; `@TagMapping` also defines the custom element — a definition-time side effect, not advice)                                                                                                                                                                                                                    | `classAnnotation`                                          |
 
 ## Declaration + advice
 
@@ -53,36 +63,35 @@ marking them `async` would make every advised method return a promise the type
 system cannot see. `TransactionalInterceptor` joins an open boundary instead of
 nesting, because both transaction managers reject an already-active transaction.
 
-## Member transformer
+## Member transformer — 3, class transformer — 1
 
-| Package          | Decorators          | Why the replacement stays at definition time     |
-| :--------------- | :------------------ | :----------------------------------------------- |
-| `@ndigo/signals` | `@reactive` (class) | Rewrites accessors before field initializers run |
+| Package          | Decorator   | Kind               | Why the replacement stays at definition time                             |
+| :--------------- | :---------- | :----------------- | :----------------------------------------------------------------------- |
+| `@ndigo/signals` | `@signal`   | member transformer | Returns a field initializer that stashes the per-instance initial value  |
+| `@ndigo/signals` | `@computed` | member transformer | Returns a memoizing getter per instance                                  |
+| `@ndigo/signals` | `@effect`   | member transformer | Queues the bound method for `@reactive`                                  |
+| `@ndigo/signals` | `@reactive` | class transformer  | Returns a subclass that rewrites accessors before field initializers run |
 
-`@reactive` is not a hybrid: it returns a subclass and reads the per-instance
-signal declarations from `Symbol.for('ndigo.signals.pending')`; it writes no
-`Symbol.metadata`. No shipped decorator is a true hybrid after the migration,
-though a custom decorator may write metadata and return a replacement.
+None of the four writes `Symbol.metadata`: the values they need are per
+instance, and the record is per class — the execution runtime's decision on
+the signals construction handoff. The handoff lives on the instance under
+the registered `Symbol.for('ndigo.signals.pending')`, non-enumerable and
+drained by `@reactive`; post-construction registries are invisible
+`WeakMap`s.
+
+## Not decorators
+
+- **`@validatedBy`** (`@ndigo/dispatcher`) — a parameter-extractor factory: it
+  attaches a schema to an extractor and returns it. It decorates nothing and
+  writes no metadata. An earlier revision of this file listed it as a
+  declaration-only decorator.
 
 ## Notes
 
-- **Every declaration-only decorator is consumed by exactly one seam.** A
-  **processor** runs per instance as the container creates it; a **lifecycle**
-  component scans the whole graph on refresh. The design notes list which
-  capability uses which, and why the choice is forced.
-- **`@signal` / `@computed` / `@effect`** are declaration-only, but their
-  declarations do not live in `Symbol.metadata`. Two different facts are in
-  play: _which_ members are reactive is a class-level fact and could live on the
-  metadata record, while _the initial value_ is per instance and cannot — the
-  record is per class. The construction handoff (the initial value, and the
-  bound `@effect` methods) therefore lives on the instance itself, under the
-  registered `Symbol.for('ndigo.signals.pending')`, non-enumerable and deleted
-  once `@reactive` has drained it. The post-construction registries
-  (`signalMap`, `computedMap`, `effectDisposers`) stay invisible `WeakMap`s
-  because they answer "which signals does this instance have" for its whole
-  life.
-- **`@retry` / `@circuitBreaker`** keys live in the `resilience:` namespace —
-  the namespace names the declaring package, never the consumer.
+- **Every annotation is consumed by exactly one seam.** A **processor** runs
+  per instance as the container creates it; a **lifecycle** component scans
+  the whole graph on refresh. The design notes list which capability uses
+  which, and why the choice is forced.
 - **`@rateLimit`** is declaration-only with two consumers: the platform HTTP
   pipeline for request limits and method advice for call limits. One
   declaration, two pipelines.
@@ -92,3 +101,12 @@ though a custom decorator may write metadata and return a replacement.
 - **`@ViewMapping` / `@TagMapping`** are PascalCase today, and STYLE_GUIDE
   §3.17 records no exception for them. The JSDoc in the package already says
   `@tagMapping` in places. Tracked as a separate rename.
+- **Prefix keys** — `schedule:<method>` and `jobs:handler:<method>` have no
+  annotation-name segment and cannot be annotation handles; renaming them to
+  three-segment keys would feed advice's unadvised-annotation classifier a
+  false positive (the annotation-declaration decision records this as the
+  documented grammar exception). They write through `writeMetadata` until
+  that classifier distinguishes annotation consumers.
+- **Key grammar** — `<namespace>:<name>[:<member>]`, enforced by the
+  primitives. The namespace names the declaring **concern/capability**
+  (`resilience:`, `route:`, `orm:`, `config:`), not necessarily the package.

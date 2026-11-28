@@ -10,6 +10,8 @@ In Ndigo, decorators are the primary mechanism for achieving **separation of con
 
 By annotating a class or its members, you instruct the framework to apply specific behaviors, turning complex imperative setup into a simple, readable declaration. This is all accomplished using the official **TC39 Stage 3 decorator** standard, ensuring future compatibility and adherence to the JavaScript language evolution.
 
+**One declaration model.** Every decorator that only records a fact (an [annotation](./annotation-and-transformer-model.md#annotation)) declares through the shared primitives in `@ndigo/core` — `methodAnnotation`, `classAnnotation`, `fieldAnnotation`, `dualAnnotation` — and every reader goes through the handle it returns. A decorator body never writes `Symbol.metadata` directly; the enforcement lives in the repo-only `internal/no-hand-rolled-annotations` rule.
+
 ### Decorators in Ndigo
 
 Ndigo's decorator surface spans the core packages, each decorator addressing a common cross-cutting concern. Their key benefits include:

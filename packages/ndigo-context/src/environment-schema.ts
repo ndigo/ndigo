@@ -2,10 +2,15 @@
  * Zod-based environment schema validation.
  */
 import { z } from 'zod';
-import { Constructable, IllegalStateError, JSONValue, getSymbolMetadata } from '@ndigo/core';
+import { classAnnotation, Constructable, IllegalStateError, JSONValue } from '@ndigo/core';
 import type { PropertyResolver } from './property-resolver';
 
 const ENV_SCHEMA = 'boot:environmentSchema';
+
+/**
+ * The `@environment` handle: the decorator writes it, the reader reads it.
+ */
+const environmentSpec = classAnnotation<z.ZodType>(ENV_SCHEMA);
 
 /**
  * Marks a configuration class with the zod schema of its resolved
@@ -29,7 +34,7 @@ const ENV_SCHEMA = 'boot:environmentSchema';
  */
 export function environment(schema: z.ZodType) {
     return function <T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
-        context.metadata[ENV_SCHEMA] = schema;
+        environmentSpec(schema)(target, context);
         return target;
     };
 }
@@ -46,7 +51,7 @@ export function environment(schema: z.ZodType) {
  * ```
  */
 export function getEnvironmentSchema(target: unknown): z.ZodType | undefined {
-    return getSymbolMetadata(target)[ENV_SCHEMA] as z.ZodType | undefined;
+    return environmentSpec.of(target);
 }
 
 /**

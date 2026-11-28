@@ -24,6 +24,8 @@ pnpm lint            # Check code quality
 
 ⚠️ **Section 3.8 (Decorator Naming)** - All decorators MUST use camelCase; each decorator category fixes its name's form (STYLE_GUIDE.md §3.17)
 
+⚠️ **STYLE_GUIDE.md §3.17 (Annotation Declaration)** - Every annotation declares through the primitives in `@ndigo/core` (`methodAnnotation`/`classAnnotation`/`fieldAnnotation`/`dualAnnotation`) and reads through the handle they return; a decorator body never writes `context.metadata` directly (AD-118, enforced by `internal/no-hand-rolled-annotations`).
+
 ⚠️ **STYLE_GUIDE.md Predicate (is\*) vs Duck-Typing (like\*) Functions** - `is*` for type/identity checks (`typeof`, `instanceof`); `like*` for structural/duck-typing checks (property shape). Never use `instanceof` in a `like*` function.
 
 ⚠️ **STYLE_GUIDE.md Section 3.9 (Acronym Casing)** - Use all-uppercase in types (HTTPTransformer), all-lowercase or all-uppercase in identifiers (httpTransformer or myHTTPData)
@@ -53,9 +55,11 @@ it reaches CI. Releases bypass both with `ALLOW_PRIMARY_COMMIT=1`.
 Naming conventions live in STYLE_GUIDE.md §3 and are enforced mechanically
 where a rule exists: acronym casing (`internal/no-mixed-case-acronyms`), the
 `Abstract` prefix (`internal/no-abstract-class-without-prefix`), UPPER_SNAKE_CASE
-regex constants (`internal/no-uppercase-regexp-constants`), and `create\*` vs
+regex constants (`internal/no-uppercase-regexp-constants`), `create\*` vs
 `get\*` for factories (`internal/no-global-state-in-create-factories` — mutable
-module/class state references). The rest of §3.13 remains a review check.
+module/class state references), and annotation declarations
+(`internal/no-hand-rolled-annotations` — metadata writes live in core's
+primitives, per AD-118). The rest of §3.13 remains a review check.
 
 ---
 

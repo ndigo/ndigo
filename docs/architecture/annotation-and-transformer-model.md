@@ -55,11 +55,21 @@ class OrderService {
 annotationOf(OrderService, audited, 'submit'); // { action: 'order.submit' }
 ```
 
-The key is `<namespace>:<name>`, and the namespace names the package that
-declares the annotation, not the package that reads it. A member key adds the
-member name (`orders:audited:submit`); `annotationOf` walks the class hierarchy
-and returns the nearest declaration. Values are arbitrary data — a boolean, a
-string, or a normalized spec object — and validation belongs to the reader.
+One primitive factory exists per target kind — `methodAnnotation` for
+methods, `classAnnotation` for classes, `fieldAnnotation` for fields, and
+`dualAnnotation` for a declaration that legitimately applies to a class or a
+method. Each returns a **handle**: the decorator factory plus the read/write
+surface (`of`, `has`, `define`, `delete`, `members`), so the declaration and
+every reader share one object.
+
+The key is `<namespace>:<name>`, and the namespace names the concern that
+declares the annotation (`resilience:retry`, `route:mapping`), not the one
+that reads it. A member key adds the member name
+(`orders:audited:submit`); reads walk the class hierarchy and return the
+nearest declaration, and the handle's `members()` enumerates the methods
+carrying an annotation across the hierarchy. Values are arbitrary data — a
+boolean, a string, or a normalized spec object — and validation belongs to
+the reader.
 
 Use an annotation alone when another package reads a fact about the member:
 routing, ORM mapping, authentication. The decorator is the declaration; the

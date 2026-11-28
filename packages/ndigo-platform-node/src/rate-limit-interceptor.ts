@@ -9,7 +9,7 @@ import {
     type RouteHandlerMethod,
     denialOf,
 } from '@ndigo/dispatcher';
-import { getSymbolMetadata } from '@ndigo/core';
+import { dualAnnotation } from '@ndigo/core';
 import { getNodeRequest } from './node-request';
 import { HTTPHeaders } from '@ndigo/http';
 import { type RateLimiter, type RateLimitPolicy, validateRateLimitPolicy } from '@ndigo/rate-limit';
@@ -23,6 +23,11 @@ import { NODE_RESPONSE_ATTRIBUTE } from './node-request';
  * method-level under `${RATE_LIMIT_KEY}:<methodName>` (method wins).
  */
 export const RATE_LIMIT_KEY = 'rate:limit';
+
+/**
+ * The `@rateLimit` handle: the decorator writes it, the interceptor reads it.
+ */
+const rateLimitSpec = dualAnnotation<RateLimitPolicy>(RATE_LIMIT_KEY);
 
 /**
  * Declares a rate-limit policy for a class or method (passive metadata —
@@ -47,13 +52,7 @@ export const RATE_LIMIT_KEY = 'rate:limit';
  */
 export function rateLimit(options: RateLimitPolicy) {
     validateRateLimitPolicy(options, '@rateLimit');
-    return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
-        const kind = context.kind;
-        if (kind !== 'class' && kind !== 'method') {
-            throw new TypeError(`@rateLimit can only be applied to a class or method — received '${kind}'.`);
-        }
-        context.metadata[kind === 'class' ? RATE_LIMIT_KEY : `${RATE_LIMIT_KEY}:${String(context.name)}`] = options;
-    };
+    return rateLimitSpec(options);
 }
 
 /**
@@ -134,14 +133,14 @@ export class RateLimitInterceptor implements RouteHandlerInterceptor {
      */
     #policyFor(handler: object | undefined): RateLimitPolicy | undefined {
         const methodHandler = handler as RouteHandlerMethod | undefined;
-        const metadata: Record<string, unknown> = getSymbolMetadata(methodHandler?.handler);
         const methodName: string | null = typeof methodHandler?.method === 'string' ? methodHandler.method : null;
 
-        const methodPolicy = methodName
-            ? (metadata[`${RATE_LIMIT_KEY}:${methodName}`] as RateLimitPolicy | undefined)
-            : undefined;
-        if (methodPolicy) return methodPolicy;
-        return (metadata[RATE_LIMIT_KEY] as RateLimitPolicy | undefined) ?? undefined;
+        // Method-level policy wins over class-level; none → `undefined` (allow).
+        if (methodName !== null) {
+            const methodPolicy = rateLimitSpec.of(methodHandler?.handler, methodName);
+            if (methodPolicy) return methodPolicy;
+        }
+        return rateLimitSpec.of(methodHandler?.handler);
     }
 
     /**

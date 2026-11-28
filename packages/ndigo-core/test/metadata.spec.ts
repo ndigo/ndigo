@@ -2,7 +2,7 @@
  */
 import '@tsmetadata/polyfill';
 import { describe, test, expect } from 'vitest';
-import { getSymbolMetadata } from '../src/metadata';
+import { getSymbolMetadata, metadataMembers } from '../src/metadata';
 
 describe('getSymbolMetadata', () => {
     test('it should return metadata from a class with Symbol.metadata', () => {
@@ -95,5 +95,54 @@ describe('metadata inheritance (characterization)', () => {
         // gap `metadataMembers` exists to close.
         expect(getSymbolMetadata(Sub)).toMatchObject({ base: true, sub: true });
         expect(Object.keys(getSymbolMetadata(Sub))).toEqual(['sub']);
+    });
+});
+
+describe('metadataMembers', () => {
+    /**
+     * A member-level marker applied the way a method decorator would.
+     */
+    function mark(value: string) {
+        return (target: Function, context: ClassMethodDecoratorContext): void => {
+            context.metadata[`${value}:${String(context.name)}`] = true;
+        };
+    }
+
+    test('lists own member declarations', () => {
+        class Service {
+            @mark('orders:audited')
+            first(): void {}
+
+            @mark('orders:audited')
+            second(): void {}
+
+            // A different key — must not appear.
+            @mark('orders:traced')
+            third(): void {}
+        }
+
+        expect(metadataMembers(Service, 'orders:audited')).toEqual(['first', 'second']);
+    });
+
+    test('merges inherited declarations across the hierarchy', () => {
+        class Base {
+            @mark('orders:audited')
+            first(): void {}
+        }
+        class Child extends Base {
+            @mark('orders:audited')
+            second(): void {}
+        }
+        class GrandChild extends Child {}
+
+        expect(metadataMembers(GrandChild, 'orders:audited')).toEqual(['second', 'first']);
+        expect(metadataMembers(new GrandChild(), 'orders:audited')).toEqual(['second', 'first']);
+    });
+
+    test('returns an empty list for a class with no declarations', () => {
+        class Bare {}
+
+        expect(metadataMembers(Bare, 'orders:audited')).toEqual([]);
+        expect(metadataMembers(null, 'orders:audited')).toEqual([]);
     });
 });

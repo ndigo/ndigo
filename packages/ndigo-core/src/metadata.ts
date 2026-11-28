@@ -2,7 +2,6 @@
  * TC39 decorator metadata access helpers.
  */
 import '@tsmetadata/polyfill';
-
 /**
  * Reads the TC39 `Symbol.metadata` record for a class or instance.
  *
@@ -71,4 +70,46 @@ export function ensureSymbolMetadata(target: unknown): Record<string, any> {
     }
 
     return (carrier[Symbol.metadata] ??= {});
+}
+
+/**
+ * Lists the member names that carry a `<key>:<member>` declaration on a class
+ * or instance, walking the class hierarchy so inherited declarations appear —
+ * nearest declaration first, deduplicated.
+ *
+ * The walk is the point: a decorated subclass's metadata record inherits from
+ * its base's record, so a single-key read sees base declarations — but
+ * `Object.keys` enumerates own keys only, and misses them. This helper walks
+ * the constructor chain and merges, which is the scan readers should use.
+ *
+ * @param target - A class constructor or instance.
+ * @param key - The annotation's qualified key (`"<namespace>:<name>"`).
+ * @returns The member names carrying the key, deduplicated across the hierarchy.
+ *
+ * @example
+ * ```ts
+ * class Base {
+ *     @audited({ action: 'run' })
+ *     run(): void {}
+ * }
+ * class Child extends Base {}
+ *
+ * metadataMembers(Child, 'orders:audited'); // ['run']
+ * ```
+ */
+export function metadataMembers(target: unknown, key: string): readonly string[] {
+    const prefix = `${key}:`;
+    const names = new Set<string>();
+
+    let carrier: unknown = typeof target === 'function' ? target : (target as MetadataCarrier | undefined)?.constructor;
+    while (typeof carrier === 'function') {
+        for (const metadataKey of Object.keys(getSymbolMetadata(carrier))) {
+            if (metadataKey.startsWith(prefix)) {
+                names.add(metadataKey.slice(prefix.length));
+            }
+        }
+        carrier = Object.getPrototypeOf(carrier);
+    }
+
+    return [...names];
 }

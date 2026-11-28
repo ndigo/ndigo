@@ -3,7 +3,16 @@
  */
 import '@tsmetadata/polyfill';
 import { describe, test, expect } from 'vitest';
-import { annotationOf, classAnnotation, methodAnnotation, type MethodAnnotationKey } from '../src/annotation';
+import {
+    annotationHandle,
+    annotationOf,
+    classAnnotation,
+    dualAnnotation,
+    fieldAnnotation,
+    methodAnnotation,
+    type DualAnnotationKey,
+    type MethodAnnotationKey,
+} from '../src/annotation';
 
 function methodContext(name: string, metadata: Record<string, unknown> = {}): ClassMethodDecoratorContext {
     return { kind: 'method', name, metadata } as unknown as ClassMethodDecoratorContext;
@@ -11,6 +20,10 @@ function methodContext(name: string, metadata: Record<string, unknown> = {}): Cl
 
 function classContext(metadata: Record<string, unknown> = {}): ClassDecoratorContext {
     return { kind: 'class', name: 'Service', metadata } as unknown as ClassDecoratorContext;
+}
+
+function fieldContext(name: string, metadata: Record<string, unknown> = {}): ClassFieldDecoratorContext {
+    return { kind: 'field', name, metadata } as unknown as ClassFieldDecoratorContext;
 }
 
 /**
@@ -153,5 +166,219 @@ describe('annotation keys', () => {
     test.each(['retry', 'resilience:', ':retry', 'a:b:c', ''])('rejects malformed name %j', (name) => {
         expect(() => methodAnnotation(name)).toThrow(TypeError);
         expect(() => classAnnotation(name)).toThrow(TypeError);
+        expect(() => fieldAnnotation(name)).toThrow(TypeError);
+        expect(() => dualAnnotation(name)).toThrow(TypeError);
+        expect(() => annotationHandle(name)).toThrow(TypeError);
+    });
+});
+
+describe('the handle read/write surface', () => {
+    const audited = methodAnnotation<{ action: string }>('orders:audited');
+
+    test('of and has read the class and its instances', () => {
+        class Service {
+            @audited({ action: 'order.submit' })
+            submit(): string {
+                return 'submitted';
+            }
+        }
+
+        expect(audited.has(Service, 'submit')).toBe(true);
+        expect(audited.has(new Service(), 'submit')).toBe(true);
+        expect(audited.of(Service, 'submit')).toEqual({ action: 'order.submit' });
+        expect(audited.has(Service, 'other')).toBe(false);
+        expect(audited.of(Service, 'other')).toBeUndefined();
+    });
+
+    test('of resolves inherited declarations', () => {
+        class Base {
+            @audited({ action: 'base' })
+            run(): void {}
+        }
+        class Child extends Base {}
+
+        expect(audited.has(Child, 'run')).toBe(true);
+        expect(audited.of(Child, 'run')).toEqual({ action: 'base' });
+    });
+
+    test('members lists declarations across the hierarchy', () => {
+        class Base {
+            @audited({ action: 'first' })
+            first(): void {}
+
+            @audited({ action: 'second' })
+            second(): void {}
+        }
+        class Child extends Base {
+            @audited({ action: 'third' })
+            third(): void {}
+        }
+
+        expect(audited.members(Child)).toEqual(['third', 'first', 'second']);
+        expect(audited.members(Base)).toEqual(['first', 'second']);
+    });
+
+    test('define creates the record a bare class never had', () => {
+        class Bare {}
+
+        audited.define(Bare, { action: 'manual' }, 'submit');
+
+        expect(audited.has(Bare, 'submit')).toBe(true);
+        expect(audited.of(Bare, 'submit')).toEqual({ action: 'manual' });
+    });
+
+    test('define writes a class-level value without a member', () => {
+        class Bare {}
+
+        audited.define(Bare, { action: 'class-wide' });
+
+        expect(audited.of(Bare)).toEqual({ action: 'class-wide' });
+        // The class-level key must not leak into a member read.
+        expect(audited.of(Bare, 'submit')).toBeUndefined();
+    });
+
+    test('delete removes the nearest own declaration', () => {
+        class Base {
+            @audited({ action: 'base' })
+            run(): void {}
+        }
+        class Override extends Base {
+            @audited({ action: 'override' })
+            override run(): void {}
+        }
+        class Child extends Base {}
+
+        expect(audited.delete(Override, 'run')).toBe(true);
+        // The subclass's declaration is gone; the base's now applies —
+        // reads always resolve the nearest surviving declaration.
+        expect(audited.of(Override, 'run')).toEqual({ action: 'base' });
+        expect(audited.has(Base, 'run')).toBe(true);
+
+        // Deleting through a subclass reaches the base's own key.
+        expect(audited.delete(Child, 'run')).toBe(true);
+        expect(audited.has(Base, 'run')).toBe(false);
+    });
+
+    test('delete returns false when nothing carries the declaration', () => {
+        class Bare {}
+
+        expect(audited.delete(Bare, 'run')).toBe(false);
+        expect(audited.delete(Bare)).toBe(false);
+    });
+});
+
+describe('fieldAnnotation', () => {
+    const bound = fieldAnnotation<string>('config:property');
+
+    test('records the value under the field key', () => {
+        const metadata: Record<string, unknown> = {};
+        bound('server.port')(undefined, fieldContext('port', metadata));
+
+        expect(metadata['config:property:port']).toBe('server.port');
+    });
+
+    test('reads the value from the class and an instance', () => {
+        class AppConfig {
+            // The initializer is untouched — the annotation only records.
+            @bound('server.port')
+            port = 8080;
+        }
+
+        expect(bound.of(AppConfig, 'port')).toBe('server.port');
+        expect(bound.of(new AppConfig(), 'port')).toBe('server.port');
+    });
+
+    test('members lists the annotated fields, including inherited ones', () => {
+        class Base {
+            @bound('server.host')
+            host = 'localhost';
+        }
+        class AppConfig extends Base {
+            @bound('server.port')
+            port = 8080;
+        }
+
+        expect(bound.members(AppConfig)).toEqual(['port', 'host']);
+    });
+
+    test('rejects a method target', () => {
+        const asMethodDecorator = bound('x') as unknown as (
+            target: unknown,
+            context: ClassMethodDecoratorContext
+        ) => void;
+
+        expect(() => asMethodDecorator(function run() {}, methodContext('run'))).toThrow(TypeError);
+        expect(() => asMethodDecorator(function run() {}, methodContext('run'))).toThrow(
+            /can only be applied to a field/
+        );
+    });
+});
+
+describe('dualAnnotation', () => {
+    const flagged: DualAnnotationKey<string> = dualAnnotation<string>('flags:feature');
+
+    test('the class form writes the bare key', () => {
+        const metadata: Record<string, unknown> = {};
+        flagged('checkout')(class Checkout {}, classContext(metadata));
+
+        expect(metadata['flags:feature']).toBe('checkout');
+    });
+
+    test('the method form writes the member key', () => {
+        const metadata: Record<string, unknown> = {};
+        flagged('express')(function express() {}, methodContext('express', metadata));
+
+        expect(metadata['flags:feature:express']).toBe('express');
+    });
+
+    test('a class on a base covers methods read from a subclass', () => {
+        @flagged('checkout')
+        class Base {}
+        class Child extends Base {}
+
+        expect(flagged.has(Child)).toBe(true);
+        expect(flagged.of(Child)).toBe('checkout');
+        expect(flagged.of(new Child())).toBe('checkout');
+    });
+
+    test('rejects a field target', () => {
+        const asFieldDecorator = flagged('x') as unknown as (
+            target: undefined,
+            context: ClassFieldDecoratorContext
+        ) => void;
+
+        expect(() => asFieldDecorator(undefined, fieldContext('port'))).toThrow(TypeError);
+        expect(() => asFieldDecorator(undefined, fieldContext('port'))).toThrow(
+            /can only be applied to a class or method/
+        );
+    });
+});
+
+describe('annotationHandle', () => {
+    const sources = annotationHandle<Array<Record<string, string>>>('config:propertySource');
+
+    test('carries the key identity but no decorator factory', () => {
+        expect(sources.key).toBe('config:propertySource');
+        expect(sources.name).toBe('propertySource');
+        // A handle without a factory is not callable — decoration goes through
+        // a writer handle or `define`.
+        expect(typeof sources).not.toBe('function');
+    });
+
+    test('define and of round-trip, creating the record when absent', () => {
+        class AppConfig {}
+
+        sources.define(AppConfig, [{ 'server.port': '8080' }]);
+
+        expect(sources.of(AppConfig)).toEqual([{ 'server.port': '8080' }]);
+        expect(sources.has(new AppConfig())).toBe(true);
+    });
+
+    test('delete clears the declaration', () => {
+        class AppConfig {}
+
+        sources.define(AppConfig, [{ 'server.port': '8080' }]);
+        expect(sources.delete(AppConfig)).toBe(true);
+        expect(sources.has(AppConfig)).toBe(false);
     });
 });

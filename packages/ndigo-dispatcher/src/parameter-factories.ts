@@ -8,6 +8,7 @@ import {
     type ParameterExtractor,
     type ParameterExtractorOptions,
 } from './parameter-types';
+import { REQUEST_SIGNAL_ATTRIBUTE } from '@ndigo/router';
 
 /**
  * Factory function: Create a query parameter extractor
@@ -275,6 +276,30 @@ export function attributeValue(name?: string, options: ParameterExtractorOptions
         defaultValue: options.defaultValue ?? null,
         convertType: options.convertType ?? undefined,
     };
+}
+
+/**
+ * Factory function: bind the request-scoped `AbortSignal`.
+ *
+ * The signal aborts when the client disconnects or the server's shutdown
+ * deadline forces in-flight requests closed. Handlers and interceptors use it
+ * to stop work — and to derive cancellation for downstream calls. It is
+ * `undefined` when the platform did not attach one (hand-built routes).
+ *
+ * @example
+ * ```ts
+ * class ReportsController {
+ *     @parameters({ signal: requestSignalValue() })
+ *     async export(signal: AbortSignal): Promise<void> {
+ *         if (signal.aborted) return;
+ *     }
+ * }
+ * ```
+ *
+ * @returns The parameter extractor.
+ */
+export function requestSignalValue(): ParameterExtractor {
+    return attributeValue(REQUEST_SIGNAL_ATTRIBUTE);
 }
 
 /**

@@ -165,6 +165,7 @@ the argument's value. The Node platform resolves them through
 | `headerValue(name)`         | request header              | —                                       |
 | `cookieValue(name)`         | cookie                      | —                                       |
 | `requestSessionValue(name)` | server session bag          | —                                       |
+| `requestSignalValue()`      | request cancellation signal | —                                       |
 | `bodyValue(name)`           | request body field          | `bodyValue` binds the whole parsed body |
 | `dataBinderValue('body')`   | whole body → DTO object     | binds flat fields into a nested object  |
 | `requestPart(name)`         | multipart JSON/text part    | —                                       |
@@ -176,6 +177,34 @@ binding** (`dataBinderValue`) and multipart JSON parts (`requestPart`) are
 covered in guide [Argument Binding](argument-binding.md). Follow
 guide [Request Validation](request-validation.md) for coercion and
 validation on top of extractors.
+
+### Request cancellation
+
+Every HTTP route carries a request-scoped `AbortSignal`: it aborts when the
+client disconnects before the response completes, or when the shutdown
+deadline forces in-flight requests closed. Bind it with
+`requestSignalValue()` and derive cancellation for downstream work — client
+calls, ORM queries, AI calls — instead of letting them run against a dead
+socket:
+
+```ts
+import { parameters, requestSignalValue } from '@ndigo/dispatcher';
+
+class ReportsController {
+    @getMapping('/reports/export')
+    @parameters({ signal: requestSignalValue() })
+    async export(signal: AbortSignal): Promise<ModelAndView> {
+        const rows = await this.repository.stream(signal);
+        return new ModelAndView(rows);
+    }
+}
+```
+
+Interceptors and platform code read the same signal from the route
+(`getRequestSignal(route)`); `NodeRequest.signal` is the Node-platform
+convenience. A graceful shutdown still gives in-flight requests
+`shutdownTimeoutMs` to finish — the abort marks the point where the server can
+no longer complete them. See the request-cancellation decision record.
 
 ## 5. Managed entries and the server
 

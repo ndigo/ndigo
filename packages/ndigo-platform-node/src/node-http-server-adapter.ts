@@ -91,6 +91,12 @@ export class NodeHTTPServerAdapter implements HTTPServerAdapter {
     readonly #listener: NodeHTTPListener;
     readonly #sockets: NodeSocketDispatcher;
     readonly #socketRoutes: SocketRouteIndex;
+    /**
+     * Current shutdown generation: aborted when the drain deadline forces
+     * in-flight requests closed; replaced on the next `listen()` so a
+     * restarted server starts with a fresh signal.
+     */
+    #shutdown = new AbortController();
 
     /** The underlying Node server. */
     get server(): unknown {
@@ -152,6 +158,7 @@ export class NodeHTTPServerAdapter implements HTTPServerAdapter {
             limits: this.#limits,
             multipartLimits: this.#multipartLimits,
             trustedProxies: this.#trustedProxies,
+            shutdownSignal: () => this.#shutdown.signal,
             hasSocketHandler: (path, parameterized): boolean => this.#socketRoutes.has(path, parameterized),
         });
         this.#sockets = new NodeSocketDispatcher({
@@ -175,6 +182,11 @@ export class NodeHTTPServerAdapter implements HTTPServerAdapter {
             dispatchSocket: (ws, path, sources): void => void this.#sockets.dispatchSocket(ws, path, sources),
             clearSocketPathMemo: (): void => this.#socketRoutes.clear(),
             clearConnections: (): void => this.#openConnections.clear(),
+            abortInFlightRequests: (): void => {
+                if (!this.#shutdown.signal.aborted) {
+                    this.#shutdown.abort(new DOMException('server shutting down', 'AbortError'));
+                }
+            },
         });
     }
     /**
@@ -186,6 +198,11 @@ export class NodeHTTPServerAdapter implements HTTPServerAdapter {
      * @returns A promise that resolves once listening.
      */
     listen(port: number, host?: string): Promise<void> {
+        // A restarted server gets a fresh shutdown generation; the previous
+        // one is already aborted (and its requests are gone).
+        if (this.#shutdown.signal.aborted) {
+            this.#shutdown = new AbortController();
+        }
         return this.#listener.listen(port, host);
     }
 

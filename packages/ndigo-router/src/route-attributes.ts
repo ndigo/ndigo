@@ -4,6 +4,35 @@
 import type { Route } from './route';
 
 /**
+ * Route attribute carrying the request-scoped `AbortSignal`.
+ *
+ * Platform adapters set it when building a route: the signal aborts when the
+ * client disconnects or the server's shutdown deadline forces in-flight
+ * requests closed. It is the standard cancellation protocol for work in
+ * progress — downstream calls (service client, ORM, AI) should derive from it.
+ *
+ * The value is omitted on routes built by hand-rolled test doubles.
+ */
+export const REQUEST_SIGNAL_ATTRIBUTE = 'requestSignal';
+
+/**
+ * Reads the request-scoped `AbortSignal` a platform adapter attached.
+ *
+ * @param route - The current route.
+ * @returns The signal, or `undefined` when the platform did not set one.
+ *
+ * @example
+ * ```ts
+ * const signal = getRequestSignal(route);
+ * if (signal?.aborted) {
+ *     return;
+ * }
+ * ```
+ */
+export const getRequestSignal = (route: Route): AbortSignal | undefined =>
+    route.attributes?.[REQUEST_SIGNAL_ATTRIBUTE] as AbortSignal | undefined;
+
+/**
  * Route attribute carrying the raw `Accept-Language` header value. Platform
  * adapters set it when building a route so language negotiation stays
  * transport-agnostic (consumed by language resolvers).

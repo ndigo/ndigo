@@ -29,6 +29,13 @@ export interface NodeHTTPListenerHost {
     readonly allowedWebSocketOrigins: Record<string, true> | null;
     /** Session registry (destroyed on close). */
     readonly socketRegistry: NodeSocketSessionRegistry;
+
+    /**
+     * Aborts the request-scoped signals of in-flight requests when the drain
+     * deadline wins — the server can no longer complete them and their sockets
+     * are about to be destroyed.
+     */
+    abortInFlightRequests(): void;
     /** The HTTP request pipeline. */
     handleRequest(req: IncomingMessage, res: ServerResponse): void;
     /** Resolves a socket-mapped handler. */
@@ -241,6 +248,7 @@ export class NodeHTTPListener {
             if (deadline > 0 && forceClose !== null && !finished) {
                 timer = setTimeout(() => {
                     if (!finished) {
+                        this.#host.abortInFlightRequests();
                         forceClose();
                     }
                 }, deadline);

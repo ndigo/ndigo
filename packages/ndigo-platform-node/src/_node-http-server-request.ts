@@ -3,7 +3,13 @@
  * multipart parsing, route construction, and dispatch finalization.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { Route, RouteSegment, ACCEPT_LANGUAGE_ATTRIBUTE, REQUESTED_THEME_ATTRIBUTE } from '@ndigo/router';
+import {
+    Route,
+    RouteSegment,
+    ACCEPT_LANGUAGE_ATTRIBUTE,
+    REQUESTED_THEME_ATTRIBUTE,
+    REQUEST_SIGNAL_ATTRIBUTE,
+} from '@ndigo/router';
 import { getDispatchError, getInterceptorDenial, getMethodNotAllowed } from '@ndigo/dispatcher';
 import { contentTypeBase, HTTPHeaders, MULTIPART_FORM_DATA, ProblemTypes } from '@ndigo/http';
 import type { NodeDispatcher } from './node-dispatcher.js';
@@ -41,6 +47,13 @@ export interface NodeHTTPRequestHost {
     readonly multipartLimits: Partial<MultipartLimits> | undefined;
     /** Trusted-proxy allowlist for client addresses. */
     readonly trustedProxies: TrustedProxySet;
+    /**
+     * Returns the signal that aborts when the server's shutdown deadline
+     * forces in-flight requests closed. A function because the adapter swaps
+     * the controller per listen generation — a restarted server reads a fresh
+     * signal.
+     */
+    readonly shutdownSignal: () => AbortSignal;
     /** Whether a path resolves to a socket-only handler. */
     hasSocketHandler(path: string, parameterized: boolean): boolean;
 }
@@ -64,6 +77,7 @@ export class NodeHTTPRequestPipeline {
      * @returns A promise that resolves once the response is written.
      */
     async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+        const request = this.#requestSignal(res);
         let multipart: MultipartContext | undefined;
         try {
             const urlObj = buildUrl(req);
@@ -81,6 +95,7 @@ export class NodeHTTPRequestPipeline {
                 headers: req.headers as Record<string, string | string[] | undefined>,
                 body: bodyRecord,
                 cookies: parseRequestCookies(req),
+                signal: request.signal,
                 // Resolved through the trusted-proxy allowlist; the
                 // direct socket address stands unless the peer is trusted.
                 remoteAddress: resolveClientAddress(
@@ -121,6 +136,7 @@ export class NodeHTTPRequestPipeline {
                     [NODE_REQUEST_ATTRIBUTE]: nodeRequest,
                     [NODE_RESPONSE_ATTRIBUTE]: res,
                     [NODE_INCOMING_ATTRIBUTE]: req,
+                    [REQUEST_SIGNAL_ATTRIBUTE]: request.signal,
                     [ACCEPT_LANGUAGE_ATTRIBUTE]: HTTPHeaders.ACCEPT_LANGUAGE.get(req.headers) ?? undefined,
                     [REQUESTED_THEME_ATTRIBUTE]: nodeRequest.cookies[THEME_COOKIE_NAME],
                 },
@@ -220,6 +236,7 @@ export class NodeHTTPRequestPipeline {
         } catch (error: unknown) {
             writeErrorResponse(res, error);
         } finally {
+            request.release();
             // Every parsed multipart context is disposed once the
             // request has finished dispatching — success, early return
             // (404/405/denial), or error — so spilled temp parts never leak.
@@ -229,6 +246,51 @@ export class NodeHTTPRequestPipeline {
                 await multipart.cleanup();
             }
         }
+    }
+
+    /**
+     * Creates the request-scoped abort signal: one controller fed by two
+     * sources — the client going away (an unfinished response closing) and the
+     * server's shutdown deadline. The signal is the standard cancellation
+     * protocol; handlers and interceptors read it from
+     * `route.attributes[REQUEST_SIGNAL_ATTRIBUTE]` (or `requestSignalValue()`),
+     * and downstream calls derive from it.
+     *
+     * Listeners are removed in {@link release} so a completed request leaves
+     * nothing attached to the long-lived shutdown signal.
+     *
+     * @param res - The response whose `close` marks a disconnect.
+     * @returns The signal and its cleanup.
+     */
+    #requestSignal(res: ServerResponse): { signal: AbortSignal; release: () => void } {
+        const controller = new AbortController();
+        const shutdown = this.#host.shutdownSignal();
+
+        const onResponseClose = (): void => {
+            // `close` also fires on normal completion; only an unfinished
+            // response means the client went away.
+            if (!res.writableEnded) {
+                controller.abort(new DOMException('client disconnected', 'AbortError'));
+            }
+        };
+        const onShutdown = (): void => {
+            controller.abort(shutdown.reason ?? new DOMException('server shutting down', 'AbortError'));
+        };
+
+        res.on('close', onResponseClose);
+        if (shutdown.aborted) {
+            onShutdown();
+        } else {
+            shutdown.addEventListener('abort', onShutdown, { once: true });
+        }
+
+        return {
+            signal: controller.signal,
+            release: (): void => {
+                res.off('close', onResponseClose);
+                shutdown.removeEventListener('abort', onShutdown);
+            },
+        };
     }
     /**
      * Applies content-type-aware parsing. JSON is strict; other types fall

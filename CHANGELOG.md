@@ -839,8 +839,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AbstractWebComponent.ensureShadowRoot()` accepts a pre-existing root — plus
   `AsFormAssociated(Base)` in `@ndigo/view-webcomponent` for form-associated
   custom elements whose values submit as standard form data through the
-  existing binding/Zod path. No UI library is bundled; the decision record
-  defines the adoption checklist and the no-wrappers discipline.
+  existing binding/Zod path. No UI library is bundled; the adoption
+  checklist and the no-wrappers discipline are documented in the
+  component-integration guide.
 - Component library selection: Web Awesome is the adopted library for
   the single reference integration — a dependency of `apps/ndigo-island` only
   (framework packages stay library-free). The island's add-item form uses its

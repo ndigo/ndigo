@@ -123,8 +123,7 @@ of the JSON body without binding.
 `requestPart(part?, Target?)` binds a named `multipart/form-data` part like
 `@RequestBody` — JSON parts parse to an object (raw-text fallback), bind into
 an optional DTO instance, then validate. File parts stay `fileValue` /
-`MultipartFile`. The part name is explicit or the method-argument name
-:
+`MultipartFile`. The part name is explicit or the method-argument name:
 
 ```ts
 @postMapping('/upload')
@@ -244,8 +243,8 @@ class UploadArgumentResolver extends AbstractPlatformArgumentResolver {
 }
 ```
 
-See for the full
-decision record and non-goals.
+The extractor and converter contracts, including their non-goals, are
+documented in `@ndigo/dispatcher`'s API reference.
 
 ## See also
 

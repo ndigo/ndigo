@@ -59,7 +59,7 @@ Sources are **named and ordered** — higher wins:
 | Defaults           | `defaults`          | `builder.defaults({...})` (always present, lowest)                                 |
 
 `dotenv` is a **reserved slot** in the documented chain (`PRECEDENCE` in
-`@ndigo/boot`), not an auto-loaded source: nothing reads `.env` today . A stack that needs `.env` values
+`@ndigo/boot`), not an auto-loaded source: nothing reads `.env` today. A stack that needs `.env` values
 can parse the file in an environment customizer (§6) and register the values
 as a named source in the reserved slot.
 

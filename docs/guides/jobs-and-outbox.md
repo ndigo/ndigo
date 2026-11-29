@@ -90,7 +90,7 @@ into refresh-driven start.
 - **Heartbeats settle before the terminal transition.** The runner awaits its
   last lease heartbeat before `complete`/`retry`/`fail`, and drivers treat a
   beat for a missing job as a no-op — the check and the extend are one atomic
-  unit in the Redis driver .
+  unit in the Redis driver.
 
 Every execution records one INTERNAL span `jobs.job.<type>` (`job.id`,
 `job.type`, `job.attempt`, `job.outcome`, `job.duration_ms`); retries log a

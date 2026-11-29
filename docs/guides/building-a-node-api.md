@@ -5,8 +5,7 @@ DI-scaffolded bootstrap, dependency configuration, controllers, request
 binding, validation, the error contract, and graceful shutdown.
 
 The finished shape of every pattern here lives in [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) — use it as
-the canonical reference. Concepts link to the relevant decision record where the rationale
-is worth reading.
+the canonical reference.
 
 **Use for:** your first Ndigo server app — bootstrap, DI, controllers, binding, validation, errors, and shutdown.
 
@@ -204,7 +203,7 @@ Interceptors and platform code read the same signal from the route
 (`getRequestSignal(route)`); `NodeRequest.signal` is the Node-platform
 convenience. A graceful shutdown still gives in-flight requests
 `shutdownTimeoutMs` to finish — the abort marks the point where the server can
-no longer complete them. See the request-cancellation decision record.
+no longer complete them.
 
 ## 5. Managed entries and the server
 
@@ -343,6 +342,7 @@ Run it with `pnpm --filter @ndigo/hello-node start` (or
 `pnpm --filter @ndigo/hello-node exec tsx src/index.ts`) and set `PORT` to
 override the default. Logging comes from the dependency-light `@ndigo/log`
 leaf; `@ndigo/telemetry` re-exports the same surface when an app already
+depends on it.
 
 Module-level `getLogger(...)` is the right choice at the bootstrap/entry-point
 boundary (as above). Inside managed components, prefer the context-injected
@@ -352,7 +352,6 @@ inject it via `applicationContext.getLogger(name)`, or call
 same `LoggerFactory`, so appender/threshold settings apply uniformly, and both
 stamp the active span's `traceId`/`spanId` — records from either API
 correlate to the same trace tree. See [Telemetry](telemetry.md) for the full logging guidance.
-depends on it .
 
 ## 8. Deployment topology
 

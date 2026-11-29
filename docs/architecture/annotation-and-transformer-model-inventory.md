@@ -12,8 +12,7 @@ Counting basis: **77 exported decorator names** (aliases counted separately —
 `@publicMapping`/`@privateMapping` against `@routeMapping`,
 `@singletonScope` against `@scope`). Classification verified against the
 source on 2026-11-28; the declaration state is enforced by
-`internal/no-hand-rolled-annotations` (see the annotation-declaration
-decision record).
+`internal/no-hand-rolled-annotations`.
 
 ## Annotations — 73
 
@@ -119,7 +118,7 @@ defines the custom element).
   §3.17 records no exception for them. The JSDoc in the package already says
   `@tagMapping` in places. Tracked as a separate rename.
 - **Prefix keys** — none. `schedule:<method>` and `jobs:handler:<method>`
-  were the two exceptions; the key-space decision record resolved them (the
+  were the two exceptions; the key-space normalization resolved them (the
   `advised` marker stopped the false unadvised-annotation warnings they
   feared, `@jobHandler` kept its stored key, and `@scheduled` renamed to
   `schedule:scheduled:<method>`).

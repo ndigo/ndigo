@@ -200,14 +200,13 @@ The view **technology** is separate from the resolver:
   `@ndigo/content`, and the locale rides on the route ([Internationalization & Content](i18n-and-content.md)).
 - `@ndigo/view-webcomponent` — server-rendered Web Components; the browser
   hydrates them with `@ndigo/signals` ([Signals & Islands](signals-and-islands.md)).
-- `@ndigo/view-toon` — the `text/toon` representation and prompt encoder
-  ; opt-in per route, never a default.
+- `@ndigo/view-toon` — the `text/toon` representation and prompt encoder;
+  opt-in per route, never a default.
 - `IslandView` — server-rendered markup plus a serialized model, hydrated on
   the client; the first paint can carry trusted Declarative Shadow DOM markup.
 
 The same logical name can resolve to an EJS view on Node and a Web Component in
-the browser. That is the "same name, resolver picks representation" rule
-.
+the browser. That is the "same name, resolver picks representation" rule.
 
 ## 7. View targets and view targeting
 

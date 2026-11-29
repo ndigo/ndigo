@@ -21,7 +21,7 @@ moving the file.
    request binding, validation, errors, and shutdown. Reference application:
    `apps/05-ndigo-api`.
 3. [Building a Browser App](building-a-browser-app.md) — the browser
-   twin: the `createWebApplication` preset (`@ndigo/platform-web`, ) —
+   twin: the `createWebApplication` preset (`@ndigo/platform-web`) —
    context bootstrap, hash routing, DOM view targets, router interceptors,
    app-specific tokens, and the `bootWebApp` test harness. Reference
    applications: `apps/08-ndigo-views`, `apps/19-ndigo-hn`.
@@ -108,7 +108,7 @@ moving the file.
 ## Data and async work
 
 - [ORM & Migrations](orm-and-migrations.md) — the journaled migration
-  lifecycle : decorator entities as the schema source,
+  lifecycle: decorator entities as the schema source,
   `ndigo db generate` (committed snapshot + freshness gate), `ndigo db
    migrate`/`db:status`, `migrations.runOnBoot`, and the fidelity ceiling (what
   stays hand-written). Reference application: `apps/05-ndigo-api`.
@@ -122,10 +122,10 @@ moving the file.
 - [Scheduling](scheduling.md) — the `@scheduled` decorator, zero-wiring
   discovery, single-flight/error-isolation semantics, per-run OTel spans, and
   the Node-only guardrails.
-- [Distributed Locks](distributed-locks.md) — `@ndigo/locks` :
+- [Distributed Locks](distributed-locks.md) — `@ndigo/locks`:
   leases + fencing tokens, the in-process and Redis drivers, and the
   `@scheduled({ lock })` single-executor contract across nodes.
-- [Clustering](clustering.md) — `@ndigo/cluster` : the process
+- [Clustering](clustering.md) — `@ndigo/cluster`: the process
   supervisor — replicated worker slots, `SIGINT`/`SIGTERM` relay into each
   child's own graceful shutdown, bounded-backoff restarts, and the fail-closed
   crash-loop guard.
@@ -172,7 +172,7 @@ moving the file.
 - [Telemetry](telemetry.md) — logging, the OTel span/trace surface,
   metric counters, and the Node/browser wiring.
 - [Management Endpoints](management-endpoints.md) — the actuator-parity
-  surface : `/health` groups and component reads, `/loggers` level
+  surface: `/health` groups and component reads, `/loggers` level
   inspection + live changes, `/env` with source origins and redaction,
   `/configprops` (declared keys, never values), and the opt-in exposure model.
   Reference application: `apps/05-ndigo-api`.
@@ -193,7 +193,7 @@ moving the file.
   installable unit between a package and a workflow: the entry schema, manifest
   back-reference, template variables, declared checks, and the gates a
   capability passes before it ships.
-- [Feature Flags](feature-flags.md) — `@ndigo/flags` : the
+- [Feature Flags](feature-flags.md) — `@ndigo/flags`: the
   never-throw `FlagEvaluator` SPI, the zero-config property provider
   (`feature.*`, live refresh), `@whenFeature` route gates (404 when off), the
   OpenFeature bridge for vendor flagging, and the targeting-context resolver.
@@ -201,8 +201,8 @@ moving the file.
 - [Resilience & Retries](method-interception-and-resilience.md)
   — metadata annotations, the rule and advice chain (`@ndigo/advice`), registration
   paths, weaving strategies, and retry + circuit breaking (`@ndigo/resilience`).
-- [Integration Testing](testing.md) — the in-process harness
-  : `bootNodeApp`/`cachedBootNodeApp`, the `MockHTTP` request builder and
+- [Integration Testing](testing.md) — the in-process harness:
+  `bootNodeApp`/`cachedBootNodeApp`, the `MockHTTP` request builder and
   `MockResult`, browser apps via `MockWebClient` + `MemoryViewTarget`, and
   what the harness deliberately is not.
 - [The Ndigo CLI](ndigo-cli.md) — `@ndigo/cli`: the app lifecycle

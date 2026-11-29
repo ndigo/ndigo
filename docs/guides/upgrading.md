@@ -25,16 +25,16 @@ and how to roll it back.
 
 ## 1. The versioning contract
 
-| Phase          | Rule                                                                                                                                                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Pre-1.0**    | The repository is the distribution; renames/removals are hard cuts with **no alias layer by default**. An ADR may declare a one-minor deprecation window instead. A change ships with a migration guide and a CHANGELOG entry. |
-| **1.0 freeze** | The frozen surface is the public API reachable from each package's `exports` map: exported symbols, their signatures, and documented behavior. `_*.ts`, `lib/`, and `api/` are not covered .                                   |
-| **Post-1.0**   | Changes to the frozen surface are **additive**. A breaking change waits for the next major, or lands incomplete behind `@ndigo/flags` .                                                                                        |
+| Phase          | Rule                                                                                                                                                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pre-1.0**    | The repository is the distribution; renames/removals are hard cuts with **no alias layer by default**. The release notes may declare a one-minor deprecation window instead. A change ships with a migration guide and a CHANGELOG entry. |
+| **1.0 freeze** | The frozen surface is the public API reachable from each package's `exports` map: exported symbols, their signatures, and documented behavior. `_*.ts`, `lib/`, and `api/` are not covered.                                               |
+| **Post-1.0**   | Changes to the frozen surface are **additive**. A breaking change waits for the next major, or lands incomplete behind `@ndigo/flags`.                                                                                                    |
 
 Consequences for upgrades:
 
 - Do not expect a deprecation layer at 1.0. A pre-1.0 rename is a hard cut
-  unless an ADR named a deprecation window, and that window closes no later
+  unless the release notes named a deprecation window, and that window closes no later
   than 1.0; the migration guide is the bridge.
 - Upgrade the `@ndigo/*` packages **as a set**. They are a self-contained graph
   with workspace ranges; mixing minors is not a supported configuration unless
@@ -68,12 +68,10 @@ If the app does not use the CLI manifest, edit the `@ndigo/*` versions in
 Two sources, in this order:
 
 1. **`CHANGELOG.md` → `[Unreleased]`** — the user-facing _what changed_
-   (Added / Changed / Deprecated / Removed / Fixed / Security), with the ADR
-   link where one exists.
+   (Added / Changed / Deprecated / Removed / Fixed / Security), with a link to
+   the design rationale where one exists.
 2. **`docs/migrations/`** — the step-by-step _how to move_, with before/after
    examples. Start at the [migration index](../migrations/README.md).
-3. **The ADR** — when the change is architectural, read the decision record to
-   understand the new shape and the revisit trigger.
 
 Do not skip a migration guide because the version bump looks small. Pre-1.0
 hard cuts are intentionally not softened by aliases.
@@ -145,8 +143,8 @@ If you maintain a package or need to write the guide, see
 - **Assuming a database rollback.** Test the restore path before the upgrade.
 - **Ignoring the runtime floor.** Node 24/pnpm 12 are part of the release, not
   a suggestion.
-- **Keeping old imports behind a wrapper.** Pre-1.0 aliases exist only when an
-  ADR declared a deprecation window; migrate the call site before it closes.
+- **Keeping old imports behind a wrapper.** Pre-1.0 aliases exist only when the
+  release notes declared a deprecation window; migrate the call site before it closes.
 - **No app smoke.** Unit tests can pass while the server fails to bind or a
   view no longer resolves.
 

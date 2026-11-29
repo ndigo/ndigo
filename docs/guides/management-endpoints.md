@@ -57,7 +57,7 @@ A disabled endpoint answers `404`; it is never half-armed. When an
 > network, pass an _unconditional_ guard (token-presence / token-adapter —
 > a metadata-driven guard cannot protect these handlers, which carry no
 > `@authenticated`/`@authorized` metadata) and/or firewall the paths at the
-> network boundary . `/metrics` reveals application
+> network boundary. `/metrics` reveals application
 > telemetry — the same posture applies once a Prometheus exporter is
 > configured.
 
@@ -180,9 +180,6 @@ prefix (`ROOT` for prefix-less classes).
 
 ## 7. Reference
 
-- ADR: ;
-  ;
-  for the open-by-default + guard + firewall posture.
 - Schema section: `management` in
   [`@ndigo/boot`'s `application.schema.json`](../../packages/ndigo-boot/schema/application.schema.json)
   (only `redactHealthErrors` is not read from config files); the

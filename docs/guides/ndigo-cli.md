@@ -211,7 +211,7 @@ The CLI resolves `package.json` scripts and runs them **shell-free**
 ## Generate
 
 `ndigo generate <kind>` fronts `@ndigo/generators` — the repo-local
-collection in `tools/generators/` . Kinds: `package`, `component`,
+collection in `tools/generators/`. Kinds: `package`, `component`,
 `readme`, `header`, `controller`, `service`, `entity`, `middleware`,
 `config`, `migration`:
 
@@ -230,8 +230,7 @@ generators' own prompts fill anything omitted.
 ## New apps
 
 `ndigo new <name>` scaffolds an application into this repository's `apps/`
-ladder (`apps/NN-ndigo-<name>`) through the framework-owned `app` generator
-:
+ladder (`apps/NN-ndigo-<name>`) through the framework-owned `app` generator:
 
 ```bash
 ndigo new todo-widget --kind node

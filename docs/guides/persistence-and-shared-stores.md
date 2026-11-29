@@ -4,7 +4,7 @@ Ndigo is memory-first: every shared capability ships an in-process default,
 and external backends are **explicit opt-ins**. This guide covers the
 persistence baseline: durable sessions on LibSQL, the shared Redis
 cache, and cross-node WebSocket/STOMP fan-out — plus what stays deliberately
-deferred .
+deferred.
 
 ```sh
 pnpm add @ndigo/redis @ndigo/orm-drizzle @ndigo/cache @ndigo/socket
@@ -112,7 +112,7 @@ await publisher.connect();
 
 Shared cache lives in `@ndigo/redis/cache` (`RedisCacheManager` /
 `RedisCache`) against the awaitable `Cache` contract — same API as
-`MemoryCacheManager`, saw the async cutover under . Redis values are
+`MemoryCacheManager` — the same API, including the async cutover. Redis values are
 restricted to JSON-value trees (plus a tagged whole-entry undefined);
 unsupported and corrupt values reject rather than silently losing data. See
 [Caching §6](caching.md) for the full backend policy (no per-cache
@@ -201,9 +201,6 @@ Not built, with an explicit decision and revisit triggers:
   global ordering are out of scope for the live fan-out.
 
 ## See also
-
-,
-(async cutover)
 
 - Related guides: [WebSockets](websockets.md) (fan-out),
   [Caching](caching.md) §6, [Authentication & Sessions](authentication-and-sessions.md)

@@ -51,10 +51,13 @@ let uuid = 0;
  *
  * @example
  * ```ts
- * const context = new GenericApplicationContext('app');
- * context.register(AppConfig);
+ * import { GenericApplicationContext } from '@ndigo/context';
+ *
+ * const context = new GenericApplicationContext('orders', { currency: 'EUR' });
  * context.refresh();
- * const service = context.getValue<GreetingService>('greetingService');
+ *
+ * console.log(context.getValue<string>('currency')); // 'EUR'
+ * console.log(context.isActive); // true
  * ```
  */
 export class GenericApplicationContext extends AsEventEmitter(AsModuleResourceLoader(DefaultFactory)) {

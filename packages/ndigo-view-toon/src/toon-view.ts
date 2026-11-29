@@ -20,8 +20,14 @@ import type { TOONEncodeOptions } from './toon-encode';
  *
  * @example
  * ```ts
- * const view = new TOONView({ indentSize: 2 });
- * const doc = view.serialize(model);
+ * import { TOONView } from '@ndigo/view-toon';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const view = new TOONView();
+ * const { body } = await view.renderTo({ title: 'Hello' }, new PathRoute('/notes.toon'));
+ *
+ * console.log(view.mediaType?.toString()); // 'text/toon;charset=UTF-8'
+ * console.log(body); // 'title: Hello'
  * ```
  */
 export class TOONView extends AbstractSerializingView {

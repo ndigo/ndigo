@@ -207,8 +207,14 @@ function setHeader(headers: HeadersInit | HeaderRecord, name: string, value: unk
  *
  * @example
  * ```ts
- * const header = new HTTPHeader('X-Request-Id');
- * header.get(headers);
+ * import { HTTPHeader } from '@ndigo/http';
+ *
+ * const header = new HTTPHeader('Accept');
+ * const headers = new Headers({ Accept: 'application/json' });
+ *
+ * console.log(header.get(headers)); // 'application/json'
+ * header.set(headers, 'text/plain');
+ * console.log(header.get(headers)); // 'text/plain'
  * ```
  */
 export class HTTPHeader implements Serializable {

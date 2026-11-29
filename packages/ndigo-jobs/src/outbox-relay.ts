@@ -51,7 +51,16 @@ export interface OutboxRelayOptions {
  *
  * @example
  * ```ts
- * const instance = new OutboxRelay();
+ * import { InProcessJobDriver, InProcessOutboxStore, JobOutboxPublisher, JobQueue, OutboxRelay } from '@ndigo/jobs';
+ *
+ * const store = new InProcessOutboxStore();
+ * await store.append({ type: 'email.send', payload: { to: 'ada@example.com' } });
+ *
+ * const queue = new JobQueue({ driver: new InProcessJobDriver() });
+ * const relay = new OutboxRelay({ store, publisher: new JobOutboxPublisher(queue) });
+ *
+ * console.log(await relay.tick()); // 1
+ * console.log(await queue.size()); // 1
  * ```
  */
 export class OutboxRelay implements AsyncDestroyable {

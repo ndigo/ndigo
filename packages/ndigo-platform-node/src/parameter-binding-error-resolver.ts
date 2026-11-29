@@ -13,7 +13,15 @@ import { problemEntity } from './problem-details';
  *
  * @example
  * ```ts
- * const instance = new NodeParameterBindingErrorResolver();
+ * import { ParameterBindingError } from '@ndigo/dispatcher';
+ * import { isResponseEntity, NodeParameterBindingErrorResolver } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const resolver = new NodeParameterBindingErrorResolver();
+ * const error = new ParameterBindingError('Missing "id" parameter', 'id');
+ * const result = resolver.resolveError(new PathRoute('/users'), null, error);
+ *
+ * console.log(isResponseEntity(result) ? result.status.code : 'not an entity'); // 400
  * ```
  */
 export class NodeParameterBindingErrorResolver extends AbstractRouteErrorResolver {

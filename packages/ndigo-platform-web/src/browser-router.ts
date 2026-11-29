@@ -72,9 +72,13 @@ const { defineProperty } = Reflect;
  *
  * @example
  * ```ts
- * const router = new BrowserRouter((route) => {
- *   dispatcher.dispatch(route);
- * });
+ * import { BrowserRouter } from '@ndigo/platform-web';
+ *
+ * const router = new BrowserRouter(() => undefined);
+ * await router.navigate('/dashboard');
+ *
+ * console.log(router.route); // '/dashboard'
+ * router.destroy();
  * ```
  */
 export class BrowserRouter extends AbstractRouter {

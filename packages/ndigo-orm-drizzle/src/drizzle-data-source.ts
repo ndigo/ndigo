@@ -30,7 +30,17 @@ export interface DrizzleDataSourceOptions {
  *
  * @example
  * ```ts
- * const instance = new DrizzleDataSource();
+ * import { entity, primaryColumn } from '@ndigo/orm';
+ * import { DrizzleDataSource } from '@ndigo/orm-drizzle';
+ *
+ * @entity('users')
+ * class User {
+ *     @primaryColumn() id!: number;
+ * }
+ *
+ * const dataSource = new DrizzleDataSource(); // defaults to an in-memory libSQL database
+ * await dataSource.init([User]);
+ * console.log(dataSource.initialized); // true
  * ```
  */
 export class DrizzleDataSource {

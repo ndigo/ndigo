@@ -114,7 +114,17 @@ const { defineProperty, getPrototypeOf } = Reflect,
  *
  * @example
  * ```ts
- * const resolver = new SimpleMappingErrorResolver();
+ * import { AbstractRouteErrorResolver, ModelAndView } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class FallbackResolver extends AbstractRouteErrorResolver {
+ *     protected _resolveError(_route: Route, _handler: object | null, error: Error): ModelAndView | null {
+ *         return new ModelAndView('error/default', { message: error.message });
+ *     }
+ * }
+ *
+ * const result = new FallbackResolver().resolveError({} as Route, null, new Error('boom'));
+ * console.log(result?.viewName); // 'error/default'
  * ```
  */
 export abstract class AbstractRouteErrorResolver implements RouteErrorResolver {
@@ -199,7 +209,17 @@ export abstract class AbstractRouteErrorResolver implements RouteErrorResolver {
  *
  * @example
  * ```ts
- * const resolver = new MetadataErrorResolver();
+ * import { AbstractHandlerMethodErrorResolver, ModelAndView } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class MethodErrorResolver extends AbstractHandlerMethodErrorResolver {
+ *     protected _resolveHandlerMethodError(): ModelAndView | null {
+ *         return new ModelAndView('error/method');
+ *     }
+ * }
+ *
+ * const result = new MethodErrorResolver().resolveError({} as Route, null, new Error('boom'));
+ * console.log(result?.viewName); // 'error/method'
  * ```
  */
 export abstract class AbstractHandlerMethodErrorResolver extends AbstractRouteErrorResolver {
@@ -304,7 +324,14 @@ export abstract class AbstractHandlerMethodErrorResolver extends AbstractRouteEr
  *
  * @example
  * ```ts
- * const resolver = new DefaultRouteErrorResolver('error/default');
+ * import { DefaultRouteErrorResolver, NoHandlerFoundError } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/missing');
+ * const resolver = new DefaultRouteErrorResolver();
+ *
+ * const result = resolver.resolveError(route, null, new NoHandlerFoundError(route));
+ * console.log(result?.viewName); // 'error/framework'
  * ```
  */
 export class DefaultRouteErrorResolver extends AbstractRouteErrorResolver {
@@ -409,7 +436,21 @@ export class DefaultRouteErrorResolver extends AbstractRouteErrorResolver {
  *
  * @example
  * ```ts
- * const resolver = new MetadataErrorResolver();
+ * import { MetadataErrorResolver, ModelAndView, NoHandlerFoundError } from '@ndigo/dispatcher';
+ * import { RouteHandlerMethod, errorMapping } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class ErrorHandlers {
+ *     @errorMapping(NoHandlerFoundError)
+ *     notFound() {
+ *         return new ModelAndView('error/not-found');
+ *     }
+ * }
+ *
+ * const route = { path: '/orders' } as unknown as Route;
+ * const handlerMethod = new RouteHandlerMethod(new ErrorHandlers(), 'notFound');
+ * const result = new MetadataErrorResolver().resolveError(route, handlerMethod, new NoHandlerFoundError(route));
+ * console.log(result?.viewName); // 'error/not-found'
  * ```
  */
 export class MetadataErrorResolver extends AbstractHandlerMethodErrorResolver implements ApplicationContextAware {
@@ -523,7 +564,15 @@ export class MetadataErrorResolver extends AbstractHandlerMethodErrorResolver im
  *
  * @example
  * ```ts
- * const resolver = new SimpleMappingErrorResolver();
+ * import { NoHandlerFoundError, SimpleMappingErrorResolver } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/missing');
+ * const resolver = new SimpleMappingErrorResolver('error/default');
+ * resolver.errorMappings.set('NoHandlerFoundError', 'error/404');
+ *
+ * const result = resolver.resolveError(route, null, new NoHandlerFoundError(route));
+ * console.log(result?.viewName); // 'error/404'
  * ```
  */
 export class SimpleMappingErrorResolver extends AbstractRouteErrorResolver {

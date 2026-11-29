@@ -180,7 +180,13 @@ export function resolveSocketRegistryOptions(
  *
  * @example
  * ```ts
- * const instance = new NodeSocketSessionRegistry();
+ * import { NodeSocketSessionRegistry } from '@ndigo/platform-node';
+ *
+ * const registry = new NodeSocketSessionRegistry({ heartbeatIntervalMs: null });
+ * await registry.broadcast('/ws/chat', { hello: 'world' });
+ *
+ * console.log(registry.count('/ws/chat')); // 0
+ * await registry.destroy();
  * ```
  */
 export class NodeSocketSessionRegistry implements SocketSessionRegistry, AsyncDestroyable {

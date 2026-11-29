@@ -11,7 +11,21 @@ import { type AuthAdapter } from './adapter';
  *
  * @example
  * ```ts
- * const instance = new AuthRegistry();
+ * import { AuthRegistry, type AuthAdapter } from '@ndigo/auth-core';
+ *
+ * const adapter: AuthAdapter = {
+ *     id: 'demo',
+ *     validate: async () => null,
+ *     authenticate: async () => ({ principal: null, token: null, expiresAt: null }),
+ *     refresh: async () => ({ principal: null, token: null, expiresAt: null }),
+ *     logout: async () => {},
+ * };
+ *
+ * AuthRegistry.register(adapter);
+ *
+ * console.log(AuthRegistry.getAdapter('demo')?.id); // 'demo'
+ * console.log(AuthRegistry.getAdapter('unknown')); // undefined
+ * AuthRegistry.clear();
  * ```
  */
 export class AuthRegistry {

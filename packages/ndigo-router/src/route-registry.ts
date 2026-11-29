@@ -77,7 +77,21 @@ function getRouteMappingMethodKeys(target: unknown): string[] {
  *
  * @example
  * ```ts
+ * import { RouteRegistry } from '@ndigo/router';
+ * import { DefaultFactory } from '@ndigo/factory';
+ *
+ * class UsersController {
+ *     static [Symbol.metadata] = {
+ *         'route:mapping': { value: '/users' },
+ *         'route:mapping:getById': { value: '/{id}' },
+ *     };
+ *     getById() {}
+ * }
+ *
  * const registry = new RouteRegistry();
+ * registry.scanSources([UsersController], new DefaultFactory());
+ * console.log([...registry.keys()]); // ['users.byId']
+ * console.log(registry.get('users.byId')?.pattern); // '/users/{id}'
  * ```
  */
 export class RouteRegistry {

@@ -39,8 +39,13 @@ export interface FeatureRouteMount {
  *
  * @example
  * ```ts
+ * import { PartitionRouter } from '@ndigo/router';
+ *
  * const router = new PartitionRouter();
- * router.mount('/users', userRoutes);
+ * router.mount('/users', (route) => console.log(`users route: ${route}`));
+ *
+ * console.log(router.navigate('/users/42')); // true
+ * console.log(router.route); // '/users/42'
  * ```
  */
 export class PartitionRouter extends AbstractRouter {

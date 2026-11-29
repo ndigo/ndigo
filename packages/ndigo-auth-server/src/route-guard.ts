@@ -37,7 +37,21 @@ export interface AuthGuardDenialOptions {
  *
  * @example
  * ```ts
- * const instance = new AuthRouteGuard();
+ * import { AuthRouteGuard, AuthServer } from '@ndigo/auth-server';
+ * import { authenticated } from '@ndigo/auth-core';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * class ProfileController {
+ *     @authenticated
+ *     show(): string {
+ *         return 'profile';
+ *     }
+ * }
+ *
+ * const guard = new AuthRouteGuard(new AuthServer(), () => null, 'credentials');
+ * const denial = await guard.preHandle(new PathRoute('/me'), { handler: new ProfileController(), method: 'show' });
+ *
+ * console.log(JSON.stringify(denial)); // '{"statusCode":401,"body":{"error":"Unauthorized"}}'
  * ```
  */
 export class AuthRouteGuard implements RouteHandlerInterceptor {

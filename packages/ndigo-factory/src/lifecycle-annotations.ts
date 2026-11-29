@@ -133,7 +133,21 @@ export function preDestroy() {
  *
  * @example
  * ```ts
+ * import { LifecycleAnnotationProcessor, postInit } from '@ndigo/factory';
+ *
+ * class Connection {
+ *     ready = false;
+ *
+ *     @postInit()
+ *     open(): void {
+ *         this.ready = true;
+ *     }
+ * }
+ *
  * const processor = new LifecycleAnnotationProcessor();
+ * const connection = processor.processAfterInitialization('db', new Connection());
+ *
+ * console.log(connection.ready); // true — @postInit ran
  * ```
  */
 export class LifecycleAnnotationProcessor implements InitializationAwareProcessor, DestructionAwareProcessor {

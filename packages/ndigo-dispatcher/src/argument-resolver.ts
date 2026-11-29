@@ -66,8 +66,19 @@ export const likeArgumentResolver = like({
  *
  * @example
  * ```ts
- * const resolver = new PathValueMethodArgumentResolver();
- * resolver.resolveArgument(parameter, route, mapping);
+ * import { AbstractNamedValueMethodArgumentResolver, MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute, Route } from '@ndigo/router';
+ *
+ * class QueryResolver extends AbstractNamedValueMethodArgumentResolver {
+ *     protected resolveName(name: string, _parameter: MethodParameter, route: Route): unknown {
+ *         return route.data[name];
+ *     }
+ *     supportsParameter(): boolean { return true; }
+ * }
+ *
+ * const parameter = new MethodParameter(MethodParameterType.QUERY, 'q', true);
+ * const route = new PathRoute('/search?q=ndigo');
+ * console.log(new QueryResolver().resolveArgument(parameter, route, null)); // 'ndigo'
  * ```
  */
 export abstract class AbstractNamedValueMethodArgumentResolver implements HandlerMethodArgumentResolver {
@@ -167,8 +178,14 @@ export abstract class AbstractNamedValueMethodArgumentResolver implements Handle
  *
  * @example
  * ```ts
- * const resolver = new MatrixValueMethodArgumentResolver();
- * resolver.resolveArgument(parameter, route, mapping);
+ * import { MatrixValueMethodArgumentResolver, MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/orders;status=open');
+ * const parameter = new MethodParameter(MethodParameterType.MATRIX, 'status', true);
+ * const mapping = { value: '/orders' };
+ *
+ * console.log(new MatrixValueMethodArgumentResolver().resolveArgument(parameter, route, mapping)); // 'open'
  * ```
  */
 export class MatrixValueMethodArgumentResolver extends AbstractNamedValueMethodArgumentResolver {
@@ -238,8 +255,13 @@ export class MatrixValueMethodArgumentResolver extends AbstractNamedValueMethodA
  *
  * @example
  * ```ts
- * const resolver = new QueryValueMethodArgumentResolver();
- * resolver.resolveArgument(parameter, route, mapping);
+ * import { QueryValueMethodArgumentResolver, MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/search?q=ndigo&page=2');
+ * const parameter = new MethodParameter(MethodParameterType.QUERY, 'q', true);
+ *
+ * console.log(new QueryValueMethodArgumentResolver().resolveArgument(parameter, route, null)); // 'ndigo'
  * ```
  */
 export class QueryValueMethodArgumentResolver extends AbstractNamedValueMethodArgumentResolver {
@@ -288,8 +310,14 @@ export class QueryValueMethodArgumentResolver extends AbstractNamedValueMethodAr
  *
  * @example
  * ```ts
- * const resolver = new PathValueMethodArgumentResolver();
- * resolver.resolveArgument(parameter, route, mapping);
+ * import { PathValueMethodArgumentResolver, MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/users/42');
+ * route.params = { id: '42' };
+ * const parameter = new MethodParameter(MethodParameterType.PATH, 'id', true);
+ *
+ * console.log(new PathValueMethodArgumentResolver().resolveArgument(parameter, route, null)); // '42'
  * ```
  */
 export class PathValueMethodArgumentResolver extends AbstractNamedValueMethodArgumentResolver {
@@ -337,8 +365,14 @@ export class PathValueMethodArgumentResolver extends AbstractNamedValueMethodArg
  *
  * @example
  * ```ts
- * const resolver = new AttributeValueMethodArgumentResolver();
- * resolver.resolveArgument(parameter, route, mapping);
+ * import { AttributeValueMethodArgumentResolver, MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/');
+ * route.attributes.tenant = 'acme';
+ * const parameter = new MethodParameter(MethodParameterType.ATTRIBUTE, 'tenant', true);
+ *
+ * console.log(new AttributeValueMethodArgumentResolver().resolveArgument(parameter, route, null)); // 'acme'
  * ```
  */
 export class AttributeValueMethodArgumentResolver extends AbstractNamedValueMethodArgumentResolver {
@@ -390,8 +424,13 @@ export class AttributeValueMethodArgumentResolver extends AbstractNamedValueMeth
  *
  * @example
  * ```ts
- * const resolver = new RouteValueMethodArgumentResolver();
- * resolver.resolveArgument(parameter, route, mapping);
+ * import { RouteValueMethodArgumentResolver, MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/orders/42');
+ * const parameter = new MethodParameter(MethodParameterType.ROUTE, 'path', true);
+ *
+ * console.log(new RouteValueMethodArgumentResolver().resolveArgument(parameter, route, null)); // 'orders/42'
  * ```
  */
 export class RouteValueMethodArgumentResolver extends AbstractNamedValueMethodArgumentResolver {

@@ -12,7 +12,14 @@ import { AbstractSerializingView } from './abstract-serializing-view.js';
  *
  * @example
  * ```ts
- * const instance = new TextView();
+ * import { TextView } from '@ndigo/view';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const view = new TextView();
+ * const { body } = await view.renderTo('Hello, world', new PathRoute('/hello.txt'));
+ *
+ * console.log(view.mediaType?.toString()); // 'text/plain;charset=UTF-8'
+ * console.log(body); // 'Hello, world'
  * ```
  */
 export class TextView extends AbstractSerializingView {

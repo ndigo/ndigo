@@ -10,9 +10,15 @@ import { AbstractBaseInstrumentation } from '@ndigo/telemetry';
  *
  * @example
  * ```ts
- * configureTelemetry({
- *     instrumentations: [new BootInstrumentation()],
- * });
+ * import { BootInstrumentation } from '@ndigo/telemetry-node';
+ *
+ * const instrumentation = new BootInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-boot'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object BootInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class BootInstrumentation extends AbstractBaseInstrumentation {

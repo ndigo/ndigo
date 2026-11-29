@@ -23,7 +23,7 @@ const browserPlatformPattern = /^@ndigo\/(?:platform-web|view-webcomponent)(?:\/
  * import { defineConfig } from 'oxlint';
  *
  * export default defineConfig({
- *     plugins: ['@ndigo'],
+ *     jsPlugins: ['@ndigo/oxlint-plugin'],
  *     rules: { '@ndigo/no-scheduled-in-browser': 'error' },
  * });
  * ```

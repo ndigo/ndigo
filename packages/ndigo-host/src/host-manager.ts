@@ -106,12 +106,15 @@ export const HOST_MANAGER_TOKEN = new ContextToken<HostManager>('ndigo:hostManag
  *
  * @example
  * ```ts
- * const host = new HostManager(shellContext, { activationPolicy: 'exclusive' });
- * host.registerFeature({
- *     name: 'catalog',
- *     prefix: '/catalog',
- *     loader: () => import('./features/catalog'),
- * });
+ * import { HostManager } from '@ndigo/host';
+ * import { GenericApplicationContext } from '@ndigo/context';
+ *
+ * const host = new HostManager(new GenericApplicationContext('shell'));
+ * host.registerFeature({ name: 'catalog', prefix: '/catalog' });
+ *
+ * console.log(host.navigate('/catalog/items')); // true
+ * console.log(host.activeFeature); // 'catalog'
+ * console.log(host.isMounted('catalog')); // true
  * ```
  */
 export class HostManager implements Destroyable {

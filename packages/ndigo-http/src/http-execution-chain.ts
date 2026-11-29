@@ -34,8 +34,13 @@ import { is } from '@ndigo/util/types';
  *
  * @example
  * ```ts
- * const chain = new HTTPExecutionChain(http, interceptors);
- * const response = await chain.execute(request);
+ * import { HTTP, HTTPExecutionChain, TimeoutInterceptor } from '@ndigo/http';
+ *
+ * const chain = new HTTPExecutionChain(new HTTP());
+ * chain.addInterceptor(new TimeoutInterceptor(5000));
+ *
+ * console.log(chain.interceptors.length); // 1
+ * console.log(chain.interceptors[0] instanceof TimeoutInterceptor); // true
  * ```
  */
 export class HTTPExecutionChain {

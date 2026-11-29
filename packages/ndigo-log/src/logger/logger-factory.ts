@@ -204,7 +204,13 @@ class ConfigurableLogger implements Logger {
  *
  * @example
  * ```ts
- * const instance = new LoggerFactory();
+ * import { LoggerFactory, levelToSeverityNumber } from '@ndigo/log';
+ *
+ * LoggerFactory.setThreshold(levelToSeverityNumber('info'));
+ * LoggerFactory.setLevel('checkout', levelToSeverityNumber('warn'));
+ *
+ * console.log(LoggerFactory.getLogger('checkout').threshold); // 13 — the per-name override wins
+ * console.log(LoggerFactory.effectiveLevel('billing')); // 9 — the global threshold
  * ```
  */
 export class LoggerFactory {

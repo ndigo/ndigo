@@ -22,7 +22,13 @@ export type ContentLoader = (key: string, language: string | LanguageCode) => Pr
  *
  * @example
  * ```ts
- * const instance = new TTLContentSource();
+ * import { TTLContentSource } from '@ndigo/content';
+ *
+ * const source = new TTLContentSource(async (key, language) => `${key}:${language}`, 60_000);
+ * console.log(await source.getContent('title', 'en')); // 'title:en'
+ * console.log(source.size); // 1
+ * source.invalidate();
+ * console.log(source.size); // 0
  * ```
  */
 export class TTLContentSource implements ContentSource {

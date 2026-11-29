@@ -238,8 +238,14 @@ const stringifyParameters = (value: MediaTypeParameters): string => {
  *
  * @example
  * ```ts
- * const cmp = new SpecificityComparator();
- * ['text/html', 'text/*'].sort((a, b) => cmp.compare(MediaType.for(a)!, MediaType.for(b)!));
+ * import { MediaType, SpecificityComparator } from '@ndigo/core';
+ *
+ * const comparator = new SpecificityComparator<MediaType>();
+ * const wildcard = MediaType.for('*', '*')!;
+ * const json = MediaType.for('application/json')!;
+ *
+ * console.log(comparator.compare(wildcard, json) > 0); // true — the wildcard is less specific
+ * console.log(comparator.compare(json, json));         // 0
  * ```
  */
 export class SpecificityComparator<T extends MediaType> implements Comparator<T> {
@@ -451,9 +457,14 @@ function internComponents(
  *
  * @example
  * ```ts
- * const mt = MediaType.for('text/html;charset=UTF-8');
- * mt.baseType; // "text/html"
- * mt.qualityFactor; // 1
+ * import { MediaType } from '@ndigo/core';
+ *
+ * const type = MediaType.for('application/json;charset=utf-8')!;
+ *
+ * console.log(type.type);       // 'application'
+ * console.log(type.subtype);    // 'json'
+ * console.log(type.isJSON);     // true
+ * console.log(type.toString()); // 'application/json;charset=utf-8'
  * ```
  */
 export class MediaType

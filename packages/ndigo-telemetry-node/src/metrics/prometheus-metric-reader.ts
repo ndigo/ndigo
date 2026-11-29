@@ -30,10 +30,18 @@ import type { MetricHistogramBucket, MetricPoint, MetricSnapshot } from '@ndigo/
  *
  * @example
  * ```ts
+ * import { PrometheusMetricReader } from '@ndigo/telemetry-node';
+ * import { MeterProvider } from '@opentelemetry/sdk-metrics';
+ *
  * const reader = new PrometheusMetricReader();
- * // `configureTelemetry({ metricExporter: 'prometheus' })` binds this
- * // reader as the process-wide snapshot source for the management
- * // `/metrics` endpoint.
+ * const provider = new MeterProvider({ readers: [reader] });
+ * provider.getMeter('demo').createCounter('requests').add(3);
+ *
+ * const [snapshot] = await reader.snapshot();
+ * console.log(snapshot?.name); // 'requests'
+ * console.log(snapshot?.type); // 'sum'
+ *
+ * await provider.shutdown();
  * ```
  */
 export class PrometheusMetricReader extends MetricReader {

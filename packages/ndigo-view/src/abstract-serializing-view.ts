@@ -20,7 +20,23 @@ import type { ViewTarget } from './view-target.js';
  *
  * @example
  * ```ts
- * const instance = new AbstractSerializingView();
+ * import { AbstractSerializingView } from '@ndigo/view';
+ * import { MediaTypes } from '@ndigo/core';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * class UppercaseView extends AbstractSerializingView {
+ *     constructor() {
+ *         super();
+ *         this.mediaType = MediaTypes.TEXT_PLAIN.withCharset('UTF-8');
+ *     }
+ *     protected serialize(model: unknown): string {
+ *         return String(model).toUpperCase();
+ *     }
+ * }
+ *
+ * const view = new UppercaseView();
+ *
+ * console.log((await view.renderTo('hello', new PathRoute('/'))).body); // 'HELLO'
  * ```
  */
 export abstract class AbstractSerializingView extends AbstractView implements ProducerView {

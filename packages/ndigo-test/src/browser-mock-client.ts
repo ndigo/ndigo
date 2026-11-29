@@ -129,7 +129,14 @@ function isConfiguration(source: Function): boolean {
  *
  * @example
  * ```ts
- * const instance = new MockWebClient();
+ * import { MockWebClient, bootWebApp } from '@ndigo/test';
+ *
+ * const app = await bootWebApp([]);
+ * const client = new MockWebClient(app);
+ *
+ * console.log(client.lastRender); // null — nothing dispatched yet
+ *
+ * app.close();
  * ```
  */
 export class MockWebClient {

@@ -73,7 +73,20 @@ export function rateLimit(options: RateLimitPolicy) {
  *
  * @example
  * ```ts
- * const instance = new RateLimitInterceptor();
+ * import '@tsmetadata/polyfill';
+ * import { FixedWindowRateLimiter } from '@ndigo/rate-limit';
+ * import { RateLimitInterceptor, rateLimit } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ * class LoginController {
+ *     @rateLimit({ limit: 1, windowMs: 60_000 })
+ *     login() {}
+ * }
+ * const interceptor = new RateLimitInterceptor(new FixedWindowRateLimiter());
+ * const handler = { handler: LoginController, method: 'login' };
+ * const route = new PathRoute('/login');
+ * console.log(await interceptor.preHandle(route, handler)); // true
+ * const denial = await interceptor.preHandle(route, handler);
+ * console.log(typeof denial === 'object' ? denial.statusCode : denial); // 429
  * ```
  */
 export class RateLimitInterceptor implements RouteHandlerInterceptor {

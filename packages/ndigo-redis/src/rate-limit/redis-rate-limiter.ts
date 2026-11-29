@@ -70,7 +70,21 @@ export interface RedisRateLimiterOptions {
  *
  * @example
  * ```ts
- * const instance = new RedisRateLimiter();
+ * import { RedisConnection } from '@ndigo/redis';
+ * import { RedisRateLimiter } from '@ndigo/redis/rate-limit';
+ *
+ * const connection = new RedisConnection({ url: 'redis://localhost:6379' });
+ * await connection.connect();
+ *
+ * const limiter = new RedisRateLimiter({ connection, namespace: 'app' });
+ * const policy = { limit: 2, windowMs: 60_000 };
+ * const allowed: boolean[] = [];
+ * for (let request = 0; request < 3; request += 1) {
+ *     allowed.push((await limiter.consume('client-1', policy)).allowed);
+ * }
+ *
+ * console.log(allowed); // [true, true, false] — the third request is over budget
+ * await connection.destroy();
  * ```
  */
 export class RedisRateLimiter implements RateLimiter, AsyncDestroyable {

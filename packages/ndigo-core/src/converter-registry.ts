@@ -28,10 +28,13 @@ function makeKey(sourceId: unknown, targetId: unknown): string {
  *
  * @example
  * ```ts
+ * import { ConverterRegistry, NumberConverter } from '@ndigo/core';
+ *
  * const registry = new ConverterRegistry();
- * registry.register(new UUIDConverter(), String, String);
- * const converter = registry.getConverter(String, String);
- * converter?.convert('123e4567-e89b-12d3-a456-426614174000');
+ * registry.register(new NumberConverter(), String, Number);
+ *
+ * console.log(registry.hasConverter(String, Number));               // true
+ * console.log(registry.getConverter(String, Number)?.convert('42')); // 42
  * ```
  */
 export class ConverterRegistry {

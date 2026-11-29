@@ -71,7 +71,21 @@ export const likeController = like({ handleRoute: Function }) as (value: unknown
  *
  * @example
  * ```ts
- * const adapter = new MetadataHandlerAdapter();
+ * import { AbstractHandlerMethodAdapter, ModelAndView, RouteHandlerMethod } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class ListAdapter extends AbstractHandlerMethodAdapter {
+ *     async handle(route: Route, handler: RouteHandlerMethod): Promise<ModelAndView> {
+ *         return handler.invoke<ModelAndView>(route);
+ *     }
+ *     protected _supports(handler: RouteHandlerMethod): boolean {
+ *         return handler.method === 'list';
+ *     }
+ * }
+ *
+ * const adapter = new ListAdapter();
+ * console.log(adapter.supports(new RouteHandlerMethod({ list: () => [] }, 'list'))); // true
+ * console.log(adapter.supports({})); // false
  * ```
  */
 export abstract class AbstractHandlerMethodAdapter
@@ -119,7 +133,16 @@ export abstract class AbstractHandlerMethodAdapter
  *
  * @example
  * ```ts
+ * import { ControllerHandlerAdapter, PathViewController } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const controller = new PathViewController();
+ * controller.prefix = 'views/';
  * const adapter = new ControllerHandlerAdapter();
+ *
+ * console.log(adapter.supports(controller)); // true
+ * const result = await adapter.handle(new PathRoute('/users/42'), controller);
+ * console.log(result.viewName); // 'views/users/42'
  * ```
  */
 export class ControllerHandlerAdapter implements RouteHandlerAdapter {
@@ -155,7 +178,12 @@ export class ControllerHandlerAdapter implements RouteHandlerAdapter {
  *
  * @example
  * ```ts
+ * import { MetadataHandlerAdapter, RouteHandlerMethod } from '@ndigo/dispatcher';
+ *
  * const adapter = new MetadataHandlerAdapter();
+ *
+ * console.log(adapter.supports(new RouteHandlerMethod({ list: () => [] }, 'list'))); // true
+ * console.log(adapter.supports({ list: () => [] })); // false
  * ```
  */
 export class MetadataHandlerAdapter extends AbstractHandlerMethodAdapter implements Initializable {

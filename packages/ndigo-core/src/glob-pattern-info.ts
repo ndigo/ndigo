@@ -10,8 +10,13 @@ import { DOT_STAR, SLASH_GLOBSTAR, STAR } from './_path-matcher-constants.js';
  *
  * @example
  * ```ts
- * const info = new GlobPatternInfo('/users/*');
- * info.singleWildcards; // 1
+ * import { GlobPatternInfo } from '@ndigo/core';
+ *
+ * const info = new GlobPatternInfo('/api/**');
+ *
+ * console.log(info.doubleWildcards); // 1
+ * console.log(info.isPrefixPattern); // true
+ * console.log(info.totalCount);      // 2
  * ```
  */
 export class GlobPatternInfo {

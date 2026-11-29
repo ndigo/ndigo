@@ -40,11 +40,17 @@ export interface Controller {
  *
  * @example
  * ```ts
- * class OrdersController extends AbstractPathViewController {
+ * import { AbstractPathViewController } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class OrderController extends AbstractPathViewController {
  *     protected _getViewNameForRoute(route: Route): string {
- *         return 'views/orders/show';
+ *         return 'orders/' + route.path;
  *     }
  * }
+ *
+ * const result = new OrderController().handleRoute({ path: 'list' } as Route);
+ * console.log(result.viewName); // 'orders/list'
  * ```
  */
 export abstract class AbstractPathViewController implements Controller {
@@ -80,8 +86,14 @@ export abstract class AbstractPathViewController implements Controller {
  *
  * @example
  * ```ts
+ * import { PathViewController } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
  * const controller = new PathViewController();
- * controller.prefix = '/users';
+ * controller.prefix = 'views/';
+ *
+ * const result = controller.handleRoute(new PathRoute('/users/42'));
+ * console.log(result.viewName); // 'views/users/42'
  * ```
  */
 export class PathViewController extends AbstractPathViewController {

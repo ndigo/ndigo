@@ -20,9 +20,18 @@ import { writeRenderResult } from './producer-writer';
  *
  * @example
  * ```ts
- * const dispatcher = new NodeDispatcher();
- * dispatcher.setApplicationContext(context);
- * dispatcher.initStrategies(context);
+ * import { IncomingMessage, ServerResponse } from 'node:http';
+ * import { Socket } from 'node:net';
+ * import { ModelAndView } from '@ndigo/dispatcher';
+ * import { NODE_RESPONSE_ATTRIBUTE, NodeDispatcher } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const res = new ServerResponse(new IncomingMessage(new Socket()));
+ * const route = new PathRoute('/health');
+ * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
+ *
+ * await new NodeDispatcher().render(new ModelAndView('', { ok: true }), route);
+ * console.log(res.statusCode); // 200
  * ```
  */
 export class NodeDispatcher extends AbstractDispatcher {

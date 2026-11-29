@@ -168,8 +168,21 @@ Rules:
 - **Empty doc blocks do not count as documentation:** an empty `/** */`
   satisfies the presence gate but renders nothing. Every block must carry a
   real one-line summary (file header) or a member description.
-- **Example syntax:** `scripts/doc-examples.mjs` parses every fenced
-  `@example` block as TypeScript; CI fails on syntax errors.
+- **Examples:** every exported class and function carries at least one
+  `@example`; interfaces and type aliases carry one only when the shape is not
+  self-evident. A class example is **self-contained** (it imports what it uses
+  from the package's public entry point) and follows _construct → operate →
+  observe_: build the instance, perform the operation the class exists for,
+  and show the result with `console.log(...)` plus a trailing `// value` comment. No
+  `...` placeholders and no references to identifiers the snippet does not
+  define — a reader copies it into a file and runs it. The entry module
+  (`src/index.ts`) additionally carries a cross-module example: two or more
+  package types working together, which is what the package index page shows.
+- **Example checking:** `scripts/doc-examples.mjs` parses every fenced
+  `@example` block as TypeScript (syntax) and type-checks the self-contained
+  ones against built declarations, so a renamed symbol or changed signature
+  fails CI instead of shipping a broken snippet. Run `pnpm build` first.
+  `pnpm doc:coverage --examples` lists symbols still missing an example.
 - **TSDoc syntax:** `internal/valid-tsdoc` (oxlint) validates every doc
   comment against the TSDoc standard (`@microsoft/tsdoc`).
 - **Module summaries:** `scripts/typedoc-module-summary-plugin.mjs` lifts the

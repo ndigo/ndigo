@@ -58,7 +58,17 @@ export const likeDOMViewTarget = (value: unknown): value is DOMViewTarget =>
  *
  * @example
  * ```ts
- * const instance = new DOMElementViewTarget();
+ * import { DOMElementViewTarget } from '@ndigo/view-webcomponent';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const host = document.createElement('section');
+ * const target = new DOMElementViewTarget(host);
+ * const route = new PathRoute('/');
+ *
+ * target.prepare(route);
+ * target.commit('<h1>Hello</h1>', null, route);
+ *
+ * console.log(host.innerHTML); // '<h1>Hello</h1>'
  * ```
  */
 export class DOMElementViewTarget implements DOMViewTarget, Destroyable {

@@ -22,7 +22,17 @@ import { readManagementSettings } from './management-properties';
  *
  * @example
  * ```ts
- * const view = new HealthResponseView(status, 503);
+ * import { HealthResponseView } from '@ndigo/management';
+ *
+ * const view = new HealthResponseView(
+ *     { status: 'DOWN', components: { cache: { status: 'DOWN' } }, timestamp: '2026-01-01T00:00:00.000Z' },
+ *     503,
+ * );
+ * const rendered = await view.renderTo();
+ *
+ * console.log(rendered.status); // 503
+ * console.log(rendered.headers['Content-Type']); // 'application/json'
+ * console.log(JSON.parse(rendered.body).status); // 'DOWN'
  * ```
  */
 export class HealthResponseView {
@@ -84,7 +94,19 @@ export class HealthResponseView {
  *
  * @example
  * ```ts
+ * import { GenericApplicationContext } from '@ndigo/context';
+ * import { HEALTH_REGISTRY, HealthRegistry } from '@ndigo/management';
+ * import { HealthController } from '@ndigo/management';
+ *
+ * const registry = new HealthRegistry().register({ name: 'database', check: () => ({ status: 'UP' }) });
+ * const context = new GenericApplicationContext('app');
+ * context.setValue(HEALTH_REGISTRY, registry);
+ *
  * const controller = new HealthController();
+ * controller.setApplicationContext(context);
+ * const view = await controller.health();
+ *
+ * console.log((await view.renderTo()).status); // 200
  * ```
  */
 @requestMapping('/health')

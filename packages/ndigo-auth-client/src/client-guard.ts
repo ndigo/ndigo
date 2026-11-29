@@ -58,7 +58,19 @@ export function extractAuthMetadata(handler: object | undefined): AuthRouteMetad
  *
  * @example
  * ```ts
- * const instance = new ClientAuthGuard();
+ * import { AuthClient, ClientAuthGuard } from '@ndigo/auth-client';
+ * import { authenticated } from '@ndigo/auth-core';
+ *
+ * @authenticated
+ * class ProfileController {
+ *     show(): string {
+ *         return 'profile';
+ *     }
+ * }
+ *
+ * const guard = new ClientAuthGuard(new AuthClient());
+ *
+ * console.log(await guard.preNavigate(new ProfileController())); // '/login'
  * ```
  */
 export class ClientAuthGuard {

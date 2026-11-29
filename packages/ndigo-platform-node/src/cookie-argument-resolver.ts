@@ -14,7 +14,18 @@ import { getNodeRequest } from './node-request';
  *
  * @example
  * ```ts
- * const instance = new NodeCookieValueMethodArgumentResolver();
+ * import { NODE_REQUEST_ATTRIBUTE, NodeCookieValueMethodArgumentResolver } from '@ndigo/platform-node';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const resolver = new NodeCookieValueMethodArgumentResolver();
+ * const route = new PathRoute('/account');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = {
+ *     headers: {}, body: {}, session: {}, cookies: { theme: 'dark' },
+ * };
+ * const parameter = new MethodParameter(MethodParameterType.COOKIE, 'theme');
+ *
+ * console.log(resolver.resolveArgument(parameter, route, undefined)); // 'dark'
  * ```
  */
 export class NodeCookieValueMethodArgumentResolver extends AbstractCookieValueArgumentResolver {

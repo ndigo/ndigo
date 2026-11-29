@@ -69,7 +69,13 @@ const hasImportMetaEnv = (override?: boolean): boolean => {
  *
  * @example
  * ```ts
- * const instance = new BrowserEnvironment();
+ * import { BrowserEnvironment } from '@ndigo/platform-web';
+ *
+ * const environment = new BrowserEnvironment([{ apiBaseUrl: 'https://api.example.com' }]);
+ * environment.getPropertySources().addLast('bootstrap', { featureFlag: true });
+ *
+ * console.log(environment.getProperty('apiBaseUrl')); // 'https://api.example.com'
+ * console.log(environment.getProperty('featureFlag')); // true
  * ```
  */
 export class BrowserEnvironment extends StandardEnvironment {
@@ -82,7 +88,7 @@ export class BrowserEnvironment extends StandardEnvironment {
      * @returns The string "BrowserEnvironment".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object BrowserEnvironment]"
+     * console.log(Object.prototype.toString.call(environment)); // "[object BrowserEnvironment]"
      */
     get [Symbol.toStringTag](): string {
         return 'BrowserEnvironment';

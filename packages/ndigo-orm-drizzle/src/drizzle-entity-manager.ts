@@ -16,7 +16,20 @@ import { DrizzleDataSource } from './drizzle-data-source';
  *
  * @example
  * ```ts
- * const instance = new DrizzleEntityManager();
+ * import { column, entity, primaryColumn } from '@ndigo/orm';
+ * import { DrizzleDataSource, DrizzleEntityManager } from '@ndigo/orm-drizzle';
+ *
+ * @entity('notes')
+ * class Note {
+ *     @primaryColumn() id!: number;
+ *     @column() title!: string;
+ * }
+ *
+ * const dataSource = new DrizzleDataSource();
+ * await dataSource.init([Note]);
+ * const em = new DrizzleEntityManager(dataSource);
+ * await em.persist(Object.assign(new Note(), { id: 1, title: 'Release' }));
+ * console.log((await em.find(Note, 1))?.title); // 'Release'
  * ```
  */
 export class DrizzleEntityManager {

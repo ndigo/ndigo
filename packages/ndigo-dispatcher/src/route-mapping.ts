@@ -50,7 +50,12 @@ export type RouteMappingConfiguration = RouteMappingValue & {
      * `params` above.
      */
     matrixParams?: string;
-    private: boolean;
+    /**
+     * Whether the mapping is private. Written by the decorators (`publicMapping`
+     * sets `false`, `privateMapping` sets `true`); absent on a caller-supplied
+     * configuration, which `routeMapping` treats as `false`.
+     */
+    private?: boolean;
     path?: string; // Computed path combining class and method routes
 };
 

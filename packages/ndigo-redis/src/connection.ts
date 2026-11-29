@@ -21,7 +21,16 @@ export type RedisConnectionOptions =
  *
  * @example
  * ```ts
- * const instance = new RedisConnection();
+ * import { RedisConnection } from '@ndigo/redis';
+ *
+ * const connection = new RedisConnection({ url: 'redis://localhost:6379' });
+ * console.log(connection.lastError); // undefined — construction never dials
+ *
+ * await connection.connect();
+ * await connection.run((client) => client.set('greeting', 'hello'));
+ *
+ * console.log(await connection.run((client) => client.get('greeting'))); // 'hello'
+ * await connection.destroy();
  * ```
  */
 export class RedisConnection implements AsyncDestroyable {

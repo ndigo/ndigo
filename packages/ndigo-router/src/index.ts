@@ -6,7 +6,15 @@
  *
  * @example
  * ```ts
- * const router = new AbstractRouter({ onError: (err, route) => console.error(route, err) });
+ * import { PathRoute, RouteDefinition } from '@ndigo/router';
+ * import { DefaultFactory } from '@ndigo/factory';
+ *
+ * const definition = new RouteDefinition('/users/{id}', new DefaultFactory());
+ * const route = new PathRoute('/users/42');
+ *
+ * console.log(definition.url({ id: '42' })); // '/users/42'
+ * console.log(route.matches('/users/{id}')); // true
+ * console.log(route.params?.id);             // '42'
  * ```
  */
 export * from './route';

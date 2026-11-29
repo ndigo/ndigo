@@ -3,6 +3,26 @@
  *
  * Provides view resolution, view targets, and renderer contracts for
  * content-negotiated responses.
+ *
+ * @example
+ * ```ts
+ * import {
+ *     ContentNegotiationManager,
+ *     ContentNegotiationViewResolver,
+ *     FixedContentNegotiationStrategy,
+ *     JSONView,
+ * } from '@ndigo/view';
+ * import { MediaTypes } from '@ndigo/core';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const strategy = new FixedContentNegotiationStrategy(MediaTypes.APPLICATION_JSON);
+ * const manager = new ContentNegotiationManager([strategy]);
+ * const resolver = new ContentNegotiationViewResolver(manager);
+ * resolver.viewResolvers = [{ resolveViewName: async () => new JSONView() }];
+ *
+ * const view = await resolver.resolveViewName('report', undefined, new PathRoute('/reports'));
+ * console.log(view?.mediaType?.toString()); // 'application/json;charset=UTF-8'
+ * ```
  */
 export * from './view.js';
 export * from './view-mapping.js';

@@ -209,7 +209,7 @@ function isInsideTypeofGuard(node: IdentifierLike): boolean {
  * import { defineConfig } from 'oxlint';
  *
  * export default defineConfig({
- *     plugins: ['@ndigo'],
+ *     jsPlugins: ['@ndigo/oxlint-plugin'],
  *     rules: { '@ndigo/no-browser-globals': 'error' },
  * });
  * ```

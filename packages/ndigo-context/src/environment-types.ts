@@ -18,7 +18,7 @@ export const CONFIG_REFRESH_EVENT = 'config:refresh';
  * @example
  * ```ts
  * const env: Environment = new StandardEnvironment();
- * env.setActiveProfiles('prod');
+ * env.activeProfiles = ['prod'];
  * ```
  */
 export interface Environment extends PropertyResolver {

@@ -84,7 +84,13 @@ const decodePayload = (payload: string): DecodedPayload => {
  *
  * @example
  * ```ts
- * const instance = new AESGCMCipher();
+ * import { AESGCMCipher } from '@ndigo/platform-node';
+ *
+ * const cipher = new AESGCMCipher(Buffer.alloc(32, 7));
+ * const marker = cipher.encrypt('s3cret', 'db.password');
+ *
+ * console.log(marker.startsWith('{cipher:v1:')); // true
+ * console.log(cipher.decrypt(marker, 'db.password')); // 's3cret'
  * ```
  */
 export class AESGCMCipher implements SecretCipher {

@@ -32,8 +32,14 @@ const { assign } = Object,
  *
  * @example
  * ```ts
- * const status = ResponseStatus.for(404, 'Not Found');
- * status.code; // 404
+ * import { ResponseStatus } from '@ndigo/http';
+ *
+ * const status = ResponseStatus.for(404);
+ * const response = status.createResponse('Not here');
+ *
+ * console.log(status.toString()); // '404 Not Found'
+ * console.log(status.isClientErrorClass); // true
+ * console.log(response.status); // 404
  * ```
  */
 export default class ResponseStatus implements Comparable<ResponseStatus>, Equatable, Serializable {

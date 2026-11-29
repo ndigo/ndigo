@@ -15,9 +15,15 @@ import { AbstractBaseInstrumentation } from '@ndigo/telemetry';
  *
  * @example
  * ```ts
- * configureTelemetry({
- *     instrumentations: [new DrizzleInstrumentation()],
- * });
+ * import { DrizzleInstrumentation } from '@ndigo/telemetry-node';
+ *
+ * const instrumentation = new DrizzleInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-drizzle'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object DrizzleInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class DrizzleInstrumentation extends AbstractBaseInstrumentation {

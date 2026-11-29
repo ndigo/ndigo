@@ -196,9 +196,20 @@ export function cached(spec: CachedSpec = {}) {
  *
  * @example
  * ```ts
- * const service = interceptMethods(new CatalogService(), [
+ * import { cached, CachedInterceptor, cachedSpec, MemoryCacheManager } from '@ndigo/cache';
+ * import { hasAnnotation, interceptMethods } from '@ndigo/advice';
+ *
+ * class Catalog {
+ *     cacheManager = new MemoryCacheManager();
+ *     @cached({ cacheName: 'catalog' })
+ *     async load(id: string): Promise<string> { return `product-${id}`; }
+ * }
+ *
+ * const catalog = interceptMethods(new Catalog(), [
  *     { when: hasAnnotation(cachedSpec), use: new CachedInterceptor() },
  * ]);
+ * console.log(await catalog.load('1')); // 'product-1'
+ * console.log(await catalog.load('1')); // 'product-1' — the second call is served from the cache
  * ```
  */
 export class CachedInterceptor implements MethodInterceptor {

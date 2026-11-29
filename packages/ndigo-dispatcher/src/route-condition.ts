@@ -75,7 +75,17 @@ export const likeRouteCondition = like({ merge: Function, match: Function }) as 
  *
  * @example
  * ```ts
- * const expression = new QueryParamExpression('filter=all');
+ * import { AbstractNameValueExpression } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class FeatureExpression extends AbstractNameValueExpression<string> {
+ *     readonly isCaseSensitiveName = true;
+ *     matchName(): boolean { return true; }
+ *     matchValue(): boolean { return true; }
+ *     parseValue(value: string): string { return value; }
+ * }
+ *
+ * console.log(new FeatureExpression('featured').match({} as Route)); // true
  * ```
  */
 export abstract class AbstractNameValueExpression<T> implements NameValueExpression<T>, Serializable, Matchable<Route> {
@@ -222,7 +232,20 @@ export abstract class AbstractNameValueExpression<T> implements NameValueExpress
  *
  * @example
  * ```ts
- * const condition = new QueryParamCondition('filter=all');
+ * import { AbstractRouteCondition } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class AnyCondition extends AbstractRouteCondition<AnyCondition> {
+ *     readonly content = ['any'];
+ *     readonly infix = ' ';
+ *     merge(_other: AnyCondition): AnyCondition { return this; }
+ *     match(_route: Route): AnyCondition { return this; }
+ *     compareTo(_value: AnyCondition): number { return 0; }
+ * }
+ *
+ * const condition = new AnyCondition();
+ * console.log(condition.match({} as Route) === condition); // true
+ * console.log(condition.toString()); // '[any]'
  * ```
  */
 export abstract class AbstractRouteCondition<T extends AbstractRouteCondition<T>>
@@ -330,7 +353,13 @@ export abstract class AbstractRouteCondition<T extends AbstractRouteCondition<T>
  *
  * @example
  * ```ts
- * const holder = new RouteConditionHolder(patterns);
+ * import { HTTPMethodCondition, RouteConditionHolder } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * const holder = new RouteConditionHolder(new HTTPMethodCondition('POST'));
+ *
+ * console.log(holder.match({ method: 'GET' } as unknown as Route)); // null
+ * console.log(holder.match({ method: 'POST' } as unknown as Route) !== null); // true
  * ```
  */
 export class RouteConditionHolder extends AbstractRouteCondition<RouteConditionHolder> {
@@ -446,7 +475,17 @@ export class RouteConditionHolder extends AbstractRouteCondition<RouteConditionH
  *
  * @example
  * ```ts
- * const condition = new CompositeRouteCondition();
+ * import { CompositeRouteCondition, HTTPMethodCondition, PatternsRouteCondition } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * const condition = new CompositeRouteCondition(
+ *     new PatternsRouteCondition('/orders/**'),
+ *     new HTTPMethodCondition('GET')
+ * );
+ *
+ * const route = { path: '/orders/42', method: 'GET' } as unknown as Route;
+ * console.log(condition.match(route) !== null); // true
+ * console.log(condition.match({ path: '/orders/42', method: 'POST' } as unknown as Route)); // null
  * ```
  */
 export class CompositeRouteCondition extends AbstractRouteCondition<CompositeRouteCondition> {

@@ -4,9 +4,14 @@
  *
  * @example
  * ```ts
+ * import { FixedWindowRateLimiter } from '@ndigo/rate-limit';
+ *
  * const limiter = new FixedWindowRateLimiter();
- * const result = await limiter.consume('client-1', { limit: 10, windowMs: 60_000 });
- * if (!result.allowed) console.log('retry after', result.retryAfterMs);
+ * const policy = { limit: 2, windowMs: 60_000 };
+ *
+ * console.log((await limiter.consume('client-1', policy)).allowed); // true
+ * console.log((await limiter.consume('client-1', policy)).allowed); // true
+ * console.log((await limiter.consume('client-1', policy)).allowed); // false — limit reached
  * ```
  */
 

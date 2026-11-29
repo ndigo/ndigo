@@ -46,7 +46,16 @@ export interface MCPHTTPEndpointOptions {
  *
  * @example
  * ```ts
- * const endpoint = new MCPHTTPEndpoint(registry, { source: 'http' });
+ * import { MCPHTTPEndpoint, MCPToolRegistry } from '@ndigo/mcp';
+ *
+ * const endpoint = new MCPHTTPEndpoint(MCPToolRegistry.from({ getMappingEntries: () => [] }));
+ *
+ * // `handle` reads the raw Node request/response a dispatcher route carries.
+ * try {
+ *     await endpoint.handle({ attributes: {} } as never);
+ * } catch (error) {
+ *     console.log((error as Error).message); // '@ndigo/mcp HTTP transport requires the Node platform adapter'
+ * }
  * ```
  */
 export class MCPHTTPEndpoint {

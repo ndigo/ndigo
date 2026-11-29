@@ -159,7 +159,17 @@ export interface IslandViewOptions {
  *
  * @example
  * ```ts
- * const view = new ModelAndView(new IslandView('todo-app'), { items: [], filter: 'all' });
+ * import { IslandView } from '@ndigo/view';
+ *
+ * const view = new IslandView('todo-list');
+ * const target = {
+ *     prepare: () => {},
+ *     commit: (output: unknown) => console.log(output),
+ *     clear: () => {},
+ * };
+ *
+ * await view.render({ count: 3 }, null, target);
+ * // <todo-list data-ndigo-island data-ndigo-locale="" data-ndigo-model="{&quot;count&quot;:3}"></todo-list>
  * ```
  */
 export class IslandView extends AbstractTemplateView {

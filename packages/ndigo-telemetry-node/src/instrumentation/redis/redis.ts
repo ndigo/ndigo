@@ -15,9 +15,15 @@ import { AbstractBaseInstrumentation } from '@ndigo/telemetry';
  *
  * @example
  * ```ts
- * configureTelemetry({
- *     instrumentations: [new RedisInstrumentation()],
- * });
+ * import { RedisInstrumentation } from '@ndigo/telemetry-node';
+ *
+ * const instrumentation = new RedisInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-redis'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object RedisInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class RedisInstrumentation extends AbstractBaseInstrumentation {

@@ -13,7 +13,21 @@ import { StaticResourceHandler, type StaticHandlerOptions } from './static-resou
  *
  * @example
  * ```ts
- * const instance = new StaticFileView();
+ * import { mkdtemp, writeFile } from 'node:fs/promises';
+ * import { IncomingMessage, ServerResponse } from 'node:http';
+ * import { Socket } from 'node:net';
+ * import { tmpdir } from 'node:os';
+ * import { join } from 'node:path';
+ * import { HTTPResponseViewTarget, NODE_RESPONSE_ATTRIBUTE, StaticFileView } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ * const dir = await mkdtemp(join(tmpdir(), 'ndigo-'));
+ * await writeFile(join(dir, 'index.html'), '<h1>Hello</h1>');
+ * const res = new ServerResponse(new IncomingMessage(new Socket()));
+ * const route = new PathRoute('/index.html');
+ * route.method = 'GET';
+ * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
+ * await new StaticFileView(dir).render(null, route, new HTTPResponseViewTarget(res));
+ * console.log(res.statusCode); // 200
  * ```
  */
 export class StaticFileView {

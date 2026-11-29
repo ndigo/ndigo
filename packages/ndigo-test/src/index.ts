@@ -1,5 +1,20 @@
 /**
  * Ndigo integration test harness — MockHTTP-style in-process dispatch.
+ *
+ * @example
+ * ```ts
+ * import { MemoryViewTarget, buildRoute, createMemoryResponse } from '@ndigo/test';
+ *
+ * const { response, sink } = createMemoryResponse();
+ * const { route } = buildRoute({ path: '/account', query: { tab: 'billing' } }, sink);
+ * const target = new MemoryViewTarget();
+ *
+ * await target.commit('<h1>Account</h1>', { section: 'overview' }, route);
+ *
+ * console.log(route.path); // '/account'
+ * console.log(response.status); // 200
+ * console.log(target.lastRender?.model); // { section: 'overview' }
+ * ```
  */
 export { MockHTTP, MockHTTPRequestBuilder } from './mock-http';
 export type { MockRequest, PreparedRoute } from './request-builder';

@@ -11,7 +11,13 @@ import { Route } from './route';
  *
  * @example
  * ```ts
- * const chain = new RouterExecutionChain(interceptors);
+ * import { PathRoute, RouterExecutionChain } from '@ndigo/router';
+ *
+ * const chain = new RouterExecutionChain();
+ * chain.addInterceptor({ preHandle: (route) => route.path === 'users' });
+ *
+ * console.log(await chain.applyPreHandle(new PathRoute('/users'))); // true
+ * console.log(chain.interceptorIndex); // 0
  * ```
  */
 export default class RouterExecutionChain {

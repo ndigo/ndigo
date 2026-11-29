@@ -10,9 +10,15 @@ import { AbstractBaseInstrumentation } from '@ndigo/telemetry';
  *
  * @example
  * ```ts
- * configureTelemetry({
- *   instrumentations: [new HTTPResponseViewTargetInstrumentation()],
- * });
+ * import { HTTPResponseViewTargetInstrumentation } from '@ndigo/telemetry-node';
+ *
+ * const instrumentation = new HTTPResponseViewTargetInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-http-response-view-target'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object HTTPResponseViewTargetInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class HTTPResponseViewTargetInstrumentation extends AbstractBaseInstrumentation {

@@ -5,6 +5,21 @@
  * config, routes, completion, env, openapi, add, update, logs, info,
  * inspect, doctor). The `ndigo` binary is the primary surface; `runCli`
  * exposes the same dispatcher to embeddings.
+ *
+ * @example
+ * ```ts
+ * import { buildCliApp } from '@ndigo/cli';
+ *
+ * // Build the dispatcher without running it: the root route map joins the
+ * // per-command modules (serve, db, generate, inspect, and the rest).
+ * const app = buildCliApp();
+ * const routes = 'getAllEntries' in app.root ? app.root.getAllEntries() : [];
+ *
+ * console.log(app.config.name); // '@ndigo/cli'
+ * console.log(app.root.brief); // 'The Ndigo framework CLI'
+ * console.log(routes.length); // 28
+ * console.log(routes.some((route) => route.name.original === 'db')); // true
+ * ```
  */
 import { buildApplication, buildRouteMap, run, text_en, ExitCode } from '@stricli/core';
 import { readFileSync } from 'node:fs';

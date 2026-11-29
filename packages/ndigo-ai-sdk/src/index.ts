@@ -2,6 +2,18 @@
  * The Vercel AI SDK integration layer. Every AI SDK import in the repository
  * lives here; the rest of the framework talks to {@link AIModel} from
  * `@ndigo/ai`.
+ *
+ * @example
+ * ```ts
+ * import { AISDKModel, aiSdkModel } from '@ndigo/ai-sdk';
+ *
+ * // `aiSdkModel(...)` is the shorthand for `new AISDKModel(...)`.
+ * const direct = new AISDKModel('openai/gpt-4', { provider: 'openai', model: 'gpt-4' });
+ * const viaFactory = aiSdkModel('openai/gpt-4', { provider: 'openai', model: 'gpt-4' });
+ *
+ * console.log(direct.info); // { provider: 'openai', model: 'gpt-4' }
+ * console.log(viaFactory instanceof AISDKModel); // true
+ * ```
  */
 import { toError } from '@ndigo/util';
 import {
@@ -58,7 +70,12 @@ export interface AISDKModelOptions {
  *
  * @example
  * ```ts
- * const model = new AISDKModel(aiModel, { provider: 'openai', model: 'gpt-4' });
+ * import { AISDKModel } from '@ndigo/ai-sdk';
+ *
+ * // Identity overrides replace what the adapter would read from the model itself.
+ * const model = new AISDKModel('openai/gpt-4', { provider: 'openai', model: 'gpt-4' });
+ *
+ * console.log(model.info); // { provider: 'openai', model: 'gpt-4' }
  * ```
  */
 export class AISDKModel implements AIModel {

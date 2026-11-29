@@ -34,7 +34,21 @@ export * from './task-scheduler-types';
  *
  * @example
  * ```ts
- * const scheduler = new TaskScheduler();
+ * import { IntervalSchedule, TaskScheduler } from '@ndigo/scheduler';
+ *
+ * const scheduler = new TaskScheduler({ clock: () => new Date('2026-01-01T00:00:00.000Z') });
+ * let runs = 0;
+ * scheduler.register({
+ *     name: 'heartbeat',
+ *     schedule: new IntervalSchedule('fixedRate', 60_000),
+ *     run: () => {
+ *         runs += 1;
+ *     },
+ * });
+ *
+ * console.log(await scheduler.tick(new Date('2026-01-01T00:01:00.000Z'))); // 1
+ * console.log(runs); // 1
+ * console.log(scheduler.taskNames()); // ['heartbeat']
  * ```
  */
 export class TaskScheduler implements AsyncDestroyable {

@@ -23,9 +23,12 @@ export interface IndexedDBConfig {
  *
  * @example
  * ```ts
- * const db = new IndexedDBResourceLoader({ dbName: 'my-app' });
- * await db.setItem('settings', { theme: 'dark' });
- * const settings = await db.getItem('settings');
+ * import { IndexedDBResourceLoader } from '@ndigo/platform-web';
+ *
+ * const store = new IndexedDBResourceLoader({ dbName: 'my-app' });
+ * await store.setItem('settings', { theme: 'dark' });
+ *
+ * console.log(JSON.stringify(await store.getItem('settings'))); // '{"theme":"dark"}'
  * ```
  */
 export class IndexedDBResourceLoader {

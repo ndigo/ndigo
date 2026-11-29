@@ -112,9 +112,20 @@ function resolveAggregator(
  *
  * @example
  * ```ts
+ * import { CountedInterceptor, counted, countedCounter } from '@ndigo/telemetry';
+ * import { hasAnnotation, interceptMethods } from '@ndigo/advice';
+ *
+ * class CatalogService {
+ *     @counted('catalog.listed')
+ *     list(): string[] {
+ *         return ['books'];
+ *     }
+ * }
+ *
  * const service = interceptMethods(new CatalogService(), [
  *     { when: hasAnnotation(countedCounter), use: new CountedInterceptor() },
  * ]);
+ * console.log(service.list()); // ['books']
  * ```
  */
 export class CountedInterceptor implements MethodInterceptor {

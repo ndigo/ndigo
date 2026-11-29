@@ -36,11 +36,14 @@ function parseData(raw: string): unknown {
  *
  * @example
  * ```ts
+ * import { ServerSentEventParser } from '@ndigo/service';
+ *
  * const parser = new ServerSentEventParser();
- * for (const chunk of chunks) {
- *     for (const event of parser.feed(chunk)) handle(event);
- * }
- * for (const event of parser.finish()) handle(event);
+ * const events = parser.feed('event: tick\ndata: {"seq": 1}\n\n');
+ *
+ * console.log(events.length); // 1
+ * console.log(events[0]?.event); // 'tick'
+ * console.log(events[0]?.data); // { seq: 1 }
  * ```
  */
 export class ServerSentEventParser {

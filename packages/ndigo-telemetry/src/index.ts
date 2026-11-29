@@ -4,6 +4,21 @@
  *
  * Provides counters, gauges, histograms, and tracing decorators that work
  * across platforms without a specific runtime binding.
+ *
+ * @example
+ * ```ts
+ * import { FeatureMetricAggregator, FeatureMetricAggregatorProvider, renderPrometheusText } from '@ndigo/telemetry';
+ *
+ * const aggregator = new FeatureMetricAggregator();
+ * aggregator.incrementCounter('http', 'requests', 3);
+ *
+ * const provider = new FeatureMetricAggregatorProvider(aggregator);
+ * const snapshots = await provider.snapshot();
+ *
+ * console.log(renderPrometheusText(snapshots));
+ * // # TYPE http.requests counter
+ * // http.requests{} 3
+ * ```
  */
 export * from '@ndigo/log';
 

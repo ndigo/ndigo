@@ -5,6 +5,22 @@ import { MultiValueMap } from '@ndigo/collections';
 import { MediaType } from '@ndigo/core';
 import type { MediaTypeFileExtensionResolver } from './content-negotiation-types.js';
 
+/**
+ * Maps media types to file extensions and back.
+ *
+ * @example
+ * ```ts
+ * import { MappingMediaTypeFileExtensionResolver } from '@ndigo/view';
+ * import { MediaTypes } from '@ndigo/core';
+ *
+ * const resolver = new MappingMediaTypeFileExtensionResolver(
+ *     new Map([['json', MediaTypes.APPLICATION_JSON], ['csv', MediaTypes.TEXT_CSV]])
+ * );
+ *
+ * console.log(resolver.lookupMediaType('CSV')?.toString()); // 'text/csv'
+ * console.log(resolver.resolveFileExtensions(MediaTypes.APPLICATION_JSON)); // [ 'json' ]
+ * ```
+ */
 export class MappingMediaTypeFileExtensionResolver implements MediaTypeFileExtensionResolver {
     /**
      * The `Symbol.toStringTag` value for this instance.
@@ -92,12 +108,3 @@ export class MappingMediaTypeFileExtensionResolver implements MediaTypeFileExten
         return this.fileExtensions.get(mediaType) ?? [];
     }
 }
-
-/**
- * Returns the same media types for every request.
- *
- * @example
- * ```ts
- * const instance = new FixedContentNegotiationStrategy();
- * ```
- */

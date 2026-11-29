@@ -165,7 +165,20 @@ export interface RedisJobDriverOptions {
  *
  * @example
  * ```ts
- * const instance = new RedisJobDriver();
+ * import { RedisConnection } from '@ndigo/redis';
+ * import { RedisJobDriver } from '@ndigo/redis/jobs';
+ *
+ * const connection = new RedisConnection({ url: 'redis://localhost:6379' });
+ * await connection.connect();
+ *
+ * const driver = new RedisJobDriver({ connection, namespace: 'app' });
+ * const job = await driver.enqueue({ type: 'send-email', payload: { to: 'ada@example.com' } });
+ *
+ * console.log(job.attempts); // 0
+ * console.log(await driver.size()); // 1
+ *
+ * await driver.destroy();
+ * await connection.destroy();
  * ```
  */
 export class RedisJobDriver implements JobDriver {

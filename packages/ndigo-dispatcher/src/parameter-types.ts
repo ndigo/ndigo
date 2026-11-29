@@ -108,7 +108,12 @@ export type ParameterMap = Record<string, ParameterExtractor>;
  *
  * @example
  * ```ts
+ * import { MethodParameterType } from '@ndigo/dispatcher';
+ *
  * const type = MethodParameterType.QUERY;
+ *
+ * console.log(type.toString()); // 'query:value'
+ * console.log(type.equals(new MethodParameterType('query:value'))); // true
  * ```
  */
 export class MethodParameterType implements Equatable, Serializable {
@@ -257,7 +262,13 @@ MethodParameterType.REQUEST_PART = new MethodParameterType('request-part:value')
  *
  * @example
  * ```ts
- * const parameter = new MethodParameter(MethodParameterType.QUERY, 'id', true);
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ *
+ * const parameter = new MethodParameter(MethodParameterType.QUERY, 'page', true, '1');
+ *
+ * console.log(parameter.toString()); // 'page'
+ * console.log(parameter.required); // true
+ * console.log(parameter.defaultValue); // '1'
  * ```
  */
 export class MethodParameter implements Serializable {

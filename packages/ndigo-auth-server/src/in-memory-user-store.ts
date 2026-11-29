@@ -15,7 +15,14 @@ import { IllegalStateError } from '@ndigo/core';
  *
  * @example
  * ```ts
- * const instance = new InMemoryUserStore();
+ * import { InMemoryUserStore } from '@ndigo/auth-server';
+ *
+ * const users = new InMemoryUserStore([
+ *     { id: 'usr_42', username: 'ada', passwordHash: '{scrypt}$ln=10,r=8,p=1$c2FsdA$aGFzaA' },
+ * ]);
+ *
+ * console.log((await users.findByUsername('ada'))?.id); // 'usr_42'
+ * console.log(await users.incrementTokenVersion('usr_42')); // 1
  * ```
  */
 export class InMemoryUserStore implements UserStore {

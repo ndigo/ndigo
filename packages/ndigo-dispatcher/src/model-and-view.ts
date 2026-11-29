@@ -36,7 +36,12 @@ export interface ModelAndViewOptions {
  *
  * @example
  * ```ts
- * const mav = new ModelAndView('users/list', { users });
+ * import { ModelAndView } from '@ndigo/dispatcher';
+ *
+ * const result = new ModelAndView('orders/list', { orders: ['A-1'] });
+ *
+ * console.log(result.viewName); // 'orders/list'
+ * console.log(result.hasView); // true
  * ```
  */
 export class ModelAndView {

@@ -30,7 +30,14 @@ import { type PasswordEncoder, schemePrefix, UnknownPasswordSchemeError } from '
  *
  * @example
  * ```ts
- * const instance = new DelegatingPasswordEncoder();
+ * import { DelegatingPasswordEncoder, ScryptPasswordEncoder } from '@ndigo/auth-core';
+ *
+ * const encoder = new DelegatingPasswordEncoder({ scrypt: new ScryptPasswordEncoder({ ln: 10 }) }, 'scrypt');
+ * const hash = encoder.encode('correct horse battery staple');
+ *
+ * console.log(hash.startsWith('{scrypt}$ln=10,r=8,p=1$')); // true
+ * console.log(encoder.verify('correct horse battery staple', hash)); // true
+ * console.log(encoder.needsRehash(hash)); // false
  * ```
  */
 export class DelegatingPasswordEncoder implements PasswordEncoder {

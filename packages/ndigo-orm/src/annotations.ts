@@ -64,17 +64,21 @@ export function transactional() {
  *
  * @example
  * ```ts
- * class OrderService {
- *     constructor(readonly transactionManager: TransactionManager) {}
+ * import { InMemoryDataSource, InMemoryTransactionManager, TransactionalInterceptor } from '@ndigo/orm';
  *
- *     @transactional()
- *     async place(order: Order): Promise<void> {}
- * }
+ * const transactions = new InMemoryTransactionManager(new InMemoryDataSource());
+ * const interceptor = new TransactionalInterceptor();
+ * const invocation = {
+ *     entryName: 'orders',
+ *     targetType: Object,
+ *     methodName: 'place',
+ *     target: { transactionManager: transactions }, // the advised instance
+ *     args: [],
+ *     annotation: () => undefined,
+ * };
  *
- * const service = interceptMethods(
- *     new OrderService(tx),
- *     [{ when: hasAnnotation(transactional), use: new TransactionalInterceptor() }]
- * );
+ * console.log(await interceptor.invoke(invocation, () => 'placed')); // 'placed'
+ * console.log(transactions.isActive()); // false
  * ```
  */
 export class TransactionalInterceptor implements MethodInterceptor {

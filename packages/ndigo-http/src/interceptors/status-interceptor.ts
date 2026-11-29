@@ -37,7 +37,12 @@ export interface StatusInterceptorConfig {
  *
  * @example
  * ```ts
- * const instance = new StatusInterceptor();
+ * import { StatusInterceptor } from '@ndigo/http';
+ *
+ * const interceptor = new StatusInterceptor({ statusMappings: { 404: 'NOT_FOUND' }, defaultStatus: 'UNKNOWN' });
+ * const response = await interceptor.postResponse(new Response(null, { status: 404 }), {});
+ *
+ * console.log(response instanceof Response ? response.headers.get('X-App-Status') : null); // 'NOT_FOUND'
  * ```
  */
 export class StatusInterceptor implements ResponseAwareHTTPInterceptor {

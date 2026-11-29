@@ -13,7 +13,21 @@ import { SeverityNumber } from '@opentelemetry/api-logs';
  *
  * @example
  * ```ts
- * const processor = new SeverityFilterLogRecordProcessor(delegate, SeverityNumber.INFO);
+ * import { SeverityFilterLogRecordProcessor } from '@ndigo/telemetry-node';
+ * import { SeverityNumber } from '@opentelemetry/api-logs';
+ * import { InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor } from '@opentelemetry/sdk-logs';
+ *
+ * const exporter = new InMemoryLogRecordExporter();
+ * const processor = new SeverityFilterLogRecordProcessor(
+ *     new SimpleLogRecordProcessor({ exporter }),
+ *     SeverityNumber.WARN
+ * );
+ * const logger = new LoggerProvider({ processors: [processor] }).getLogger('demo');
+ *
+ * logger.emit({ severityNumber: SeverityNumber.DEBUG, body: 'debug' });
+ * logger.emit({ severityNumber: SeverityNumber.WARN, body: 'warning' });
+ *
+ * console.log(exporter.getFinishedLogRecords().map((record) => record.body)); // ['warning']
  * ```
  */
 export class SeverityFilterLogRecordProcessor implements LogRecordProcessor {

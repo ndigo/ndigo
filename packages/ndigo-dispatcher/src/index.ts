@@ -29,6 +29,7 @@ export * from './error-mapping';
 export * from './route-handler-adapter';
 export * from './route-error-resolver';
 export * from './route-handler-execution-chain';
+export { default as RouteHandlerExecutionChain } from './route-handler-execution-chain';
 export * from './route-handler-mapping';
 export * from './radix-metadata-handler-mapping';
 export * from './language-resolver';

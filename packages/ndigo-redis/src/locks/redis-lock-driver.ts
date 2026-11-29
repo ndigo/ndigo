@@ -118,7 +118,20 @@ export interface RedisLockDriverOptions {
  *
  * @example
  * ```ts
- * const instance = new RedisLockDriver();
+ * import { RedisConnection } from '@ndigo/redis';
+ * import { RedisLockDriver } from '@ndigo/redis/locks';
+ *
+ * const connection = new RedisConnection({ url: 'redis://localhost:6379' });
+ * await connection.connect();
+ *
+ * const driver = new RedisLockDriver({ connection, namespace: 'app' });
+ * const handle = await driver.acquire('job:1', { ttlMs: 30_000 });
+ * if (handle === null) throw new Error('job:1 is held by another node');
+ *
+ * console.log(handle.token); // 1 — first acquisition of this key
+ * console.log(await handle.release()); // true
+ *
+ * await connection.destroy();
  * ```
  */
 export class RedisLockDriver implements LockDriver {

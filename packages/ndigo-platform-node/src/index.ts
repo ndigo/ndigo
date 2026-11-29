@@ -1,5 +1,17 @@
 /**
  * Node.js platform integration: HTTP server, auto-configuration, and runtime adapters.
+ *
+ * @example
+ * ```ts
+ * import { ResponseEntity, ResponseEntityView } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const entity = ResponseEntity.created({ id: 7 });
+ * const document = await new ResponseEntityView().renderTo(entity, new PathRoute('/orders'));
+ *
+ * console.log(document.status); // 201
+ * console.log(document.body); // '{"id":7}'
+ * ```
  */
 export {
     argumentValueConverters,
@@ -34,6 +46,8 @@ export * from './request-session-argument-resolver';
 export * from './file-system-resource-loader';
 export * from './configure-argument-resolvers';
 export * from './node-auto-configuration';
+export * from './environment-flag-evaluator';
+export * from './multipart-file-argument-resolver';
 export * from './parameter-binding-error-resolver';
 export * from './last-resort-error-resolver';
 export * from './problem-details';

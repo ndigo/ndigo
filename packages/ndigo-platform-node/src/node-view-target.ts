@@ -16,7 +16,16 @@ import { writeRenderResult } from './producer-writer';
  *
  * @example
  * ```ts
- * const instance = new HTTPResponseViewTarget();
+ * import { IncomingMessage, ServerResponse } from 'node:http';
+ * import { Socket } from 'node:net';
+ * import { HTTPResponseViewTarget } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const res = new ServerResponse(new IncomingMessage(new Socket()));
+ * const target = new HTTPResponseViewTarget(res);
+ * await target.commit('<h1>Hello</h1>', null, new PathRoute('/'));
+ *
+ * console.log(res.statusCode); // 200
  * ```
  */
 export class HTTPResponseViewTarget implements ViewTarget {

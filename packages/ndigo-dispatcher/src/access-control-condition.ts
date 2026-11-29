@@ -40,8 +40,14 @@ export type AccessLevel = 'public' | 'private';
  *
  * @example
  * ```ts
+ * import { AccessControlCondition } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * const route = { principal: { id: 'user-42' } } as unknown as Route;
  * const condition = new AccessControlCondition('private');
- * const matches = condition.match(route); // null without an authenticated principal
+ *
+ * console.log(condition.match(route) !== null); // true
+ * console.log(condition.match({} as Route)); // null
  * ```
  */
 export class AccessControlCondition

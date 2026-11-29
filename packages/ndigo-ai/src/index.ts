@@ -2,6 +2,20 @@
  * Public API of `@ndigo/ai` — provider-neutral messages, the language-model
  * contract, a bounded tool-calling loop over `@ndigo/mcp`-compatible tool
  * sources, and SSE framing.
+ *
+ * @example
+ * ```ts
+ * import { toServerSentEvents, type AIStreamEvent } from '@ndigo/ai';
+ *
+ * async function* events(): AsyncGenerator<AIStreamEvent, void, void> {
+ *     yield { type: 'text-delta', text: 'hello' };
+ *     yield { type: 'tool-call', call: { id: 'call-1', name: 'lookup', input: {} } };
+ * }
+ *
+ * for await (const frame of toServerSentEvents(events())) {
+ *     console.log(frame.event); // 'text-delta', then 'tool-call'
+ * }
+ * ```
  */
 export {
     AIAgent,

@@ -24,7 +24,15 @@ const MAX_REFRESH_BINDINGS = 100;
  *
  * @example
  * ```ts
- * const instance = new InMemoryPendingAuthorizationStore();
+ * import { InMemoryPendingAuthorizationStore } from '@ndigo/auth-client';
+ *
+ * const pending = new InMemoryPendingAuthorizationStore();
+ * const state = 'state-abc123';
+ * const expiresAt = Date.now() + 600_000;
+ *
+ * await pending.set(state, { state, nonce: 'nonce-123', codeVerifier: 'verifier-123', expiresAt });
+ * console.log((await pending.get(state))?.nonce); // 'nonce-123'
+ * console.log(await pending.get('unknown-state')); // null
  * ```
  */
 export class InMemoryPendingAuthorizationStore implements PendingAuthorizationStore {
@@ -95,7 +103,13 @@ export class InMemoryPendingAuthorizationStore implements PendingAuthorizationSt
  *
  * @example
  * ```ts
- * const instance = new InMemoryRefreshTokenStore();
+ * import { InMemoryRefreshTokenStore } from '@ndigo/auth-client';
+ *
+ * const refreshTokens = new InMemoryRefreshTokenStore();
+ * await refreshTokens.set('rt_abc123', { subject: 'usr_42' });
+ *
+ * console.log((await refreshTokens.get('rt_abc123'))?.subject); // 'usr_42'
+ * console.log(await refreshTokens.get('rt_unknown')); // null
  * ```
  */
 export class InMemoryRefreshTokenStore implements RefreshTokenStore {

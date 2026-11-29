@@ -94,11 +94,17 @@ export function resolveHTTPRequestLimits(limits?: HTTPRequestLimits): ResolvedHT
  *
  * @example
  * ```ts
- * const instance = new RequestLimitError(
+ * import { RequestLimitError } from '@ndigo/platform-node';
+ * import { ProblemTypes, ResponseStatuses } from '@ndigo/http';
+ *
+ * const error = new RequestLimitError(
  *     ResponseStatuses.PAYLOAD_TOO_LARGE,
  *     ProblemTypes.payloadTooLarge,
  *     'Request body exceeds the configured limit'
  * );
+ *
+ * console.log(error.problemStatus?.code); // 413
+ * console.log(error.problemType); // 'urn:ndigo:payload-too-large'
  * ```
  */
 export class RequestLimitError extends FrameworkError {

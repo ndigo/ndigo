@@ -25,8 +25,16 @@ import type { MethodInterceptorRule } from './interceptor';
  *
  * @example
  * ```ts
+ * import { MethodInterceptorRegistry } from '@ndigo/advice';
+ *
  * const registry = new MethodInterceptorRegistry();
- * registry.add({ when: hasAnnotation(cached), use: new CacheInterceptor() });
+ * registry.add({
+ *     when: { matches: () => true },
+ *     use: { invoke: (_invocation, next) => next() },
+ * });
+ *
+ * console.log(registry.rules.length); // 1
+ * console.log(registry.isEmpty); // false
  * ```
  */
 export class MethodInterceptorRegistry {

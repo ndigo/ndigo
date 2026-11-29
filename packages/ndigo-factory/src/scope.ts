@@ -173,7 +173,15 @@ export const refreshScope = scope('refresh');
  *
  * @example
  * ```ts
- * const instance = new PrototypeScope();
+ * import { PrototypeScope } from '@ndigo/factory';
+ *
+ * const scope = new PrototypeScope();
+ * const create = () => ({ connected: true });
+ *
+ * const first = scope.getValue('connection', create);
+ * const second = scope.getValue('connection', create);
+ *
+ * console.log(first === second); // false — prototype values are never cached
  * ```
  */
 export class PrototypeScope implements Scope {
@@ -229,7 +237,19 @@ export class PrototypeScope implements Scope {
  *
  * @example
  * ```ts
- * const instance = new HashScope();
+ * import { HashScope } from '@ndigo/factory';
+ *
+ * const scope = new HashScope();
+ * const create = () => ({ user: null });
+ *
+ * scope.setCurrentKey('request-1');
+ * const first = scope.getValue('session', create);
+ *
+ * scope.setCurrentKey('request-2');
+ * const second = scope.getValue('session', create);
+ *
+ * console.log(first === second); // false — one bucket per key
+ * scope.endScope('request-1');
  * ```
  */
 export class HashScope implements Scope {
@@ -381,7 +401,15 @@ export class HashScope implements Scope {
  *
  * @example
  * ```ts
- * const instance = new SingletonScope();
+ * import { SingletonScope } from '@ndigo/factory';
+ *
+ * const scope = new SingletonScope();
+ * const create = () => ({ ready: true });
+ *
+ * const first = scope.getValue('database', create);
+ * const second = scope.getValue('database', create);
+ *
+ * console.log(first === second); // true — one instance per name
  * ```
  */
 export class SingletonScope implements Scope {
@@ -459,7 +487,16 @@ export class SingletonScope implements Scope {
  *
  * @example
  * ```ts
- * const instance = new RefreshScope();
+ * import { RefreshScope } from '@ndigo/factory';
+ *
+ * const scope = new RefreshScope();
+ * const create = () => ({ version: 1 });
+ *
+ * const before = scope.getValue('config', create);
+ * scope.clear(); // the next read recreates the value
+ * const after = scope.getValue('config', create);
+ *
+ * console.log(before === after); // false
  * ```
  */
 export class RefreshScope implements Scope {

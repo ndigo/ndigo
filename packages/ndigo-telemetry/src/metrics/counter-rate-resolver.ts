@@ -65,7 +65,16 @@ export interface CounterRateResolverOptions {
  *
  * @example
  * ```ts
+ * import { CounterRateResolver, FeatureMetricAggregator } from '@ndigo/telemetry';
+ *
+ * const aggregator = new FeatureMetricAggregator();
+ * aggregator.incrementCounter('http', 'requests', 5);
+ *
  * const resolver = new CounterRateResolver({ aggregator, windowSize: 5 });
+ * resolver.setThreshold('requests', 1);
+ *
+ * console.log(resolver.resolve()[0]); // { counterKey: 'requests', feature: 'http', ratePerSecond: 0 }
+ * console.log(resolver.resolveAlerts()); // [] — the counter has not grown since the first sample
  * ```
  */
 export class CounterRateResolver {

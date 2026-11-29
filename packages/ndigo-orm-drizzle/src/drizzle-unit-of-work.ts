@@ -10,7 +10,21 @@ import { DrizzleEntityManager } from './drizzle-entity-manager';
  *
  * @example
  * ```ts
- * const instance = new DrizzleUnitOfWork();
+ * import { entity, primaryColumn } from '@ndigo/orm';
+ * import { DrizzleDataSource, DrizzleEntityManager, DrizzleUnitOfWork } from '@ndigo/orm-drizzle';
+ *
+ * @entity('notes')
+ * class Note {
+ *     @primaryColumn() id!: number;
+ * }
+ *
+ * const dataSource = new DrizzleDataSource();
+ * await dataSource.init([Note]);
+ * const em = new DrizzleEntityManager(dataSource);
+ * const unitOfWork = new DrizzleUnitOfWork(em);
+ * unitOfWork.registerNew(Object.assign(new Note(), { id: 1 }));
+ * await unitOfWork.flush();
+ * console.log(await em.count(Note)); // 1
  * ```
  */
 export class DrizzleUnitOfWork {

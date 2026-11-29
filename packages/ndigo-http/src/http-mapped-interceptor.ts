@@ -31,8 +31,12 @@ import { is } from '@ndigo/util/types';
  *
  * @example
  * ```ts
+ * import { WildcardMatcher } from '@ndigo/http';
+ *
  * const matcher = new WildcardMatcher();
- * matcher.matches('/api/*', '/api/users'); // true
+ *
+ * console.log(matcher.match('/api/*', '/api/users')); // true
+ * console.log(matcher.match('/api/*', '/admin/users')); // false
  * ```
  */
 export class WildcardMatcher implements PatternMatcher<string, string> {
@@ -83,7 +87,12 @@ export class WildcardMatcher implements PatternMatcher<string, string> {
  *
  * @example
  * ```ts
- * const interceptor = new MappedHTTPInterceptor(matcher, handler);
+ * import { MappedHTTPInterceptor, TimeoutInterceptor } from '@ndigo/http';
+ *
+ * const interceptor = new MappedHTTPInterceptor(new TimeoutInterceptor(5000), ['/api/*'], ['/api/admin/*']);
+ *
+ * console.log(interceptor.matches('/api/users')); // true
+ * console.log(interceptor.matches('/api/admin/users')); // false
  * ```
  */
 export class MappedHTTPInterceptor

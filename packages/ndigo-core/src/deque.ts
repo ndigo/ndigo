@@ -14,11 +14,16 @@ import { Equatable } from './equatable.js';
  *
  * @example
  * ```ts
+ * import { Deque } from '@ndigo/core';
+ *
  * const deque = new Deque<number>();
- * deque.push(1);
+ * deque.push(1).push(2);
  * deque.unshift(0);
- * deque.pop(); // 1
- * deque.shift(); // 0
+ *
+ * console.log(deque.toArray());   // [0, 1, 2]
+ * console.log(deque.shift());     // 0
+ * console.log(deque.pop());       // 2
+ * console.log(deque.peekFront()); // 1
  * ```
  */
 

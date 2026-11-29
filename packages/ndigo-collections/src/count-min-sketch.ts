@@ -50,9 +50,14 @@ function toKey(value: unknown): string {
  *
  * @example
  * ```ts
- * const sketch = new CountMinSketch();
+ * import { CountMinSketch } from '@ndigo/collections';
+ *
+ * const sketch = new CountMinSketch(5, 1024);
  * sketch.add('apple', 3);
- * sketch.estimate('apple'); // >= 3
+ * sketch.add('pear');
+ *
+ * console.log(sketch.estimate('apple')); // 3
+ * console.log(sketch.total); // 4
  * ```
  */
 export class CountMinSketch implements Serializable, Equatable<CountMinSketch> {

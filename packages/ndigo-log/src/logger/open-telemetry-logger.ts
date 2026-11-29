@@ -9,10 +9,8 @@ import { severityNumberToLevel } from '../severity/index.js';
 /**
  * Logger that emits records through the OpenTelemetry logs API.
  *
- * @example
- * ```ts
- * const instance = new OpenTelemetryLogger();
- * ```
+ * @internal Concrete implementation wired by the telemetry stack; the package
+ * entry exposes the `Logger` contract and the factory, not this class.
  */
 export class OpenTelemetryLogger implements Logger {
     /**

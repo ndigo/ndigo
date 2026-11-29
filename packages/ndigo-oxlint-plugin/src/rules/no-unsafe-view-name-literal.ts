@@ -128,7 +128,7 @@ function isInvalidCustomElementName(name: string): boolean {
  * import { defineConfig } from 'oxlint';
  *
  * export default defineConfig({
- *     plugins: ['@ndigo'],
+ *     jsPlugins: ['@ndigo/oxlint-plugin'],
  *     rules: { '@ndigo/no-unsafe-view-name-literal': 'error' },
  * });
  * ```

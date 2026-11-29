@@ -12,8 +12,12 @@ import { HTTPHeader } from './http-header';
  *
  * @example
  * ```ts
- * HTTPHeaders.SET_COOKIE.buildValue('ndigo-session', 'tok', ['HttpOnly', 'SameSite=Lax', 'Path=/']);
- * // 'ndigo-session=tok; HttpOnly; SameSite=Lax; Path=/'
+ * import { SetCookieHeader } from '@ndigo/http';
+ *
+ * const header = new SetCookieHeader('Set-Cookie');
+ * const value = header.buildValue('session', 'tok', ['HttpOnly', 'SameSite=Lax', 'Path=/']);
+ *
+ * console.log(value); // 'session=tok; HttpOnly; SameSite=Lax; Path=/'
  * ```
  */
 export class SetCookieHeader extends HTTPHeader {

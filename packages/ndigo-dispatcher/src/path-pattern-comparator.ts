@@ -56,7 +56,12 @@ function hasWildcards(pattern: string): boolean {
  *
  * @example
  * ```ts
- * const cmp = PathPatternComparator.compare('/orders/:id', '/orders/**');
+ * import { PathPatternComparator } from '@ndigo/dispatcher';
+ *
+ * const comparator = new PathPatternComparator();
+ *
+ * console.log(comparator.compare('/orders/new', '/orders/{id}')); // -1
+ * console.log(comparator.compare('/orders/new', '/orders/new')); // 0
  * ```
  */
 export class PathPatternComparator implements Comparator<string> {

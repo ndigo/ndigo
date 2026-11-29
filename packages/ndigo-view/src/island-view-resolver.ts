@@ -34,10 +34,13 @@ export interface IslandViewResolverOptions {
  *
  * @example
  * ```ts
+ * import { IslandView, IslandViewResolver } from '@ndigo/view';
+ *
  * const resolver = new IslandViewResolver();
- * const view = await resolver.resolveViewName('todo-app'); // IslandView('todo-app')
- * await resolver.resolveViewName('user'); // null — not a custom-element name
- * await resolver.resolveViewName('font-face'); // null — reserved, not claimed
+ * const view = (await resolver.resolveViewName('todo-app')) as IslandView;
+ *
+ * console.log(view.tagName); // 'todo-app'
+ * console.log(await resolver.resolveViewName('bold')); // null — not a custom-element name
  * ```
  */
 export class IslandViewResolver extends AbstractPathBasedViewResolver {

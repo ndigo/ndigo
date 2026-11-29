@@ -137,9 +137,15 @@ class RadixNode<V> {
  *
  * @example
  * ```ts
- * const tree = new RadixTree<string>();
- * tree.insert('/users/:id', 'getUser');
- * tree.lookup('/users/42')?.params; // { id: '42' }
+ * import { RadixTree } from '@ndigo/collections';
+ *
+ * const router = new RadixTree<string>();
+ * router.insert('/users/:id', 'getUser');
+ * router.insert('/files/{*path}', 'getFile');
+ *
+ * console.log(router.lookup('/users/42')?.params); // { id: '42' }
+ * console.log(router.lookup('/users/42')?.value); // getUser
+ * console.log(router.lookup('/files/a/b.txt')?.params); // { path: 'a/b.txt' }
  * ```
  */
 export class RadixTree<V> implements Serializable {

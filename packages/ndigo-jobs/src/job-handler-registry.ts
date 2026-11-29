@@ -41,7 +41,21 @@ export interface RegisteredJobHandler {
  *
  * @example
  * ```ts
- * const instance = new JobHandlerRegistry();
+ * import { JobHandlerRegistry } from '@ndigo/jobs';
+ *
+ * const registry = new JobHandlerRegistry();
+ * const handled: string[] = [];
+ * registry.register('email.send', async (payload) => {
+ *     handled.push((payload as { to: string }).to);
+ * });
+ *
+ * const handler = registry.get('email.send');
+ * await handler?.run(
+ *     { to: 'ada@example.com' },
+ *     { jobId: 'job-1', type: 'email.send', attempt: 1, signal: new AbortController().signal },
+ * );
+ *
+ * console.log(handled); // ['ada@example.com']
  * ```
  */
 export class JobHandlerRegistry implements AsyncDestroyable {

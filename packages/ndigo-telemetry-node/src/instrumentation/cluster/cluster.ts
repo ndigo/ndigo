@@ -10,9 +10,15 @@ import { AbstractBaseInstrumentation } from '@ndigo/telemetry';
  *
  * @example
  * ```ts
- * configureTelemetry({
- *     instrumentations: [new ClusterInstrumentation()],
- * });
+ * import { ClusterInstrumentation } from '@ndigo/telemetry-node';
+ *
+ * const instrumentation = new ClusterInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-cluster'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object ClusterInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class ClusterInstrumentation extends AbstractBaseInstrumentation {

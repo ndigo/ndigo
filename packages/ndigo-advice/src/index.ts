@@ -3,6 +3,24 @@
  *
  * Provides method interception, advice weaving, and interceptor ordering
  * for cross-cutting concerns.
+ *
+ * @example
+ * ```ts
+ * import { MethodInterceptorRegistry, weaveInstance } from '@ndigo/advice';
+ *
+ * class GreetingService {
+ *     greeting(name: string): string {
+ *         return `hello ${name}`;
+ *     }
+ * }
+ *
+ * const registry = new MethodInterceptorRegistry();
+ * registry.add({ use: { invoke: (_invocation, next) => `[advised] ${String(next())}` } });
+ *
+ * const { instance, strategy } = weaveInstance(new GreetingService(), registry);
+ * console.log(instance.greeting('ada')); // '[advised] hello ada'
+ * console.log(strategy); // 'shadow'
+ * ```
  */
 export * from './chain.js';
 export * from './diagnostics.js';

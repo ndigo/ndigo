@@ -99,8 +99,8 @@ export interface ConfigurationPropertiesOptions {
  *
  * @example
  * ```ts
- * import { property, defaultValue, nestedConfig } from '@ndigo/context';
- * import { configurationProperties } from '@ndigo/boot';
+ * import { configurationProperties, getConfigurationPropertiesPrefix } from '@ndigo/boot';
+ * import { property, defaultValue } from '@ndigo/context';
  *
  * @configurationProperties('server')
  * class ServerConfig {
@@ -108,9 +108,7 @@ export interface ConfigurationPropertiesOptions {
  *     @property('host', String) @defaultValue('localhost') host!: string;
  * }
  *
- * const ctx = app.run();
- * const serverConfig = ctx.getValue('serverConfig');
- * serverConfig.port // → number from server.port (or 8080)
+ * getConfigurationPropertiesPrefix(ServerConfig); // 'server'
  * ```
  */
 export function configurationProperties(prefix?: string, options?: ConfigurationPropertiesOptions) {

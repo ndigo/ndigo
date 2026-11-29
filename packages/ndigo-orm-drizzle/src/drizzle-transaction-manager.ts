@@ -27,7 +27,12 @@ import { DrizzleDataSource } from './drizzle-data-source';
  *
  * @example
  * ```ts
- * const instance = new DrizzleTransactionManager();
+ * import { DrizzleDataSource, DrizzleTransactionManager } from '@ndigo/orm-drizzle';
+ *
+ * const transactions = new DrizzleTransactionManager(new DrizzleDataSource());
+ * const result = await transactions.run(() => 'committed');
+ * console.log(result); // 'committed'
+ * console.log(transactions.isActive()); // false
  * ```
  */
 export class DrizzleTransactionManager implements TransactionManager {

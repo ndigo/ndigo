@@ -6,8 +6,20 @@
  *
  * @example
  * ```ts
- * import { HTTP } from '@ndigo/http';
- * const http = new HTTP([], { baseURL: '/api' });
+ * import { HeaderInterceptor, HTTP } from '@ndigo/http';
+ *
+ * const interceptor = new HeaderInterceptor({ csrfToken: 'tok-123', channelId: 'web' });
+ * const http = HTTP.create({
+ *     baseURL: 'https://api.example.com/',
+ *     interceptors: [interceptor],
+ * });
+ *
+ * const request = await interceptor.preRequest(new Request(new URL('/users', http.settings.baseURL)), http);
+ *
+ * console.log(http.interceptors.length); // 1
+ * console.log(request.url); // 'https://api.example.com/users'
+ * console.log(request.headers.get('X-CSRF-Token')); // 'tok-123'
+ * console.log(request.headers.get('X-Channel-ID')); // 'web'
  * ```
  */
 
@@ -16,6 +28,7 @@ import * as ResponseStatuses from './response-statuses';
 import ResponseStatus from './response-status';
 
 export * from './http';
+export * from './response-error';
 export * from './http-header';
 export * from './authorization-header';
 export * from './content-type-header';

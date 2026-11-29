@@ -16,13 +16,13 @@ import { FrameworkError } from '@ndigo/core';
  *
  * @example
  * ```ts
- * try {
- *     await engine.render(template, model, 'views/home');
- * } catch (error) {
- *     if (error instanceof EJSIncludeCycleError) {
- *         // cyclic include detected
- *     }
- * }
+ * import { EJSIncludeCycleError } from '@ndigo/view-ejs';
+ *
+ * const error = new EJSIncludeCycleError('partials/header', 32);
+ *
+ * console.log(error.name); // 'EJSIncludeCycleError'
+ * console.log(error.message); // 'EJS include cycle or excessive nesting at "partials/header" (depth 32).'
+ * console.log(error.disposition); // 'framework'
  * ```
  */
 export class EJSIncludeCycleError extends FrameworkError {
@@ -127,8 +127,12 @@ function isContained(candidate: string, root: string): boolean {
  *
  * @example
  * ```ts
+ * import { EJSTemplateEngine } from '@ndigo/view-ejs';
+ *
  * const engine = new EJSTemplateEngine();
  * const html = await engine.render('Hello <%= name %>', { name: 'world' });
+ *
+ * console.log(html); // 'Hello world'
  * ```
  */
 export class EJSTemplateEngine {

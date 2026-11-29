@@ -15,8 +15,12 @@ const uuidPattern = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[89abAB][0-9a
  *
  * @example
  * ```ts
+ * import { UUIDConverter } from '@ndigo/core';
+ *
  * const converter = new UUIDConverter();
- * converter.convert('123E4567-E89B-12D3-A456-426614174000'); // '123e4567-e89b-12d3-a456-426614174000'
+ *
+ * console.log(converter.convert(' 550E8400-E29B-41D4-A716-446655440000 '));
+ * // '550e8400-e29b-41d4-a716-446655440000'
  * ```
  */
 export class UUIDConverter implements Converter<string, string> {
@@ -55,8 +59,12 @@ export class UUIDConverter implements Converter<string, string> {
  *
  * @example
  * ```ts
+ * import { DateConverter } from '@ndigo/core';
+ *
  * const converter = new DateConverter();
- * const date = converter.convert('2024-01-15T00:00:00Z'); // Date
+ * const date = converter.convert('2026-01-15T00:00:00Z');
+ *
+ * console.log(date.toISOString()); // '2026-01-15T00:00:00.000Z'
  * ```
  */
 export class DateConverter implements Converter<string, Date> {
@@ -93,8 +101,11 @@ export class DateConverter implements Converter<string, Date> {
  *
  * @example
  * ```ts
+ * import { JSONConverter } from '@ndigo/core';
+ *
  * const converter = new JSONConverter();
- * const parsed = converter.convert('{"name":"ndigo"}'); // { name: 'ndigo' }
+ *
+ * console.log(converter.convert('{"name":"ndigo"}')); // { name: 'ndigo' }
  * ```
  */
 export class JSONConverter implements Converter<string, unknown> {
@@ -130,9 +141,12 @@ export class JSONConverter implements Converter<string, unknown> {
  *
  * @example
  * ```ts
+ * import { NumberConverter } from '@ndigo/core';
+ *
  * const converter = new NumberConverter();
- * converter.convert('42'); // 42
- * converter.convert('not-a-number'); // NaN
+ *
+ * console.log(converter.convert('42.5'));              // 42.5
+ * console.log(Number.isNaN(converter.convert('n/a'))); // true
  * ```
  */
 export class NumberConverter implements Converter<string, number> {
@@ -165,9 +179,12 @@ export class NumberConverter implements Converter<string, number> {
  *
  * @example
  * ```ts
+ * import { BooleanConverter } from '@ndigo/core';
+ *
  * const converter = new BooleanConverter();
- * converter.convert('true'); // true
- * converter.convert('off'); // false
+ *
+ * console.log(converter.convert('yes')); // true
+ * console.log(converter.convert('off')); // false
  * ```
  */
 export class BooleanConverter implements Converter<string, boolean> {
@@ -212,8 +229,12 @@ export class BooleanConverter implements Converter<string, boolean> {
  *
  * @example
  * ```ts
+ * import { ArrayConverter } from '@ndigo/core';
+ *
  * const converter = new ArrayConverter();
- * converter.convert('a, b, c'); // ['a', 'b', 'c']
+ *
+ * console.log(converter.convert('a, b, c')); // ['a', 'b', 'c']
+ * console.log(converter.convert('a|b', '|')); // ['a', 'b']
  * ```
  */
 export class ArrayConverter implements Converter<string, string[]> {

@@ -31,7 +31,12 @@ const LOGGER_BODY_SCHEMA = z.object({
  *
  * @example
  * ```ts
- * const controller = new LoggersController();
+ * import { LoggersController } from '@ndigo/management';
+ *
+ * const controller = new LoggersController({ include: ['*'] });
+ * controller.updateLogger('jobs', { configuredLevel: 'debug' });
+ *
+ * console.log(controller.getLogger('jobs')); // { configuredLevel: 'debug', effectiveLevel: 'debug' }
  * ```
  */
 @requestMapping('/loggers')

@@ -18,7 +18,14 @@ export type FormDataEntryTransform = (key: string, value: FormDataEntryValue) =>
  *
  * @example
  * ```ts
- * const transformer = new FormDataTransformer((key, value) => [key, value]);
+ * import { FormDataTransformer, type TransformContext } from '@ndigo/http';
+ *
+ * const context: TransformContext = { url: '/users', headers: new Headers(), mediaType: null, direction: 'request' };
+ * const transformer = new FormDataTransformer((key, value) => [key.toUpperCase(), value]);
+ * const body = new FormData();
+ * body.append('name', 'Ada');
+ *
+ * console.log(transformer.transform(body, context).get('NAME')); // 'Ada'
  * ```
  */
 export class FormDataTransformer implements HTTPTransformer<FormData, FormData> {

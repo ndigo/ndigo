@@ -20,7 +20,13 @@ export type ContentTypeInit = HTTPInit & { contentType?: string | MediaType };
  *
  * @example
  * ```ts
- * const instance = new ContentTypeInterceptor();
+ * import { ContentTypeInterceptor } from '@ndigo/http';
+ *
+ * const interceptor = new ContentTypeInterceptor();
+ * const settings = { contentType: 'application/json', headers: new Headers() };
+ *
+ * interceptor.preInit(new URL('https://api.example.com/users'), settings);
+ * console.log(settings.headers.get('Content-Type')); // 'application/json'
  * ```
  */
 export class ContentTypeInterceptor implements InitializationAwareHTTPInterceptor<ContentTypeInit> {

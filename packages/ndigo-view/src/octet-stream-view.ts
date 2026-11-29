@@ -13,7 +13,15 @@ import { AbstractSerializingView } from './abstract-serializing-view.js';
  *
  * @example
  * ```ts
- * const instance = new OctetStreamView();
+ * import { OctetStreamView } from '@ndigo/view';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const view = new OctetStreamView();
+ * const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
+ * const { body } = await view.renderTo(bytes, new PathRoute('/archive.zip'));
+ *
+ * console.log(view.mediaType?.toString()); // 'application/octet-stream'
+ * console.log(Array.from(body as Uint8Array)); // [ 80, 75, 3, 4 ]
  * ```
  */
 export class OctetStreamView extends AbstractSerializingView {

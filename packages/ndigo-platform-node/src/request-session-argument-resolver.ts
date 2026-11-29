@@ -20,7 +20,18 @@ import { getNodeRequest } from './node-request';
  *
  * @example
  * ```ts
- * const instance = new NodeRequestSessionValueMethodArgumentResolver();
+ * import { NODE_REQUEST_ATTRIBUTE, NodeRequestSessionValueMethodArgumentResolver } from '@ndigo/platform-node';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const resolver = new NodeRequestSessionValueMethodArgumentResolver();
+ * const route = new PathRoute('/account');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = {
+ *     headers: {}, body: {}, cookies: {}, session: { user: { id: 7 } },
+ * };
+ * const parameter = new MethodParameter(MethodParameterType.REQUEST_SESSION, 'user.id');
+ *
+ * console.log(resolver.resolveArgument(parameter, route, undefined)); // 7
  * ```
  */
 export class NodeRequestSessionValueMethodArgumentResolver extends AbstractPlatformArgumentResolver {

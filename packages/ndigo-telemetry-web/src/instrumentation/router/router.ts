@@ -22,9 +22,14 @@ interface HashRouterPatchTarget {
  *
  * @example
  * ```ts
+ * import { RouterInstrumentation } from '@ndigo/telemetry-web';
+ *
  * const instrumentation = new RouterInstrumentation();
  * instrumentation.enable();
- * // ... later
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-router'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object RouterInstrumentation]'
+ *
  * instrumentation.disable();
  * ```
  */

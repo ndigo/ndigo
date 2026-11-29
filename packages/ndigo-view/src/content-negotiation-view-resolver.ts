@@ -10,6 +10,28 @@ import { ContentNegotiationManager } from './content-negotiation-manager.js';
 import { firstServableMediaType } from './content-negotiation-strategies.js';
 import { NotAcceptableError } from './not-acceptable-error.js';
 
+/**
+ * Resolves views using content negotiation results.
+ *
+ * @example
+ * ```ts
+ * import { ContentNegotiationViewResolver, JSONView, TextView } from '@ndigo/view';
+ * import { ContentNegotiationManager, FixedContentNegotiationStrategy } from '@ndigo/view';
+ * import { MediaTypes } from '@ndigo/core';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const strategy = new FixedContentNegotiationStrategy(MediaTypes.APPLICATION_JSON);
+ * const manager = new ContentNegotiationManager([strategy]);
+ * const resolver = new ContentNegotiationViewResolver(manager);
+ * resolver.viewResolvers = [
+ *     { resolveViewName: async () => new TextView() },
+ *     { resolveViewName: async () => new JSONView() },
+ * ];
+ *
+ * const view = await resolver.resolveViewName('report', undefined, new PathRoute('/reports'));
+ * console.log(view?.mediaType?.toString()); // 'application/json;charset=UTF-8'
+ * ```
+ */
 export class ContentNegotiationViewResolver implements ViewResolver {
     /**
      * The `Symbol.toStringTag` value for this instance.

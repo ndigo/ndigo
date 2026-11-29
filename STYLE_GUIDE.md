@@ -4609,6 +4609,37 @@ variables and enum members are the only exemptions, because their names
 self-document. `@internal` and `_`-prefixed internal files are exempt. See
 [Package Documentation](./docs/guides/package-documentation.md).
 
+**Examples.** Every exported class and function carries at least one
+`@example`; interfaces and type aliases carry one only when the shape is not
+self-evident. A class example is self-contained and follows _construct →
+operate → observe_:
+
+````typescript
+/**
+ * @example
+ * ```ts
+ * import { DefaultFactory } from '@ndigo/factory';
+ *
+ * const factory = new DefaultFactory();
+ * factory.setValue('greeting', 'hello');
+ *
+ * console.log(factory.getValue<string>('greeting')); // 'hello'
+ * ```
+ */
+````
+
+- ✅ Import everything the snippet uses from the package's public entry point,
+  so the reader can copy it into a file and run it
+- ✅ Show the result — `console.log(...)` with a trailing `// value` comment
+- ❌ `...` placeholders, or references to identifiers the snippet does not define
+- ✅ The entry module (`src/index.ts`) also carries a cross-module example:
+  two or more package types working together, surfaced on the package index page
+
+`scripts/doc-examples.mjs` syntax-checks every fenced block and type-checks the
+self-contained ones (those with an `import`) against built declarations, so a
+renamed symbol or changed signature fails CI instead of shipping a snippet that
+does not compile. Run `pnpm build` first.
+
 **Standard tags.** Use only TSDoc-standard tags: `@remarks`, `@example`,
 `@param`, `@typeParam`, `@returns`, `@throws`, `@defaultValue`,
 `@deprecated`, `@see`, `@internal`, `@inheritDoc`, `{@link}`. Do not use

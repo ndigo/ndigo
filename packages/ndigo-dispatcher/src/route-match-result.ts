@@ -8,7 +8,12 @@ import { createNull, JSONValue, Serializable } from '@ndigo/core';
  *
  * @example
  * ```ts
+ * import { RouteMatchResult } from '@ndigo/dispatcher';
+ *
  * const result = new RouteMatchResult('/orders/:id', '/orders/42');
+ *
+ * console.log(result.pattern); // '/orders/:id'
+ * console.log(result.path); // '/orders/42'
  * ```
  */
 export class RouteMatchResult implements Serializable {

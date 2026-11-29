@@ -52,7 +52,19 @@ export function dumpStorage(storage: Storage | null | undefined): Record<string,
  *
  * @example
  * ```ts
- * const instance = new BrowserStorageValueMethodArgumentResolver();
+ * import { BrowserStorageValueMethodArgumentResolver } from '@ndigo/platform-web';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * sessionStorage.setItem('token', 'abc123');
+ * const resolver = new BrowserStorageValueMethodArgumentResolver(
+ *     () => globalThis.sessionStorage,
+ *     MethodParameterType.SESSION_STORAGE,
+ *     'sessionStorageValue'
+ * );
+ * const parameter = new MethodParameter(MethodParameterType.SESSION_STORAGE, 'token');
+ *
+ * console.log(resolver.resolveArgument(parameter, new PathRoute('/'), null)); // 'abc123'
  * ```
  */
 export class BrowserStorageValueMethodArgumentResolver extends AbstractPlatformArgumentResolver {

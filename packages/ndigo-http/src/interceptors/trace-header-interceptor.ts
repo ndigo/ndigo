@@ -35,12 +35,14 @@ export interface TraceHeaderInterceptorOptions {
  *
  * @example
  * ```ts
- * const span = trace.getTracer('app').startSpan('client.fetch');
- * const http = HTTP.create({
- *     interceptors: [new TraceHeaderInterceptor({ getContext: () => trace.setSpan(otelContext.ROOT, span) })],
- * });
- * await http.get('/data.json');
- * span.end();
+ * import { HTTP, TraceHeaderInterceptor } from '@ndigo/http';
+ *
+ * const interceptor = new TraceHeaderInterceptor();
+ * const request = new Request('https://api.example.com/data.json');
+ *
+ * // Without an active span the request is left untouched.
+ * await interceptor.preRequest(request, new HTTP());
+ * console.log(request.headers.has('traceparent')); // false
  * ```
  */
 export class TraceHeaderInterceptor implements RequestAwareHTTPInterceptor {

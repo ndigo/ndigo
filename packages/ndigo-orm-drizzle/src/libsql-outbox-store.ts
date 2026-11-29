@@ -98,7 +98,14 @@ export interface LibSQLOutboxStoreOptions {
  *
  * @example
  * ```ts
- * const instance = new LibSQLOutboxStore();
+ * import { LibSQLOutboxStore } from '@ndigo/orm-drizzle';
+ *
+ * const outbox = new LibSQLOutboxStore();
+ * const entry = await outbox.append({ type: 'order.placed', payload: { id: 1 } });
+ *
+ * console.log(entry.type); // 'order.placed'
+ * console.log(await outbox.size()); // 1
+ * await outbox.destroy();
  * ```
  */
 export class LibSQLOutboxStore implements OutboxStore {

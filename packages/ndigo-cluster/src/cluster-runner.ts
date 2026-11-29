@@ -271,8 +271,17 @@ interface SlotState {
  *
  * @example
  * ```ts
- * const runner = new ClusterRunner({ size: 2, command: ['node', 'dist/main.js'] });
+ * import { ClusterRunner } from '@ndigo/cluster';
+ *
+ * const runner = new ClusterRunner({ size: 2, command: ['node', 'dist/main.js'], basePort: 3000 });
+ *
+ * // A runner stopped up front finishes without spawning a child per slot.
+ * await runner.stop();
  * const result = await runner.run();
+ *
+ * console.log(result.exitCode); // 0
+ * console.log(result.reason); // 'stopped'
+ * console.log(result.slots.map((slot) => slot.status)); // [ 'exited', 'exited' ]
  * ```
  */
 export class ClusterRunner {

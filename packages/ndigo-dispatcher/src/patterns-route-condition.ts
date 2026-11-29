@@ -15,7 +15,14 @@ const prependSlash = (value: string) => (value[0] === '/' ? value : `/${value}`)
  *
  * @example
  * ```ts
- * const condition = new PatternsRouteCondition('/orders/:id');
+ * import { PatternsRouteCondition } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * const condition = new PatternsRouteCondition('/orders/**');
+ * const route = { path: '/orders/42' } as unknown as Route;
+ *
+ * console.log(condition.match(route)?.content); // [ '/orders/**' ]
+ * console.log(condition.match({ path: '/users' } as Route)); // null
  * ```
  */
 export class PatternsRouteCondition extends AbstractRouteCondition<PatternsRouteCondition> {

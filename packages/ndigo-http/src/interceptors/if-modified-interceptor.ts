@@ -19,7 +19,16 @@ export type IfModifiedInit = HTTPInit & { ifModified?: boolean };
  *
  * @example
  * ```ts
- * const instance = new IfModifiedInterceptor();
+ * import { IfModifiedInterceptor } from '@ndigo/http';
+ *
+ * const interceptor = new IfModifiedInterceptor();
+ * const response = new Response(null, { headers: { ETag: '"v1"' } });
+ * Object.defineProperty(response, 'url', { value: 'https://api.example.com/users' });
+ * await interceptor.postResponse(response, { ifModified: true });
+ *
+ * const settings = { ifModified: true, headers: new Headers() };
+ * interceptor.preInit(new URL('https://api.example.com/users'), settings);
+ * console.log(settings.headers.get('If-None-Match')); // '"v1"'
  * ```
  */
 export class IfModifiedInterceptor

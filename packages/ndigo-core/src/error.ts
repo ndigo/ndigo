@@ -98,6 +98,20 @@ export interface ClientProblem {
  * @param value - The thrown value.
  * @returns `true` when the value carries a client disposition, status, and
  *   problem type.
+ *
+ * @example
+ * ```ts
+ * import { ApplicationError, likeClientProblem } from '@ndigo/core';
+ *
+ * const error = new ApplicationError('Cart is empty', {
+ *     disposition: 'client',
+ *     problemStatus: { code: 422 },
+ *     problemType: 'urn:ndigo:cart:empty',
+ * });
+ *
+ * console.log(likeClientProblem(error));            // true
+ * console.log(likeClientProblem(new Error('boom'))); // false
+ * ```
  */
 export function likeClientProblem(value: unknown): value is ClientProblem {
     if (value === null || typeof value !== 'object') {
@@ -169,7 +183,17 @@ function serializeClassifiedError(error: {
  *
  * @example
  * ```ts
- * throw new ApplicationError('boom', { cause: originalError });
+ * import { ApplicationError } from '@ndigo/core';
+ *
+ * const error = new ApplicationError('Cart is empty', {
+ *     disposition: 'client',
+ *     problemStatus: { code: 422, text: 'Unprocessable Entity' },
+ *     problemType: 'urn:ndigo:cart:empty',
+ * });
+ *
+ * console.log(error.name);             // 'ApplicationError'
+ * console.log(error.disposition);      // 'client'
+ * console.log(error.problemStatus?.code); // 422
  * ```
  */
 export class ApplicationError extends AsSerializableError(Error) {
@@ -218,7 +242,13 @@ export class ApplicationError extends AsSerializableError(Error) {
  *
  * @example
  * ```ts
- * throw new FrameworkError('cache backend unavailable', { cause: originalError });
+ * import { FrameworkError } from '@ndigo/core';
+ *
+ * const error = new FrameworkError('Cache backend unavailable');
+ *
+ * console.log(error.name);          // 'FrameworkError'
+ * console.log(error.disposition);   // 'framework'
+ * console.log(error.problemStatus); // null
  * ```
  */
 export class FrameworkError extends AsSerializableError(Error) {
@@ -269,7 +299,13 @@ export class FrameworkError extends AsSerializableError(Error) {
  *
  * @example
  * ```ts
- * throw new IllegalStateError('Storage quota exceeded');
+ * import { IllegalStateError } from '@ndigo/core';
+ *
+ * const error = new IllegalStateError('No active transaction');
+ *
+ * console.log(error.name);        // 'IllegalStateError'
+ * console.log(error.message);     // 'No active transaction'
+ * console.log(error.disposition); // 'framework'
  * ```
  */
 export class IllegalStateError extends FrameworkError {

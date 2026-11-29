@@ -40,7 +40,13 @@ export interface ValidationIssue {
  *
  * @example
  * ```ts
- * const error = new ZodValidationError('title: Required', [{ path: ['title'], message: 'Required', code: 'invalid_type' }]);
+ * import { ZodValidationError } from '@ndigo/dispatcher';
+ *
+ * const issues = [{ path: ['title'], message: 'Required', code: 'invalid_type' }];
+ * const error = new ZodValidationError('title: Required', issues);
+ *
+ * console.log(error.issues.length); // 1
+ * console.log(error.issues[0].message); // 'Required'
  * ```
  */
 export class ZodValidationError extends FrameworkError {

@@ -50,9 +50,13 @@ function toKey(value: unknown): string {
  *
  * @example
  * ```ts
- * const filter = new BloomFilter(1024, 3);
- * filter.add('hello');
- * filter.has('hello'); // true
+ * import { BloomFilter } from '@ndigo/collections';
+ *
+ * const filter = new BloomFilter(2048, 4);
+ * filter.add('apple');
+ *
+ * console.log(filter.has('apple')); // true
+ * console.log(filter.has('pear')); // false
  * ```
  */
 export class BloomFilter implements Serializable, Equatable<BloomFilter> {

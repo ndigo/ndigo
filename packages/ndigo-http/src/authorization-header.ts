@@ -12,8 +12,13 @@ import { HTTPHeader } from './http-header';
  *
  * @example
  * ```ts
- * HTTPHeaders.AUTHORIZATION.bearerToken('Bearer abc.def') // 'abc.def'
- * HTTPHeaders.AUTHORIZATION.bearerToken(null)            // undefined
+ * import { AuthorizationHeader } from '@ndigo/http';
+ *
+ * const header = new AuthorizationHeader('Authorization');
+ *
+ * console.log(header.bearerToken('Bearer abc.123')); // 'abc.123'
+ * console.log(header.bearerToken('Basic abc.123')); // undefined
+ * console.log(header.bearerToken(null)); // undefined
  * ```
  */
 export class AuthorizationHeader extends HTTPHeader {

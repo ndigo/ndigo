@@ -55,7 +55,13 @@ const DEFAULT_SESSION_TTL_MS = 30 * 60 * 1000;
  *
  * @example
  * ```ts
- * const instance = new InvalidCredentialsError();
+ * import { InvalidCredentialsError } from '@ndigo/auth-server';
+ *
+ * const error = new InvalidCredentialsError();
+ *
+ * console.log(error.name); // 'InvalidCredentialsError'
+ * console.log(error.message); // 'Invalid credentials'
+ * console.log(error.disposition); // 'application'
  * ```
  */
 export class InvalidCredentialsError extends ApplicationError {
@@ -112,7 +118,19 @@ export class InvalidCredentialsError extends ApplicationError {
  *
  * @example
  * ```ts
- * const instance = new CredentialsAuthAdapter();
+ * import { CredentialsAuthAdapter, InMemorySessionStore, InMemoryUserStore } from '@ndigo/auth-server';
+ * import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+ *
+ * const passwordEncoder = new ScryptPasswordEncoder({ ln: 10 });
+ * const userStore = new InMemoryUserStore([
+ *     { id: 'usr_42', username: 'ada', passwordHash: passwordEncoder.encode('s3cret') },
+ * ]);
+ * const sessions = new InMemorySessionStore();
+ * const adapter = new CredentialsAuthAdapter({ userStore, passwordEncoder, sessionStore: sessions });
+ *
+ * const result = await adapter.authenticate({ username: 'ada', password: 's3cret' });
+ *
+ * console.log(result.principal?.name, typeof result.token); // 'ada' string
  * ```
  */
 export class CredentialsAuthAdapter implements AuthAdapter {

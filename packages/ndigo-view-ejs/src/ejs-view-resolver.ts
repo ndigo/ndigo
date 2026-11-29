@@ -33,7 +33,13 @@ export interface EJSViewResolverOptions extends EJSViewOptions {
  *
  * @example
  * ```ts
+ * import { EJSView, EJSViewResolver } from '@ndigo/view-ejs';
+ *
  * const resolver = new EJSViewResolver({ prefix: 'views/', suffix: '.html' });
+ * const view = (await resolver.resolveViewName('home')) as EJSView;
+ *
+ * console.log(view.path); // 'views/home.html'
+ * console.log(await resolver.resolveViewName('../secrets')); // null — `..` escapes the prefix
  * ```
  */
 export class EJSViewResolver extends AbstractPathBasedViewResolver {

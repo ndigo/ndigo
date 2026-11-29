@@ -24,8 +24,11 @@ import type {
  *
  * @example
  * ```ts
+ * import { DateTimeFormatter } from '@ndigo/core';
+ *
  * const formatter = new DateTimeFormatter({ locale: 'en-US', timeZone: 'UTC', dateStyle: 'medium' });
- * formatter.format(new Date('2026-09-13T12:00:00Z')); // 'Sep 13, 2026'
+ *
+ * console.log(formatter.format(new Date('2026-01-15T12:00:00Z'))); // 'Jan 15, 2026'
  * ```
  */
 export class DateTimeFormatter {
@@ -96,8 +99,11 @@ export class DateTimeFormatter {
  *
  * @example
  * ```ts
- * const formatter = new NumberFormatter({ locale: 'de-DE', style: 'currency', currency: 'EUR' });
- * formatter.format(1234.5); // '1.234,50 EUR'
+ * import { NumberFormatter } from '@ndigo/core';
+ *
+ * const formatter = new NumberFormatter({ locale: 'en-US', style: 'currency', currency: 'USD' });
+ *
+ * console.log(formatter.format(1234.5)); // '$1,234.50'
  * ```
  */
 export class NumberFormatter {
@@ -169,8 +175,12 @@ export class NumberFormatter {
  *
  * @example
  * ```ts
- * const formatter = new RelativeTimeFormatter({ locale: 'en', numeric: 'always' });
- * formatter.format(-3, 'day'); // '3 days ago'
+ * import { RelativeTimeFormatter } from '@ndigo/core';
+ *
+ * const formatter = new RelativeTimeFormatter({ locale: 'en-US', numeric: 'auto' });
+ *
+ * console.log(formatter.format(-1, 'day')); // 'yesterday'
+ * console.log(formatter.format(2, 'hour')); // 'in 2 hours'
  * ```
  */
 export class RelativeTimeFormatter {
@@ -231,8 +241,11 @@ export class RelativeTimeFormatter {
  *
  * @example
  * ```ts
- * const formatter = new ListFormatter({ locale: 'en', type: 'conjunction' });
- * formatter.format(['Ada', 'Grace']); // 'Ada and Grace'
+ * import { ListFormatter } from '@ndigo/core';
+ *
+ * const formatter = new ListFormatter({ locale: 'en-US', type: 'conjunction' });
+ *
+ * console.log(formatter.format(['a', 'b', 'c'])); // 'a, b, and c'
  * ```
  */
 export class ListFormatter {

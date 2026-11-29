@@ -9,7 +9,14 @@ import type { ServiceInterceptor } from './service-types.js';
  *
  * @example
  * ```ts
- * const mapped = new MappedServiceInterceptor(interceptor, ['/api/*']);
+ * import { MappedServiceInterceptor } from '@ndigo/service';
+ *
+ * const interceptor = { postRequest: () => {}, postComplete: () => {} };
+ * const mapped = new MappedServiceInterceptor(interceptor, ['/api/*'], ['/api/internal/*']);
+ *
+ * console.log(mapped.matches('/api/users')); // true
+ * console.log(mapped.matches('/api/internal/jobs')); // false
+ * console.log(mapped.interceptor === interceptor); // true
  * ```
  */
 export class MappedServiceInterceptor {

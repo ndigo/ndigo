@@ -1,5 +1,20 @@
 /**
  * Public API of `@ndigo/view-webcomponent` — custom-element views.
+ *
+ * @example
+ * ```ts
+ * import { DOMElementViewTarget, WebComponentView } from '@ndigo/view-webcomponent';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const host = document.createElement('section');
+ * const view = new WebComponentView('todo-app');
+ * const target = new DOMElementViewTarget(host);
+ *
+ * await view.render({ items: [] }, new PathRoute('/todos'), target);
+ *
+ * console.log(target.container === host); // true — commits land in the host
+ * console.log(host.innerHTML); // '<todo-app></todo-app>'
+ * ```
  */
 export * from './abstract-web-component';
 export * from './ndigo-element';

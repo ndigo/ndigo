@@ -9,7 +9,16 @@ import { ResponseError } from '../response-error';
  *
  * @example
  * ```ts
- * const instance = new NotOKInterceptor();
+ * import { NotOKInterceptor } from '@ndigo/http';
+ *
+ * const interceptor = new NotOKInterceptor();
+ *
+ * try {
+ *     await interceptor.postResponse(new Response(null, { status: 404 }), {});
+ * } catch (error) {
+ *     console.log((error as Error).message); // 'Status Code is not 200-299'
+ *     console.log((error as { status: number }).status); // 404
+ * }
  * ```
  */
 export class NotOKInterceptor implements ResponseAwareHTTPInterceptor {

@@ -17,9 +17,20 @@ import { parseSecretMarker, SecretCipher, SecretDecryptContext, SecretDecryptor 
  *
  * @example
  * ```ts
+ * import { SecretSchemeRegistry } from '@ndigo/context';
+ *
+ * const cipher = {
+ *     scheme: 'demo',
+ *     capabilities: { aad: true },
+ *     encrypt: (plain: string) => `{demo:v1:${plain}}`, // a real backend seals with AEAD
+ *     decrypt: (marker: string) => marker.slice(9, -1),
+ * };
+ *
  * const registry = new SecretSchemeRegistry();
- * registry.register(aesGcmCipher);
- * const plaintext = registry.decrypt('{cipher:v1:abc}', { key: 'db.password' });
+ * registry.register(cipher);
+ *
+ * console.log(registry.size); // 1
+ * console.log(registry.decrypt(cipher.encrypt('hunter2'), { key: 'db.password' })); // 'hunter2'
  * ```
  */
 export class SecretSchemeRegistry implements SecretDecryptor {

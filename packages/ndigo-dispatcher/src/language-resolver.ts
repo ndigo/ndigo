@@ -28,8 +28,16 @@ export interface LanguageResolver {
  *
  * @example
  * ```ts
- * const resolver = new FixedLanguageResolver('en');
- * resolver.resolveLanguage(route); // 'en'
+ * import { AbstractLanguageResolver } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class PathLanguageResolver extends AbstractLanguageResolver {
+ *     resolveLanguage(route: Route): string {
+ *         return this.defaultLanguage + ':' + route.path;
+ *     }
+ * }
+ *
+ * console.log(new PathLanguageResolver('en').resolveLanguage({ path: 'orders' } as Route)); // 'en:orders'
  * ```
  */
 export abstract class AbstractLanguageResolver implements LanguageResolver {
@@ -83,8 +91,13 @@ export abstract class AbstractLanguageResolver implements LanguageResolver {
  *
  * @example
  * ```ts
+ * import { NavigatorLanguageResolver } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
  * const resolver = new NavigatorLanguageResolver('en');
- * resolver.resolveLanguage(route);
+ * const route = new PathRoute('/');
+ *
+ * console.log(resolver.resolveLanguage(route) === navigator.language); // true
  * ```
  */
 export class NavigatorLanguageResolver extends AbstractLanguageResolver {
@@ -112,8 +125,12 @@ export class NavigatorLanguageResolver extends AbstractLanguageResolver {
  *
  * @example
  * ```ts
- * const resolver = new FixedLanguageResolver('en');
- * resolver.resolveLanguage(route); // 'en'
+ * import { FixedLanguageResolver } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const resolver = new FixedLanguageResolver('fr');
+ *
+ * console.log(resolver.resolveLanguage(new PathRoute('/orders'))); // 'fr'
  * ```
  */
 export class FixedLanguageResolver extends AbstractLanguageResolver {
@@ -150,8 +167,14 @@ export class FixedLanguageResolver extends AbstractLanguageResolver {
  *
  * @example
  * ```ts
+ * import { AcceptHeaderLanguageResolver } from '@ndigo/dispatcher';
+ * import { ACCEPT_LANGUAGE_ATTRIBUTE, PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/');
+ * route.attributes[ACCEPT_LANGUAGE_ATTRIBUTE] = 'fr-CH, fr;q=0.9, en;q=0.8';
+ *
  * const resolver = new AcceptHeaderLanguageResolver('en');
- * resolver.resolveLanguage(route);
+ * console.log(resolver.resolveLanguage(route)); // 'fr-CH'
  * ```
  */
 export class AcceptHeaderLanguageResolver extends AbstractLanguageResolver {

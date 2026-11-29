@@ -18,7 +18,12 @@ export type URLSearchParamsEntryTransform = (key: string, value: string) => [str
  *
  * @example
  * ```ts
- * const transformer = new URLSearchParamsTransformer((key, value) => [key, value]);
+ * import { URLSearchParamsTransformer, type TransformContext } from '@ndigo/http';
+ *
+ * const context: TransformContext = { url: '/search', headers: new Headers(), mediaType: null, direction: 'request' };
+ * const transformer = new URLSearchParamsTransformer((key, value) => [key, value.trim()]);
+ *
+ * console.log(transformer.transform(new URLSearchParams('q=%20ndigo%20'), context).get('q')); // 'ndigo'
  * ```
  */
 export class URLSearchParamsTransformer implements HTTPTransformer<URLSearchParams, URLSearchParams> {

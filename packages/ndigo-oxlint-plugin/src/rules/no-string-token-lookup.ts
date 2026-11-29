@@ -119,7 +119,7 @@ function bindPatternNames(pattern: ESTree.BindingPattern, bind: Scope): void {
  * import { defineConfig } from 'oxlint';
  *
  * export default defineConfig({
- *     plugins: ['@ndigo'],
+ *     jsPlugins: ['@ndigo/oxlint-plugin'],
  *     rules: { '@ndigo/no-string-token-lookup': 'error' },
  * });
  * ```

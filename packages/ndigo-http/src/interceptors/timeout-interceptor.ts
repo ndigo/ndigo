@@ -83,7 +83,15 @@ function composeSignals(caller: AbortSignal | null | undefined, timeout: AbortSi
  *
  * @example
  * ```ts
- * const instance = new TimeoutInterceptor();
+ * import { TimeoutInterceptor, type TimeoutInit } from '@ndigo/http';
+ *
+ * const interceptor = new TimeoutInterceptor(5000);
+ * const settings: TimeoutInit = {};
+ *
+ * interceptor.preInit(new URL('https://api.example.com/slow'), settings);
+ * console.log(interceptor.timeout); // 5000
+ * console.log(settings.timeout); // 5000
+ * console.log(settings.signal?.aborted); // false
  * ```
  */
 export class TimeoutInterceptor

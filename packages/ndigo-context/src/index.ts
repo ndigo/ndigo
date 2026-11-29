@@ -1,5 +1,18 @@
 /**
  * Barrel re-exporting the context package surface.
+ *
+ * @example
+ * ```ts
+ * import { GenericApplicationContext, StandardEnvironment } from '@ndigo/context';
+ *
+ * const context = new GenericApplicationContext('api');
+ * const environment = new StandardEnvironment();
+ *
+ * environment.getPropertySources().addFirst('defaults', { server: { port: 8080 } });
+ * context.setEnvironment(environment);
+ *
+ * console.log(context.environment.getProperty('server.port')); // 8080
+ * ```
  */
 export * from './context';
 export * from './context-events';

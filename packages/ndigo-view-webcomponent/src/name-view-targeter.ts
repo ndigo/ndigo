@@ -23,11 +23,16 @@ export type NameSelectorResolver = Record<string, string> | ((viewName: string) 
  *
  * @example
  * ```ts
- * // explicit map — a view name is a lookup key, not selector text
- * new NameViewTargeter({ shell: '#app', footer: '#site-footer' });
+ * import { NameViewTargeter, idSelector } from '@ndigo/view-webcomponent';
+ * import { PathRoute } from '@ndigo/router';
  *
- * // convention: view "hello" renders into #hello
- * new NameViewTargeter(idSelector);
+ * const host = document.createElement('div');
+ * host.id = 'hello';
+ * document.body.append(host);
+ *
+ * const targeter = new NameViewTargeter(idSelector);
+ * const context = { route: new PathRoute('/'), viewName: 'hello', view: null, model: null, language: 'en-US' };
+ * console.log(targeter.resolveViewTarget(context) !== null); // true
  * ```
  */
 export class NameViewTargeter extends SelectorViewTargeter {

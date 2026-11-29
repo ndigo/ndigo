@@ -14,6 +14,13 @@ export type JWTClaims = Readonly<Record<string, unknown>>;
  *
  * @param payload - The verified JWT claims.
  * @returns The role strings, or an empty array when the claim is absent.
+ *
+ * @example
+ * ```ts
+ * import { readRoles } from '@ndigo/auth-core';
+ *
+ * console.log(readRoles({ roles: ['admin', 42, 'editor'] })); // [ 'admin', 'editor' ]
+ * ```
  */
 export function readRoles(payload: JWTClaims): string[] {
     const raw = payload.roles;
@@ -29,6 +36,13 @@ export function readRoles(payload: JWTClaims): string[] {
  *
  * @param payload - The verified JWT claims.
  * @returns The deduplicated, non-empty scope strings.
+ *
+ * @example
+ * ```ts
+ * import { readScopes } from '@ndigo/auth-core';
+ *
+ * console.log(readScopes({ scope: 'openid profile', scp: ['email', 'profile'] })); // [ 'openid', 'profile', 'email' ]
+ * ```
  */
 export function readScopes(payload: JWTClaims): string[] {
     const scopeClaim = payload.scope;

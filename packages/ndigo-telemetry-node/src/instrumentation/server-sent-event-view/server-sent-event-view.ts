@@ -12,9 +12,15 @@ import { AbstractBaseInstrumentation } from '@ndigo/telemetry';
  *
  * @example
  * ```ts
- * configureTelemetry({
- *   instrumentations: [new ServerSentEventViewInstrumentation()],
- * });
+ * import { ServerSentEventViewInstrumentation } from '@ndigo/telemetry-node';
+ *
+ * const instrumentation = new ServerSentEventViewInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-server-sent-event-view'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object ServerSentEventViewInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class ServerSentEventViewInstrumentation extends AbstractBaseInstrumentation {

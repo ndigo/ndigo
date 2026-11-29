@@ -30,9 +30,15 @@ import { RingBuffer, Deque } from '@ndigo/core';
  *
  * @example
  * ```ts
- * const reader = new AsyncReader<string>(100);
+ * import { AsyncReader } from '@ndigo/socket';
+ *
+ * const reader = new AsyncReader<string>(2);
  * reader.push('hello');
- * for await (const value of reader) console.log(value);
+ * reader.complete();
+ *
+ * for await (const value of reader.iterable()) {
+ *     console.log(value); // 'hello'
+ * }
  * ```
  */
 export class AsyncReader<T> {

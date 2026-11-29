@@ -83,7 +83,12 @@ export interface RouterInterceptorRegistry {
  *
  * @example
  * ```ts
- * const interceptor = new MappedRouterInterceptor(interceptor, { include: '/users/*' });
+ * import { MappedRouterInterceptor, PathRoute } from '@ndigo/router';
+ *
+ * const interceptor = new MappedRouterInterceptor({ preHandle: () => true }, ['/users/*']);
+ *
+ * console.log(interceptor.matchesRoute(new PathRoute('/users/42'))); // true
+ * console.log(interceptor.matchesRoute(new PathRoute('/posts/42'))); // false
  * ```
  */
 export class MappedRouterInterceptor extends AsPathMatcherFilter(Null) implements RouterInterceptor, PathMatcherFilter {

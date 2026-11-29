@@ -17,7 +17,14 @@ const { defineProperty } = Reflect,
  *
  * @example
  * ```ts
- * throw new ResponseError(response, 'Not found');
+ * import { ResponseError } from '@ndigo/http';
+ *
+ * const response = new Response('{"error":"missing"}', { status: 404, statusText: 'Not Found' });
+ * const error = new ResponseError(response, 'User not found');
+ *
+ * console.log(error.message); // 'User not found'
+ * console.log(error.status); // 404
+ * console.log(error instanceof Error); // true
  * ```
  */
 export class ResponseError extends FrameworkError implements Error, Response {

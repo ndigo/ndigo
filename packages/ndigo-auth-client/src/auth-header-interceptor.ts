@@ -13,10 +13,17 @@ import { AuthSession } from '@ndigo/auth-core';
  *
  * @example
  * ```ts
- * const http = new HTTP([new AuthHeaderInterceptor(session)]);
+ * import { AuthHeaderInterceptor } from '@ndigo/auth-client';
+ * import { DefaultAuthSession, DefaultPrincipal } from '@ndigo/auth-core';
+ * import { HTTP } from '@ndigo/http';
  *
- * // Subsequent requests include Authorization header automatically
- * await http.get('https://api.example.com/me');
+ * const session = new DefaultAuthSession();
+ * session.setPrincipal(new DefaultPrincipal('usr_42', 'Ada Lovelace'), 'tok_abc123');
+ *
+ * const interceptor = new AuthHeaderInterceptor(session);
+ * const request = await interceptor.preRequest(new Request('https://api.example.com/me'), new HTTP());
+ *
+ * console.log(request instanceof Request ? request.headers.get('Authorization') : null); // 'Bearer tok_abc123'
  * ```
  */
 export class AuthHeaderInterceptor implements RequestAwareHTTPInterceptor {

@@ -61,7 +61,17 @@ export interface FeatureRouteRegistration {
  *
  * @example
  * ```ts
+ * import { FeatureRoutingRegistry } from '@ndigo/router';
+ *
  * const registry = new FeatureRoutingRegistry();
+ * registry.registerFeature({
+ *     name: 'users',
+ *     prefix: '/users',
+ *     onRoute: (route) => console.log(`feature route: ${route}`),
+ * });
+ *
+ * console.log(registry.navigate('/users/42')); // true
+ * console.log(registry.activeFeatureName); // 'users'
  * ```
  */
 export class FeatureRoutingRegistry {

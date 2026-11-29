@@ -46,8 +46,12 @@ export type { NodeHTTPServerAdapterOptions, SocketRequestAuthenticator } from '.
  *
  * @example
  * ```ts
- * const adapter = new NodeHTTPServerAdapter(dispatcher);
- * await adapter.listen(3000);
+ * import { NodeDispatcher, NodeHTTPServerAdapter } from '@ndigo/platform-node';
+ *
+ * const adapter = new NodeHTTPServerAdapter(new NodeDispatcher());
+ * await adapter.listen(0);
+ * console.log(adapter.socketRegistry.count('/ws')); // 0
+ * await adapter.close();
  * ```
  */
 export class NodeHTTPServerAdapter implements HTTPServerAdapter {

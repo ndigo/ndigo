@@ -88,9 +88,16 @@ export interface HealthIndicator {
  *
  * @example
  * ```ts
+ * import { HealthRegistry } from '@ndigo/management';
+ *
  * const registry = new HealthRegistry();
- * await registry.register(indicator);
+ * registry.register({ name: 'database', check: () => ({ status: 'UP' }) });
+ * registry.register({ name: 'cache', check: () => { throw new Error('connection refused'); } });
  * const status = await registry.checkAll();
+ *
+ * console.log(registry.names); // ['database', 'cache']
+ * console.log(status.status); // 'DOWN'
+ * console.log(status.components.cache); // { status: 'DOWN', details: { error: 'connection refused' } }
  * ```
  */
 export class HealthRegistry implements Enumerable<string, HealthIndicator> {

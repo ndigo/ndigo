@@ -10,9 +10,15 @@ import { AbstractBaseInstrumentation } from '@ndigo/telemetry';
  *
  * @example
  * ```ts
- * configureTelemetry({
- *     instrumentations: [new AuthServerInstrumentation()],
- * });
+ * import { AuthServerInstrumentation } from '@ndigo/telemetry-node';
+ *
+ * const instrumentation = new AuthServerInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-auth-server'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object AuthServerInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class AuthServerInstrumentation extends AbstractBaseInstrumentation {

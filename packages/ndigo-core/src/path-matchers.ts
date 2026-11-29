@@ -121,9 +121,13 @@ class GlobPatternComparator extends AbstractValueComparator {
  *
  * @example
  * ```ts
+ * import { EqualsPathMatcher } from '@ndigo/core';
+ *
  * const matcher = new EqualsPathMatcher();
- * matcher.match('/a', '/a'); // true
- * matcher.match('/a', '/b'); // false
+ *
+ * console.log(matcher.match('/users/{id}', '/users/{id}')); // true
+ * console.log(matcher.match('/users/{id}', '/users/42'));   // false
+ * console.log(matcher.merge('/users', '/{id}'));            // '/users/{id}'
  * ```
  */
 export class EqualsPathMatcher implements PathMatcher {
@@ -207,8 +211,13 @@ export class EqualsPathMatcher implements PathMatcher {
  *
  * @example
  * ```ts
+ * import { URLGlobPathMatcher } from '@ndigo/core';
+ *
  * const matcher = new URLGlobPathMatcher();
- * matcher.match('/users/*', '/users/42'); // true
+ *
+ * console.log(matcher.match('/api/*', '/api/users'));    // true
+ * console.log(matcher.match('/api/*', '/api/users/42')); // false — `*` stops at a slash
+ * console.log(matcher.match('/api/**', '/api/users/42')); // true — `**` spans segments
  * ```
  */
 export class URLGlobPathMatcher implements PathMatcher {

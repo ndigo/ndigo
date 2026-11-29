@@ -44,7 +44,14 @@ export interface AuthSession {
  *
  * @example
  * ```ts
- * const instance = new DefaultAuthSession();
+ * import { DefaultAuthSession, DefaultPrincipal } from '@ndigo/auth-core';
+ *
+ * const session = new DefaultAuthSession();
+ *
+ * console.log(session.isAuthenticated); // false
+ * session.setPrincipal(new DefaultPrincipal('usr_42', 'Ada Lovelace', ['admin']), 'tok_abc123');
+ * console.log(session.isAuthenticated); // true
+ * console.log(session.principal?.name); // 'Ada Lovelace'
  * ```
  */
 export class DefaultAuthSession implements AuthSession {

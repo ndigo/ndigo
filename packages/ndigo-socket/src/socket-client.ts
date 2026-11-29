@@ -27,15 +27,14 @@ export * from './socket-client-types.js';
  *
  * @example
  * ```ts
- * const chat = new WebSocketClient('ws://localhost:3000/ws/chat', {
- *     bufferWhileDisconnected: { maxMessages: 100 },
- * });
- * effect(() => {
- *     if (chat.status.value === 'open') panel.hidden = false;
- * });
- * for await (const message of chat.messages) {
- *     applyMessage(JSON.parse(String(message)));
- * }
+ * import { WebSocketClient } from '@ndigo/socket';
+ *
+ * const client = new WebSocketClient('ws://localhost:8080/ws', { reconnect: null });
+ * console.log(client.status.value); // 'connecting' — the constructor dials immediately
+ *
+ * client.send({ type: 'ping' }); // no buffer configured: dropped while not open
+ * client.close(1000, 'done');
+ * console.log(client.status.value); // 'closed'
  * ```
  */
 export class WebSocketClient implements SocketClient {

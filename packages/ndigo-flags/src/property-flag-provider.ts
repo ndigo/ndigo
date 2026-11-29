@@ -170,7 +170,14 @@ function convertTo(
  *
  * @example
  * ```ts
- * const instance = new PropertyFlagProvider();
+ * import { PropertyFlagProvider } from '@ndigo/flags';
+ *
+ * const values = new Map<string, unknown>([['feature.checkout', true]]);
+ * const provider = new PropertyFlagProvider({ getProperty: (key) => values.get(key) });
+ *
+ * const result = await provider.evaluate('checkout', false);
+ * console.log(result.value); // true
+ * console.log(result.reason); // 'STATIC'
  * ```
  */
 export class PropertyFlagProvider implements FlagEvaluator {

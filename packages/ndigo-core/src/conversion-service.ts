@@ -66,12 +66,16 @@ function sourceTypeOf(source: unknown): unknown {
  * service is created with default options.
  *
  * @example
- * ```typescript
+ * ```ts
  * import { conversionService } from '@ndigo/core';
+ * import { z } from 'zod';
  *
- * const date = conversionService.convert('2024-01-15', Date);      // leaf: registered converter
- * const dto = conversionService.convert(entity, noteDtoSchema);    // shape: schema parse (fail-fast)
- * const dtos = conversionService.convert(entities, noteDtoSchema.array()); // arrays: schema-defined
+ * const noteDtoSchema = z.object({ title: z.string() });
+ * const note = { title: 'Shopping list' };
+ *
+ * conversionService.convert('2024-01-15', Date);              // leaf: registered converter
+ * conversionService.convert(note, noteDtoSchema);             // shape: schema parse (fail-fast)
+ * conversionService.convert([note], noteDtoSchema.array());   // arrays: schema-defined
  * ```
  */
 export interface ConversionService {

@@ -12,10 +12,14 @@ const { defineProperty } = Reflect;
  *
  * @example
  * ```ts
- * // A GET-only mapping
+ * import { HTTPMethodCondition } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * const route = { method: 'GET' } as unknown as Route;
  * const condition = new HTTPMethodCondition('GET');
- * condition.match({ method: 'GET' } as Route); // this
- * condition.match({ method: 'POST' } as Route); // null
+ *
+ * console.log(condition.match(route) !== null); // true
+ * console.log(new HTTPMethodCondition('POST').match(route)); // null
  * ```
  */
 export class HTTPMethodCondition extends AbstractRouteCondition<HTTPMethodCondition> {

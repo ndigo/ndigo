@@ -22,7 +22,12 @@ export interface MCPToolDeniedOptions {
  *
  * @example
  * ```ts
- * throw new MCPToolDeniedError('send_email', { confirm: 'Ask the person before sending.' });
+ * import { MCPToolDeniedError } from '@ndigo/mcp';
+ *
+ * const error = new MCPToolDeniedError('send_email', { confirm: 'Ask the person before sending.' });
+ *
+ * console.log(error.message); // 'Needs a person: Ask the person before sending.'
+ * console.log(error.tool); // 'send_email'
  * ```
  */
 export class MCPToolDeniedError extends Error {

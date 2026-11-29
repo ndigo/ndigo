@@ -16,7 +16,14 @@ const { defineProperty } = Reflect;
  *
  * @example
  * ```ts
- * const expression = new MatrixParamExpression('color=red');
+ * import { MatrixParamExpression } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const expression = new MatrixParamExpression('status=open');
+ * const route = new PathRoute('/orders;status=open');
+ *
+ * console.log(expression.name); // 'status'
+ * console.log(expression.match(route)); // true
  * ```
  */
 export class MatrixParamExpression extends AbstractNameValueExpression<string> {
@@ -106,7 +113,14 @@ export class MatrixParamExpression extends AbstractNameValueExpression<string> {
  *
  * @example
  * ```ts
- * const condition = new MatrixParamCondition('color=red');
+ * import { MatrixParamCondition } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const condition = new MatrixParamCondition('status=open');
+ * const route = new PathRoute('/orders;status=open');
+ *
+ * console.log(condition.match(route) !== null); // true
+ * console.log(condition.match(new PathRoute('/orders;status=closed'))); // null
  * ```
  */
 export class MatrixParamCondition extends AbstractRouteCondition<MatrixParamCondition> {

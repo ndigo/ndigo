@@ -13,7 +13,20 @@ import { DrizzleEntityManager } from './drizzle-entity-manager';
  *
  * @example
  * ```ts
- * const instance = new DrizzleRepository();
+ * import { column, entity, primaryColumn } from '@ndigo/orm';
+ * import { DrizzleDataSource, DrizzleEntityManager, DrizzleRepository } from '@ndigo/orm-drizzle';
+ *
+ * @entity('notes')
+ * class Note {
+ *     @primaryColumn() id!: number;
+ *     @column() title!: string;
+ * }
+ *
+ * const dataSource = new DrizzleDataSource();
+ * await dataSource.init([Note]);
+ * const repository = new DrizzleRepository(Note, new DrizzleEntityManager(dataSource));
+ * await repository.save(Object.assign(new Note(), { id: 1, title: 'Release' }));
+ * console.log((await repository.findById(1))?.title); // 'Release'
  * ```
  */
 export class DrizzleRepository<T extends object, ID> implements AsyncRepository<T, ID> {

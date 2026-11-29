@@ -33,8 +33,13 @@ export interface RequestIdCorrelation {
  *
  * @example
  * ```ts
+ * import { CryptoRequestIdCorrelation } from '@ndigo/service';
+ *
  * const correlation = new CryptoRequestIdCorrelation();
- * correlation.generate(); // UUID string
+ * correlation.setCorrelationId('req-42');
+ *
+ * console.log(correlation.getCorrelationId()); // 'req-42'
+ * console.log(correlation.generateRequestId().length); // 36
  * ```
  */
 export class CryptoRequestIdCorrelation implements RequestIdCorrelation {

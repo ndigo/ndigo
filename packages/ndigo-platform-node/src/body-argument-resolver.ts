@@ -18,7 +18,18 @@ import { getNodeRequest } from './node-request';
  *
  * @example
  * ```ts
- * const instance = new NodeBodyValueMethodArgumentResolver();
+ * import { NODE_REQUEST_ATTRIBUTE, NodeBodyValueMethodArgumentResolver } from '@ndigo/platform-node';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const resolver = new NodeBodyValueMethodArgumentResolver();
+ * const route = new PathRoute('/orders');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = {
+ *     headers: {}, cookies: {}, session: {}, body: { address: { city: 'Oslo' } },
+ * };
+ * const parameter = new MethodParameter(MethodParameterType.BODY, 'address.city');
+ *
+ * console.log(resolver.resolveArgument(parameter, route, undefined)); // 'Oslo'
  * ```
  */
 export class NodeBodyValueMethodArgumentResolver extends AbstractPlatformArgumentResolver {

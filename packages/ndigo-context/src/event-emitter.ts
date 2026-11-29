@@ -26,9 +26,17 @@ export * from './event-emitter-mixins';
  *
  * @example
  * ```ts
+ * import { Emitter } from '@ndigo/context';
+ *
  * const emitter = new Emitter();
- * emitter.on('change', (v) => console.log(v));
- * emitter.emit('change', 42);
+ * let received: unknown = null;
+ * emitter.on('build:done', (result: unknown) => {
+ *     received = result;
+ * });
+ * emitter.emit('build:done', { ok: true });
+ *
+ * console.log(received); // { ok: true }
+ * console.log(emitter.listenerCount('build:done')); // 1
  * ```
  */
 export class Emitter extends AsEventEmitter(Null) implements Destroyable, Serializable {

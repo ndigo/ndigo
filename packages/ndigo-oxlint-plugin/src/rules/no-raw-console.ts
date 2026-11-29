@@ -40,7 +40,7 @@ function readMethods(value: unknown): readonly string[] {
  * import { defineConfig } from 'oxlint';
  *
  * export default defineConfig({
- *     plugins: ['@ndigo'],
+ *     jsPlugins: ['@ndigo/oxlint-plugin'],
  *     rules: { '@ndigo/no-raw-console': 'error' },
  * });
  * ```

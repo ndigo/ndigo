@@ -43,8 +43,14 @@ const namePattern = /^[a-zA-Z0-9_.:-]+$/u;
  *
  * @example
  * ```ts
- * const term = Profile.and('admin', Profile.not('guest'));
- * String(term); // "admin & !guest"
+ * import { ProfileTerm } from '@ndigo/core';
+ *
+ * const admin = new ProfileTerm('admin', 'name');
+ * const notGuest = new ProfileTerm('!guest', 'not');
+ *
+ * console.log(String(admin));    // 'admin'
+ * console.log(String(notGuest)); // '!guest'
+ * console.log(admin.equals(new ProfileTerm('admin', 'name'))); // true
  * ```
  */
 export class ProfileTerm implements Serializable, Equatable<ProfileTerm> {

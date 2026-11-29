@@ -46,7 +46,16 @@ export interface InProcessJobDriverOptions {
  *
  * @example
  * ```ts
- * const instance = new InProcessJobDriver();
+ * import { InProcessJobDriver } from '@ndigo/jobs';
+ *
+ * const driver = new InProcessJobDriver({ clock: () => 1_000_000, idFactory: () => 'job-1' });
+ * const record = await driver.enqueue({ type: 'email.send', payload: { to: 'ada@example.com' } });
+ * const [claimed] = await driver.claim({ limit: 1, leaseMs: 30_000 });
+ *
+ * console.log(driver.kind); // 'in-process'
+ * console.log(record.attempts); // 0
+ * console.log(claimed?.attempts); // 1
+ * console.log(await driver.size()); // 1 (leased, not completed)
  * ```
  */
 export class InProcessJobDriver implements JobDriver {

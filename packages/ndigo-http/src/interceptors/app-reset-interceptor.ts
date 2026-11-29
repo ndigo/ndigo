@@ -43,7 +43,16 @@ const defaults: AppResetInit = {
  *
  * @example
  * ```ts
- * const instance = new AppResetInterceptor();
+ * import { AppResetInterceptor } from '@ndigo/http';
+ *
+ * let reloads = 0;
+ * const interceptor = new AppResetInterceptor(() => reloads++);
+ * const response = new Response(null, { status: 303, headers: { 'Alt-Location': '/login' } });
+ * // A fetched response carries its URL; a constructed one must attach it.
+ * Object.defineProperty(response, 'url', { value: 'https://app.example.com/dashboard' });
+ *
+ * await interceptor.postResponse(response, {});
+ * console.log(reloads); // 1
  * ```
  */
 export class AppResetInterceptor implements ResponseAwareHTTPInterceptor<AppResetInit> {

@@ -27,7 +27,13 @@ export interface CapturedRender {
  *
  * @example
  * ```ts
- * const instance = new MemoryViewTarget();
+ * import { MemoryViewTarget } from '@ndigo/test';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const target = new MemoryViewTarget();
+ * await target.commit('<h1>Account</h1>', { section: 'overview' }, new PathRoute('/account'));
+ *
+ * console.log(target.lastRender?.model); // { section: 'overview' }
  * ```
  */
 export class MemoryViewTarget implements ViewTarget {

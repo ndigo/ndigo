@@ -32,7 +32,20 @@ const DEFAULT_REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
  *
  * @example
  * ```ts
- * const instance = new JWTAdapter();
+ * import { JWTAdapter } from '@ndigo/auth-server';
+ *
+ * const jwt = new JWTAdapter({
+ *     issuer: 'https://auth.example.com',
+ *     audience: 'api.example.com',
+ *     algorithm: 'HS256',
+ *     secret: 'ndigo-docs-demo-secret-at-least-32-bytes',
+ * });
+ *
+ * const { accessToken } = await jwt.issueTokens({ id: 'usr_42', roles: ['admin'] });
+ * const principal = await jwt.validate(accessToken);
+ *
+ * console.log(principal?.id); // 'usr_42'
+ * console.log(principal?.hasRole('admin')); // true
  * ```
  */
 export class JWTAdapter implements AuthAdapter {

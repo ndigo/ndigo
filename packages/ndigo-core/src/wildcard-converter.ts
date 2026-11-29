@@ -13,9 +13,14 @@ import type { Converter } from './converter.js';
  * @returns A regular-expression source string anchored with `^` and `$`.
  *
  * @example
- * const wildcards = new WildcardConverter();
- * wildcards.convert('foo*bar') // '^foo.*?bar$'
- * wildcards.convert('*')       // '^.*?$'
+ * ```ts
+ * import { WildcardConverter } from '@ndigo/core';
+ *
+ * const converter = new WildcardConverter();
+ *
+ * console.log(converter.convert('foo*bar')); // '^foo.*?bar$'
+ * console.log(converter.convert('a.b'));     // '^a\\.b$'
+ * ```
  */
 export class WildcardConverter implements Converter<string, string> {
     /**

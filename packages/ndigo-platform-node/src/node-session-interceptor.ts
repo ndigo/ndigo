@@ -35,7 +35,21 @@ import { SESSION_COOKIE } from './session-cookie';
  *
  * @example
  * ```ts
- * const instance = new NodeSessionInterceptor();
+ * import { DefaultPrincipal } from '@ndigo/auth-core';
+ * import { NODE_REQUEST_ATTRIBUTE, NodeSessionInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const principal = new DefaultPrincipal('user-42', 'Ada', ['admin']);
+ * const store = {
+ *     kind: 'memory', create: async () => 'session-1', get: async () => ({ principal, tokenVersion: 1, issuedAt: Date.now() }),
+ *     rotate: async () => ({ id: 'session-2', expiresAt: Date.now() + 60_000 }), delete: async () => {}, deleteForUser: async () => 0,
+ * };
+ * const route = new PathRoute('/account');
+ * const request = { headers: {}, body: {}, cookies: { [SESSION_COOKIE]: 'token-1' }, session: {} as Record<string, unknown> };
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = request;
+ *
+ * console.log(await new NodeSessionInterceptor(store).preHandle(route)); // true
+ * console.log(request.session['token']); // 'token-1'
  * ```
  */
 export class NodeSessionInterceptor implements RouteHandlerInterceptor {

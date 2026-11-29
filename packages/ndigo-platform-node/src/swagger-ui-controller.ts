@@ -133,7 +133,17 @@ export function renderSwaggerUiInitScript(specUrl: string): string {
  *
  * @example
  * ```ts
- * const instance = new SwaggerUIController();
+ * import { ServerResponse, type IncomingMessage } from 'node:http';
+ * import { NODE_RESPONSE_ATTRIBUTE, SwaggerUIController, resolveOpenAPIDocsOptions } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const controller = new SwaggerUIController(resolveOpenAPIDocsOptions({ title: 'Example API' }));
+ * const res = new ServerResponse({ method: 'GET', headers: {} } as IncomingMessage);
+ * const route = new PathRoute('/swagger-ui/nope.txt');
+ * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
+ *
+ * await controller.asset('nope.txt', route);
+ * console.log(res.statusCode); // 404
  * ```
  */
 export class SwaggerUIController {

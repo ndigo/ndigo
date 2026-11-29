@@ -5,6 +5,22 @@ import { MediaType, compareBy, invertComparison, numberComparator } from '@ndigo
 import type { ContentNegotiationStrategy } from './content-negotiation-types.js';
 import { MappingMediaTypeFileExtensionResolver } from './mapping-media-type-file-extension-resolver.js';
 
+/**
+ * Returns the same media types for every request.
+ *
+ * @example
+ * ```ts
+ * import { FixedContentNegotiationStrategy } from '@ndigo/view';
+ * import { MediaTypes } from '@ndigo/core';
+ *
+ * const strategy = new FixedContentNegotiationStrategy(MediaTypes.APPLICATION_JSON);
+ * const first = strategy.resolveMediaTypes({ path: '/a.json' });
+ * const second = strategy.resolveMediaTypes({ path: '/b.html' });
+ *
+ * console.log(first === second); // true — the same configured array
+ * console.log(first.map((mediaType) => mediaType.baseType)); // [ 'application/json' ]
+ * ```
+ */
 export class FixedContentNegotiationStrategy implements ContentNegotiationStrategy {
     /**
      * The `Symbol.toStringTag` value for this instance.
@@ -108,7 +124,19 @@ export function firstServableMediaType(candidates: MediaType[], acceptedRanges: 
  *
  * @example
  * ```ts
- * const instance = new AbstractMappingContentNegotiationStrategy();
+ * import { AbstractMappingContentNegotiationStrategy } from '@ndigo/view';
+ * import { MediaTypes } from '@ndigo/core';
+ *
+ * class AcceptHeaderStrategy extends AbstractMappingContentNegotiationStrategy {
+ *     constructor() {
+ *         super(new Map([['json', MediaTypes.APPLICATION_JSON], ['html', MediaTypes.TEXT_HTML]]));
+ *     }
+ * }
+ *
+ * const strategy = new AcceptHeaderStrategy();
+ * const accepted = strategy.resolveMediaTypes({ mediaTypeHint: 'text/html;q=0.5, application/json;q=0.9' });
+ *
+ * console.log(accepted.map((mediaType) => mediaType.baseType)); // [ 'application/json', 'text/html' ]
  * ```
  */
 export abstract class AbstractMappingContentNegotiationStrategy
@@ -166,7 +194,16 @@ export abstract class AbstractMappingContentNegotiationStrategy
  *
  * @example
  * ```ts
- * const instance = new PathExtensionContentNegotiationStrategy();
+ * import { PathExtensionContentNegotiationStrategy } from '@ndigo/view';
+ * import { MediaTypes } from '@ndigo/core';
+ *
+ * const strategy = new PathExtensionContentNegotiationStrategy(
+ *     new Map([['json', MediaTypes.APPLICATION_JSON], ['csv', MediaTypes.TEXT_CSV]])
+ * );
+ * const mediaTypes = strategy.resolveMediaTypes({ path: '/reports/sales.csv' });
+ *
+ * console.log(mediaTypes.map((mediaType) => String(mediaType))); // [ 'text/csv' ]
+ * console.log(strategy.resolveMediaTypes({ path: '/reports/sales' }).length); // 0
  * ```
  */
 export class PathExtensionContentNegotiationStrategy
@@ -222,12 +259,3 @@ export class PathExtensionContentNegotiationStrategy
         return [];
     }
 }
-
-/**
- * Aggregates content-negotiation strategies and file-extension resolvers.
- *
- * @example
- * ```ts
- * const instance = new ContentNegotiationManager();
- * ```
- */

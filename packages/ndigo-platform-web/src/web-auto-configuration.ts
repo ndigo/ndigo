@@ -52,6 +52,18 @@ class LazyWebComponentViewResolver implements ViewResolver {
 /**
  * Auto-configuration for browser-based applications.
  * Provisions argument resolvers and converter registries.
+ *
+ * @example
+ * ```ts
+ * import { WebAutoConfiguration } from '@ndigo/platform-web';
+ *
+ * const configuration = new WebAutoConfiguration();
+ * const resolvers = configuration.argumentResolvers();
+ *
+ * console.log(resolvers.length); // 5
+ * console.log(configuration.languageResolver().cookieName); // 'lang'
+ * console.log(configuration.themeResolver().cookieName); // 'theme'
+ * ```
  */
 @whenBrowser
 @configuration

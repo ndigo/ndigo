@@ -85,7 +85,19 @@ export * from './message-store-types';
  *
  * @example
  * ```ts
- * const store = new InMemoryQueueMessageStore();
+ * import { InMemoryQueueMessageStore } from '@ndigo/socket';
+ *
+ * const store = new InMemoryQueueMessageStore({ maxMessagesPerDestination: 2 });
+ * const stored = await store.append({
+ *     messageId: 'm-1',
+ *     destination: '/queue/jobs',
+ *     body: 'job-1',
+ *     headers: {},
+ * });
+ *
+ * console.log(stored.seq); // 1
+ * console.log(await store.has('/queue/jobs')); // true
+ * console.log((await store.replay('/queue/jobs')).length); // 1
  * ```
  */
 export class InMemoryQueueMessageStore implements QueueMessageStore {

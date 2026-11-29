@@ -45,7 +45,20 @@ const likeNormalizedSpec = (value: unknown): value is NormalizedScheduledSpec =>
  *
  * @example
  * ```ts
+ * import { GenericApplicationContext } from '@ndigo/context';
+ * import { ScheduleRegistry, TaskScheduler, scheduled } from '@ndigo/scheduler';
+ *
+ * class Reports {
+ *     @scheduled({ fixedRate: 60_000 })
+ *     refresh(): void {}
+ * }
+ *
+ * const context = new GenericApplicationContext('reports');
+ * context.setValue('reports', new Reports());
  * const registry = new ScheduleRegistry();
+ * registry.scan(context, new TaskScheduler());
+ *
+ * console.log(registry.tasks.map((task) => task.name)); // ['reports.refresh']
  * ```
  */
 export class ScheduleRegistry implements AsyncDestroyable {

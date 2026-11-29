@@ -53,7 +53,20 @@ export function isSafeViewName(name: string): boolean {
  *
  * @example
  * ```ts
- * const instance = new AbstractPathBasedViewResolver();
+ * import { AbstractPathBasedViewResolver, TextView, type View } from '@ndigo/view';
+ *
+ * class ComponentResolver extends AbstractPathBasedViewResolver {
+ *     protected async _loadView(name: string): Promise<View | null> {
+ *         return new TextView();
+ *     }
+ * }
+ *
+ * const resolver = new ComponentResolver();
+ * resolver.prefix = 'views/';
+ * resolver.viewNames = [/^page-/];
+ *
+ * console.log(resolver.supports('page-home')); // true
+ * console.log(resolver.supports('admin')); // false
  * ```
  */
 export abstract class AbstractPathBasedViewResolver extends AbstractCachingViewResolver {

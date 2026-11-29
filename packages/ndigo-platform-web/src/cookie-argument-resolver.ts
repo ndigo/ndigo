@@ -13,7 +13,15 @@ import { Cookies } from './cookies';
  *
  * @example
  * ```ts
- * const instance = new BrowserCookieValueMethodArgumentResolver();
+ * import { BrowserCookieValueMethodArgumentResolver } from '@ndigo/platform-web';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * document.cookie = 'session=abc123';
+ * const resolver = new BrowserCookieValueMethodArgumentResolver();
+ * const parameter = new MethodParameter(MethodParameterType.COOKIE, 'session');
+ *
+ * console.log(resolver.resolveArgument(parameter, new PathRoute('/'), null)); // 'abc123'
  * ```
  */
 export class BrowserCookieValueMethodArgumentResolver extends AbstractCookieValueArgumentResolver {

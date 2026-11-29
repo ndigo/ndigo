@@ -76,8 +76,14 @@ const isConstructor = (value: unknown): value is Function => {
  *
  * @example
  * ```ts
- * class MyFactory extends AbstractFactory {}
- * const factory = new MyFactory();
+ * import { AbstractFactory } from '@ndigo/factory';
+ *
+ * class ConfigFactory extends AbstractFactory {}
+ *
+ * const factory = new ConfigFactory();
+ * factory.setValue('region', 'eu-west-1');
+ *
+ * console.log(factory.getValue<string>('region')); // 'eu-west-1'
  * ```
  */
 export abstract class AbstractFactory implements ConfigurableFactory, ScopedFactory {

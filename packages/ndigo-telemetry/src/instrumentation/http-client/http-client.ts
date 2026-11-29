@@ -14,7 +14,15 @@ import { AbstractBaseInstrumentation } from '../base';
  *
  * @example
  * ```ts
- * const instance = new HTTPClientInstrumentation();
+ * import { HTTPClientInstrumentation } from '@ndigo/telemetry';
+ *
+ * const instrumentation = new HTTPClientInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-http-client'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object HTTPClientInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class HTTPClientInstrumentation extends AbstractBaseInstrumentation {

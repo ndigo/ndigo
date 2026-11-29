@@ -44,7 +44,15 @@ const DEFAULT_LEASE_MS = 60_000;
  *
  * @example
  * ```ts
- * const instance = new InProcessOutboxStore();
+ * import { InProcessOutboxStore } from '@ndigo/jobs';
+ *
+ * const store = new InProcessOutboxStore({ clock: () => 1_000 });
+ * const entry = await store.append({ type: 'email.send', payload: { to: 'ada@example.com' } });
+ * const claimed = await store.claimPending({ limit: 10 });
+ *
+ * console.log(entry.occurredAt); // 1000
+ * console.log(claimed.length); // 1
+ * console.log(await store.size()); // 1 (unpublished)
  * ```
  */
 export class InProcessOutboxStore implements OutboxStore {

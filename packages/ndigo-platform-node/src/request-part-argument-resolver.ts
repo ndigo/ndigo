@@ -43,7 +43,18 @@ function parseJsonPart(raw: string): unknown {
  *
  * @example
  * ```ts
- * const instance = new NodeRequestPartMethodArgumentResolver();
+ * import { NODE_REQUEST_ATTRIBUTE, NodeRequestPartMethodArgumentResolver } from '@ndigo/platform-node';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/upload');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = {
+ *     headers: {}, body: {}, cookies: {}, session: {},
+ *     multipart: { fields: { meta: '{"id":7}' }, files: new Map(), cleanup: async () => {} },
+ * };
+ * const parameter = new MethodParameter(MethodParameterType.REQUEST_PART, 'meta');
+ *
+ * console.log(new NodeRequestPartMethodArgumentResolver().resolveArgument(parameter, route, undefined)); // { id: 7 }
  * ```
  */
 export class NodeRequestPartMethodArgumentResolver extends AbstractPlatformArgumentResolver {

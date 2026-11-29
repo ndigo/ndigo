@@ -43,8 +43,17 @@ export interface InterceptorLogger {
  *
  * @example
  * ```ts
+ * import { LoggingRouteHandlerInterceptor, ModelAndView } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const messages: string[] = [];
+ * const logger = { info: (message: string) => messages.push(message), error: () => {} };
  * const interceptor = new LoggingRouteHandlerInterceptor(logger);
- * // preHandle/postHandle/completeHandle are driven by the dispatcher
+ * const route = new PathRoute('/orders');
+ *
+ * await interceptor.preHandle(route, undefined);
+ * await interceptor.postHandle(route, undefined, new ModelAndView('orders/list'));
+ * console.log(messages[1]); // '[Dispatcher] <- Handled route'
  * ```
  */
 export class LoggingRouteHandlerInterceptor implements RouteHandlerInterceptor {

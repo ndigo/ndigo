@@ -1,9 +1,33 @@
 /**
  * Ndigo management endpoints — actuator-style `/health`, `/metrics`,
  * `/loggers`, `/env` and `/configprops`.
+ *
+ * @example
+ * ```ts
+ * import { GenericApplicationContext } from '@ndigo/context';
+ * import { HEALTH_REGISTRY, HealthController, HealthRegistry } from '@ndigo/management';
+ *
+ * const registry = new HealthRegistry();
+ * registry.register({ name: 'database', check: () => ({ status: 'UP' }) });
+ * const context = new GenericApplicationContext('app');
+ * context.setValue(HEALTH_REGISTRY, registry);
+ *
+ * const controller = new HealthController();
+ * controller.setApplicationContext(context);
+ * const view = await controller.health();
+ * const rendered = await view.renderTo();
+ *
+ * console.log(rendered.status); // 200
+ * console.log(rendered.headers['Content-Type']); // 'application/json'
+ * ```
  */
 export { HealthRegistry } from './health';
 export type { HealthRegistryOptions, HealthState, HealthResult, HealthIndicator, HealthStatus } from './health';
+export { HealthController, HealthResponseView } from './health-controller';
+export { EnvironmentController } from './environment-controller';
+export { ConfigurationPropertiesController } from './configuration-properties-controller';
+export { LoggersController } from './loggers-controller';
+export { MetricsController } from './metrics-controller';
 export { METRIC_AGGREGATOR } from './metric-aggregator-tokens';
 export { HEALTH_REGISTRY } from './health-registry-tokens';
 export { TelemetryHealthIndicator } from './telemetry-health-indicator';

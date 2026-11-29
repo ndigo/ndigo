@@ -166,9 +166,21 @@ export function toAsyncRepository<T extends object, ID>(repository: Repository<T
  *
  * @example
  * ```ts
- * class UserRepository extends AbstractRepository<User, number> {
- *     constructor(em: EntityManager) { super(User, em); }
+ * import { AbstractRepository, InMemoryDataSource, InMemoryEntityManager, entity, primaryColumn } from '@ndigo/orm';
+ *
+ * @entity('users')
+ * class User {
+ *     @primaryColumn() id!: number;
  * }
+ * class UserRepository extends AbstractRepository<User, number> {
+ *     constructor(entityManager: InMemoryEntityManager) {
+ *         super(User, entityManager);
+ *     }
+ * }
+ *
+ * const repository = new UserRepository(new InMemoryEntityManager(new InMemoryDataSource()));
+ * repository.save(Object.assign(new User(), { id: 1 }));
+ * console.log(repository.existsById(1)); // true
  * ```
  */
 export abstract class AbstractRepository<T extends object, ID> implements Repository<T, ID> {
@@ -312,11 +324,21 @@ export abstract class AbstractRepository<T extends object, ID> implements Reposi
  *
  * @example
  * ```ts
- * class AccountRepository extends InMemoryDerivedQueryRepository<Account, string> {
- *     findByEmail(email: string): Account[] {
+ * import { InMemoryDataSource, InMemoryDerivedQueryRepository, InMemoryEntityManager, column, entity, primaryColumn } from '@ndigo/orm';
+ *
+ * @entity()
+ * class User {
+ *     @primaryColumn() id!: number;
+ *     @column() email!: string;
+ * }
+ * class UserRepository extends InMemoryDerivedQueryRepository<User, number> {
+ *     findByEmail(email: string): User[] {
  *         return this.derive('findByEmail', [email]);
  *     }
  * }
+ * const repository = new UserRepository(User, new InMemoryEntityManager(new InMemoryDataSource()));
+ * repository.save(Object.assign(new User(), { id: 1, email: 'ada@example.com' }));
+ * console.log(repository.findByEmail('ada@example.com').length); // 1
  * ```
  *
  * @typeParam T - The type of the entity.
@@ -374,7 +396,18 @@ export class InMemoryDerivedQueryRepository<T extends object, ID> extends Abstra
  *
  * @example
  * ```ts
- * const repo = new InMemoryRepository<User, number>(User, entityManager);
+ * import { InMemoryDataSource, InMemoryEntityManager, InMemoryRepository, column, entity, primaryColumn } from '@ndigo/orm';
+ *
+ * @entity('users')
+ * class User {
+ *     @primaryColumn() id!: number;
+ *     @column() name!: string;
+ * }
+ *
+ * const em = new InMemoryEntityManager(new InMemoryDataSource());
+ * const repository = new InMemoryRepository(User, em);
+ * repository.save(Object.assign(new User(), { id: 1, name: 'Ada' }));
+ * console.log(repository.findById(1)?.name); // 'Ada'
  * ```
  */
 export class InMemoryRepository<T extends object, ID> extends InMemoryDerivedQueryRepository<T, ID> {

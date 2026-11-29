@@ -55,9 +55,15 @@ export interface WebSocketServerInstrumentationOptions {
  *
  * @example
  * ```ts
- * configureTelemetry({
- *   instrumentations: [new WebSocketServerInstrumentation()],
- * });
+ * import { WebSocketServerInstrumentation } from '@ndigo/telemetry-node';
+ *
+ * const instrumentation = new WebSocketServerInstrumentation({ roomAttribute: true });
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-websocket-server'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object WebSocketServerInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class WebSocketServerInstrumentation extends AbstractBaseInstrumentation {

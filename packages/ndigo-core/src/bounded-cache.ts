@@ -38,9 +38,16 @@ export interface BoundedCacheOptions<K, V> {
  *
  * @example
  * ```ts
- * const cache = new BoundedCache<string, number>({ maxSize: 128, policy: 'lru' });
+ * import { BoundedCache } from '@ndigo/core';
+ *
+ * const cache = new BoundedCache<string, number>({ maxSize: 2, policy: 'lru' });
  * cache.set('a', 1);
- * cache.get('a'); // 1
+ * cache.set('b', 2);
+ * cache.set('c', 3); // full — evicts the least recently used entry
+ *
+ * console.log(cache.has('a')); // false
+ * console.log(cache.get('c')); // 3
+ * console.log(cache.size);     // 2
  * ```
  */
 export class BoundedCache<K, V> {

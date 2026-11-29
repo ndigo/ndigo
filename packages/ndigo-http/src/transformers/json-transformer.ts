@@ -9,7 +9,12 @@ import { HTTPTransformer, TransformContext } from './http-transformer';
  *
  * @example
  * ```ts
- * const transformer = new JSONTransformer([(body) => ({ ...body, ts: Date.now() })]);
+ * import { JSONTransformer, type TransformContext } from '@ndigo/http';
+ *
+ * const context: TransformContext = { url: '/users', headers: new Headers(), mediaType: null, direction: 'request' };
+ * const transformer = new JSONTransformer([(body) => ({ ...body, version: 2 })]);
+ *
+ * console.log(JSON.stringify(transformer.transform({ id: 1 }, context))); // '{"id":1,"version":2}'
  * ```
  */
 export class JSONTransformer implements HTTPTransformer<JSONObject, JSONObject> {

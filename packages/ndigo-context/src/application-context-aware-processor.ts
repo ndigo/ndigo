@@ -18,8 +18,21 @@ import { defineProperty } from './context-shared';
  *
  * @example
  * ```ts
- * const processor = new ApplicationContextAwareProcessor(applicationContext);
- * processor.processBeforeInitialization('orderService', orderService);
+ * import { ApplicationContextAwareProcessor, AsApplicationContextAware, GenericApplicationContext } from '@ndigo/context';
+ *
+ * const ApplicationAware = AsApplicationContextAware(class {});
+ * class OrderService extends ApplicationAware {
+ *     received?: unknown;
+ *     setApplicationContext(applicationContext: unknown): void {
+ *         this.received = applicationContext;
+ *     }
+ * }
+ *
+ * const context = new GenericApplicationContext('shop');
+ * const processor = new ApplicationContextAwareProcessor(context);
+ * const service = processor.processBeforeInitialization('orderService', new OrderService());
+ *
+ * console.log(service.received === context); // true
  * ```
  */
 export class ApplicationContextAwareProcessor implements InitializationAwareProcessor {

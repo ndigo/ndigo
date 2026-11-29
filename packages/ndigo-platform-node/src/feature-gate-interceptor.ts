@@ -62,7 +62,18 @@ export interface FeatureGateInterceptorOptions {
  *
  * @example
  * ```ts
- * const instance = new FeatureGateInterceptor();
+ * import '@tsmetadata/polyfill';
+ * import { PropertyFlagProvider, whenFeature } from '@ndigo/flags';
+ * import { FeatureGateInterceptor } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * @whenFeature('checkout-v2')
+ * class CheckoutController {}
+ *
+ * const gate = new FeatureGateInterceptor({ evaluator: new PropertyFlagProvider({ getProperty: () => false }) });
+ * const outcome = await gate.preHandle(new PathRoute('/checkout'), { handler: CheckoutController });
+ *
+ * console.log(typeof outcome === 'object' ? outcome.statusCode : outcome); // 404
  * ```
  */
 export class FeatureGateInterceptor implements RouteHandlerInterceptor, ApplicationContextAware {

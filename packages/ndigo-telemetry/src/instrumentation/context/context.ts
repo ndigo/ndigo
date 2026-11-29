@@ -14,7 +14,15 @@ import { AbstractBaseInstrumentation } from '../base';
  *
  * @example
  * ```ts
- * const instance = new ContextInstrumentation();
+ * import { ContextInstrumentation } from '@ndigo/telemetry';
+ *
+ * const instrumentation = new ContextInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-context'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object ContextInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class ContextInstrumentation extends AbstractBaseInstrumentation {

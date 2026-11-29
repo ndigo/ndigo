@@ -12,11 +12,14 @@ import { type comparison, naturalComparison, Equatable, Serializable, JSONArray,
  *
  * @example
  * ```ts
+ * import { Heap } from '@ndigo/collections';
+ *
  * const heap = new Heap<number>();
- * heap.push(3);
- * heap.push(1);
- * heap.peek(); // 1
- * heap.pop(); // 1
+ * heap.push(3).push(1).push(2);
+ *
+ * console.log(heap.peek()); // 1
+ * console.log(heap.pop()); // 1
+ * console.log(heap.toSorted()); // [ 2, 3 ]
  * ```
  */
 
@@ -193,11 +196,14 @@ export class Heap<T> implements Serializable, Equatable<Heap<T>> {
  *
  * @example
  * ```ts
- * const queue = new PriorityQueue<number>((a, b) => a - b);
- * queue.enqueue(3);
- * queue.enqueue(1);
- * queue.peek(); // 1
- * queue.dequeue(); // 1
+ * import { PriorityQueue } from '@ndigo/collections';
+ *
+ * const queue = new PriorityQueue<{ task: string; priority: number }>((a, b) => a.priority - b.priority);
+ * queue.enqueue({ task: 'write docs', priority: 2 });
+ * queue.enqueue({ task: 'ship release', priority: 1 });
+ *
+ * console.log(queue.peek()?.task); // ship release
+ * console.log(queue.dequeue()?.task); // ship release
  * ```
  */
 export class PriorityQueue<T> implements Serializable {

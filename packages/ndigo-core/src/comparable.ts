@@ -117,11 +117,18 @@ const { defineProperty } = Reflect,
  *
  * @example
  * ```ts
- * abstract class OrderTimeComparator extends AbstractValueComparator {
- *     compare(pattern1: string, pattern2: string): number {
- *         return pattern1.localeCompare(pattern2);
+ * import { AbstractValueComparator } from '@ndigo/core';
+ *
+ * class NameComparator extends AbstractValueComparator {
+ *     compare(a: string, b: string): number {
+ *         return a.localeCompare(b);
  *     }
  * }
+ *
+ * const comparator = new NameComparator('user');
+ *
+ * console.log(comparator.compare('alice', 'bob')); // -1
+ * console.log(comparator.compare('bob', 'bob'));   // 0
  * ```
  */
 export abstract class AbstractValueComparator implements Comparator<string> {
@@ -292,7 +299,13 @@ class NaturalComparator<T> extends PredicateComparator<T> {
  *
  * @example
  * ```ts
- * [3, 1, 2].sort(new NumberComparator()); // [1, 2, 3]
+ * import { NumberComparator } from '@ndigo/core';
+ *
+ * const comparator = new NumberComparator();
+ *
+ * console.log(comparator.compare(2, 10));  // -1 — numeric, not lexical
+ * console.log(comparator.compare(10, 10)); // 0
+ * console.log([3, 1, 2].sort((a, b) => comparator.compare(a, b))); // [1, 2, 3]
  * ```
  */
 export class NumberComparator extends NaturalComparator<number> {
@@ -317,7 +330,12 @@ export class NumberComparator extends NaturalComparator<number> {
  *
  * @example
  * ```ts
- * ['b', 'A', 'a'].sort((a, b) => new StringComparator().compareIgnoreCase(a, b)); // ['A', 'a', 'b']
+ * import { StringComparator } from '@ndigo/core';
+ *
+ * const comparator = new StringComparator();
+ *
+ * console.log(comparator.compare('apple', 'banana'));          // -1
+ * console.log(comparator.compareIgnoreCase('Apple', 'apple')); // 0
  * ```
  */
 export class StringComparator extends NaturalComparator<string> {

@@ -11,8 +11,14 @@ import { AsApplicationContextAware } from './context-aware-mixin';
  *
  * @example
  * ```ts
- * const component = new BusinessComponent();
- * component.setApplicationContext(applicationContext);
+ * import { ApplicationComponent, GenericApplicationContext } from '@ndigo/context';
+ *
+ * const context = new GenericApplicationContext('shop');
+ * const component = new ApplicationComponent();
+ * component.setApplicationContext(context);
+ *
+ * console.log(component instanceof ApplicationComponent); // true
+ * console.log(Object.prototype.toString.call(component)); // '[object ApplicationComponent]'
  * ```
  */
 export class ApplicationComponent extends AsApplicationContextAware(Null) {
@@ -38,7 +44,14 @@ export class ApplicationComponent extends AsApplicationContextAware(Null) {
  *
  * @example
  * ```ts
- * class OrderComponent extends BusinessComponent {}
+ * import { BusinessComponent, GenericApplicationContext } from '@ndigo/context';
+ *
+ * const context = new GenericApplicationContext('shop');
+ * const component = new BusinessComponent();
+ * component.setApplicationContext(context);
+ *
+ * console.log(component instanceof BusinessComponent); // true
+ * console.log(Object.prototype.toString.call(component)); // '[object BusinessComponent]'
  * ```
  */
 export class BusinessComponent extends ApplicationComponent {
@@ -64,7 +77,14 @@ export class BusinessComponent extends ApplicationComponent {
  *
  * @example
  * ```ts
- * class OrdersView extends ViewComponent {}
+ * import { GenericApplicationContext, ViewComponent } from '@ndigo/context';
+ *
+ * const context = new GenericApplicationContext('shop');
+ * const view = new ViewComponent();
+ * view.setApplicationContext(context);
+ *
+ * console.log(view instanceof ViewComponent); // true
+ * console.log(Object.prototype.toString.call(view)); // '[object ViewComponent]'
  * ```
  */
 export class ViewComponent extends ApplicationComponent {

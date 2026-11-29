@@ -69,9 +69,14 @@ function requireTtl(ttlMs: number): void {
  *
  * @example
  * ```ts
- * const driver = new WebLocksLockDriver();
+ * import { WebLocksLockDriver } from '@ndigo/locks';
+ *
+ * const driver = new WebLocksLockDriver({ prefix: 'app' });
  * const handle = await driver.acquire('job:1', { ttlMs: 30_000 });
- * if (handle) await handle.release();
+ * if (handle === null) throw new Error('job:1 is held by another tab');
+ *
+ * console.log(await handle.isHeld()); // true
+ * console.log(await handle.release()); // true
  * ```
  */
 export class WebLocksLockDriver implements LockDriver {

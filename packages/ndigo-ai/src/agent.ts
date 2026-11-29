@@ -145,7 +145,21 @@ const DEFAULT_MAX_STEPS = 8;
  *
  * @example
  * ```ts
- * const instance = new AIAgent();
+ * import { AIAgent, type AIModel } from '@ndigo/ai';
+ *
+ * const model: AIModel = {
+ *     info: { provider: 'stub', model: 'echo' },
+ *     generateStep: async () => ({ text: 'hello', toolCalls: [], finishReason: 'stop', usage: {} }),
+ *     streamStep: async function* () {
+ *         return { text: 'hello', toolCalls: [], finishReason: 'stop', usage: {} };
+ *     },
+ *     generateObject: async <T>() => ({ object: {} as T, finishReason: 'stop', usage: {} }),
+ * };
+ *
+ * const agent = new AIAgent({ model });
+ * const result = await agent.run({ messages: [{ role: 'user', content: 'hi' }] });
+ * console.log(result.text); // 'hello'
+ * console.log(result.steps); // 1
  * ```
  */
 export class AIAgent {

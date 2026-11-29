@@ -71,7 +71,16 @@ export interface LibSQLSessionStoreOptions {
  *
  * @example
  * ```ts
- * const instance = new LibSQLSessionStore();
+ * import { DefaultPrincipal } from '@ndigo/auth-core';
+ * import { LibSQLSessionStore } from '@ndigo/orm-drizzle';
+ *
+ * const store = new LibSQLSessionStore();
+ * await store.initialize();
+ * const record = { principal: new DefaultPrincipal('u1', 'Ada'), tokenVersion: 1, issuedAt: Date.now() };
+ * const sessionId = await store.create(record, 60_000);
+ *
+ * console.log((await store.get(sessionId))?.principal.name); // 'Ada'
+ * store.dispose();
  * ```
  */
 export class LibSQLSessionStore implements SessionStore, Destroyable {

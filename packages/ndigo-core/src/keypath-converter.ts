@@ -38,10 +38,15 @@ function isIdentPart(ch: string): boolean {
  * @returns An array of {@link KeypathToken} values, or `null` if the input is not a valid keypath.
  *
  * @example
- * const keypaths = new KeypathConverter();
- * keypaths.convert('user.name')        // ['user', 'name']
- * keypaths.convert('items[0].title')   // ['items', 0, 'title']
- * keypaths.convert('a["key"]')         // ['a', 'key']
+ * ```ts
+ * import { KeypathConverter } from '@ndigo/core';
+ *
+ * const converter = new KeypathConverter();
+ *
+ * console.log(converter.convert('user.name'));       // ['user', 'name']
+ * console.log(converter.convert('items[0].title'));  // ['items', 0, 'title']
+ * console.log(converter.convert('1user'));           // null — not a keypath
+ * ```
  */
 export class KeypathConverter implements Converter<string, KeypathToken[] | null> {
     /**

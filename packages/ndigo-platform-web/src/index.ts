@@ -1,5 +1,21 @@
 /**
  * Browser platform integration: dispatcher, router, and web components.
+ *
+ * @example
+ * ```ts
+ * import { FetchCredentialsInterceptor, RetryOnOfflineInterceptor } from '@ndigo/platform-web';
+ * import { HTTP } from '@ndigo/http';
+ *
+ * const credentials = new FetchCredentialsInterceptor({ credentials: 'include' });
+ * const retry = new RetryOnOfflineInterceptor({ maxRetries: 3 });
+ * const http = new HTTP([credentials, retry]);
+ *
+ * const outgoing = await credentials.preRequest(new Request('https://api.example.com/data'), http);
+ *
+ * console.log(http.interceptors.length); // 2
+ * console.log(String(http.interceptors[1])); // '[object RetryOnOfflineInterceptor]'
+ * if (outgoing instanceof Request) console.log(outgoing.credentials); // 'include'
+ * ```
  */
 export * from './browser-environment';
 export {

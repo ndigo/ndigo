@@ -28,7 +28,17 @@ export interface ResponseCodeAwareHTTPInterceptor {
  *
  * @example
  * ```ts
- * const instance = new MappedResponseCodeHTTPInterceptor();
+ * import { MappedResponseCodeHTTPInterceptor } from '@ndigo/http';
+ *
+ * let handled: number | null = null;
+ * const interceptor = new MappedResponseCodeHTTPInterceptor({
+ *     404: async (response) => {
+ *         handled = response.status;
+ *     },
+ * });
+ *
+ * await interceptor.postResponse(new Response(null, { status: 404 }), {});
+ * console.log(handled); // 404
  * ```
  */
 export class MappedResponseCodeHTTPInterceptor implements ResponseAwareHTTPInterceptor {

@@ -84,7 +84,7 @@ export const likeEnvironmentSource = (value: unknown): value is EnvironmentSourc
  * @example
  * ```ts
  * const env = new MockEnvironment();
- * env.setActiveProfiles('test');
+ * env.activeProfiles = ['test'];
  * env.getProperty('foo'); // undefined
  * ```
  */

@@ -310,7 +310,7 @@ function mappingPathLiteral(decorator: ESTree.Decorator, aliases: Map<string, st
  * import { defineConfig } from 'oxlint';
  *
  * export default defineConfig({
- *     plugins: ['@ndigo'],
+ *     jsPlugins: ['@ndigo/oxlint-plugin'],
  *     rules: { '@ndigo/no-duplicate-mapping': 'error' },
  * });
  * ```

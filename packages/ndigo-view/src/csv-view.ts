@@ -40,7 +40,18 @@ export interface CSVViewOptions {
  *
  * @example
  * ```ts
- * const instance = new CSVView();
+ * import { CSVView } from '@ndigo/view';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const view = new CSVView({ columns: ['id', 'name'] });
+ * const records = [
+ *     { id: 1, name: 'Ada, Lovelace' },
+ *     { id: 2, name: 'Grace' },
+ * ];
+ * const { body } = await view.renderTo(records, new PathRoute('/people.csv'));
+ *
+ * console.log(view.mediaType?.toString()); // 'text/csv;charset=UTF-8'
+ * console.log(body); // 'id,name\r\n1,"Ada, Lovelace"\r\n2,Grace'
  * ```
  */
 export class CSVView extends AbstractSerializingView {

@@ -29,8 +29,17 @@ const { defineProperty } = Reflect;
  *
  * @example
  * ```ts
- * const scanner = new MetadataScanner(MyController);
- * scanner.scan();
+ * import { MetadataScanner, requestMapping } from '@ndigo/dispatcher';
+ *
+ * class OrdersController {
+ *     @requestMapping({ value: '/orders', method: 'GET' })
+ *     list() {
+ *         return [];
+ *     }
+ * }
+ *
+ * const scanner = new MetadataScanner(OrdersController.prototype as unknown as Record<string, unknown>);
+ * console.log(scanner.get('route:mapping')); // [ 'list' ]
  * ```
  */
 export class MetadataScanner {

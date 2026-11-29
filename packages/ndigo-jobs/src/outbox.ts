@@ -146,7 +146,20 @@ export interface OutboxPublisher {
  *
  * @example
  * ```ts
- * const instance = new JobOutboxPublisher();
+ * import { InProcessJobDriver, JobOutboxPublisher, JobQueue } from '@ndigo/jobs';
+ *
+ * const driver = new InProcessJobDriver({ idFactory: () => 'job-1' });
+ * const queue = new JobQueue({ driver });
+ * const publisher = new JobOutboxPublisher(queue);
+ *
+ * await publisher.publish({
+ *     id: 'entry-1',
+ *     type: 'email.send',
+ *     payload: { to: 'ada@example.com' },
+ *     occurredAt: Date.now(),
+ * });
+ *
+ * console.log(await queue.size()); // 1
  * ```
  */
 export class JobOutboxPublisher implements OutboxPublisher {

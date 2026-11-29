@@ -17,7 +17,14 @@ import { getNodeResponse } from './node-request';
  *
  * @example
  * ```ts
- * const instance = new ResponseViewTargeter();
+ * import { HTTPResponseViewTarget, ResponseViewTargeter } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const targeter = new ResponseViewTargeter();
+ * const context = { route: new PathRoute('/'), viewName: null, view: null, model: null, language: 'en' };
+ * const target = targeter.resolveViewTarget(context);
+ *
+ * console.log(target instanceof HTTPResponseViewTarget); // true
  * ```
  */
 export class ResponseViewTargeter implements ViewTargeter {

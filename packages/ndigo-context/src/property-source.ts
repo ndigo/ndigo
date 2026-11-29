@@ -61,8 +61,13 @@ export interface PropertySource {
  *
  * @example
  * ```ts
- * const source = new MapPropertySource('defaults', { 'server.port': 8080 });
- * source.getProperty('server.port'); // 8080
+ * import { MapPropertySource } from '@ndigo/context';
+ *
+ * const source = new MapPropertySource('defaults', { server: { port: 8080 } });
+ *
+ * console.log(source.name); // 'defaults'
+ * console.log(source.getProperty('server.port')); // 8080
+ * console.log(source.containsProperty('server.host')); // false
  * ```
  */
 export class MapPropertySource implements PropertySource {

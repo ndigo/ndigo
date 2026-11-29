@@ -156,8 +156,13 @@ class ConfigurationParser {
  *
  * @example
  * ```ts
+ * import { ConfigurationProcessor, GenericApplicationContext, StandardEnvironment } from '@ndigo/context';
+ *
  * const processor = new ConfigurationProcessor();
- * processor.processEntryRegistry(metadataConfigApplicationContext);
+ * const context = new GenericApplicationContext('app');
+ *
+ * processor.processEntryRegistry(context);
+ * console.log(processor.environment instanceof StandardEnvironment); // true — created on demand
  * ```
  */
 export class ConfigurationProcessor
@@ -205,9 +210,20 @@ export class ConfigurationProcessor
  *
  * @example
  * ```ts
- * const ctx = new MetadataConfigApplicationContext('app');
- * ctx.register(AppConfig);
- * ctx.refresh();
+ * import { configuration, entry, MetadataConfigApplicationContext } from '@ndigo/context';
+ *
+ * @configuration
+ * class AppConfig {
+ *     @entry()
+ *     greeting() {
+ *         return 'hello';
+ *     }
+ * }
+ *
+ * const context = new MetadataConfigApplicationContext('app');
+ * context.register(AppConfig);
+ *
+ * console.log(context.getValue('greeting')); // 'hello'
  * ```
  */
 export class MetadataConfigApplicationContext extends GenericApplicationContext {

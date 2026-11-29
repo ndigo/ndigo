@@ -64,16 +64,13 @@ export const parseAcceptLanguage = (header: string): string | undefined => {
  *
  * @example
  * ```ts
- * const source = new StaticContentSource({
- *   title: { en: 'Hello', fr: 'Bonjour' },
- * });
+ * import { NegotiatingContentSource, StaticContentSource } from '@ndigo/content';
+ *
+ * const source = new StaticContentSource({ title: { en: 'Hello', fr: 'Bonjour' } });
  * const negotiator = new NegotiatingContentSource(source, 'en');
  *
- * negotiator.getContent('title', 'fr-CH, fr;q=0.9, en;q=0.8');
- * // → 'Bonjour' (resolves fr-CH → fr from the header)
- *
- * negotiator.getContent('title', 'de');
- * // → 'Hello' (falls back to default language 'en')
+ * console.log(await negotiator.getContent('title', 'fr-CH, fr;q=0.9')); // 'Bonjour'
+ * console.log(await negotiator.getContent('title', 'de')); // 'Hello'
  * ```
  */
 export class NegotiatingContentSource implements ContentSource {

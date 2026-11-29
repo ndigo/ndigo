@@ -29,7 +29,20 @@ function nextServiceId(): number {
  *
  * @example
  * ```ts
- * const service = new Service('UserService', http, registry, telemetry, correlation);
+ * import { Emitter } from '@ndigo/context';
+ * import { HTTP } from '@ndigo/http';
+ * import { CryptoRequestIdCorrelation, EventEmitterTelemetryHooks, MapServiceRegistry } from '@ndigo/service';
+ * import { Service } from '@ndigo/service';
+ *
+ * const registry = new MapServiceRegistry();
+ * registry.register('accounts', 'https://api.example.com/accounts');
+ * const service = new Service(
+ *     'accounts', HTTP.create({ fetch: async () => new Response('[]') }), registry,
+ *     new EventEmitterTelemetryHooks(new Emitter()), new CryptoRequestIdCorrelation(),
+ * );
+ * const response = await service.call('accounts', {});
+ *
+ * console.log(response.status); // 200
  * ```
  */
 export class Service implements AsyncDestroyable {

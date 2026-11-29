@@ -16,7 +16,13 @@ const { defineProperty } = Reflect;
  *
  * @example
  * ```ts
- * const expression = new QueryParamExpression('filter=all');
+ * import { QueryParamExpression } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const expression = new QueryParamExpression('status=open');
+ *
+ * console.log(expression.name); // 'status'
+ * console.log(expression.match(new PathRoute('/orders?status=open'))); // true
  * ```
  */
 export class QueryParamExpression extends AbstractNameValueExpression<string> {
@@ -110,7 +116,14 @@ export class QueryParamExpression extends AbstractNameValueExpression<string> {
  *
  * @example
  * ```ts
- * const condition = new QueryParamCondition('filter=all');
+ * import { QueryParamCondition } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const condition = new QueryParamCondition('status=open');
+ * const route = new PathRoute('/orders?status=open');
+ *
+ * console.log(condition.match(route) !== null); // true
+ * console.log(condition.match(new PathRoute('/orders?status=closed'))); // null
  * ```
  */
 export class QueryParamCondition extends AbstractRouteCondition<QueryParamCondition> {

@@ -74,8 +74,14 @@ export interface CacheManagerOptions {
  *
  * @example
  * ```ts
- * const manager = new MemoryCacheManager({ maxSize: 128 });
- * const cache = manager.getCache('users');
+ * import { MemoryCacheManager } from '@ndigo/cache';
+ *
+ * const manager = new MemoryCacheManager({ defaults: { defaultTtl: 30_000 } });
+ * const cache = manager.getCache<string>('users');
+ * await cache.set('u:1', 'Ada');
+ *
+ * console.log(manager.hasCache('users')); // true
+ * console.log(await cache.get('u:1')); // 'Ada'
  * ```
  */
 export class MemoryCacheManager implements CacheManager {

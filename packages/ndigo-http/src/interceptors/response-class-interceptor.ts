@@ -176,7 +176,17 @@ export const likeServerErrorAwareHTTPInterceptor = like({ postServerErrorRespons
  *
  * @example
  * ```ts
- * const instance = new MappedResponseClassHTTPInterceptor();
+ * import { MappedResponseClassHTTPInterceptor } from '@ndigo/http';
+ *
+ * let handled = '';
+ * const interceptor = new MappedResponseClassHTTPInterceptor({
+ *     async postClientErrorResponse(response) {
+ *         handled = `client error ${response.status}`;
+ *     },
+ * });
+ *
+ * await interceptor.postResponse(new Response(null, { status: 404 }), {});
+ * console.log(handled); // 'client error 404'
  * ```
  */
 export class MappedResponseClassHTTPInterceptor implements ResponseAwareHTTPInterceptor {

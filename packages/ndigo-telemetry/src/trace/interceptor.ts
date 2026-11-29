@@ -52,9 +52,20 @@ export function getTracedTracer(): Tracer {
  *
  * @example
  * ```ts
- * const service = interceptMethods(new CatalogService(), [
+ * import { TracedInterceptor, traced, tracedSpan } from '@ndigo/telemetry';
+ * import { hasAnnotation, interceptMethods } from '@ndigo/advice';
+ *
+ * class OrderService {
+ *     @traced('orders.place')
+ *     place(): string {
+ *         return 'order-1';
+ *     }
+ * }
+ *
+ * const service = interceptMethods(new OrderService(), [
  *     { when: hasAnnotation(tracedSpan), use: new TracedInterceptor() },
  * ]);
+ * console.log(service.place()); // 'order-1'
  * ```
  */
 export class TracedInterceptor implements MethodInterceptor {

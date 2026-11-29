@@ -8,7 +8,12 @@ import { ResponseStatus, ResponseStatuses } from '@ndigo/http';
  *
  * @example
  * ```ts
- * const instance = new ResponseEntity();
+ * import { ResponseEntity } from '@ndigo/platform-node';
+ *
+ * const entity = ResponseEntity.created({ id: 7 });
+ *
+ * console.log(entity.status.code); // 201
+ * console.log(entity.body); // { id: 7 }
  * ```
  */
 export class ResponseEntity<T = unknown> {

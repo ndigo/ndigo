@@ -50,8 +50,20 @@ export type ConvertArgumentValueFn = (
  *
  * @example
  * ```ts
- * const resolver = new MyPlatformResolver(convertArgumentValue);
- * resolver.resolveArgument(parameter, route, mapping);
+ * import { AbstractPlatformArgumentResolver, MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class AttributeResolver extends AbstractPlatformArgumentResolver {
+ *     protected resolveName(name: string, _parameter: MethodParameter, route: Route): unknown {
+ *         return route.attributes[name];
+ *     }
+ *     supportsParameter(): boolean { return true; }
+ * }
+ *
+ * const resolver = new AttributeResolver((_type, value) => value);
+ * const route = { attributes: { requestId: 'req-42' } } as unknown as Route;
+ * const parameter = new MethodParameter(MethodParameterType.ATTRIBUTE, 'requestId', true);
+ * console.log(resolver.resolveArgument(parameter, route, null)); // 'req-42'
  * ```
  */
 export abstract class AbstractPlatformArgumentResolver extends AbstractNamedValueMethodArgumentResolver {
@@ -232,8 +244,19 @@ export abstract class AbstractPlatformArgumentResolver extends AbstractNamedValu
  *
  * @example
  * ```ts
- * const resolver = new MyDataBindingResolver();
- * resolver.resolveArgument(parameter, route, mapping);
+ * import { AbstractDataBindingArgumentResolver, MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class BodyResolver extends AbstractDataBindingArgumentResolver {
+ *     protected readonly bindableSources = ['body'] as const;
+ *     protected getSourceData(): Record<string, unknown> | undefined {
+ *         return { name: 'Ada' };
+ *     }
+ * }
+ *
+ * const resolver = new BodyResolver();
+ * const parameter = new MethodParameter(MethodParameterType.data('body'), '', false);
+ * console.log(resolver.resolveArgument(parameter, {} as Route, null)); // { name: 'Ada' }
  * ```
  */
 export abstract class AbstractDataBindingArgumentResolver extends AbstractPlatformArgumentResolver {
@@ -316,8 +339,18 @@ export abstract class AbstractDataBindingArgumentResolver extends AbstractPlatfo
  *
  * @example
  * ```ts
- * const resolver = new MyCookieResolver();
- * resolver.resolveArgument(parameter, route, mapping);
+ * import { AbstractCookieValueArgumentResolver, MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class CookieResolver extends AbstractCookieValueArgumentResolver {
+ *     protected getCookieJar(): Record<string, unknown> | undefined {
+ *         return { session: 'abc123' };
+ *     }
+ * }
+ *
+ * const resolver = new CookieResolver();
+ * const parameter = new MethodParameter(MethodParameterType.COOKIE, 'session', true);
+ * console.log(resolver.resolveArgument(parameter, {} as Route, null)); // 'abc123'
  * ```
  */
 export abstract class AbstractCookieValueArgumentResolver extends AbstractPlatformArgumentResolver {

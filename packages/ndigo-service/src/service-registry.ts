@@ -40,8 +40,14 @@ export interface ServiceRegistry {
  *
  * @example
  * ```ts
+ * import { MapServiceRegistry } from '@ndigo/service';
+ *
  * const registry = new MapServiceRegistry();
- * registry.register('UserService', client);
+ * registry.register('accounts', 'https://api.example.com/accounts');
+ *
+ * console.log(registry.getEndpoint('accounts')); // 'https://api.example.com/accounts'
+ * console.log(registry.getEndpoint('billing')); // null
+ * console.log([...registry.getAllEndpoints().keys()]); // ['accounts']
  * ```
  */
 export class MapServiceRegistry implements ServiceRegistry {

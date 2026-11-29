@@ -32,7 +32,10 @@ context.setValue('environment', new NodeEnvironment());
 
 `NodeHTTPServerAdapter` bounds every request: body size, header size, total
 request time, header timeout, keep-alive, and shutdown drain. Defaults are
-conservative (1 MiB bodies, 30s request window, 10s header timeout).
+conservative (1 MiB bodies, 30s request window, 10s header timeout). Every
+request also carries an `AbortSignal` (`route.attributes[REQUEST_SIGNAL_ATTRIBUTE]`,
+`NodeRequest.signal`) that aborts on client disconnect or when the shutdown
+deadline forces in-flight requests closed.
 
 ```typescript
 import { NodeHTTPServerAdapter } from '@ndigo/platform-node';

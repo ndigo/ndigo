@@ -69,6 +69,11 @@ Do not throw bare `new Error` for conditions the framework or an application
 handler is expected to catch: a plain error bypasses the serialization shape and
 gives `catch (e instanceof ApplicationError)` handlers no seam.
 
+When classifying a caught value rather than a specific subclass, use `isError`
+from `@ndigo/util` instead of `instanceof Error`: the standard brand check also
+recognises errors that crossed a realm boundary (worker, VM, child process),
+where `instanceof` is false in this realm.
+
 ```ts
 import { ApplicationError } from '@ndigo/core';
 

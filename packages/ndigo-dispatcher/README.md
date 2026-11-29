@@ -39,7 +39,7 @@ class AppConfig {
 
 ### Parameter binding
 
-`@parameters` uses typed extractors (`pathVariable`, `queryValue`, `bodyValue`, `attributeValue`, `requestSessionValue`) wrapped by converters (`asNumber`, `asJson`, `asUUID`); resolver selection is cached per parameter.
+`@parameters` uses typed extractors (`pathVariable`, `queryValue`, `bodyValue`, `attributeValue`, `requestSessionValue`, `requestSignalValue`) wrapped by converters (`asNumber`, `asJson`, `asUUID`); resolver selection is cached per parameter.
 
 ### Conditions, interceptors, errors
 

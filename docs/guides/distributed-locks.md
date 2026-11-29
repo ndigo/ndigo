@@ -4,7 +4,7 @@ When several nodes run the same scheduled job, you usually want only one to exec
 
 **Use for:** ensuring exactly one node executes a task across a cluster.
 
-**Not for:** mutual exclusion within a single process; use language-level locks. For work that must run on every node, don't lock.
+**Not for:** mutual exclusion within a single process; use language-level locks or the Web Locks driver. For work that must run on every node, don't lock.
 
 Locks are the shared primitive behind multi-node scheduling and the cluster spine.
 
@@ -14,6 +14,7 @@ Locks are the shared primitive behind multi-node scheduling and the cluster spin
 
 - Model a lock as a lease with a fencing token.
 - Use the in-process driver on a single node.
+- Coordinate same-origin contexts with the Web Locks driver.
 - Move to the Redis driver across nodes.
 - Make a scheduled task single-executor.
 - Handle expired leases and stale holders.

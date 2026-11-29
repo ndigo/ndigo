@@ -10,7 +10,7 @@
  */
 import { test } from 'vitest';
 import { signal as rawSignal } from '@preact/signals-core';
-import { reactive, signal, effect } from '../src/_decorators';
+import { reactive, signal, effect } from '../src/decorators/index';
 import { eventsToSignal, signalToEvents, type EventSink, type EventSource } from '../src/event-bridge';
 import { assertEquivalent, benchName, sink } from '../../../benchmarks/lib/verify';
 

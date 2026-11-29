@@ -5,7 +5,8 @@
   // own include here (see docs/plans/2026-11-03_TSCONFIG_PACKAGE_CONSISTENCY.md).
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    "lib": ["ES2022", "esnext.disposable"]
   },
   "include": ["packages/*/src/**/*.ts"]
 }

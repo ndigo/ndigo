@@ -37,7 +37,6 @@ describe('GenericApplicationContext', () => {
 
     test('it should provide a path', () => {
         expect(context.path).toBe('test');
-
         const parentContext = new GenericApplicationContext('parent');
 
         context.setParent(parentContext);
@@ -507,5 +506,20 @@ describe('refresh scope wiring', () => {
 
         expect(context.getValue('resh')).not.toBe(before); // env2 wired
         context.destroy();
+    });
+});
+
+describe('GenericApplicationContext — lexical disposal', () => {
+    it('releases the context through Symbol.dispose, the using twin of close', () => {
+        const ctx = new GenericApplicationContext('disposable');
+
+        ctx[Symbol.dispose]();
+
+        expect(ctx.destroyed).toBe(true);
+
+        // Idempotent: a second binding/scope exit is a safe no-op.
+        const timestamp = ctx.destroyedTimestamp;
+        ctx[Symbol.dispose]();
+        expect(ctx.destroyedTimestamp).toBe(timestamp);
     });
 });

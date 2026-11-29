@@ -244,6 +244,15 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
     }
 
     /**
+     * The `await using` twin of `close()`: identical teardown for a server
+     * the caller owns directly (`await using server = ...`). Idempotent, so
+     * the graceful-shutdown drain and a scope exit never double-close.
+     */
+    [Symbol.asyncDispose](): Promise<void> {
+        return this.close();
+    }
+
+    /**
      * Marks the value as `Aware` for the factory's aware injection, so
      * `setApplicationContext` is invoked when the entry is registered.
      */

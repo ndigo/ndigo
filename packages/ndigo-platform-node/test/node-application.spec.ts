@@ -46,6 +46,18 @@ describe('createNodeApplication', () => {
         expect(app.server.port).toBe(app.port);
     });
 
+    test('await using releases through Symbol.asyncDispose, idempotently', async () => {
+        const app = await boot();
+        expect(app.server.isRunning).toBe(true);
+
+        await app[Symbol.asyncDispose]();
+        expect(app.server.isRunning).toBe(false);
+
+        // The signal-drain teardown and a scope exit share the guarded close.
+        await app[Symbol.asyncDispose]();
+        expect(app.server.isRunning).toBe(false);
+    });
+
     test('beforeStart runs after refresh and before the socket binds', async () => {
         let serverRunningDuringHook: boolean | undefined;
         let dispatcherReadyDuringHook: boolean | undefined;

@@ -349,6 +349,14 @@ export class GenericApplicationContext extends AsEventEmitter(AsModuleResourceLo
     }
 
     /**
+     * The `using` twin of `close()`: `using ctx = ...` releases the context at
+     * scope exit. Identical to `close()` — terminal, idempotent, synchronous.
+     */
+    [Symbol.dispose](): void {
+        this.close();
+    }
+
+    /**
      * Resolves content locally and then delegates to the parent if needed.
      * Missing content resolves to the key itself, matching the content
      * layer's fallback convention.

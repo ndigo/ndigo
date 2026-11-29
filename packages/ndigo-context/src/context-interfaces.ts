@@ -101,6 +101,16 @@ export interface ApplicationContext
      */
     close(): void;
     /**
+     * The lexical-disposal twin of {@link Destroyable.destroy}: releases the
+     * context through `close()` when the context is bound with `using`.
+     *
+     * `Symbol.dispose` marks *caller-owned* lifetimes — a context created and
+     * bound in a test or a script. A context registered inside another
+     * context is released by its parent's close cascade; do not bind such a
+     * context with `using`.
+     */
+    [Symbol.dispose](): void;
+    /**
      * Retrieves a theme by name.
      * @param name - The optional name of the theme to retrieve. If not provided, the context's default theme is used.
      * @returns The requested theme.

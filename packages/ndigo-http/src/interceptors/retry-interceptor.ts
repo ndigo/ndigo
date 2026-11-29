@@ -3,6 +3,7 @@
  */
 import { HTTPInit, HTTPMethod, ErrorAwareHTTPInterceptor, RequestAwareHTTPInterceptor, HTTP } from '../http';
 import { ResponseError } from '../response-error';
+import { isError } from '@ndigo/util';
 
 /**
  * Configuration options for the retry interceptor.
@@ -214,7 +215,7 @@ export class RetryInterceptor implements ErrorAwareHTTPInterceptor, RequestAware
             const onAbort = (): void => {
                 clearTimeout(timer);
                 const reason = signal.reason;
-                reject(reason instanceof Error ? reason : new DOMException('The operation was aborted.', 'AbortError'));
+                reject(isError(reason) ? reason : new DOMException('The operation was aborted.', 'AbortError'));
             };
 
             signal.addEventListener('abort', onAbort, { once: true });

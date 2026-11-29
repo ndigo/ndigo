@@ -430,6 +430,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Standard error and promise protocols: `@ndigo/util` exports `isError`, which
+  prefers the standard `Error.isError` brand check (cross-realm safe — worker,
+  VM, and child-process errors) with an `instanceof` fallback, and
+  `getErrorMessage`/`toError` use it. Runtime error boundaries (boot, context,
+  HTTP retries, Redis, sockets, cluster, flags) use it too. `toAsyncDestroyable`
+  uses `Promise.try`, so a synchronously throwing dispose rejects instead of
+  throwing out of `destroy()`.
 - Explicit resource management (issue #783): `@ndigo/factory` exports
   `toDestroyable` / `toAsyncDestroyable`, bridging standard
   `Symbol.dispose` / `Symbol.asyncDispose` resources onto the container's

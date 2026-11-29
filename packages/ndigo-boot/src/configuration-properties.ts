@@ -2,7 +2,7 @@
  * `@configurationProperties` — type-safe binding from environment properties.
  */
 import { Constructable, IllegalStateError, JSONValue, classAnnotation } from '@ndigo/core';
-import { getErrorMessage } from '@ndigo/util';
+import { getErrorMessage, isError } from '@ndigo/util';
 import { z } from 'zod';
 import { property } from '@ndigo/context';
 import { defaultValue, nestedConfig } from '@ndigo/context';
@@ -339,7 +339,7 @@ export function resolveConfigurationProperties<T>(
             // value (redacted when a decryptor is wired).
             throw new IllegalStateError(
                 `Cannot bind ${ctor.name}.${key} from "${resolved.key}": ${(error as Error).message}`,
-                error instanceof Error ? { cause: error } : undefined
+                isError(error) ? { cause: error } : undefined
             );
         }
         bindings[resolved.key] = bindingValue(environment, resolved.key, resolved.value);
@@ -398,7 +398,7 @@ function resolveFromSchema<T>(
         const message = getErrorMessage(error);
         throw new IllegalStateError(
             `Cannot bind ${ctor.name} from schema keys (${Object.keys(raw).join(', ')}): ${message}`,
-            error instanceof Error ? { cause: error } : undefined
+            isError(error) ? { cause: error } : undefined
         );
     }
 

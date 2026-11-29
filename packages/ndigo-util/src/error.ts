@@ -2,6 +2,33 @@
  * Error message extraction utilities.
  */
 
+/** The standard brand check, when the engine provides it. */
+const errorIsError = (Error as ErrorConstructor & { isError?: (value: unknown) => boolean }).isError;
+
+/**
+ * Whether a thrown value is an `Error` object.
+ *
+ * Prefers the standard `Error.isError` brand check (cross-realm safe — a
+ * worker, VM, or structured-clone error is recognised) and falls back to
+ * `instanceof` on engines that predate it. Use this instead of
+ * `value instanceof Error` at boundaries where the value may cross a realm.
+ *
+ * @param value - The value to test.
+ * @returns Whether the value is an `Error`.
+ *
+ * @example
+ * ```ts
+ * try {
+ *     riskyOperation();
+ * } catch (error) {
+ *     if (isError(error)) logger.error(error.stack ?? error.message);
+ * }
+ * ```
+ */
+export function isError(value: unknown): value is Error {
+    return errorIsError === undefined ? value instanceof Error : errorIsError(value);
+}
+
 /**
  * Extracts a human-readable message from an unknown thrown value.
  *
@@ -22,7 +49,7 @@
  * ```
  */
 export function getErrorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
+    return isError(error) ? error.message : String(error);
 }
 
 /**
@@ -46,5 +73,5 @@ export function getErrorMessage(error: unknown): string {
  * ```
  */
 export function toError(error: unknown): Error {
-    return error instanceof Error ? error : new Error(String(error));
+    return isError(error) ? error : new Error(String(error));
 }

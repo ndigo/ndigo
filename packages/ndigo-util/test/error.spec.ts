@@ -1,7 +1,8 @@
 /**
  */
 import { describe, test, expect } from 'vitest';
-import { getErrorMessage, toError } from '@ndigo/util';
+import { runInNewContext } from 'node:vm';
+import { getErrorMessage, isError, toError } from '@ndigo/util';
 
 describe('getErrorMessage', function () {
     test('returns the message of an Error instance', function () {
@@ -59,5 +60,28 @@ describe('toError', function () {
     test('wraps non-Error thrown values', function () {
         expect(toError(42).message).toBe('42');
         expect(toError({ message: 'not an Error' }).message).toBe('[object Object]');
+    });
+});
+
+describe('isError', () => {
+    // Cross-realm errors are the reason the brand check exists: a value from a
+    // worker, VM, or child process fails `instanceof Error` here.
+    test('recognises a cross-realm error that instanceof rejects', () => {
+        const foreign = runInNewContext('new Error("foreign")') as Error;
+
+        expect(foreign instanceof Error).toBe(false);
+        expect(isError(foreign)).toBe(true);
+    });
+
+    test('recognises native errors and subclasses', () => {
+        expect(isError(new Error('native'))).toBe(true);
+        expect(isError(new TypeError('typed'))).toBe(true);
+    });
+
+    test('rejects non-error throws and error-shaped objects', () => {
+        expect(isError('message')).toBe(false);
+        expect(isError({ message: 'shaped' })).toBe(false);
+        // `Object.create(Error.prototype)` is not a branded Error.
+        expect(isError(Object.create(Error.prototype))).toBe(false);
     });
 });

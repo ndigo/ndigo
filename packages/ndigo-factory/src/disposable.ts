@@ -83,7 +83,10 @@ export function toAsyncDestroyable(resource: unknown): AsyncDestroyable {
                 return Promise.resolve();
             }
             released = true;
-            return Promise.resolve(dispose()).then(() => undefined);
+            // Promise.try converts a synchronous throw from the resource's
+            // dispose into a rejection — the AsyncDestroyable contract must
+            // never throw synchronously.
+            return Promise.try(dispose).then(() => undefined);
         },
     };
 }

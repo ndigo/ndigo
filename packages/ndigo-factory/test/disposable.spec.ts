@@ -121,6 +121,16 @@ describe('toAsyncDestroyable', () => {
         expect(calls()).toBe(1);
     });
 
+    test('converts a synchronous dispose throw into a rejection', async () => {
+        const resource: Disposable = {
+            [Symbol.dispose](): void {
+                throw new Error('sync boom');
+            },
+        };
+
+        await expect(toAsyncDestroyable(resource).destroy()).rejects.toThrow('sync boom');
+    });
+
     test('propagates a rejection to the awaiting caller', async () => {
         const resource: AsyncDisposable = {
             [Symbol.asyncDispose](): Promise<void> {

@@ -2,6 +2,7 @@
  * Outbound send and receipt tracking for the STOMP client.
  */
 import { RingBuffer } from '@ndigo/core';
+import { isError } from '@ndigo/util';
 import { STOMPProtocolError } from './stomp-frame.js';
 import type { STOMPFrame } from './stomp-frame.js';
 import type { PendingReceipt } from './_stomp-client-internal.js';
@@ -86,7 +87,7 @@ export class STOMPSendTracker {
                 host.sendFrame({ command: 'SEND', headers: { destination, ...ownHeaders }, body: payload });
             } catch (error) {
                 this.#receipts.delete(receiptId);
-                reject(error instanceof Error ? error : new STOMPProtocolError(String(error)));
+                reject(isError(error) ? error : new STOMPProtocolError(String(error)));
                 return;
             }
             receipt.sent = true;
@@ -169,7 +170,7 @@ export class STOMPSendTracker {
                 const receipt = this.#receipts.get(pending.receiptId);
                 if (receipt !== undefined) {
                     this.#receipts.delete(pending.receiptId);
-                    receipt.reject(error instanceof Error ? error : new STOMPProtocolError(String(error)));
+                    receipt.reject(isError(error) ? error : new STOMPProtocolError(String(error)));
                 }
             }
         }

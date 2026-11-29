@@ -18,4 +18,6 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `LockHandle` *(type)* — A held (or previously held) lease. The token is checked by the backend on every mutation, so a handle whose token lost the lease fails loudly rather than corru…
 - `InProcessLockDriver` — The in-process LockDriver. See the module doc for the shared-table semantics; InProcessLockDriver.destroy releases only the leases this instance acquired.
 - `InProcessLockDriverOptions` *(type)* — Options for constructing InProcessLockDriver.
+- `WebLocksLockDriver` — The Web Locks LockDriver. See the module doc for how the lease and fencing semantics map onto the API.
+- `WebLocksLockDriverOptions` *(type)* — Options for constructing WebLocksLockDriver.
 - `LOCK_DRIVER` — Token for the application context's shared LockDriver entry — the `@scheduled({ lock })` runner resolves the driver through it when no driver was passed to the…

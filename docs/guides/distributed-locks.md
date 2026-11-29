@@ -49,6 +49,27 @@ if (lease === null) {
 }
 ```
 
+## Same-origin contexts: Web Locks
+
+Browsers and Node 24+ expose `navigator.locks`, which excludes holders across
+every context of the same origin/agent (tabs, workers, and the Node agent).
+`WebLocksLockDriver` maps the lease contract onto it: acquisition stays
+non-blocking (Web Locks' `ifAvailable`), the TTL is emulated by releasing the
+underlying lock when the lease lapses, and the fencing token is local —
+`renew`/`release` after expiry fail, while Web Locks itself already excludes
+other holders for as long as the request is pending. The token is therefore
+not a distributed fence, and a lock never outlives the request that holds it.
+
+```ts
+import { WebLocksLockDriver } from '@ndigo/locks';
+
+const locks = new WebLocksLockDriver(); // throws where no lock manager exists
+const lease = await locks.acquire('payroll-window', { ttlMs: 30_000 });
+```
+
+Use it for browser-side coordination or a Redis-free Node dev/test path; use
+the Redis driver when coordination must cross machines.
+
 ## Multi node: one Redis connection
 
 Register a durable driver under the `lockDriver` entry to replace the default

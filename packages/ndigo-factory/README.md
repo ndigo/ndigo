@@ -50,6 +50,14 @@ The same hook positions are available as method annotations (`@preInit`,
 container's processor invokes the declared method at the matching position.
 Standalone `new` instances stay inert. See guide 04 §5.
 
+Standard `Symbol.dispose` / `Symbol.asyncDispose` resources bridge in
+explicitly: `toDestroyable(resource)` / `toAsyncDestroyable(resource)` adapt
+them onto `Destroyable` / `AsyncDestroyable` (idempotent, nullish-safe,
+errors propagate; the sync adapter refuses an async-only resource). The
+container never recognizes the symbols on its own — `using` is lexical
+cleanup, and an entry the container owns should not also be bound with
+`using`. See guide 04's "Standard disposal" section.
+
 ## API
 
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in

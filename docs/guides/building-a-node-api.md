@@ -55,7 +55,9 @@ The preset composes, it does not replace:
   the seam for migrations and pre-listen wiring;
 - starts the managed `HTTP_SERVER` and installs the `SIGINT`/`SIGTERM`
   teardown (`shutdown: false` opts out; `resources` adds teardown
-  resources).
+  resources — a standard `Symbol.asyncDispose` resource joins them through
+  `toAsyncDestroyable(resource)` from `@ndigo/factory`, where the release is
+  actually awaited).
 
 When you need to own the sequence, the manual path stays fully supported:
 

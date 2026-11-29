@@ -129,6 +129,11 @@ c.dispose(); // tears down all effects and signals
 
 If the class already has a `destroy()` method, cleanup is chained into it.
 
+`using c = new Counter()` works too: `@reactive` installs `Symbol.dispose`
+with the same one-shot teardown as `destroy()`/`dispose()`. Never `using` an
+instance the container also owns (an entry, a scope-cached value) — the
+teardown is idempotent, but the early release is still a bug.
+
 ### Accessing the Backing Signal
 
 ```ts

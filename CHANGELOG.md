@@ -21,6 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Request-scoped cancellation (`@ndigo/dispatcher`, `@ndigo/platform-node`):
+  every HTTP route carries an `AbortSignal` — `getRequestSignal(route)` for
+  interceptors and readers, `requestSignalValue()` for handler parameters, and
+  `NodeRequest.signal` on the Node platform — aborted when the client
+  disconnects or the shutdown deadline forces in-flight requests closed.
+  Downstream calls (service client, ORM, AI) can derive cancellation from it.
+  A graceful shutdown still gives in-flight requests `shutdownTimeoutMs` to
+  finish; the abort marks the point where the server can no longer complete
+  them.
 - OAuth scope enforcement (issue #377): `Principal.scopes` with
   `hasScope`/`hasAnyScope`, the `@authorizedScopes(...)` decorator, and
   scope checks in `AuthRouteGuard`, `AuthMatrixGuard`, and the socket dispatch

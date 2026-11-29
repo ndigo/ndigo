@@ -141,6 +141,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `historyStateValue` — Factory function: Create a history-state parameter extractor. Reads `history.state` on the browser platform (nested-capable).
 - `dataBinderValue` — Factory function: Create a whole-source data-binding parameter extractor. Binds an entire flat source (e.g. `body`, `query`) into one nested object via `DataBi…
 - `attributeValue` — Factory function: Create a route attribute parameter extractor.
+- `requestSignalValue` — Factory function: bind the request-scoped `AbortSignal`.
 - `headerValue` — Factory function: Create a request-header parameter extractor.
 - `bodyValue` — Factory function: Create a request-body parameter extractor. Omit the name to bind the entire parsed body object (`bodyValue()`).
 - `fileValue` — Factory function: Create a multipart/form-data file-part extractor. The client field name defaults to the method-argument name; pass an explicit name only when…

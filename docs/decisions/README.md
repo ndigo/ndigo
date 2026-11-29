@@ -1,6 +1,6 @@
 # ndigo Decision Records (ADRs)
 
-Architecture Decision Records for the ndigo monorepo — **AD-01..AD-121**,
+Architecture Decision Records for the ndigo monorepo — **AD-01..AD-122**,
 contiguous. Every record captures a decision with its context, the evidence
 (plan, code, commits), the decided shape, consequences, and a revisit trigger.
 
@@ -133,6 +133,7 @@ contiguous. Every record captures a decision with its context, the evidence
 | **AD-119** | 2026-11-28    | Accepted                     | [Annotation keys — grammar-complete, one fact per key, and an advised marker](2026-11-28_AD119_ANNOTATION_KEY_SPACE.md)                                                                                                        |
 | **AD-120** | 2026-11-28    | Accepted                     | [Signals declarations are metadata-backed; execution stays a transformer](2026-11-28_AD120_SIGNALS_DECLARATIONS.md)                                                                                                            |
 | **AD-121** | 2026-11-28    | Accepted                     | [Explicit resource management interop — bridge and caller-owned symbols, no contract change](2026-11-28_AD121_EXPLICIT_RESOURCE_MANAGEMENT_INTEROP.md)                                                                         |
+| **AD-122** | 2026-11-28    | Accepted                     | [Request-scoped cancellation uses the standard AbortSignal protocol](2026-11-28_AD122_REQUEST_SCOPED_CANCELLATION.md)                                                                                                          |
 
 ## Archived ADRs
 

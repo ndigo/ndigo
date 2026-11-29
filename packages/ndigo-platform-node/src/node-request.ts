@@ -67,6 +67,14 @@ export interface NodeRequest {
      * other content type. See `parseMultipart`.
      */
     multipart?: MultipartContext;
+    /**
+     * The request-scoped `AbortSignal` (also available as
+     * `route.attributes[REQUEST_SIGNAL_ATTRIBUTE]`). Aborts when the client
+     * disconnects or the shutdown deadline forces in-flight requests closed.
+     * Absent on routes the adapter did not build (socket upgrades, hand-made
+     * test doubles).
+     */
+    signal?: AbortSignal;
 }
 
 /**

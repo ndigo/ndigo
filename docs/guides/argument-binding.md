@@ -36,6 +36,7 @@ is encoded in the type only where a whole source is bound into an object
 | Session storage | `sessionStorageValue(name)`            | `session-storage:value` | `sessionStorage`                                  | no      | browser  |
 | Local storage   | `localStorageValue(name)`              | `local-storage:value`   | `localStorage`                                    | no      | browser  |
 | Request session | `requestSessionValue(name)`            | `request-session:value` | `request.session`                                 | yes     | node     |
+| Request signal  | `requestSignalValue()`                 | `attribute:value`       | `route.attributes[REQUEST_SIGNAL_ATTRIBUTE]`      | no      | node     |
 | Attribute       | `attributeValue(name)`                 | `attribute:value`       | Framework context (`route.attributes`)            | yes     | both     |
 | Data binding    | `dataBinderValue(source, Target?)`     | `data-{source}:value`   | whole flat source → object (per-platform set, §2) | builds  | both     |
 | Request part    | `requestPart(part?, Target?)`          | `request-part:value`    | multipart JSON/text part                          | JSON    | node     |

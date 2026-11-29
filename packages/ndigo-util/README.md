@@ -17,10 +17,11 @@ Prerequisites for every Ndigo package: Node.js ≥24 and pnpm ≥12.
 ## Getting Started
 
 ```ts
-import { getErrorMessage } from '@ndigo/util';
+import { getErrorMessage, isError } from '@ndigo/util';
 import { isString, like } from '@ndigo/util/types';
 
 getErrorMessage(new Error('boom')); // 'boom'
+isError(workerError); // true even for a cross-realm (worker/VM) Error
 isString('abc'); // true
 like({ then: Function }, thenable); // true — duck-type check
 ```
@@ -29,7 +30,7 @@ like({ then: Function }, thenable); // true — duck-type check
 
 ### Entry points
 
-- **`@ndigo/util`** — `getErrorMessage`, `delay`, `getEnv`, `isDevMode`, `randomHex`, `randomToken`, `is`, `like`
+- **`@ndigo/util`** — `getErrorMessage`, `toError`, `isError`, `delay`, `getEnv`, `isDevMode`, `randomHex`, `randomToken`, `is`, `like`
 - **`@ndigo/util/types`** — `is`, `like`, `isString`, `isNumber`, `isFunction`, `isNil`, `isNotNil`
 - **`@ndigo/util/string`** — `toPascal`, `decodeURIComponent`, `encodeURIComponent`
 

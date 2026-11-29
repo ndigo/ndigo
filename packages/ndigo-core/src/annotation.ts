@@ -19,8 +19,9 @@
  * use, so one object carries the whole declaration contract.
  */
 import '@tsmetadata/polyfill';
+import { registerUnadvisedAnnotationKey } from './_annotation-registry.js';
+import { type AnnotationOptions } from './annotation-registry.js';
 import { assertDecoratorTarget } from './annotation-util.js';
-import { registerUnadvisedAnnotationKey, type AnnotationOptions } from './annotation-registry.js';
 import { ensureSymbolMetadata, metadataOf, metadataMembers } from './metadata.js';
 
 /**

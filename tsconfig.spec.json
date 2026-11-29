@@ -12,7 +12,7 @@
     // modules with `.ts` specifiers (Node's native type stripping) — the
     // noEmit lane here permits the extension without rewriting.
     "allowImportingTsExtensions": true,
-    "lib": ["ES2024", "DOM", "DOM.Iterable", "esnext.disposable"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable", "esnext.disposable", "esnext.promise"],
     "types": ["node", "vitest/globals"],
     "paths": {
       "@ndigo/util/crypto": ["./packages/ndigo-util/src/crypto"],

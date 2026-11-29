@@ -15,7 +15,7 @@
  * SDK's hook contract (`OpenFeature.addHooks` in the browser).
  */
 import { SpanKind, SpanStatusCode, trace, type Span } from '@opentelemetry/api';
-import { toError } from '@ndigo/util';
+import { toError, isError } from '@ndigo/util';
 import type {
     BeforeHookContext,
     EvaluationDetails,
@@ -122,10 +122,7 @@ export class FeatureFlagTelemetryHook implements Hook {
         // OpenFeature errors carry their classification on `code`; duck-typed
         // so the hook does not import the SDK's error class hierarchy.
         const code = (error as { code?: unknown } | null)?.code;
-        span.setAttribute(
-            'error.type',
-            typeof code === 'string' ? code : error instanceof Error ? error.name : 'unknown'
-        );
+        span.setAttribute('error.type', typeof code === 'string' ? code : isError(error) ? error.name : 'unknown');
     }
 
     /**

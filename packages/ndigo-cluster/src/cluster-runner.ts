@@ -18,7 +18,7 @@
 import { spawn } from 'node:child_process';
 import { getLogger } from '@ndigo/log';
 import { Deque } from '@ndigo/core';
-import { delay } from '@ndigo/util';
+import { delay, isError } from '@ndigo/util';
 
 const logger = getLogger('ndigo-cluster:runner');
 
@@ -199,7 +199,7 @@ function describeError(error: unknown): string {
     if (typeof error === 'string') {
         return error;
     }
-    if (error instanceof Error && typeof error.message === 'string' && error.message.length > 0) {
+    if (isError(error) && typeof error.message === 'string' && error.message.length > 0) {
         return error.message;
     }
     return String(error);

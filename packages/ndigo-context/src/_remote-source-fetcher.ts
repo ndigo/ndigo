@@ -5,6 +5,7 @@
 import { IllegalStateError, JSONObject } from '@ndigo/core';
 import { getLogger } from '@ndigo/log';
 import type { RemoteSourceOptions } from './remote-property-source-types.js';
+import { isError } from '@ndigo/util';
 
 const logger = getLogger('ndigo-context:remote-property-source');
 
@@ -227,7 +228,7 @@ export class RemoteSourceFetcher {
      * document/ETag stay applied and consistent; the next tick retries.
      */
     #keepLastGood(cause: unknown): false {
-        const detail = cause instanceof Error ? `: ${cause.message}` : '';
+        const detail = isError(cause) ? `: ${cause.message}` : '';
         logger.warn(
             `[@ndigo/context] Remote config poll failed for source "${this.#options.name}" — keeping last-good values` +
                 detail
@@ -245,7 +246,7 @@ export class RemoteSourceFetcher {
      * @throws When `optional: false` on the first fetch.
      */
     #handleBootFailure(failure: string, cause?: unknown): false {
-        const reason = cause instanceof Error ? ` (${cause.message})` : '';
+        const reason = isError(cause) ? ` (${cause.message})` : '';
         if (this.#options.optional) {
             logger.warn(
                 `[@ndigo/context] Remote config fetch failed at boot (${failure}) for source "${this.#options.name}" — ` +
@@ -258,7 +259,7 @@ export class RemoteSourceFetcher {
             `Remote config fetch failed (${failure}) for "${this.#options.url}" (source "${this.#options.name}"): ` +
                 `optional:false — boot aborts.` +
                 reason,
-            cause instanceof Error ? { cause } : undefined
+            isError(cause) ? { cause } : undefined
         );
     }
 }

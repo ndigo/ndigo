@@ -17,6 +17,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `getEnv` — Reads an environment variable, returning `fallback` when the variable is unset. The single accessor for direct `process.env` reads (C-14): it is safe in enviro…
 - `isDevMode` — True when runtime warnings are desired: any environment except an explicit production build. Guards against referencing `process` in environments where it is a…
 - `getErrorMessage` — Extracts a human-readable message from an unknown thrown value.
+- `isError` — Whether a thrown value is an `Error` object.
 - `toError` — Normalizes an unknown thrown value into an `Error` instance.
 - `delay` — Resolves after `ms` milliseconds.
 - `randomHex`

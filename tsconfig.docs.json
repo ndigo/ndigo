@@ -6,7 +6,7 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "lib": ["ES2022", "esnext.disposable"]
+    "lib": ["ES2022", "esnext.disposable", "esnext.promise"]
   },
   "include": ["packages/*/src/**/*.ts"]
 }

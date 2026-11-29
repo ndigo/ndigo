@@ -14,6 +14,7 @@ import type { STOMPFrameRouter } from './_stomp-client-frames.js';
 import type { STOMPConnectorHost } from './_stomp-client-connector.js';
 import type { STOMPLifecycleHost } from './_stomp-client-lifecycle.js';
 import type { STOMPFailHost } from './_stomp-client-fail.js';
+import { isError } from '@ndigo/util';
 
 /** The client state the collaborator hosts read through. */
 export interface STOMPClientCore {
@@ -155,7 +156,7 @@ export function createSTOMPClientHosts(core: STOMPClientCore): STOMPClientHosts 
                         // unexpected throw here would be an unhandled
                         // rejection and would strand the session half-open.
                         core.onOpen().catch((error: unknown) => {
-                            core.fail(error instanceof Error ? error.message : 'stomp session error');
+                            core.fail(isError(error) ? error.message : 'stomp session error');
                         });
                     }
                 });

@@ -35,6 +35,7 @@ const primitiveNameOf = (name: string): PrimitiveLike | undefined => {
 
 import type { PropertyResolver, ResolverOptions, PropertyIndex } from './property-resolver-types';
 import { PrototypeChainIndex, FlatMergedIndex } from './property-index';
+import { isError } from '@ndigo/util';
 
 // Re-export moved contracts for backward compat.
 export * from './property-resolver-types';
@@ -316,7 +317,7 @@ export class PrototypalPropertyResolver implements PropertyResolver {
             // the plaintext is not reachable through the error chain either.
             throw new IllegalStateError(
                 `Property "${key}" could not be converted to ${targetName ?? String(targetType)}: ${this.#diagnosticValue(value)}`,
-                !this.#options.secretDecryptor && error instanceof Error ? { cause: error } : undefined
+                !this.#options.secretDecryptor && isError(error) ? { cause: error } : undefined
             );
         }
         // NaN rejection: NumberConverter yields NaN for non-numeric strings.

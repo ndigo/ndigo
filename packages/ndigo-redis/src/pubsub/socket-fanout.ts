@@ -6,6 +6,7 @@ import { IllegalStateError } from '@ndigo/core';
 import type { SocketFanout, SocketFanoutMessage, SocketFanoutScope } from '@ndigo/socket';
 import type { AsyncDestroyable } from '@ndigo/factory';
 import { RedisConnection } from '../connection';
+import { isError } from '@ndigo/util';
 
 /**
  * Options for the Redis socket fan-out: the borrowed command `connection`, a
@@ -231,7 +232,7 @@ export class RedisSocketFanout implements SocketFanout, AsyncDestroyable {
                 const decoded = this.#decode(wire);
                 if (decoded.origin !== this.#origin) receive(decoded.message);
             } catch (error) {
-                this.#decodeError = error instanceof Error ? error : new Error('Invalid socket fanout message');
+                this.#decodeError = isError(error) ? error : new Error('Invalid socket fanout message');
                 this.#decodeErrorAt = Date.now();
             }
         };

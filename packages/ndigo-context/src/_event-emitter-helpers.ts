@@ -4,6 +4,7 @@
 import { is, isFunction, isNil, isNumber, isString } from '@ndigo/util/types';
 import { createNull } from '@ndigo/core';
 import type { EventEmitter, EventHandler, EventListener, EventType } from './event-emitter';
+import { isError } from '@ndigo/util';
 
 /** Internal symbol property for storing event data. */
 export const $events = '@@emitter/events';
@@ -290,7 +291,7 @@ export function emitEvent(emitter: EventEmitter, type: EventType, data: unknown[
 
     if (!isNil(_events)) {
         if (type === 'error' && !_events.error) {
-            if (data[0] instanceof Error) {
+            if (isError(data[0])) {
                 throw data[0];
             }
             throw new Error('Uncaught, unspecified "error" event.');

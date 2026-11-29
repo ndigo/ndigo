@@ -72,12 +72,29 @@ nesting, because both transaction managers reject an already-active transaction.
 | `@ndigo/signals` | `@effect`   | member transformer | Queues the bound method for `@reactive`                                  |
 | `@ndigo/signals` | `@reactive` | class transformer  | Returns a subclass that rewrites accessors before field initializers run |
 
-None of the four writes `Symbol.metadata`: the values they need are per
-instance, and the record is per class — the execution runtime's decision on
-the signals construction handoff. The handoff lives on the instance under
-the registered `Symbol.for('ndigo.signals.pending')`, non-enumerable and
-drained by `@reactive`; post-construction registries are invisible
-`WeakMap`s.
+They are transformers because their execution needs per-instance state, which a
+per-class metadata record cannot hold. They still **declare**: each writes a
+member (or class) key into `Symbol.metadata`, so tooling can discover reactive
+members and detect a missing `@reactive` without importing the package.
+
+| Key                         | Written by  | Meaning                                  |
+| :-------------------------- | :---------- | :--------------------------------------- |
+| `signals:signal:<field>`    | `@signal`   | the field is a reactive signal           |
+| `signals:computed:<getter>` | `@computed` | the getter is a memoized computed        |
+| `signals:effect:<method>`   | `@effect`   | the method runs as a reactive effect     |
+| `signals:reactive`          | `@reactive` | the class activates its declared members |
+
+The per-instance values stay out of the record: the construction handoff lives
+on the instance under the registered `Symbol.for('ndigo.signals.pending')`,
+non-enumerable and drained by `@reactive`; post-construction registries are
+invisible `WeakMap`s. `@computed` writes its declaration through
+`writeMetadata` because getter contexts have no annotation factory.
+
+**Decorator order:** `@reactive` returns a subclass, so it must be the
+innermost class decorator (written closest to the class). It then runs first,
+and every outer class decorator receives the activated subclass — a decorator
+applied before it captures the undecorated class (notably `@tagMapping`, which
+defines the custom element).
 
 ## Not decorators
 

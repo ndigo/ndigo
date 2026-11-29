@@ -78,6 +78,40 @@ class NamedCounter extends Counter {
 
 Without the subclass `@reactive`, a subclass `@signal` field stays a plain property and subclass `@effect` methods never run; `getSignal` throws to point this out.
 
+**Decorator order.** `@reactive` returns a subclass, so write it closest to the
+class: it runs first, and every class decorator above it receives the
+activated class. A decorator applied before it captures the undecorated class
+— `@tagMapping`, which defines the custom element, would register that one:
+
+```ts
+@tagMapping('my-counter') // receives the activated subclass
+@reactive // runs first
+class MyCounter {
+    @signal count = 0;
+}
+```
+
+Applying `@reactive` twice to one class throws — each application wraps
+construction again.
+
+### Discovery
+
+The decorators also **declare** what they activate, so tooling can find
+reactive members without importing this package:
+
+| Key                         | Written by  |
+| :-------------------------- | :---------- |
+| `signals:signal:<field>`    | `@signal`   |
+| `signals:computed:<getter>` | `@computed` |
+| `signals:effect:<method>`   | `@effect`   |
+| `signals:reactive`          | `@reactive` |
+
+The keys live on the class's `Symbol.metadata` record (readable through
+`getSymbolMetadata` in `@ndigo/core`). A class that declares
+`signals:signal`/`signals:effect` but carries no `signals:reactive` is missing
+`@reactive` — the static twin of the `getSignal` diagnostic. Signal _values_
+stay per instance; nothing value-bearing is recorded on the class.
+
 ### Lifecycle Disposal
 
 ```ts

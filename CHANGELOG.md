@@ -409,6 +409,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Signals declarations (#842): `@signal`, `@computed`, `@effect`, and
+  `@reactive` now record `signals:signal:<field>`,
+  `signals:computed:<getter>`, `signals:effect:<method>`, and
+  `signals:reactive` on the class metadata record, so tooling can discover
+  reactive members — and detect a class that declares them without `@reactive`
+  — without importing `@ndigo/signals`. Execution stays definition-time:
+  values remain per instance in the construction handoff. `@reactive` now
+  preserves the declared class name, throws when applied twice, and documents
+  the required decorator order (innermost, so outer class decorators receive
+  the activated subclass; `@tagMapping` in particular).
 - Annotation key space (issue #838): every annotation key now follows the
   `<namespace>:<name>[:<member>]` grammar and every decorator writes one key.
   `@scheduled` stores under `schedule:scheduled:<method>` (was

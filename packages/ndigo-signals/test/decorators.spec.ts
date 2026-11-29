@@ -1,6 +1,7 @@
 /**
  */
 import { describe, it, expect } from 'vitest';
+import { getSymbolMetadata, isAdvisedAnnotationKey } from '@ndigo/core';
 import { signal, computed, effect, reactive, getSignal } from '../src/decorators/index';
 
 describe('@signal with @reactive', () => {
@@ -515,5 +516,110 @@ describe('the construction handoff', () => {
         expect(Object.getOwnPropertySymbols(child)).toContain(pendingKey);
         expect(child.base).toBe(1);
         expect(() => getSignal(child, 'child')).toThrow(/is declared on a subclass of a @reactive class/);
+    });
+});
+
+describe('@reactive identity', () => {
+    it('preserves the declared class name through the wrapper', () => {
+        @reactive
+        class Counter {
+            @signal count = 0;
+        }
+
+        expect(Counter.name).toBe('Counter');
+        expect(new Counter().constructor.name).toBe('Counter');
+    });
+
+    it('throws when applied twice to one class', () => {
+        expect(() => {
+            @reactive
+            @reactive
+            class Twice {
+                @signal count = 0;
+            }
+            void Twice;
+        }).toThrow(/applied twice/);
+    });
+
+    it('still allows a subclass its own @reactive', () => {
+        @reactive
+        class Base {
+            @signal base = 1;
+        }
+
+        @reactive
+        class Child extends Base {
+            @signal child = 2;
+        }
+
+        const child = new Child();
+        expect(child.base).toBe(1);
+        expect(child.child).toBe(2);
+    });
+
+    it('a class decorator applied after @reactive receives the activated class', () => {
+        const seen: unknown[] = [];
+        const capture = <T extends new (...args: unknown[]) => object>(
+            target: T,
+            _context: ClassDecoratorContext<T>
+        ): T => {
+            seen.push(target);
+            return target;
+        };
+
+        @capture
+        @reactive
+        class Ordered {
+            @signal count = 1;
+        }
+
+        // The documented order: @reactive is written closest to the class, so
+        // it runs first and `capture` receives the activated subclass.
+        expect(seen[0]).toBe(Ordered);
+        expect(new Ordered().count).toBe(1);
+    });
+});
+
+describe('declaration metadata', () => {
+    @reactive
+    class Annotated {
+        @signal count = 0;
+
+        @computed get doubled(): number {
+            return this.count * 2;
+        }
+
+        @effect noop(): void {
+            /* no-op */
+        }
+    }
+
+    it('records the class and member declarations on the metadata record', () => {
+        const metadata = getSymbolMetadata(Annotated);
+        expect(metadata['signals:reactive']).toBe(true);
+        expect(metadata['signals:signal:count']).toBe(true);
+        expect(metadata['signals:computed:doubled']).toBe(true);
+        expect(metadata['signals:effect:noop']).toBe(true);
+    });
+
+    it('is discoverable through an instance, without importing runtime state', () => {
+        expect(getSymbolMetadata(new Annotated())['signals:signal:count']).toBe(true);
+    });
+
+    it('flags declarations for a missing @reactive statically', () => {
+        class Unactivated {
+            @signal count = 0;
+        }
+
+        const metadata = getSymbolMetadata(Unactivated);
+        expect(metadata['signals:signal:count']).toBe(true);
+        expect(metadata['signals:reactive']).toBeUndefined();
+    });
+
+    it('keeps the declarations out of the advice diagnostic', () => {
+        expect(isAdvisedAnnotationKey('signals:signal')).toBe(false);
+        expect(isAdvisedAnnotationKey('signals:computed')).toBe(false);
+        expect(isAdvisedAnnotationKey('signals:effect')).toBe(false);
+        expect(isAdvisedAnnotationKey('signals:reactive')).toBe(false);
     });
 });

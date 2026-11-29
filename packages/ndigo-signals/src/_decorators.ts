@@ -8,7 +8,32 @@ import {
     type Signal,
     type ReadonlySignal,
 } from '@preact/signals-core';
-import { IllegalStateError } from '@ndigo/core';
+import {
+    annotationHandle,
+    assertDecoratorTarget,
+    classAnnotation,
+    fieldAnnotation,
+    IllegalStateError,
+    methodAnnotation,
+    writeMetadata,
+} from '@ndigo/core';
+
+// ── Declaration metadata ─────────────────────────────────────────────────────
+//
+// The decorators execute per instance (signals, effects, accessors), but they
+// also *declare* which members are reactive in the class's metadata record.
+// The declaration is what tooling reads — inspect, devtools, a
+// missing-`@reactive` check — without importing this package; the values stay
+// per instance, in the pending slot and the registries above. `@computed`
+// writes through `writeMetadata` because getter contexts have no annotation
+// factory yet.
+const signalSpec = fieldAnnotation<true>('signals:signal', { advised: false }),
+    computedSpec = annotationHandle<true>('signals:computed', { advised: false }),
+    effectSpec = methodAnnotation<true>('signals:effect', { advised: false }),
+    reactiveSpec = classAnnotation<true>('signals:reactive', { advised: false });
+
+/** Own-class marker a second `@reactive` application trips on. */
+const REACTIVE_MARKER = Symbol.for('ndigo.signals.reactive');
 
 // ── Runtime registries ───────────────────────────────────────────────────────
 //
@@ -175,7 +200,7 @@ export function getSignal<T>(instance: object, field: string): Signal<T> | undef
     // the @reactive class decorator is silently inert — the decorators store
     // pending metadata that never activates. Fail loudly instead of returning
     // undefined with a "working" appearance.
-    const ctorName = (instance as object).constructor?.name ?? 'object';
+    const ctorName = (instance as object).constructor?.name || 'object';
     const pending = readPending(instance);
     const pendingSignals = pending?.signals;
     if (pendingSignals !== undefined && pendingSignals.size > 0) {
@@ -221,6 +246,7 @@ export function signal<T extends object, V>(
     _target: undefined,
     context: ClassFieldDecoratorContext<T, V>
 ): (this: T, initialValue: V) => V {
+    signalSpec(true)(_target, context);
     const fieldName = context.name as string;
 
     return function (this: T, initialValue: V): V {
@@ -249,6 +275,8 @@ export function signal<T extends object, V>(
  * ```
  */
 export function computed<T>(target: () => T, context: ClassGetterDecoratorContext<object, T>): () => T {
+    assertDecoratorTarget(context, ['getter'], 'computed');
+    writeMetadata(context.metadata, `${computedSpec.key}:${String(context.name)}`, true);
     const fieldName = context.name;
 
     return function (this: object): T {
@@ -289,6 +317,10 @@ export function computed<T>(target: () => T, context: ClassGetterDecoratorContex
  * ```
  */
 export function effect(target: (...args: unknown[]) => void, context: ClassMethodDecoratorContext<object>): void {
+    // The primitive types its context against the unparameterized class; the
+    // runtime decorator contract is identical, so the assertion stays at the
+    // declaration boundary.
+    effectSpec(true)(target, context as ClassMethodDecoratorContext);
     // Store the method reference for @reactive to process
     context.addInitializer(function (this: object): void {
         const pending = pendingOf(this);
@@ -322,17 +354,33 @@ export function effect(target: (...args: unknown[]) => void, context: ClassMetho
  *     @signal label = 'unnamed';
  * }
  * ```
+ *
+ * **Decorator order.** `@reactive` returns a subclass, so it must be the
+ * innermost class decorator — written closest to the class. It then runs
+ * before every outer class decorator, which receives the activated subclass;
+ * a decorator applied before `@reactive` captures the undecorated class
+ * instead (`@tagMapping` would define the custom element with it). Applying
+ * `@reactive` twice to one class throws, because each application wraps
+ * construction again.
  */
 export function reactive<T extends new (...args: unknown[]) => object>(
     target: T,
-    _context: ClassDecoratorContext<T>
+    context: ClassDecoratorContext<T>
 ): T {
+    if (Object.hasOwn(target, REACTIVE_MARKER)) {
+        throw new IllegalStateError(
+            `@reactive was applied twice to '${target.name || 'a class'}' — each application wraps construction, ` +
+                'so remove the duplicate class decorator.'
+        );
+    }
+    reactiveSpec(true)(target, context);
+
     // TS2545 only allows a `class extends <type-var>` constructor to be written
     // as (...args: any[]), which is banned repo-wide. Widen the base to a concrete
     // constructor so the mixin can accept unknown[] args; the returned class
     // literally extends `target`, so it still is exactly `T` plus extra wiring.
     const Base: new (...args: unknown[]) => object = target;
-    return class extends Base {
+    const Reactive = class extends Base {
         constructor(...args: unknown[]) {
             super(...args);
 
@@ -415,4 +463,10 @@ export function reactive<T extends new (...args: unknown[]) => object>(
         }
         // The source type is wider than this consumer's contract; the assertion is confined to this boundary.
     } as unknown as T;
+
+    // Preserve the declared name: the wrapper is anonymous, and diagnostics,
+    // inspect labels, and `constructor.name` callers must not degrade to ''.
+    Object.defineProperty(Reactive, 'name', { value: target.name, configurable: true });
+    Object.defineProperty(Reactive, REACTIVE_MARKER, { value: true });
+    return Reactive;
 }

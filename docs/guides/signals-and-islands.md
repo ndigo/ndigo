@@ -82,9 +82,20 @@ class SignalsCounter extends AbstractWebComponent {
 
 - `@reactive` is a class decorator that activates the `@signal` fields,
   `@computed` getters, and `@effect` methods declared on that class.
+- **Decorator order matters**: `@reactive` returns a subclass, so write it
+  closest to the class. It runs first, and every class decorator above it
+  receives the activated class — `@tagMapping`, which defines the custom
+  element, must sit above `@reactive` or it registers the unactivated class.
+  Applying `@reactive` twice throws.
 - Decorators are **not inherited**: a subclass declaring reactive members
   needs its own `@reactive`; otherwise the pending metadata never activates and
   `getSignal` throws instead of leaving silently inert fields.
+- The declarations are **discoverable**: `@signal`, `@computed`, `@effect`, and
+  `@reactive` record `signals:signal:<field>`, `signals:computed:<getter>`,
+  `signals:effect:<method>`, and `signals:reactive` on the class's
+  `Symbol.metadata` record, so tooling can list reactive members — and detect a
+  class that declares them without `@reactive` — without importing
+  `@ndigo/signals`. Signal values stay per instance.
 - `getSignal(instance, field)` returns the backing `Signal` when one is needed
   outside the field accessors.
 - When the class defines `destroy`/`dispose`, activation wraps them to

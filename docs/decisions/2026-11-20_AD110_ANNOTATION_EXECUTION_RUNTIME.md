@@ -86,12 +86,12 @@ layer a name that says what it does: **`@ndigo/advice`** replaces
 - **The signals declaration half is not on the metadata record.** The
   construction handoff no longer uses package-private WeakMaps: it lives on the
   instance under `Symbol.for('ndigo.signals.pending')`, non-enumerable and
-  deleted once `@reactive` drains it (D-16). What remains of AD-109 D8 is the
+  deleted once `@reactive` drains it (D-16). What remained of AD-109 D8 was the
   _declaration_ — recording which members are reactive in `Symbol.metadata` so a
-  consumer can discover them without importing `@ndigo/signals`. That needs a
-  field/accessor annotation primitive beside `methodAnnotation` /
-  `classAnnotation` in `@ndigo/core`, and nothing reads it today. The
-  per-instance _value_ can never move: the metadata record is per class.
+  consumer can discover them without importing `@ndigo/signals`. **Resolved by
+  [AD-120](2026-11-28_AD120_SIGNALS_DECLARATIONS.md):** the decorators now
+  declare `signals:signal` / `signals:computed` / `signals:effect` /
+  `signals:reactive`, while the per-instance _value_ stays out of the record.
 
 ## Refs
 

@@ -579,3 +579,107 @@ describe('AsConditionalEventEmitter', () => {
         });
     });
 });
+
+describe('signal-backed subscriptions', () => {
+    test('removes the listener when the signal aborts', () => {
+        const emitter = new Emitter();
+        const controller = new AbortController();
+        const seen: number[] = [];
+        emitter.on('change', (value: number) => seen.push(value), { signal: controller.signal });
+
+        emitter.emit('change', 1);
+        controller.abort();
+        emitter.emit('change', 2);
+
+        expect(seen).toEqual([1]);
+        expect(emitter.listenerCount('change')).toBe(0);
+    });
+
+    test('never registers with a pre-aborted signal', () => {
+        const emitter = new Emitter();
+        const controller = new AbortController();
+        controller.abort();
+        const listener = vi.fn();
+
+        emitter.on('change', listener, { signal: controller.signal });
+
+        expect(emitter.listenerCount('change')).toBe(0);
+        emitter.emit('change');
+        expect(listener).not.toHaveBeenCalled();
+    });
+
+    test('removes only the aborted subscription', () => {
+        const emitter = new Emitter();
+        const first = new AbortController();
+        const second = new AbortController();
+        const a = vi.fn();
+        const b = vi.fn();
+        emitter.on('change', a, { signal: first.signal });
+        emitter.on('change', b, { signal: second.signal });
+
+        first.abort();
+        emitter.emit('change');
+
+        expect(a).not.toHaveBeenCalled();
+        expect(b).toHaveBeenCalledOnce();
+        expect(emitter.listenerCount('change')).toBe(1);
+    });
+
+    test('off removes a signal-backed listener and detaches its abort listener', () => {
+        const emitter = new Emitter();
+        const controller = new AbortController();
+        const removeAbortListener = vi.spyOn(controller.signal, 'removeEventListener');
+        const listener = vi.fn();
+        emitter.on('change', listener, { signal: controller.signal });
+
+        emitter.off('change', listener);
+
+        expect(emitter.listenerCount('change')).toBe(0);
+        expect(removeAbortListener).toHaveBeenCalled();
+
+        // Aborting after removal is a clean no-op.
+        expect(() => controller.abort()).not.toThrow();
+        emitter.emit('change');
+        expect(listener).not.toHaveBeenCalled();
+    });
+
+    test('clear detaches abort listeners for discarded subscriptions', () => {
+        const emitter = new Emitter();
+        const controller = new AbortController();
+        const removeAbortListener = vi.spyOn(controller.signal, 'removeEventListener');
+        emitter.on('change', () => undefined, { signal: controller.signal });
+
+        emitter.clear('change');
+
+        expect(emitter.listenerCount('change')).toBe(0);
+        expect(removeAbortListener).toHaveBeenCalled();
+    });
+
+    test('once respects the signal', () => {
+        const ConditionalEmitter = AsConditionalEventEmitter(Emitter);
+        const emitter = new ConditionalEmitter();
+        const controller = new AbortController();
+        const listener = vi.fn();
+        emitter.once('change', listener, { signal: controller.signal });
+
+        controller.abort();
+        emitter.emit('change');
+        emitter.emit('change');
+
+        expect(listener).not.toHaveBeenCalled();
+    });
+
+    test('once still fires exactly once before an abort', () => {
+        const ConditionalEmitter = AsConditionalEventEmitter(Emitter);
+        const emitter = new ConditionalEmitter();
+        const controller = new AbortController();
+        const listener = vi.fn();
+        emitter.once('change', listener, { signal: controller.signal });
+
+        emitter.emit('change');
+        emitter.emit('change');
+        controller.abort();
+
+        expect(listener).toHaveBeenCalledOnce();
+    });
+});

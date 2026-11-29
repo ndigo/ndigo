@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Signal-backed event subscriptions (`@ndigo/context`): `Emitter.on` and
+  `once` accept `{ signal }` (an `AbortSignal`). Aborting the signal removes
+  the listener; a pre-aborted signal never registers it; a listener removed
+  first (`off`, `clear`, `destroy`) detaches its abort listener so a live
+  signal never retains the emitter. The DOM `addEventListener` shape, matching
+  the framework's other cancellation surfaces.
 - Request-scoped cancellation (`@ndigo/dispatcher`, `@ndigo/platform-node`):
   every HTTP route carries an `AbortSignal` — `getRequestSignal(route)` for
   interceptors and readers, `requestSignalValue()` for handler parameters, and

@@ -5,9 +5,11 @@
 import { Constructable } from '@ndigo/core';
 import {
     $every,
+    addAbortableEventListener,
     addConditionalEventListener,
     addEventHandlers,
     addEventListener,
+    attachAbortCleanup,
     addFiniteEventListener,
     emitAllEvents,
     getEventTypes,
@@ -25,6 +27,7 @@ import type {
     EventHandler,
     EventType,
     EventHandlers,
+    EventSubscriptionOptions,
 } from './event-emitter-types';
 
 /**
@@ -84,9 +87,10 @@ export const AsConditionalEventEmitter = <T extends Constructable<EventEmitter>>
          *
          * @param type - The event type.
          * @param listener - The listener to register.
+         * @param options - Subscription lifetime options (`signal`).
          * @returns This emitter.
          */
-        once(type: string | symbol = $every, listener: Function): this {
+        once(type: string | symbol = $every, listener: Function, options?: EventSubscriptionOptions): this {
             if (typeof type === 'function' && typeof listener === 'undefined') {
                 listener = type;
                 type = $every;
@@ -96,7 +100,10 @@ export const AsConditionalEventEmitter = <T extends Constructable<EventEmitter>>
                 throw new TypeError('listener must be a function');
             }
 
-            addFiniteEventListener(this, type, 1, listener as EventListener);
+            const stored = addFiniteEventListener(this, type, 1, listener as EventListener);
+            if (options?.signal !== undefined) {
+                attachAbortCleanup(this, type, stored, options.signal);
+            }
             return this;
         }
 
@@ -256,9 +263,10 @@ export const AsEventEmitter = <T extends Constructable>(superclass: T): Construc
          *
          * @param type - The event type.
          * @param listener - The listener to register.
+         * @param options - Subscription lifetime options (`signal`).
          * @returns This emitter.
          */
-        on(type: EventType | EventHandlers = $every, listener?: Function): this {
+        on(type: EventType | EventHandlers = $every, listener?: Function, options?: EventSubscriptionOptions): this {
             if (typeof listener === 'undefined') {
                 if (typeof type === 'function') {
                     listener = type;
@@ -267,6 +275,11 @@ export const AsEventEmitter = <T extends Constructable>(superclass: T): Construc
                     addEventHandlers(this, type as EventHandlers, false);
                     return this;
                 }
+            }
+
+            if (options?.signal !== undefined && typeof listener === 'function') {
+                addAbortableEventListener(this, type as EventType, listener as EventListener, options.signal);
+                return this;
             }
 
             addEventListener(this, type as EventType, listener as EventListener, NaN);

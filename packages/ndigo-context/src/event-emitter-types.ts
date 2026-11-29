@@ -55,6 +55,23 @@ export type EventType = string | symbol;
  * emitter.emit('change', 42);
  * ```
  */
+/**
+ * Options for a signal-backed subscription (`on` / `once`).
+ *
+ * @example
+ * ```ts
+ * emitter.on('change', listener, { signal: controller.signal });
+ * ```
+ */
+export interface EventSubscriptionOptions {
+    /**
+     * The subscription's lifetime. Aborting the signal removes the listener;
+     * a pre-aborted signal never registers it. Listeners removed first
+     * (`off`, `clear`, `destroy`) detach their abort listener in turn.
+     */
+    signal?: AbortSignal;
+}
+
 export interface EventEmitter {
     /**
      * Emits an event to the listeners registered for the given type.
@@ -89,9 +106,10 @@ export interface EventEmitter {
      *
      * @param type - The event type.
      * @param listener - The listener to register.
+     * @param options - Subscription lifetime options (`signal`).
      * @returns This emitter.
      */
-    on(type: EventType | EventHandlers, listener?: Function): this;
+    on(type: EventType | EventHandlers, listener?: Function, options?: EventSubscriptionOptions): this;
     /**
      * Removes a listener for an event type.
      *
@@ -147,9 +165,10 @@ export interface ConditionalEventEmitter extends EventEmitter {
      *
      * @param type - The event type.
      * @param listener - The listener to register.
+     * @param options - Subscription lifetime options (`signal`).
      * @returns This emitter.
      */
-    once(type: EventType, listener: Function): this;
+    once(type: EventType, listener: Function, options?: EventSubscriptionOptions): this;
     /**
      * Registers a listener that removes itself when it returns `true`.
      *

@@ -68,7 +68,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `EventHandler` *(type)* — A single listener or a listener list for an event type.
 - `EventHandlers` *(type)* — Mapping from event type to handler(s).
 - `EventType` *(type)* — Event type supported by the emitter.
-- `EventEmitter` *(type)* — Emits and manages event listeners.
+- `EventSubscriptionOptions` *(type)* — Options for a signal-backed subscription (`on` / `once`).
+- `EventEmitter` *(type)*
 - `AsyncEventEmitter` *(type)* — Event emitter with microtask-based dispatch.
 - `ConditionalEventEmitter` *(type)* — Event emitter with conditional and finite listeners.
 - `PositionalEventEmitter` *(type)* — Event emitter that supports listener insertion positions.

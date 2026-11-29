@@ -12,6 +12,12 @@ export const $every = '@@emitter/every';
 /** Matcher for `onEventName` style handler keys. */
 const onMatcher = /^on(.+)$/;
 
+/** Symbol property carrying the abort-listener cleanup for a subscription. */
+const abortCleanup = Symbol('ndigo:abortCleanup');
+
+/** A listener registered through a signal: carries its abort-listener cleanup. */
+type AbortableListener = EventListener & { [abortCleanup]?: () => void };
+
 /**
  * The per-emitter listener registry.
  *
@@ -48,7 +54,11 @@ const greaterThanOrEqualZero = (value: number): boolean => value >= 0,
     isSymbol = is(Symbol) as (value: unknown) => value is symbol,
     lastIndexOfColon = (value: string): number => value.lastIndexOf(':');
 
-export function addConditionalEventListener(emitter: EventEmitter, type: EventType, listener: EventListener): void {
+export function addConditionalEventListener(
+    emitter: EventEmitter,
+    type: EventType,
+    listener: EventListener
+): EventListener {
     const conditionalListener: EventListener = function (this: EventEmitter): void {
         // `arguments` is not an array; coerce it so the listener can forward its args.
         // Conditional listeners return a boolean at runtime even though the type is `void`.
@@ -62,6 +72,7 @@ export function addConditionalEventListener(emitter: EventEmitter, type: EventTy
 
     conditionalListener.listener = listener.listener || listener;
     addEventListener(emitter, type, conditionalListener, NaN);
+    return conditionalListener;
 }
 
 function addEventHandler(emitter: EventEmitter, type: EventType, handler: EventHandler): void {
@@ -151,7 +162,7 @@ export function addFiniteEventListener(
     type: EventType,
     times: number,
     listener: EventListener
-): void {
+): EventListener {
     const finiteListener: EventListener = function (this: EventEmitter): boolean {
         // Coerce `arguments` so the listener can forward its args.
         listener.apply(this, Array.prototype.slice.call(arguments) as unknown[]);
@@ -159,7 +170,97 @@ export function addFiniteEventListener(
     };
 
     finiteListener.listener = listener.listener || listener;
-    addConditionalEventListener(emitter, type, finiteListener);
+    return addConditionalEventListener(emitter, type, finiteListener);
+}
+
+/**
+ * Registers a listener that is removed when `signal` aborts — the standard
+ * cancellation protocol for subscriptions. A pre-aborted signal never
+ * registers. The stored wrapper keeps the `listener` back-reference, so
+ * `off(type, originalListener)` still removes it.
+ *
+ * @param emitter - The emitter.
+ * @param type - The event type.
+ * @param listener - The listener to register.
+ * @param signal - The subscription's lifetime signal.
+ */
+export function addAbortableEventListener(
+    emitter: EventEmitter,
+    type: EventType,
+    listener: EventListener,
+    signal: AbortSignal
+): void {
+    if (signal.aborted) {
+        return;
+    }
+
+    const stored: AbortableListener = function (this: EventEmitter): unknown {
+        return listener.apply(this, Array.prototype.slice.call(arguments) as unknown[]);
+    };
+    stored.listener = listener.listener || listener;
+    addEventListener(emitter, type, stored, NaN);
+    attachAbortCleanup(emitter, type, stored, signal);
+}
+
+/**
+ * Wires an already-registered listener to `signal`: aborting removes it, and
+ * removing it first detaches the abort listener (so a live signal never
+ * retains a listener the emitter already dropped).
+ *
+ * @param emitter - The emitter.
+ * @param type - The event type.
+ * @param storedListener - The listener as registered (the `on`/`once` wrapper).
+ * @param signal - The subscription's lifetime signal.
+ */
+export function attachAbortCleanup(
+    emitter: EventEmitter,
+    type: EventType,
+    storedListener: EventListener,
+    signal: AbortSignal
+): void {
+    if (signal.aborted) {
+        removeEventListener(emitter, type, storedListener);
+        return;
+    }
+
+    const onAbort = (): void => {
+        removeEventListener(emitter, type, storedListener);
+    };
+    (storedListener as AbortableListener)[abortCleanup] = (): void => {
+        signal.removeEventListener('abort', onAbort);
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+}
+
+/**
+ * Detaches a removed listener's abort listener, when it has one.
+ *
+ * @param listener - The listener being removed.
+ */
+function runAbortCleanup(listener: EventListener): void {
+    if (typeof listener !== 'function') {
+        return;
+    }
+    const cleanup = (listener as AbortableListener)[abortCleanup];
+    if (cleanup !== undefined) {
+        deleteProperty(listener as object, abortCleanup);
+        cleanup();
+    }
+}
+
+/**
+ * Detaches abort listeners for every listener about to be discarded.
+ *
+ * @param handler - The event handler (single listener or array).
+ */
+function runAbortCleanups(handler: EventHandler | undefined): void {
+    if (typeof handler === 'function') {
+        runAbortCleanup(handler as EventListener);
+    } else if (Array.isArray(handler)) {
+        for (const listener of handler) {
+            runAbortCleanup(listener as EventListener);
+        }
+    }
 }
 
 export function emitAllEvents(emitter: EventEmitter, type: EventType, data: unknown[]): boolean {
@@ -412,6 +513,16 @@ export function removeAllEventListeners(emitter: EventEmitter, type?: EventType)
     const events = getEvents(emitter);
 
     if (events) {
+        // Signal-backed listeners hold an abort listener on the signal; detach
+        // it for every listener about to be discarded, or a live signal would
+        // retain the emitter.
+        for (const eventType of Reflect.ownKeys(events)) {
+            if (type != null && type !== eventType) {
+                continue;
+            }
+            runAbortCleanups(events[eventType as EventType]);
+        }
+
         if (!events[':off']) {
             if (isEventType(type)) {
                 (emitter as EmitterWithStore)[$events] = createNull() as EventRegistry;
@@ -470,6 +581,7 @@ export function removeEventListener(
     const handler: EventHandler | undefined = events[type];
 
     if (eventListenerEquals(handler as EventListener, listener)) {
+        runAbortCleanup(handler as EventListener);
         deleteProperty(events, type);
         if (events[':off']) {
             emitEvent(emitter, ':off', includeListenerInMeta ? [type, listener] : [type], false);
@@ -485,6 +597,7 @@ export function removeEventListener(
         }
 
         if (index > -1) {
+            runAbortCleanup(handler[index]);
             if (handler.length === 1) {
                 handler.length = 0;
                 deleteProperty(events, type);

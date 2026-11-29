@@ -20,8 +20,8 @@ import {
     getSharedOptions,
     satisfiesVersion,
 } from '@ndigo/core';
-import { Initializable, likeDestroyable, likeInitializable } from './lifecycle';
-import { getErrorMessage } from '@ndigo/util';
+import { Initializable, likeDestroyable, likeInitializable, likePromiseLike } from './lifecycle';
+import { getErrorMessage, toError } from '@ndigo/util';
 import { isNumber, isString } from '@ndigo/util/types';
 import { Aware, likeAware, likeNameAware } from './aware';
 import { ContextToken } from './context-tokens';
@@ -380,7 +380,18 @@ export abstract class AbstractFactory implements ConfigurableFactory, ScopedFact
         this._applyProcessorsBeforeDestruction(name, value);
 
         if (likeDestroyable(value)) {
-            value.destroy();
+            const result: unknown = value.destroy();
+            // AsyncDestroyable's promise is not awaited (the close contract is
+            // synchronous), but a rejection must not vanish as an unhandled
+            // rejection — report it like the other teardown failures.
+            if (likePromiseLike(result)) {
+                void Promise.resolve(result).catch((error: unknown) => {
+                    logger.error(
+                        `[ndigo-factory] async destroy() of '${name}' rejected; teardown continues`,
+                        toError(error)
+                    );
+                });
+            }
         }
     }
 

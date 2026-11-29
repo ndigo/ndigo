@@ -623,3 +623,38 @@ describe('declaration metadata', () => {
         expect(isAdvisedAnnotationKey('signals:reactive')).toBe(false);
     });
 });
+
+describe('@reactive — lexical disposal', () => {
+    /** The runtime symbol wrapper `@reactive` installs; TS sees no declaration. */
+    const disposeOf = (instance: object): void => (instance as { [Symbol.dispose](): void })[Symbol.dispose]();
+
+    it('releases effects and signals through Symbol.dispose', () => {
+        @reactive
+        class Counter {
+            @signal count = 0;
+            @effect noop(): void {
+                /* no-op */
+            }
+        }
+
+        const c = new Counter();
+        expect(getSignal(c, 'count')).toBeDefined();
+
+        disposeOf(c);
+
+        expect(getSignal(c, 'count')).toBeUndefined();
+    });
+
+    it('is one-shot: using and destroy never double-dispose', () => {
+        @reactive
+        class Counter {
+            @signal count = 0;
+        }
+
+        const c = new Counter();
+        disposeOf(c);
+
+        expect(() => disposeOf(c)).not.toThrow();
+        expect(() => (c as unknown as { destroy(): void }).destroy()).not.toThrow();
+    });
+});

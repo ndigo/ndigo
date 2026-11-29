@@ -78,6 +78,13 @@ export interface NodeApplication {
     readonly port: number;
     /** Closes the server, the extra resources, and the context. Idempotent. */
     close(): Promise<void>;
+    /**
+     * The `await using` twin of `close()`: `await using app = runNodeApplication(...)`
+     * releases the server, the extra resources, and the context at scope
+     * exit. Identical to `close()` — idempotent, so the signal-path teardown
+     * and a scope exit never double-close.
+     */
+    [Symbol.asyncDispose](): Promise<void>;
 }
 
 /**
@@ -185,5 +192,11 @@ export async function createNodeApplication(
         }
     };
 
-    return { context, server, port: server.port, close };
+    return {
+        context,
+        server,
+        port: server.port,
+        close,
+        [Symbol.asyncDispose]: close,
+    };
 }

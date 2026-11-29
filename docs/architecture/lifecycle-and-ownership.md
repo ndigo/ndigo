@@ -47,6 +47,17 @@ The container drives four contracts, and the platform adds one of its own:
 start/stop phase, and stopping is not destruction. `@preInit`, `@postInit`, and
 `@preDestroy` declare the same hook positions on a method.
 
+A value can also carry the standard disposal symbols — `Symbol.dispose` /
+`Symbol.asyncDispose` — which the container **never** releases on its own.
+They belong to `using` / `await using`, the _lexical_ ownership model: the
+language releases the binding at scope exit. Bridge a standard resource into
+the container contracts explicitly (`toDestroyable` / `toAsyncDestroyable` in
+`@ndigo/factory`), and mark only caller-owned types with the symbol — the
+context (`Symbol.dispose`), the running application and server
+(`Symbol.asyncDispose`), and `@reactive` instances. **Never `using` an
+instance the container also owns** — an entry, a scope-cached value; the
+teardown is idempotent, but the early release is still a bug.
+
 Two layers behave differently, and it matters at shutdown:
 
 - **Container teardown is synchronous.** `context.close(): void` closes child

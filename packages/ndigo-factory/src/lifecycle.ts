@@ -141,6 +141,15 @@ export interface LifecycleCoordinator extends Lifecycle {
 export const likeDestroyable = (value: unknown): value is Destroyable => like({ destroy: Function })(value);
 
 /**
+ * Narrows a value to a thenable — the runtime shape an
+ * {@link AsyncDestroyable}'s `destroy()` returns.
+ *
+ * @param value - The value to test.
+ * @returns Whether the value looks like a `PromiseLike`.
+ */
+export const likePromiseLike = (value: unknown): value is PromiseLike<unknown> => like({ then: Function })(value);
+
+/**
  * Narrows a value to the {@link Initializable} shape.
  *
  * @returns Whether or not the `value` is {@link Initializable|Initializable}.

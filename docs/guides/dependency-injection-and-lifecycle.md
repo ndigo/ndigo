@@ -219,6 +219,28 @@ than once, so guard the body. Async teardown is not awaited by the synchronous
 `context.close` — the drain continues in the background; when shutdown must
 wait for it, `await` the resource's `destroy()` before closing the context (or
 list it in `gracefulShutdown`'s resources, [Building a Node API](building-a-node-api.md)).
+A rejected `destroy()` promise is reported like the other teardown failures.
+
+### Standard disposal (`using`)
+
+`using` / `await using` are the _lexical_ ownership model: the language
+releases the binding at scope exit. The container never recognizes
+`Symbol.dispose` — registration and a `using` binding are different ownership
+claims, and the same instance should never be both.
+
+- Caller-owned, block-scoped resources use `using` directly (Node 24+; add
+  `"esnext.disposable"` to your tsconfig `lib`).
+- The framework marks its caller-owned types so they compose with `using`:
+  `ctx[Symbol.dispose]()` on a context, `await app[Symbol.asyncDispose]()` on
+  a running application or server, and the same on `@reactive` instances. All
+  are idempotent.
+- A standard resource that should live (and release) with the context is
+  wrapped explicitly: `context.setValue('db', toDestroyable(client))` — or
+  `toAsyncDestroyable(client)` listed in `gracefulShutdown`'s resources, where
+  the release is actually awaited.
+- **Never `using` an instance the container also owns** — an entry, a
+  scope-cached value. The teardown is idempotent, but the early release is
+  still a bug.
 
 ### Annotation form
 

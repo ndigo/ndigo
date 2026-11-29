@@ -3,7 +3,7 @@
   "compilerOptions": {
     "composite": true,
     "strict": true,
-    "lib": ["ES2024", "DOM"],
+    "lib": ["ES2024", "DOM", "esnext.disposable"],
     "types": ["node"],
     "outDir": "./lib",
     "rootDir": "./src"

@@ -180,6 +180,32 @@ function installLifecycleMethod(instance: object, name: LifecycleMethod): void {
 }
 
 /**
+ * Installs the lexical-disposal twin (`Symbol.dispose`) of the `destroy` /
+ * `dispose` wrappers: `using c = new Counter()` releases the instance's
+ * effects and signals at scope exit. Same teardown, same one-shot guard —
+ * `runCleanup` deletes the map entry before running, so `using` and a
+ * `destroy()` call never double-dispose.
+ *
+ * A pre-existing symbol method is chained after teardown, like the named
+ * lifecycle methods.
+ */
+function installDisposableMethod(instance: object): void {
+    const previous = (instance as Partial<Record<symbol, unknown>>)[Symbol.dispose];
+
+    Object.defineProperty(instance, Symbol.dispose, {
+        value: function (this: object): void {
+            runCleanup(instance);
+            if (typeof previous === 'function') {
+                (previous as () => void).apply(this);
+            }
+        },
+        writable: true,
+        enumerable: false,
+        configurable: true,
+    });
+}
+
+/**
  * Returns the backing `Signal` for a `@signal` field activated by `@reactive`,
  * or `undefined` when the field has no backing signal.
  *
@@ -492,6 +518,7 @@ export function reactive<T extends new (...args: unknown[]) => object>(
 
             installLifecycleMethod(instance, 'destroy');
             installLifecycleMethod(instance, 'dispose');
+            installDisposableMethod(instance);
         }
         // The source type is wider than this consumer's contract; the assertion is confined to this boundary.
     } as unknown as T;

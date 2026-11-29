@@ -36,15 +36,15 @@ revisiting every caller, including the browser preset's synchronous
 
 ## Open question: `Symbol.dispose`
 
-The container recognizes `Destroyable` only. There is no `Symbol.dispose` or
-`Symbol.asyncDispose` handling anywhere in `packages/` or `apps/`, and the
-TypeScript target does not include the disposable lib.
-
-Tracked in issue #783 with four options: document the contrast only; add an
-explicit `toDestroyable(...)` bridge; recognize `Symbol.dispose` implicitly in
-the release path; or close as wontfix. Implicit recognition would change the
-single-release-contract rule and needs its own decision record. Async disposal
-cannot be awaited by `context.close()` without reopening the question above.
+**Resolved** by the explicit-resource-management decision record: the
+container recognizes `Destroyable` only — no `Symbol.dispose` fallback in
+the release path. Interop is explicit (`toDestroyable` / `toAsyncDestroyable`
+in `@ndigo/factory`), a short list of caller-owned types carries the symbols
+(the context, the running application and server, `@reactive` instances), and
+rejected `AsyncDestroyable.destroy()` promises are reported instead of
+vanishing. The published page and Guide 04 carry the ownership rule; the
+lib/type note: consumers using `using` add `esnext.disposable` (templates
+ship it).
 
 ## Profile of a safe adapter
 

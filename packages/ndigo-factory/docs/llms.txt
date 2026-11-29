@@ -19,6 +19,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `likeNameAware` — Returns whether a value is NameAware.
 - `ContextToken` — A type-safe key used for value registration and retrieval in a `Registry`.
 - `isContextToken` — Determines whether or not the `value` is a ContextToken.
+- `toDestroyable` — Adapts a standard disposable (`Disposable`, a `DisposableStack`, a handle from a dependency) to the container's Destroyable contract.
+- `toAsyncDestroyable` — Adapts a standard disposable to AsyncDestroyable: `destroy()` awaits `resource[Symbol.asyncDispose]()` when present, otherwise the synchronous `Symbol.dispose`…
 - `preInitSpec` — `@preInit` annotation key.
 - `postInitSpec` — `@postInit` annotation key.
 - `preDestroySpec` — `@preDestroy` annotation key.
@@ -57,6 +59,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ManagedLifecycle` *(type)* — A Lifecycle the container drives automatically: started in ascending phase order on context refresh, stopped in descending phase order on close.
 - `LifecycleCoordinator` *(type)* — Drives registered ManagedLifecycle targets on context refresh and close.
 - `likeDestroyable` — Narrows a value to the Destroyable shape.
+- `likePromiseLike` — Narrows a value to a thenable — the runtime shape an AsyncDestroyable's `destroy()` returns.
 - `likeInitializable` — Narrows a value to the Initializable shape.
 - `likeLifecycle` — Narrows a value to the Lifecycle shape.
 - `likePhased` — Narrows a value to the Phased shape.

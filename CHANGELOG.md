@@ -409,6 +409,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Explicit resource management (issue #783): `@ndigo/factory` exports
+  `toDestroyable` / `toAsyncDestroyable`, bridging standard
+  `Symbol.dispose` / `Symbol.asyncDispose` resources onto the container's
+  `Destroyable` / `AsyncDestroyable` contracts (idempotent, nullish-safe,
+  errors propagate; the sync adapter refuses async-only resources). The
+  container never recognizes the symbols implicitly. Caller-owned types carry
+  them: `ctx[Symbol.dispose]()`, `await app[Symbol.asyncDispose]()`, and
+  `@reactive` instances — all idempotent twins of `close()`/teardown. A
+  rejected `AsyncDestroyable.destroy()` is now reported instead of becoming an
+  unhandled rejection. No contract or target change; consumer `tsconfig`s that
+  use `using` add `"esnext.disposable"` to `lib`.
 - Signals declarations (#842): `@signal`, `@computed`, `@effect`, and
   `@reactive` now record `signals:signal:<field>`,
   `signals:computed:<getter>`, `signals:effect:<method>`, and

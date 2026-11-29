@@ -142,8 +142,13 @@ export const likeResourceLoaderAware = like({ setResourceLoader: Function }) as 
  *
  * @example
  * ```ts
+ * import { URLResource } from '@ndigo/context';
+ *
  * const resource = new URLResource('/config/app.json', { debug: true });
- * resource.exists; // true
+ *
+ * console.log(resource.exists); // true
+ * console.log(resource.url.pathname); // '/config/app.json'
+ * console.log(resource.value); // { debug: true }
  * ```
  */
 export class URLResource<T = unknown> implements Resource<T> {
@@ -202,11 +207,12 @@ export class URLResource<T = unknown> implements Resource<T> {
  *
  * @example
  * ```ts
- * try {
- *     const resource = await loader.getResource('/missing.json');
- * } catch (error) {
- *     const unresolved = new UnresolvedResource('/missing.json', error as Error);
- * }
+ * import { UnresolvedResource } from '@ndigo/context';
+ *
+ * const resource = new UnresolvedResource('/config/missing.json', new Error('ENOENT'));
+ *
+ * console.log(resource.exists); // false
+ * console.log(resource.value.message); // 'ENOENT'
  * ```
  */
 export class UnresolvedResource implements Resource<Error> {
@@ -279,8 +285,16 @@ export const AsModuleResourceLoader = <T extends Constructable>(superclass: T): 
  *
  * @example
  * ```ts
+ * import { DefaultResourceLoader, UnresolvedResource } from '@ndigo/context';
+ *
  * const loader = new DefaultResourceLoader();
- * const module = await loader.getResource('./features/checkout-module');
+ *
+ * try {
+ *     await loader.getResource('/missing-module.js');
+ * } catch (error) {
+ *     console.log(error instanceof UnresolvedResource); // true
+ *     console.log(error.exists); // false
+ * }
  * ```
  */
 export class DefaultResourceLoader extends AsModuleResourceLoader(Null) {
@@ -308,10 +322,14 @@ export class DefaultResourceLoader extends AsModuleResourceLoader(Null) {
  *
  * @example
  * ```ts
+ * import { InMemoryResourceLoader } from '@ndigo/context';
+ *
  * const loader = new InMemoryResourceLoader();
- * loader.set('app.js', 'console.log("hi")');
- * const resource = await loader.getResource('app.js');
- * resource.value; // 'console.log("hi")'
+ * loader.set('app.json', { debug: true });
+ *
+ * const resource = await loader.getResource('app.json');
+ * console.log(resource.exists); // true
+ * console.log(resource.value); // { debug: true }
  * ```
  */
 export class InMemoryResourceLoader implements ResourceLoader {

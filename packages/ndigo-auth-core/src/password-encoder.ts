@@ -10,7 +10,13 @@
  *
  * @example
  * ```ts
- * const instance = new UnknownPasswordSchemeError();
+ * import { UnknownPasswordSchemeError } from '@ndigo/auth-core';
+ *
+ * const error = new UnknownPasswordSchemeError('Unknown password scheme "{md5}"');
+ *
+ * console.log(error.name); // 'UnknownPasswordSchemeError'
+ * console.log(error.message); // 'Unknown password scheme "{md5}"'
+ * console.log(error instanceof Error); // true
  * ```
  */
 export class UnknownPasswordSchemeError extends Error {

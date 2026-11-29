@@ -6,11 +6,18 @@
  *
  * @example
  * ```ts
+ * import { InMemoryDataSource, InMemoryEntityManager, InMemoryRepository, column, entity, primaryColumn } from '@ndigo/orm';
+ *
  * @entity('users')
  * class User {
- *     @column() id!: number;
+ *     @primaryColumn() id!: number;
  *     @column() name!: string;
  * }
+ *
+ * const em = new InMemoryEntityManager(new InMemoryDataSource());
+ * const users = new InMemoryRepository(User, em);
+ * users.save(Object.assign(new User(), { id: 1, name: 'Ada' }));
+ * console.log(users.findById(1)?.name); // 'Ada'
  * ```
  */
 // Types and interfaces

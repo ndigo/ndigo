@@ -31,7 +31,19 @@ export interface AttributeViewTargeterOptions extends SelectorViewTargeterOption
  *
  * @example
  * ```ts
- * route.attributes.viewTarget = '#site-footer';
+ * import { AttributeViewTargeter } from '@ndigo/view-webcomponent';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const host = document.createElement('section');
+ * host.id = 'settings-panel';
+ * document.body.append(host);
+ *
+ * const route = new PathRoute('/settings');
+ * route.attributes.viewTarget = '#settings-panel';
+ *
+ * const targeter = new AttributeViewTargeter();
+ * const context = { route, viewName: 'settings', view: null, model: null, language: 'en-US' };
+ * console.log(targeter.resolveViewTarget(context) !== null); // true
  * ```
  */
 export class AttributeViewTargeter extends SelectorViewTargeter {

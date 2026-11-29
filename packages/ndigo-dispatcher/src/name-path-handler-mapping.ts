@@ -15,8 +15,16 @@ import { AbstractDetectingPathHandlerMapping } from './abstract-path-handler-map
  *
  * @example
  * ```ts
+ * import { NamePathHandlerMapping } from '@ndigo/dispatcher';
+ * import { ApplicationContext } from '@ndigo/context';
+ * import { Route } from '@ndigo/router';
+ *
+ * const handler = { list: () => [] };
+ * const context = { '/orders /invoices': handler, getValue: () => handler } as unknown as ApplicationContext;
  * const mapping = new NamePathHandlerMapping();
- * mapping.setApplicationContext(applicationContext);
+ * mapping.setApplicationContext(context);
+ *
+ * console.log(mapping.lookUpHandler('/invoices', { path: '/invoices' } as Route)?.handler === handler); // true
  * ```
  */
 export class NamePathHandlerMapping extends AbstractDetectingPathHandlerMapping {

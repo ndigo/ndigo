@@ -62,7 +62,13 @@ export interface Schedule {
  *
  * @example
  * ```ts
- * const schedule = new CronSchedule('0 0 * * *');
+ * import { CronSchedule } from '@ndigo/scheduler';
+ *
+ * const schedule = new CronSchedule('0 0 * * *', 'UTC');
+ * const after = new Date('2026-01-01T12:00:00.000Z');
+ *
+ * console.log(schedule.kind); // 'cron'
+ * console.log(schedule.next(after)?.toISOString()); // '2026-01-02T00:00:00.000Z'
  * ```
  */
 export class CronSchedule implements Schedule {
@@ -138,7 +144,14 @@ export class CronSchedule implements Schedule {
  *
  * @example
  * ```ts
- * const schedule = new IntervalSchedule('fixedRate', 60_000);
+ * import { IntervalSchedule } from '@ndigo/scheduler';
+ *
+ * const schedule = new IntervalSchedule('fixedRate', 30_000);
+ * const next = schedule.next(new Date('2026-01-01T00:00:00.000Z'));
+ *
+ * console.log(schedule.kind); // 'fixedRate'
+ * console.log(schedule.intervalMs); // 30000
+ * console.log(next?.toISOString()); // '2026-01-01T00:00:30.000Z'
  * ```
  */
 export class IntervalSchedule implements Schedule {

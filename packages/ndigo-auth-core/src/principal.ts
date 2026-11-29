@@ -57,7 +57,13 @@ export interface Principal {
  *
  * @example
  * ```ts
- * const instance = new AnonymousPrincipal();
+ * import { AnonymousPrincipal } from '@ndigo/auth-core';
+ *
+ * const anonymous = new AnonymousPrincipal();
+ *
+ * console.log(anonymous.id); // 'anonymous'
+ * console.log(anonymous.name); // 'Anonymous'
+ * console.log(anonymous.hasRole('admin')); // false
  * ```
  */
 export class AnonymousPrincipal implements Principal {
@@ -133,7 +139,13 @@ export class AnonymousPrincipal implements Principal {
  *
  * @example
  * ```ts
- * const instance = new DefaultPrincipal();
+ * import { DefaultPrincipal } from '@ndigo/auth-core';
+ *
+ * const principal = new DefaultPrincipal('usr_42', 'Ada Lovelace', ['admin'], ['profile:read']);
+ *
+ * console.log(principal.hasRole('admin')); // true
+ * console.log(principal.hasAnyRole('editor', 'admin')); // true
+ * console.log(principal.hasScope('profile:write')); // false
  * ```
  */
 export class DefaultPrincipal implements Principal {

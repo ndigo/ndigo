@@ -10,8 +10,12 @@ const wildcardConverter = new WildcardConverter();
  *
  * @example
  * ```ts
- * const re = new WildcardExp('*.ts');
- * re.test('foo.ts'); // true
+ * import { WildcardExp } from '@ndigo/core';
+ *
+ * const pattern = new WildcardExp('*.ts');
+ *
+ * console.log(pattern.test('foo.ts'));  // true
+ * console.log(pattern.test('foo.tsx')); // false
  * ```
  */
 export class WildcardExp extends RegExp {

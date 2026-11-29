@@ -10,8 +10,15 @@ import { AbstractBaseInstrumentation } from '../base';
  *
  * @example
  * ```ts
+ * import { CacheInstrumentation } from '@ndigo/telemetry';
+ *
  * const instrumentation = new CacheInstrumentation();
  * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-cache'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object CacheInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class CacheInstrumentation extends AbstractBaseInstrumentation {

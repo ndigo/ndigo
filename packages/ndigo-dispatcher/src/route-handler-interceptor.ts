@@ -73,7 +73,18 @@ export interface RouteHandlerInterceptor {
  *
  * @example
  * ```ts
- * const interceptor = new MappedHandlerInterceptor(inner, ['/orders/*']);
+ * import { MappedHandlerInterceptor } from '@ndigo/dispatcher';
+ * import { URLGlobPathMatcher } from '@ndigo/core';
+ *
+ * const inner = {
+ *     preHandle: async () => true,
+ *     postHandle: async () => {},
+ *     completeHandle: async () => {},
+ * };
+ * const interceptor = new MappedHandlerInterceptor(inner, ['/orders/**']);
+ *
+ * console.log(interceptor.matches('/orders/42', new URLGlobPathMatcher())); // true
+ * console.log(interceptor.interceptor === inner); // true
  * ```
  */
 export class MappedHandlerInterceptor extends AsPathMatcherFilter(Null) implements RouteHandlerInterceptor {

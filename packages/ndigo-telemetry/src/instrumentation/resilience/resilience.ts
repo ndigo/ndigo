@@ -10,7 +10,15 @@ import { AbstractBaseInstrumentation } from '../base';
  *
  * @example
  * ```ts
- * const instance = new ResilienceInstrumentation();
+ * import { ResilienceInstrumentation } from '@ndigo/telemetry';
+ *
+ * const instrumentation = new ResilienceInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-resilience'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object ResilienceInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class ResilienceInstrumentation extends AbstractBaseInstrumentation {

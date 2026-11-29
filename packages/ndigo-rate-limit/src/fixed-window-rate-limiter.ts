@@ -23,8 +23,15 @@ import { type RateLimitPolicy, type RateLimitResult, type RateLimiter, validateR
  *
  * @example
  * ```ts
+ * import { FixedWindowRateLimiter } from '@ndigo/rate-limit';
+ *
  * const limiter = new FixedWindowRateLimiter();
- * const result = await limiter.consume('client-1', { limit: 10, windowMs: 60_000 });
+ * const policy = { limit: 1, windowMs: 60_000 };
+ *
+ * console.log((await limiter.consume('client-1', policy)).allowed); // true
+ * const blocked = await limiter.consume('client-1', policy);
+ * console.log(blocked.allowed); // false
+ * console.log(blocked.retryAfterMs > 0); // true
  * ```
  */
 export class FixedWindowRateLimiter implements RateLimiter {

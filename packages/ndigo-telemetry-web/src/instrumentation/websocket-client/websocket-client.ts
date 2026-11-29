@@ -19,12 +19,15 @@ import { AbstractBaseInstrumentation, createLazyCounter } from '@ndigo/telemetry
  *
  * @example
  * ```ts
- * // configureBrowserTelemetry already ran — hand it the registration you use
- * // for the shared instrumentations (or wrap the client directly):
- * new WebSocketClient(url, {
- *     onStatusChange: countSocketClientStatus(),
- *     onSend: countSocketClientBytes(),
- * });
+ * import { WebSocketClientInstrumentation } from '@ndigo/telemetry-web';
+ *
+ * const instrumentation = new WebSocketClientInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-websocket-client'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object WebSocketClientInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class WebSocketClientInstrumentation extends AbstractBaseInstrumentation {

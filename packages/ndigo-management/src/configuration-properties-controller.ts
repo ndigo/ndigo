@@ -24,7 +24,19 @@ import { isEndpointExposed } from './management-properties';
  *
  * @example
  * ```ts
- * const controller = new ConfigurationPropertiesController([UserConfig]);
+ * import { configurationProperties } from '@ndigo/boot';
+ * import { property } from '@ndigo/context';
+ * import { ConfigurationPropertiesController } from '@ndigo/management';
+ *
+ * @configurationProperties('mail')
+ * class MailProperties {
+ *     @property('host', String) host!: string;
+ * }
+ *
+ * const controller = new ConfigurationPropertiesController([MailProperties], { include: ['*'] });
+ *
+ * console.log(JSON.stringify(controller.configprops()));
+ * // {"entries":[{"name":"mail","properties":[{"key":"mail.host","type":"string"}]}]}
  * ```
  */
 @requestMapping('/configprops')

@@ -22,7 +22,16 @@ export type RedisCacheManagerOptions = RedisConnectionOptions & {
  *
  * @example
  * ```ts
- * const instance = new RedisCacheManager();
+ * import { RedisCacheManager } from '@ndigo/redis/cache';
+ *
+ * const manager = new RedisCacheManager({ url: 'redis://localhost:6379', namespace: 'app' });
+ * console.log(manager.hasCache('sessions')); // false — handles are created on demand
+ *
+ * const cache = manager.getCache<string>('sessions');
+ * console.log(manager.hasCache('sessions')); // true
+ * console.log(cache === manager.getCache('sessions')); // true — one handle per name
+ *
+ * await manager.destroy();
  * ```
  */
 export class RedisCacheManager implements CacheManager, AsyncDestroyable {

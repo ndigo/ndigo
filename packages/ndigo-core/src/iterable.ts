@@ -190,8 +190,11 @@ export const likeIterable = (value: unknown): value is Iterable<unknown> =>
  *
  * @example
  * ```ts
- * const it = new IndexedIterator([1, 2, 3]);
- * [...it]; // [1, 2, 3]
+ * import { IndexedIterator } from '@ndigo/core';
+ *
+ * const iterator = new IndexedIterator([10, 20, 30]);
+ *
+ * console.log([...iterator]); // [10, 20, 30]
  * ```
  */
 export class IndexedIterator<T = unknown> implements IterableIterator<T> {
@@ -261,8 +264,11 @@ export const indexedIterator = <T = unknown>(indexed: ArrayLike<T | undefined>):
  *
  * @example
  * ```ts
- * const it = new EntriesIterator({ a: 1, b: 2 });
- * [...it]; // [['a', 1], ['b', 2]]
+ * import { EntriesIterator } from '@ndigo/core';
+ *
+ * const iterator = new EntriesIterator({ a: 1, b: 2 });
+ *
+ * console.log([...iterator]); // [['a', 1], ['b', 2]]
  * ```
  */
 export class EntriesIterator<T = unknown> implements IterableIterator<Entry<T>> {

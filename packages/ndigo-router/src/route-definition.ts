@@ -33,7 +33,14 @@ export type RouteParams<T extends string> = T extends `${string}{${infer P}}${in
  *
  * @example
  * ```ts
- * const def = new RouteDefinition('/users/{id}');
+ * import { RouteDefinition } from '@ndigo/router';
+ * import { DefaultFactory } from '@ndigo/factory';
+ *
+ * const definition = new RouteDefinition('/users/{id}', new DefaultFactory());
+ *
+ * console.log(definition.url({ id: '42' })); // '/users/42'
+ * console.log(definition.href({ id: '42' })); // '#/users/42'
+ * console.log(definition.matches('/users/42')); // true
  * ```
  */
 export class RouteDefinition<TPattern extends string = string> implements Matchable<string> {

@@ -140,9 +140,18 @@ function invokeOnEnd(
  *
  * @example
  * ```ts
- * class MyInstrumentation extends AbstractBaseInstrumentation {
- *     constructor() { super('my-component'); }
+ * import { AbstractBaseInstrumentation } from '@ndigo/telemetry';
+ *
+ * class WidgetInstrumentation extends AbstractBaseInstrumentation {
+ *     constructor() {
+ *         super('widget');
+ *     }
+ *     enable(): void {}
+ *     disable(): void {}
  * }
+ *
+ * const instrumentation = new WidgetInstrumentation();
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-widget'
  * ```
  */
 export abstract class AbstractBaseInstrumentation extends InstrumentationBase {

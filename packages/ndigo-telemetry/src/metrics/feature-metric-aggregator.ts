@@ -79,8 +79,15 @@ export interface FeatureMetricAggregatorOptions {
  *
  * @example
  * ```ts
+ * import { FeatureMetricAggregator } from '@ndigo/telemetry';
+ *
  * const aggregator = new FeatureMetricAggregator();
- * aggregator.incrementCounter('http', 'requests', 1);
+ * aggregator.incrementCounter('http', 'requests', 2);
+ * aggregator.setGauge('http', 'inFlight', 3);
+ *
+ * const metrics = aggregator.getFeatureMetrics('http');
+ * console.log(metrics?.counters.get('requests')); // 2
+ * console.log(metrics?.gauges.get('inFlight')); // 3
  * ```
  */
 export class FeatureMetricAggregator {
@@ -298,7 +305,16 @@ export class FeatureMetricAggregator {
  *
  * @example
  * ```ts
- * const instance = new FeatureMetricAggregatorProvider();
+ * import { FeatureMetricAggregator, FeatureMetricAggregatorProvider } from '@ndigo/telemetry';
+ *
+ * const aggregator = new FeatureMetricAggregator();
+ * aggregator.incrementCounter('http', 'requests', 3);
+ *
+ * const provider = new FeatureMetricAggregatorProvider(aggregator);
+ * const snapshots = await provider.snapshot();
+ *
+ * console.log(snapshots[0]?.name); // 'http.requests'
+ * console.log(snapshots[0]?.type); // 'sum'
  * ```
  */
 export class FeatureMetricAggregatorProvider implements MetricSnapshotProvider {

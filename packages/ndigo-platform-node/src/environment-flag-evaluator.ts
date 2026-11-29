@@ -25,7 +25,16 @@ import {
  *
  * @example
  * ```ts
- * const instance = new EnvironmentFlagEvaluator();
+ * import { GenericApplicationContext } from '@ndigo/context';
+ * import { NodeEnvironment } from '@ndigo/platform-node';
+ * import { EnvironmentFlagEvaluator } from '@ndigo/platform-node';
+ *
+ * const context = new GenericApplicationContext('flags');
+ * context.setEnvironment(new NodeEnvironment([{ 'feature.checkout': true }]));
+ * const evaluator = new EnvironmentFlagEvaluator();
+ * evaluator.setApplicationContext(context);
+ *
+ * console.log((await evaluator.evaluate('checkout', false)).value); // true
  * ```
  */
 export class EnvironmentFlagEvaluator extends AsApplicationContextAware(Null) implements FlagEvaluator {

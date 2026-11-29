@@ -58,8 +58,16 @@ export * from './remote-property-source-types.js';
  *
  * @example
  * ```ts
- * const source = new RemotePropertySource(env, { url: 'https://config.example.com/app.json' });
- * await source.load();
+ * import { RemotePropertySource, StandardEnvironment } from '@ndigo/context';
+ *
+ * const environment = new StandardEnvironment();
+ * const source = new RemotePropertySource(environment, {
+ *     url: 'https://config.example.com/app.json',
+ *     fetch: async () => new Response('{"feature":{"enabled":true}}'),
+ * });
+ *
+ * console.log(await source.load()); // true
+ * console.log(environment.getProperty('feature.enabled')); // true
  * ```
  */
 export class RemotePropertySource {

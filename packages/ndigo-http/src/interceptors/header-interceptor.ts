@@ -38,7 +38,13 @@ export interface HeaderInterceptorConfig {
  *
  * @example
  * ```ts
- * const instance = new HeaderInterceptor();
+ * import { HeaderInterceptor, HTTP } from '@ndigo/http';
+ *
+ * const interceptor = new HeaderInterceptor({ csrfToken: 'tok-123', channelId: 'web' });
+ * const request = await interceptor.preRequest(new Request('https://api.example.com/users'), new HTTP());
+ *
+ * console.log(request.headers.get('X-CSRF-Token')); // 'tok-123'
+ * console.log(request.headers.get('X-Channel-ID')); // 'web'
  * ```
  */
 export class HeaderInterceptor implements RequestAwareHTTPInterceptor {

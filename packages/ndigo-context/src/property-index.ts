@@ -64,8 +64,16 @@ class TokenCache {
  *
  * @example
  * ```ts
+ * import { MapPropertySource, PrototypeChainIndex } from '@ndigo/context';
+ *
  * const index = new PrototypeChainIndex();
- * index.hasProperty('server.port'); // true
+ * index.build([
+ *     new MapPropertySource('defaults', { server: { port: 8080 } }),
+ *     new MapPropertySource('fallback', { region: 'eu' }),
+ * ]);
+ *
+ * console.log(index.getProperty('server.port')); // 8080
+ * console.log(index.hasProperty('region')); // true
  * ```
  */
 export class PrototypeChainIndex implements PropertyIndex {
@@ -123,8 +131,16 @@ export class PrototypeChainIndex implements PropertyIndex {
  *
  * @example
  * ```ts
+ * import { FlatMergedIndex, MapPropertySource } from '@ndigo/context';
+ *
  * const index = new FlatMergedIndex();
- * index.hasProperty('server.port'); // true
+ * index.build([
+ *     new MapPropertySource('defaults', { server: { port: 8080 } }),
+ *     new MapPropertySource('overrides', { server: { port: 9090 } }),
+ * ]);
+ *
+ * console.log(index.getProperty('server.port')); // 8080
+ * console.log(index.originOf('server.port')); // 'defaults'
  * ```
  */
 export class FlatMergedIndex implements PropertyIndex {

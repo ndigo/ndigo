@@ -17,7 +17,13 @@ import { Cookies } from './cookies';
  *
  * @example
  * ```ts
- * const instance = new CookieThemeResolver();
+ * import { CookieThemeResolver } from '@ndigo/platform-web';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * document.cookie = 'theme=ndigo-light';
+ * const resolver = new CookieThemeResolver();
+ *
+ * console.log(resolver.resolveThemeName(new PathRoute('/'))); // 'ndigo-light'
  * ```
  */
 export class CookieThemeResolver extends AbstractThemeResolver {

@@ -28,7 +28,16 @@ export interface ThemeResolver {
  *
  * @example
  * ```ts
- * const resolver = new FixedThemeResolver('ndigo-dark');
+ * import { AbstractThemeResolver } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class RouteThemeResolver extends AbstractThemeResolver {
+ *     resolveThemeName(route: Route): string {
+ *         return this.defaultThemeName + ':' + route.path;
+ *     }
+ * }
+ *
+ * console.log(new RouteThemeResolver('dark').resolveThemeName({ path: 'orders' } as Route)); // 'dark:orders'
  * ```
  */
 export abstract class AbstractThemeResolver implements ThemeResolver {
@@ -64,8 +73,11 @@ export abstract class AbstractThemeResolver implements ThemeResolver {
  *
  * @example
  * ```ts
- * const resolver = new FixedThemeResolver('ndigo-dark');
- * resolver.resolveThemeName(route); // 'ndigo-dark'
+ * import { FixedThemeResolver } from '@ndigo/dispatcher';
+ *
+ * const resolver = new FixedThemeResolver('dark');
+ *
+ * console.log(resolver.resolveThemeName({} as never)); // 'dark'
  * ```
  */
 export class FixedThemeResolver extends AbstractThemeResolver {
@@ -100,8 +112,13 @@ export class FixedThemeResolver extends AbstractThemeResolver {
  *
  * @example
  * ```ts
- * const resolver = new AttributeThemeResolver('ndigo-dark');
- * resolver.resolveThemeName(route);
+ * import { AttributeThemeResolver } from '@ndigo/dispatcher';
+ * import { PathRoute, REQUESTED_THEME_ATTRIBUTE } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/');
+ * route.attributes[REQUESTED_THEME_ATTRIBUTE] = 'ndigo-light';
+ *
+ * console.log(new AttributeThemeResolver('ndigo-dark').resolveThemeName(route)); // 'ndigo-light'
  * ```
  */
 export class AttributeThemeResolver extends AbstractThemeResolver {
@@ -149,8 +166,11 @@ const LIGHT_COLOR_SCHEME_QUERY = '(prefers-color-scheme: light)';
  *
  * @example
  * ```ts
- * const resolver = new SystemThemeResolver();
- * resolver.resolveThemeName(route);
+ * import { SystemThemeResolver } from '@ndigo/dispatcher';
+ *
+ * const resolver = new SystemThemeResolver('ndigo-light');
+ *
+ * console.log(resolver.resolveThemeName({} as never)); // 'ndigo-light'
  * ```
  */
 export class SystemThemeResolver extends AbstractThemeResolver {

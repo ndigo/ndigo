@@ -191,6 +191,9 @@ function validateOps(capability: CapabilityEntry, problems: string[]): void {
 /**
  * Loads the catalog and fails when any entry or reference is invalid.
  *
+ * @internal Package-internal: `ndigo add` and `ndigo verify` are the public
+ * entry points; this helper is not re-exported from the package root.
+ *
  * @returns The valid capabilities.
  * @throws A usage error listing every catalog problem.
  */

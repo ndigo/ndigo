@@ -6,12 +6,20 @@
  *
  * @example
  * ```ts
- * @service('UserService')
- * class UserServiceClient {}
+ * import { getCall, service } from '@ndigo/service';
+ *
+ * @service('UserService', { baseUrl: 'https://users.example.com' })
+ * class UserServiceClient {
+ *     @getCall('/users/:id')
+ *     getUser(id: string): Promise<{ id: string }> {
+ *         throw new Error('implemented by the service runtime');
+ *     }
+ * }
  * ```
  */
 export {
     MappedServiceInterceptor,
+    Service,
     ServiceExecutionChain,
     likeCompletionAwareServiceInterceptor,
     likeErrorAwareServiceInterceptor,

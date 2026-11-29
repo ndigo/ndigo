@@ -100,7 +100,14 @@ export interface LibSQLJobStoreOptions {
  *
  * @example
  * ```ts
- * const instance = new LibSQLJobStore();
+ * import { LibSQLJobStore } from '@ndigo/orm-drizzle';
+ *
+ * const jobs = new LibSQLJobStore(); // owns an in-memory libSQL database
+ * const job = await jobs.enqueue({ type: 'send-email', payload: { to: 'ada@example.com' } });
+ *
+ * console.log(job.attempts); // 0
+ * console.log(await jobs.size()); // 1
+ * await jobs.destroy();
  * ```
  */
 export class LibSQLJobStore implements JobDriver {

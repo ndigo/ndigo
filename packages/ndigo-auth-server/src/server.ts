@@ -13,7 +13,19 @@ import { IllegalStateError } from '@ndigo/core';
  *
  * @example
  * ```ts
- * const instance = new AuthServer();
+ * import { AuthServer } from '@ndigo/auth-server';
+ * import { DefaultPrincipal } from '@ndigo/auth-core';
+ *
+ * const server = new AuthServer().register({
+ *     id: 'demo',
+ *     validate: async (token) => (token === 'tok_abc123' ? new DefaultPrincipal('usr_42', 'Ada Lovelace') : null),
+ *     authenticate: async () => ({ principal: null, token: null, expiresAt: null }),
+ *     refresh: async () => ({ principal: null, token: null, expiresAt: null }),
+ *     logout: async () => {},
+ * });
+ *
+ * console.log((await server.validate('demo', 'tok_abc123'))?.id); // 'usr_42'
+ * console.log(await server.validate('demo', 'expired')); // null
  * ```
  */
 export class AuthServer {

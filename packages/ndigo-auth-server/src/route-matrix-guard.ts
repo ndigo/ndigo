@@ -63,7 +63,21 @@ export interface AuthMatrixGuardOptions {
  *
  * @example
  * ```ts
- * const instance = new AuthMatrixGuard();
+ * import { AuthMatrixGuard, AuthServer } from '@ndigo/auth-server';
+ * import { authenticated } from '@ndigo/auth-core';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * class AdminController {
+ *     @authenticated
+ *     purge(): void {}
+ * }
+ *
+ * const guard = new AuthMatrixGuard(new AuthServer(), {
+ *     schemes: [{ adapterId: 'credentials', extract: () => null }],
+ * });
+ * const denial = await guard.preHandle(new PathRoute('/admin'), { handler: new AdminController(), method: 'purge' });
+ *
+ * console.log(JSON.stringify(denial)); // '{"statusCode":401,"body":{"error":"Unauthorized"}}'
  * ```
  */
 export class AuthMatrixGuard implements RouteHandlerInterceptor {

@@ -10,7 +10,15 @@ import { AbstractBaseInstrumentation } from '../base';
  *
  * @example
  * ```ts
- * const instance = new HostInstrumentation();
+ * import { HostInstrumentation } from '@ndigo/telemetry';
+ *
+ * const instrumentation = new HostInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-host'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object HostInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class HostInstrumentation extends AbstractBaseInstrumentation {

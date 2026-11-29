@@ -14,7 +14,15 @@ import { HealthIndicator, HealthResult, HealthState } from './health';
  *
  * @example
  * ```ts
- * const indicator = new TelemetryHealthIndicator(aggregator);
+ * import { TelemetryHealthIndicator } from '@ndigo/management';
+ * import { FeatureMetricAggregator } from '@ndigo/telemetry';
+ *
+ * const indicator = new TelemetryHealthIndicator(new FeatureMetricAggregator());
+ * const result = await indicator.check();
+ *
+ * console.log(indicator.name); // 'telemetry'
+ * console.log(result.status); // 'UP'
+ * console.log(result.details); // { features: 0 }
  * ```
  */
 export class TelemetryHealthIndicator implements HealthIndicator {

@@ -18,7 +18,14 @@ const SEPARATOR = '';
  *
  * @example
  * ```ts
- * const info = new RouteMappingInfo();
+ * import { PatternsRouteCondition, RouteMappingInfo } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * const info = new RouteMappingInfo('orders', new PatternsRouteCondition('/orders'));
+ * const match = info.match({ path: '/orders' } as unknown as Route);
+ *
+ * console.log(info.patterns()); // [ '/orders' ]
+ * console.log(match?.patterns()); // [ '/orders' ]
  * ```
  */
 export class RouteMappingInfo implements RouteCondition<RouteMappingInfo> {

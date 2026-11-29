@@ -33,7 +33,21 @@ const logger = getLogger('ndigo-platform-node:openapi-docs-controller');
  *
  * @example
  * ```ts
- * const instance = new OpenAPIDocsController();
+ * import { ServerResponse, type IncomingMessage } from 'node:http';
+ * import { GenericApplicationContext } from '@ndigo/context';
+ * import { DISPATCHER } from '@ndigo/dispatcher';
+ * import { NODE_RESPONSE_ATTRIBUTE, NodeDispatcher, OpenAPIDocsController, resolveOpenAPIDocsOptions } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ * const context = new GenericApplicationContext('docs');
+ * const dispatcher = Object.assign(new NodeDispatcher(), { handlerMappings: [] });
+ * context.setValue(DISPATCHER, dispatcher);
+ * const controller = new OpenAPIDocsController(resolveOpenAPIDocsOptions({ title: 'Example API' }));
+ * controller.setApplicationContext(context);
+ * const res = new ServerResponse({ method: 'GET', headers: {} } as IncomingMessage);
+ * const route = new PathRoute('/v3/api-docs');
+ * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
+ * await controller.spec(route);
+ * console.log(res.statusCode); // 200
  * ```
  */
 export class OpenAPIDocsController extends AsApplicationContextAware(Null) {

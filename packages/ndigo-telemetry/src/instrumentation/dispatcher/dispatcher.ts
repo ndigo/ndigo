@@ -27,7 +27,15 @@ interface DispatcherPatchTarget {
  *
  * @example
  * ```ts
- * const instance = new DispatcherInstrumentation();
+ * import { DispatcherInstrumentation } from '@ndigo/telemetry';
+ *
+ * const instrumentation = new DispatcherInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-dispatcher'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object DispatcherInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class DispatcherInstrumentation extends AbstractBaseInstrumentation {

@@ -76,7 +76,15 @@ export interface ViewTargeter {
  *
  * @example
  * ```ts
- * const instance = new ViewTargeterComposite();
+ * import { FixedViewTargeter, ViewTargeterComposite } from '@ndigo/view';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const target = { prepare: () => {}, commit: () => {}, clear: () => {} };
+ * const composite = new ViewTargeterComposite([new FixedViewTargeter(target)]);
+ * const context = { route: new PathRoute('/'), viewName: null, view: null, model: null, language: 'en-US' };
+ *
+ * console.log((await composite.resolveViewTarget(context)) === target); // true
+ * console.log(await new ViewTargeterComposite().resolveViewTarget(context)); // null
  * ```
  */
 export class ViewTargeterComposite implements ViewTargeter {
@@ -144,7 +152,15 @@ export class ViewTargeterComposite implements ViewTargeter {
  *
  * @example
  * ```ts
- * const instance = new FixedViewTargeter();
+ * import { FixedViewTargeter } from '@ndigo/view';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const target = { prepare: () => {}, commit: () => {}, clear: () => {} };
+ * const targeter = new FixedViewTargeter(target);
+ * const context = { route: new PathRoute('/'), viewName: null, view: null, model: null, language: 'en-US' };
+ *
+ * console.log(targeter.resolveViewTarget(context) === target); // true
+ * console.log(targeter.target === target); // true
  * ```
  */
 export class FixedViewTargeter implements ViewTargeter {

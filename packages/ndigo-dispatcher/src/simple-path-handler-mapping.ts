@@ -18,8 +18,16 @@ const { keys } = Object;
  *
  * @example
  * ```ts
+ * import { SimplePathHandlerMapping } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * const handler = { list: () => [] };
  * const mapping = new SimplePathHandlerMapping();
- * mapping.registerHandler('/orders', orderHandler);
+ * mapping.setMappings({ orders: handler });
+ * mapping.registerHandlers(mapping.mappings);
+ *
+ * const chain = mapping.lookUpHandler('/orders', { path: '/orders' } as Route);
+ * console.log(chain?.handler === handler); // true
  * ```
  */
 export class SimplePathHandlerMapping extends AbstractPathHandlerMapping {

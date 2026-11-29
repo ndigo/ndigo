@@ -3,10 +3,15 @@
  *
  * @example
  * ```ts
- * const map = new MultiValueMap<string, number>();
- * map.add('a', 1);
- * map.add('a', 2);
- * map.get('a'); // [1, 2]
+ * import { MultiValueMap } from '@ndigo/collections';
+ *
+ * const tags = new MultiValueMap<string, string>();
+ * tags.add('post-1', 'typescript');
+ * tags.add('post-1', 'docs');
+ *
+ * console.log(tags.get('post-1')); // [ 'typescript', 'docs' ]
+ * console.log(tags.remove('post-1', 'docs')); // true
+ * console.log(tags.get('post-1')); // [ 'typescript' ]
  * ```
  */
 export class MultiValueMap<K, V> extends Map<K, V[]> {

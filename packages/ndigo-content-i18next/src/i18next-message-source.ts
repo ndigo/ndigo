@@ -55,17 +55,14 @@ export interface I18nextMessageSourceOptions {
  *
  * @example
  * ```ts
+ * import { I18nextMessageSource } from '@ndigo/content-i18next';
+ *
  * const messages = new I18nextMessageSource({
- *     resources: {
- *         en: { translation: { greeting: 'Hello {{name}}!', items_one: 'one item', items_other: '{{count}} items' } },
- *         fr: { translation: { greeting: 'Bonjour {{name}} !' } },
- *     },
+ *     resources: { en: { translation: { greeting: 'Hello {{name}}!' } } },
  *     language: 'en',
- *     fallbackLanguage: 'en',
  * });
- * await messages.getMessage('greeting', { values: { name: 'Ada' } });          // 'Hello Ada!'
- * await messages.getMessage('items', { count: 3 });                            // '3 items'
- * await messages.getMessage('greeting', { values: { name: 'Ada' } }, 'fr');    // 'Bonjour Ada !'
+ * console.log(await messages.getMessage('greeting', { values: { name: 'Ada' } })); // 'Hello Ada!'
+ * console.log(messages.language); // 'en'
  * ```
  */
 export class I18nextMessageSource implements MessageSource {

@@ -36,7 +36,14 @@ const snapshotProcessEnv = (): JSONObject => {
  *
  * @example
  * ```ts
- * const instance = new NodeEnvironment();
+ * import { NodeEnvironment } from '@ndigo/platform-node';
+ *
+ * const environment = new NodeEnvironment([{ 'app.name': 'demo' }]);
+ * console.log(environment.getProperty('app.name')); // 'demo'
+ *
+ * process.env['APP_REGION'] = 'eu-west-1';
+ * environment.refresh();
+ * console.log(environment.getProperty('APP_REGION')); // 'eu-west-1'
  * ```
  */
 export class NodeEnvironment extends StandardEnvironment {

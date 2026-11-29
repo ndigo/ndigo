@@ -59,8 +59,19 @@ export interface WebOpenFeatureFlagEvaluatorOptions {
  *
  * @example
  * ```ts
- * const evaluator = new WebOpenFeatureFlagEvaluator({ client });
- * const result = await evaluator.evaluate<boolean>('checkout-enabled', false);
+ * import { InMemoryProvider, OpenFeature } from '@openfeature/web-sdk';
+ * import { WebOpenFeatureFlagEvaluator } from '@ndigo/flags-openfeature/web';
+ *
+ * await OpenFeature.setProviderAndWait(
+ *     new InMemoryProvider({
+ *         'checkout-enabled': { variants: { on: true, off: false }, defaultVariant: 'on', disabled: false },
+ *     })
+ * );
+ * const evaluator = new WebOpenFeatureFlagEvaluator();
+ * const result = await evaluator.evaluate('checkout-enabled', false);
+ *
+ * console.log(result.value); // true
+ * console.log(result.reason); // 'STATIC'
  * ```
  */
 export class WebOpenFeatureFlagEvaluator implements FlagEvaluator {

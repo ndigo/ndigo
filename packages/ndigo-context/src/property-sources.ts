@@ -71,9 +71,14 @@ export interface PropertySources extends Enumerable<string, PropertySource>, Ite
  *
  * @example
  * ```ts
+ * import { MutablePropertySources } from '@ndigo/context';
+ *
  * const sources = new MutablePropertySources();
- * sources.addLast('app', { 'server.port': '8080' });
- * sources.get('app')?.properties; // { 'server.port': '8080' }
+ * sources.addFirst('overrides', { server: { port: 9090 } });
+ * sources.addLast('defaults', { server: { port: 8080 } });
+ *
+ * console.log(sources.toArray().map((source) => source.name)); // [ 'overrides', 'defaults' ]
+ * console.log(sources.get('defaults')?.getProperty('server.port')); // 8080
  * ```
  */
 export class MutablePropertySources implements PropertySources {

@@ -31,7 +31,19 @@ function component(value: string): string {
  *
  * @example
  * ```ts
- * const instance = new RedisCache();
+ * import { RedisConnection } from '@ndigo/redis';
+ * import { RedisCache } from '@ndigo/redis/cache';
+ *
+ * const connection = new RedisConnection({ url: 'redis://localhost:6379' });
+ * await connection.connect();
+ *
+ * const cache = new RedisCache<string>(connection, { namespace: 'app', cacheName: 'users' });
+ * await cache.set('u:1', 'Ada', 60_000);
+ *
+ * console.log(await cache.get('u:1')); // 'Ada'
+ * console.log(await cache.delete('u:1')); // true
+ *
+ * await connection.destroy();
  * ```
  */
 export class RedisCache<V = unknown> implements Cache<V> {

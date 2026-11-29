@@ -34,7 +34,19 @@ const { defineProperty } = Reflect;
  *
  * @example
  * ```ts
- * const instance = new AbstractViewMapping();
+ * import { AbstractViewMapping } from '@ndigo/view';
+ * import { PathRoute, type Route } from '@ndigo/router';
+ *
+ * class AdminMapping extends AbstractViewMapping {
+ *     protected _getTarget(route: Route): unknown {
+ *         return route.path.startsWith('admin') ? '#admin' : null;
+ *     }
+ * }
+ *
+ * const mapping = new AdminMapping();
+ *
+ * console.log(mapping.getTarget(new PathRoute('/admin/users'))); // '#admin'
+ * console.log(mapping.getTarget(new PathRoute('/shop'))); // null
  * ```
  */
 export abstract class AbstractViewMapping extends AsNameAware(AsApplicationContextAware(Null)) implements ViewMapping {
@@ -114,7 +126,24 @@ export abstract class AbstractViewMapping extends AsNameAware(AsApplicationConte
  *
  * @example
  * ```ts
- * const instance = new AbstractPathViewMapping();
+ * import { AbstractPathViewMapping } from '@ndigo/view';
+ * import { PathRoute, type Route } from '@ndigo/router';
+ *
+ * class StaticMapping extends AbstractPathViewMapping {
+ *     constructor() {
+ *         super();
+ *         this._targets.set('about', '#about');
+ *     }
+ *     protected _getTarget(route: Route): unknown {
+ *         return this._targets.get(route.path) ?? this.rootTarget;
+ *     }
+ * }
+ *
+ * const mapping = new StaticMapping();
+ * mapping.rootTarget = '#app';
+ *
+ * console.log(mapping.getTarget(new PathRoute('/about'))); // '#about'
+ * console.log(mapping.getTarget(new PathRoute('/missing'))); // '#app'
  * ```
  */
 export abstract class AbstractPathViewMapping extends AbstractViewMapping {

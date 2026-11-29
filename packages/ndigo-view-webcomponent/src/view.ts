@@ -34,7 +34,15 @@ export interface ModelAwareElement extends HTMLElement {
  *
  * @example
  * ```ts
- * const instance = new WebComponentView();
+ * import { DOMElementViewTarget, WebComponentView } from '@ndigo/view-webcomponent';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const host = document.createElement('section');
+ * const view = new WebComponentView('todo-app');
+ *
+ * await view.render({ items: [] }, new PathRoute('/todos'), new DOMElementViewTarget(host));
+ *
+ * console.log(host.innerHTML); // '<todo-app></todo-app>'
  * ```
  */
 export class WebComponentView extends AbstractView {

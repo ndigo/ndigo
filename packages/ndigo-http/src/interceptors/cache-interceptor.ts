@@ -86,7 +86,17 @@ function hasCacheDirective(headers: Headers, directives: Record<string, true>): 
  *
  * @example
  * ```ts
- * const instance = new CacheInterceptor();
+ * import { CacheInterceptor, HTTP } from '@ndigo/http';
+ *
+ * const interceptor = new CacheInterceptor();
+ * const request = new Request('https://api.example.com/users');
+ * const response = new Response('cached', { status: 200 });
+ * Object.defineProperty(response, 'url', { value: request.url });
+ *
+ * await interceptor.postResponse(response, {}, request);
+ * const hit = await interceptor.preRequest(request, new HTTP());
+ *
+ * console.log(hit instanceof Response ? await hit.text() : null); // 'cached'
  * ```
  */
 export class CacheInterceptor implements RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor {

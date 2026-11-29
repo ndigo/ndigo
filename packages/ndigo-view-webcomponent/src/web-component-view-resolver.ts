@@ -75,13 +75,13 @@ async function loadComponentClass(path: string): Promise<Constructable<HTMLEleme
  *
  * @example
  * ```ts
- * // zero-config: 'todo-app' → WebComponentView('todo-app')
- * const resolver = new WebComponentViewResolver();
+ * import { WebComponentView, WebComponentViewResolver } from '@ndigo/view-webcomponent';
  *
- * // registry: logical name → component class (eager) or module path (lazy)
- * const resolver = new WebComponentViewResolver({
- *     registry: { todo: TodoApp, 'legacy-list': './components/legacy-list.ts' },
- * });
+ * const resolver = new WebComponentViewResolver();
+ * const view = (await resolver.resolveViewName('todo-app')) as WebComponentView;
+ *
+ * console.log(view.tagName); // 'todo-app'
+ * console.log(view.mediaType?.toString()); // 'text/html;charset=UTF-8'
  * ```
  */
 export class WebComponentViewResolver extends AbstractPathBasedViewResolver {

@@ -15,7 +15,13 @@ const { defineProperty } = Reflect;
  *
  * @example
  * ```ts
- * throw new NoHandlerFoundError(route);
+ * import { NoHandlerFoundError } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const error = new NoHandlerFoundError(new PathRoute('/missing'));
+ *
+ * console.log(error.message); // 'No handler found for route "missing"'
+ * console.log(error.problemStatus?.code); // 404
  * ```
  */
 export class NoHandlerFoundError extends FrameworkError {
@@ -46,7 +52,13 @@ export class NoHandlerFoundError extends FrameworkError {
  *
  * @example
  * ```ts
- * throw new NoViewFoundError('orders/show', route);
+ * import { NoViewFoundError } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const error = new NoViewFoundError('orders/list', new PathRoute('/orders'));
+ *
+ * console.log(error.viewName); // 'orders/list'
+ * console.log(error.problemStatus?.code); // 404
  * ```
  */
 export class NoViewFoundError extends FrameworkError {
@@ -75,7 +87,13 @@ export class NoViewFoundError extends FrameworkError {
  *
  * @example
  * ```ts
- * throw new RouteBindingError('Unable to bind "id" for route "/orders/42"');
+ * import { RouteBindingError } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const error = new RouteBindingError(new PathRoute('/orders'), 'id');
+ *
+ * console.log(error.name); // 'id'
+ * console.log(error.message); // 'Unable to bind "id" for route "orders"'
  * ```
  */
 export class RouteBindingError extends FrameworkError {
@@ -109,7 +127,12 @@ export class RouteBindingError extends FrameworkError {
  *
  * @example
  * ```ts
- * throw new ParameterBindingError('Unable to bind method parameter', 'id', 'getOrder');
+ * import { ParameterBindingError } from '@ndigo/dispatcher';
+ *
+ * const error = new ParameterBindingError("Cannot bind 'id'", 'id', 'findOne', 'OrdersController');
+ *
+ * console.log(error.parameterName); // 'id'
+ * console.log(error.problemStatus?.code); // 400
  * ```
  */
 export class ParameterBindingError extends FrameworkError {
@@ -158,7 +181,12 @@ export class ParameterBindingError extends FrameworkError {
  *
  * @example
  * ```ts
- * throw new InvalidParameterMappingError('Unknown parameter kind', 'id');
+ * import { InvalidParameterMappingError } from '@ndigo/dispatcher';
+ *
+ * const error = new InvalidParameterMappingError('@parameters is incompatible with the method', 'id', 'findOne');
+ *
+ * console.log(error.message); // '@parameters is incompatible with the method'
+ * console.log(error.problemStatus?.code); // 400
  * ```
  */
 export class InvalidParameterMappingError extends ParameterBindingError {
@@ -178,7 +206,12 @@ export class InvalidParameterMappingError extends ParameterBindingError {
  *
  * @example
  * ```ts
- * throw new MissingParameterError('id', 'path:value');
+ * import { MissingParameterError } from '@ndigo/dispatcher';
+ *
+ * const error = new MissingParameterError('id', 'path:variable', 'findOne');
+ *
+ * console.log(error.parameterType); // 'path:variable'
+ * console.log(error.message); // "Required path:variable parameter 'id' is missing"
  * ```
  */
 export class MissingParameterError extends ParameterBindingError {
@@ -226,7 +259,13 @@ export class MissingParameterError extends ParameterBindingError {
  *
  * @example
  * ```ts
- * throw new ParameterConversionError('id', 'path:value', new Error('bad number'));
+ * import { ParameterConversionError } from '@ndigo/dispatcher';
+ *
+ * const cause = new Error('not a number');
+ * const error = new ParameterConversionError('page', 'query:value', cause);
+ *
+ * console.log(error.message); // "Failed to convert query:value parameter 'page': not a number"
+ * console.log(error.problemStatus?.code); // 400
  * ```
  */
 export class ParameterConversionError extends ParameterBindingError {

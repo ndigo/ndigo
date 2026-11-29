@@ -58,7 +58,13 @@ function flatten(node: unknown, prefix: string, into: Map<string, unknown>): voi
  *
  * @example
  * ```ts
- * const controller = new EnvironmentController();
+ * import { EnvironmentController } from '@ndigo/management';
+ *
+ * const open = new EnvironmentController({ include: ['*'] });
+ * const closed = new EnvironmentController();
+ *
+ * console.log(JSON.stringify(open.env())); // '{"activeProfiles":[],"propertySources":[]}'
+ * console.log(JSON.stringify(closed.env())); // '{"status":{"code":404,"text":"Not Found"},"headers":{}}'
  * ```
  */
 @requestMapping('/env')

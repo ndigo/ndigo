@@ -51,7 +51,17 @@ class FileResource<T = string> implements Resource<T> {
  *
  * @example
  * ```ts
- * const instance = new FileSystemResourceLoader();
+ * import { mkdtemp, writeFile } from 'node:fs/promises';
+ * import { tmpdir } from 'node:os';
+ * import { join } from 'node:path';
+ * import { FileSystemResourceLoader } from '@ndigo/platform-node';
+ *
+ * const dir = await mkdtemp(join(tmpdir(), 'ndigo-'));
+ * await writeFile(join(dir, 'greeting.txt'), 'hello');
+ *
+ * const resource = await new FileSystemResourceLoader(dir).getResource('greeting.txt');
+ * console.log(resource.exists); // true
+ * console.log(resource.value); // 'hello'
  * ```
  */
 export class FileSystemResourceLoader implements ResourceLoader {

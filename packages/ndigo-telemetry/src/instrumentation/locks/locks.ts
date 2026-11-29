@@ -10,7 +10,15 @@ import { AbstractBaseInstrumentation } from '../base';
  *
  * @example
  * ```ts
- * const instance = new LockInstrumentation();
+ * import { LockInstrumentation } from '@ndigo/telemetry';
+ *
+ * const instrumentation = new LockInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-locks'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object LockInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class LockInstrumentation extends AbstractBaseInstrumentation {

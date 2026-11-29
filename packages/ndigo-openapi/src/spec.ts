@@ -37,7 +37,14 @@ import { responseDocsOf, translatePath, typeSchemaOf } from './_spec-helpers.js'
  *
  * @example
  * ```ts
- * const instance = new OpenAPISpecGenerator();
+ * import { OpenAPISpecGenerator } from '@ndigo/openapi';
+ *
+ * const generator = new OpenAPISpecGenerator();
+ * const document = generator.generate([], { title: 'Orders API', version: '1.0.0' });
+ *
+ * console.log(document.openapi); // '3.0.3'
+ * console.log(document.info); // { title: 'Orders API', version: '1.0.0' }
+ * console.log(document.paths); // {} — no mappings projected
  * ```
  */
 export class OpenAPISpecGenerator {

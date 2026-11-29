@@ -71,7 +71,18 @@ export interface EntityManager {
  *
  * @example
  * ```ts
+ * import { InMemoryDataSource, InMemoryEntityManager, column, entity, primaryColumn } from '@ndigo/orm';
+ *
+ * @entity('users')
+ * class User {
+ *     @primaryColumn() id!: number;
+ *     @column() name!: string;
+ * }
+ *
  * const em = new InMemoryEntityManager(new InMemoryDataSource());
+ * em.persist(Object.assign(new User(), { id: 1, name: 'Ada' }));
+ *
+ * console.log(em.find(User, 1)?.name); // 'Ada'
  * ```
  */
 export class InMemoryEntityManager implements EntityManager {

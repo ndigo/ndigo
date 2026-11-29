@@ -12,7 +12,13 @@ import { Equatable, Serializable } from '@ndigo/core';
  *
  * @example
  * ```ts
- * const token = new ContextToken<string>('greeting');
+ * import { ContextToken, DefaultFactory } from '@ndigo/factory';
+ *
+ * const greeting = new ContextToken<string>('greeting');
+ * const factory = new DefaultFactory();
+ *
+ * factory.setValue(greeting, 'hello');
+ * console.log(factory.getValue(greeting)); // 'hello'
  * ```
  */
 export class ContextToken<_T> implements Equatable<ContextToken<_T>>, Serializable {

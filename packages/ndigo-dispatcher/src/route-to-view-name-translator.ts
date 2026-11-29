@@ -29,7 +29,13 @@ const SLASH = '/';
  *
  * @example
  * ```ts
+ * import { DefaultRouteToViewNameTranslator } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
  * const translator = new DefaultRouteToViewNameTranslator();
+ * translator.prefix = 'views';
+ *
+ * console.log(translator.getViewName({ path: '/users/42' } as Route)); // 'views/users/42'
  * ```
  */
 export class DefaultRouteToViewNameTranslator implements RouteToViewNameTranslator {

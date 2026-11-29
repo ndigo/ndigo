@@ -23,9 +23,15 @@ import type { ConfigurableEnvironment } from './environment-types.js';
  *
  * @example
  * ```ts
- * const env = new StandardEnvironment([new MapPropertySource('app', { 'server.port': '8080' })]);
- * env.getProperty('server.port'); // '8080'
- * env.acceptsProfiles('dev'); // false
+ * import { AbstractEnvironment } from '@ndigo/context';
+ *
+ * class AppEnvironment extends AbstractEnvironment {}
+ *
+ * const environment = new AppEnvironment([{ 'server.port': 8080 }]);
+ * environment.activeProfiles = ['production'];
+ *
+ * console.log(environment.getProperty('server.port')); // 8080
+ * console.log(environment.acceptsProfiles('production')); // true
  * ```
  */
 export abstract class AbstractEnvironment extends AsEventEmitter(Null) implements ConfigurableEnvironment {

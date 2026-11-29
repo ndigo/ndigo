@@ -118,8 +118,18 @@ function isDispatcherSource(source: MappingSource): source is DispatcherLike {
  *
  * @example
  * ```ts
- * const registry = await MCPToolRegistry.from(dispatcher, { readOnly: true });
- * const tools = await registry.listTools();
+ * import { MCPToolRegistry } from '@ndigo/mcp';
+ *
+ * // A mapping table with no @toolMapping handlers projects no tools.
+ * const registry = MCPToolRegistry.from({ getMappingEntries: () => [] });
+ *
+ * console.log(await registry.listTools()); // []
+ *
+ * try {
+ *     await registry.call('send_email');
+ * } catch (error) {
+ *     console.log((error as Error).message); // "unknown or unavailable MCP tool 'send_email'"
+ * }
  * ```
  */
 export class MCPToolRegistry {

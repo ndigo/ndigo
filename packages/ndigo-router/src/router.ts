@@ -91,7 +91,19 @@ export interface Router {
  *
  * @example
  * ```ts
- * const router = new PartitionRouter();
+ * import { AbstractRouter, type Route } from '@ndigo/router';
+ *
+ * class ShellRouter extends AbstractRouter {
+ *     readonly callback = (route: Route) => console.log(`navigated to ${route}`);
+ *
+ *     get route(): string {
+ *         return '/dashboard';
+ *     }
+ * }
+ *
+ * const router = new ShellRouter();
+ * router.refresh(); // navigated to /dashboard
+ * console.log(router.route); // '/dashboard'
  * ```
  */
 export abstract class AbstractRouter implements Router, RouterInterceptorRegistry {

@@ -34,7 +34,20 @@ function normalize(item: unknown): ServerSentEvent {
  *
  * @example
  * ```ts
- * const instance = new ServerSentEventView();
+ * import { IncomingMessage, ServerResponse } from 'node:http';
+ * import { Socket } from 'node:net';
+ * import { NODE_RESPONSE_ATTRIBUTE, ServerSentEventView } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const res = new ServerResponse(new IncomingMessage(new Socket()));
+ * const route = new PathRoute('/events');
+ * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
+ * const view = new ServerSentEventView((async function* () { yield { event: 'greeting', data: { text: 'hi' } }; })());
+ * const { body } = await view.renderTo(null, route);
+ *
+ * let frame = '';
+ * for await (const chunk of body as AsyncIterable<string>) frame += chunk;
+ * console.log(frame); // 'event: greeting\ndata: {"text":"hi"}\n\n'
  * ```
  */
 export class ServerSentEventView implements ProducerView {

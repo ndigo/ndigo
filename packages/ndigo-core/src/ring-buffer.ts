@@ -39,9 +39,18 @@ const { defineProperty } = Reflect,
  *
  * @example
  * ```ts
- * const buffer = new RingBuffer<number>(4);
- * buffer.put(1, 2);
- * [...buffer]; // [1, 2]
+ * import { RingBuffer } from '@ndigo/core';
+ *
+ * const buffer = new RingBuffer<number>(16);
+ * buffer.put(1, 2, 3);
+ *
+ * console.log([...buffer]);   // [1, 2, 3]
+ * console.log(buffer.peek()); // 1 — oldest, still buffered
+ * console.log(buffer.get());  // 1 — oldest, removed
+ *
+ * buffer.put(...Array.from({ length: 16 }, (_, index) => index + 10));
+ * console.log(buffer.length);     // 16 — full, oldest entries overwritten
+ * console.log(buffer.peekHead()); // 25 — newest
  * ```
  */
 export class RingBuffer<T = unknown> implements ArrayLike<T | undefined>, Iterable<T>, Serializable {

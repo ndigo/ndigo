@@ -15,7 +15,15 @@ import { Route } from '@ndigo/router';
  *
  * @example
  * ```ts
- * const instance = new BrowserHistoryStateValueMethodArgumentResolver();
+ * import { BrowserHistoryStateValueMethodArgumentResolver } from '@ndigo/platform-web';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * history.replaceState({ user: { id: 7 } }, '');
+ * const resolver = new BrowserHistoryStateValueMethodArgumentResolver();
+ * const parameter = new MethodParameter(MethodParameterType.HISTORY_STATE, 'user.id');
+ *
+ * console.log(resolver.resolveArgument(parameter, new PathRoute('/'), null)); // 7
  * ```
  */
 export class BrowserHistoryStateValueMethodArgumentResolver extends AbstractPlatformArgumentResolver {

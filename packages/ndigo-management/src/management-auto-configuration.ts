@@ -57,7 +57,14 @@ import { endpointPath, MANAGEMENT_ENDPOINT_IDS } from './management-properties';
  *
  * @example
  * ```ts
- * const autoConfiguration = new ManagementAutoConfiguration({ redactHealthErrors: true });
+ * import { ManagementAutoConfiguration } from '@ndigo/management';
+ *
+ * const configuration = new ManagementAutoConfiguration({ redactHealthErrors: false });
+ * const registry = configuration.healthRegistry();
+ * const status = await registry.checkAll();
+ *
+ * console.log(registry.names); // ['telemetry']
+ * console.log(status.status); // 'UP'
  * ```
  */
 @configuration

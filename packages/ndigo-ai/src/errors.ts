@@ -9,7 +9,12 @@ import { ApplicationError } from '@ndigo/core';
  *
  * @example
  * ```ts
- * const instance = new AIRateLimitError();
+ * import { AIRateLimitError } from '@ndigo/ai';
+ *
+ * const error = new AIRateLimitError('openai:gpt-4', 1500);
+ *
+ * console.log(error.retryAfterMs); // 1500
+ * console.log(error.message); // "AI rate limit exceeded for 'openai:gpt-4' — retry in 1500 ms"
  * ```
  */
 export class AIRateLimitError extends ApplicationError {
@@ -48,7 +53,12 @@ export class AIRateLimitError extends ApplicationError {
  *
  * @example
  * ```ts
- * const instance = new AIModelDisabledError();
+ * import { AIModelDisabledError } from '@ndigo/ai';
+ *
+ * // Raised before any model call when the rollout flag reads false (fail closed).
+ * const error = new AIModelDisabledError('ai.gpt4.rollout');
+ *
+ * console.log(error.message); // "AI model is disabled by feature flag 'ai.gpt4.rollout'"
  * ```
  */
 export class AIModelDisabledError extends ApplicationError {

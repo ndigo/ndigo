@@ -36,7 +36,15 @@ export interface JobQueueOptions {
  *
  * @example
  * ```ts
- * const instance = new JobQueue();
+ * import { InProcessJobDriver, JobQueue } from '@ndigo/jobs';
+ *
+ * const driver = new InProcessJobDriver({ idFactory: () => 'job-1' });
+ * const queue = new JobQueue({ driver, maxAttempts: 5 });
+ * const record = await queue.enqueue({ type: 'email.send', payload: { to: 'ada@example.com' } });
+ *
+ * console.log(record.id); // 'job-1'
+ * console.log(record.maxAttempts); // 5
+ * console.log(await queue.size()); // 1
  * ```
  */
 export class JobQueue {

@@ -30,17 +30,16 @@ export * from './stomp-broker-types.js';
  *
  * @example
  * ```ts
+ * import { STOMPBroker } from '@ndigo/socket';
+ *
  * const broker = new STOMPBroker();
- * @requestMapping('/stomp')
- * class ChatController {
- *     @stompMapping('/chat')
- *     @parameters({ session: socketSessionValue('session') })
- *     async chat(session: SocketSession) {
- *         await broker.handleSocket(session);
- *     }
- *     @scheduled('0/3 * * * * *')
- *     tick() { broker.publish('/topic/chat', JSON.stringify({ at: Date.now() })); }
- * }
+ * await broker.connect();
+ *
+ * const stored = await broker.publish('/topic/chat', JSON.stringify({ text: 'hi' }));
+ *
+ * console.log(stored); // undefined — /topic messages fan out, they are not stored
+ * console.log(broker.subscriptions); // 0 — no client has subscribed yet
+ * await broker.close();
  * ```
  */
 export class STOMPBroker {

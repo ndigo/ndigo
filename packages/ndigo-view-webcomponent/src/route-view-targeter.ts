@@ -37,7 +37,16 @@ export interface RouteViewTargeterOptions extends SelectorViewTargeterOptions {
  *
  * @example
  * ```ts
- * new RouteViewTargeter({ '/report/**': '#sidebar', '/': '#app' });
+ * import { RouteViewTargeter } from '@ndigo/view-webcomponent';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const host = document.createElement('aside');
+ * host.id = 'sidebar';
+ * document.body.append(host);
+ *
+ * const targeter = new RouteViewTargeter({ 'report/**': '#sidebar' });
+ * const context = { route: new PathRoute('/report/q3'), viewName: null, view: null, model: null, language: 'en-US' };
+ * console.log(targeter.resolveViewTarget(context) !== null); // true
  * ```
  */
 export class RouteViewTargeter extends SelectorViewTargeter {

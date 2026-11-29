@@ -93,8 +93,21 @@ function validateRetrySpec(spec: RetrySpec): void {
  *
  * @example
  * ```ts
- * const interceptor = new RetryInterceptor();
- * // register on a woven proxy chain for methods carrying @retry
+ * import { RetryInterceptor, retry } from '@ndigo/resilience';
+ * import { createIntercepted, hasAnnotation } from '@ndigo/advice';
+ *
+ * class Push {
+ *     calls = 0;
+ *     @retry({ attempts: 3 })
+ *     async push(): Promise<string> {
+ *         this.calls += 1;
+ *         if (this.calls < 3) throw new Error('temporary');
+ *         return 'delivered';
+ *     }
+ * }
+ *
+ * const push = createIntercepted(Push, [{ when: hasAnnotation(retry), use: new RetryInterceptor() }]);
+ * console.log(await push.push()); // 'delivered' — two failures, then success
  * ```
  */
 export class RetryInterceptor implements MethodInterceptor {

@@ -14,7 +14,14 @@ import { Theme, ThemeSource } from './theme';
  *
  * @example
  * ```ts
- * const instance = new CompositeContentSource();
+ * import { CompositeContentSource, StaticContentSource } from '@ndigo/content';
+ *
+ * const base = new StaticContentSource({ title: { en: 'My App' }, tagline: { en: 'Welcome' } });
+ * const override = new StaticContentSource({ tagline: { en: 'Hello!' } });
+ *
+ * const source = new CompositeContentSource([override, base]);
+ * console.log(await source.getContent('title', 'en')); // 'My App'
+ * console.log(await source.getContent('tagline', 'en')); // 'Hello!'
  * ```
  */
 export class CompositeContentSource implements ContentSource {
@@ -74,7 +81,15 @@ export class CompositeContentSource implements ContentSource {
  *
  * @example
  * ```ts
- * const instance = new CompositeThemeSource();
+ * import { CompositeThemeSource, StaticContentSource, StaticThemeSource } from '@ndigo/content';
+ *
+ * const preferred = new StaticThemeSource([
+ *     { name: 'dark', contentSource: new StaticContentSource({ bg: { en: '#002b36' } }) },
+ * ]);
+ * const fallback = new StaticThemeSource([{ name: 'light', contentSource: new StaticContentSource() }]);
+ *
+ * const themes = new CompositeThemeSource([preferred, fallback]);
+ * console.log(themes.getTheme('dark').name); // 'dark'
  * ```
  */
 export class CompositeThemeSource implements ThemeSource {

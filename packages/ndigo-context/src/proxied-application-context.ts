@@ -11,9 +11,14 @@ import { GenericApplicationContext } from './generic-application-context';
  *
  * @example
  * ```ts
- * const ctx = new ProxiedGenericApplicationContext('app');
- * ctx.refresh();
- * const value = ctx.someBean;
+ * import { ProxiedGenericApplicationContext } from '@ndigo/context';
+ *
+ * const context = new ProxiedGenericApplicationContext('app', { greeting: 'hello' });
+ *
+ * console.log(context.greeting); // 'hello'
+ * context.greeting = 'hi';
+ * console.log(context.greeting); // 'hi'
+ * console.log('greeting' in context); // true
  * ```
  */
 export class ProxiedGenericApplicationContext extends GenericApplicationContext implements Record<string, unknown> {

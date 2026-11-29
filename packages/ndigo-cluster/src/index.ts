@@ -4,7 +4,12 @@
  *
  * @example
  * ```ts
- * runCluster({ size: 4, command: ['node', 'dist/main.js'] });
+ * import { runCluster } from '@ndigo/cluster';
+ *
+ * const result = await runCluster({ size: 4, command: ['node', 'dist/main.js'] });
+ *
+ * console.log(result.exitCode); // 0 after a clean stop
+ * console.log(result.slots.length); // 4
  * ```
  */
 

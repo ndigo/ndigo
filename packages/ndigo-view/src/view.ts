@@ -93,7 +93,20 @@ export interface View {
  *
  * @example
  * ```ts
- * const instance = new AbstractView();
+ * import { AbstractView, type ViewTarget } from '@ndigo/view';
+ * import type { Route } from '@ndigo/router';
+ *
+ * class GreetingView extends AbstractView {
+ *     protected _renderView(model: unknown, request: unknown, target?: ViewTarget): void {
+ *         void target?.commit(`<h1>Hello ${String(model)}</h1>`, model, request as Route);
+ *     }
+ * }
+ *
+ * const view = new GreetingView();
+ * const target = { prepare: () => {}, commit: (output: unknown) => console.log(output), clear: () => {} };
+ *
+ * await view.render('Ada', null, target); // '<h1>Hello Ada</h1>'
+ * console.log(view.destroyed); // false
  * ```
  */
 export abstract class AbstractView extends AsNameAware(AsApplicationContextAware(Null)) implements Serializable, View {
@@ -193,7 +206,16 @@ export abstract class AbstractView extends AsNameAware(AsApplicationContextAware
  *
  * @example
  * ```ts
- * const instance = new AbstractPathBasedView();
+ * import { AbstractPathBasedView } from '@ndigo/view';
+ *
+ * class DocsView extends AbstractPathBasedView {
+ *     protected _renderView(): void {}
+ * }
+ *
+ * const view = new DocsView('/docs/intro');
+ *
+ * console.log(view.path); // '/docs/intro'
+ * console.log(Object.prototype.toString.call(view)); // '[object PathBasedView:/docs/intro]'
  * ```
  */
 export abstract class AbstractPathBasedView extends AbstractView {
@@ -234,7 +256,18 @@ export abstract class AbstractPathBasedView extends AbstractView {
  *
  * @example
  * ```ts
- * const instance = new AbstractTemplateView();
+ * import { AbstractTemplateView, type ViewTarget } from '@ndigo/view';
+ * import type { Route } from '@ndigo/router';
+ *
+ * class PlainView extends AbstractTemplateView {
+ *     protected _renderTemplate(templateModel: unknown, request: unknown, target?: ViewTarget): void {
+ *         void target?.commit(`<p>${String(templateModel)}</p>`, templateModel, request as Route);
+ *     }
+ * }
+ *
+ * const target = { prepare: () => {}, commit: (output: unknown) => console.log(output), clear: () => {} };
+ *
+ * await new PlainView().render('Hello', null, target); // '<p>Hello</p>'
  * ```
  */
 export abstract class AbstractTemplateView extends AbstractPathBasedView {
@@ -295,7 +328,21 @@ export abstract class AbstractTemplateView extends AbstractPathBasedView {
  *
  * @example
  * ```ts
- * const instance = new RerouteView();
+ * import { RerouteView } from '@ndigo/view';
+ * import { GenericApplicationContext } from '@ndigo/context';
+ * import { ROUTER } from '@ndigo/router';
+ *
+ * const context = new GenericApplicationContext('app');
+ * context.setValue(ROUTER, {
+ *     route: '/',
+ *     callback: () => {},
+ *     refresh: () => {},
+ *     navigate: (path: string) => console.log(path), // '/login?next=%2Fhome'
+ * });
+ *
+ * const view = new RerouteView('/login?');
+ * view.setApplicationContext(context);
+ * await view.render({ next: '/home' }, null);
  * ```
  */
 export class RerouteView extends AbstractPathBasedView {
@@ -386,7 +433,16 @@ export class RerouteView extends AbstractPathBasedView {
  *
  * @example
  * ```ts
- * const instance = new StringTemplateView();
+ * import { StringTemplateView } from '@ndigo/view';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const view = new StringTemplateView('/greeting');
+ * view.template = '<h1>Hello {{name}}</h1>';
+ *
+ * const target = { prepare: () => {}, commit: (output: unknown) => console.log(output), clear: () => {} };
+ *
+ * await view.render({ name: 'Ada' }, new PathRoute('/greeting'), target);
+ * // '<h1>Hello Ada</h1>'
  * ```
  */
 export class StringTemplateView extends AbstractTemplateView {

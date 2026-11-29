@@ -53,8 +53,13 @@ export const likeRegistry = (value: unknown): value is Registry =>
  *
  * @example
  * ```ts
- * const handler = new RegistryProxyHandler<Registry>();
- * const proxied = new Proxy(registry, handler);
+ * import { DefaultFactory, RegistryProxyHandler } from '@ndigo/factory';
+ *
+ * const registry = new DefaultFactory();
+ * registry.setValue('region', 'eu-west-1');
+ *
+ * const proxied = new Proxy(registry, new RegistryProxyHandler());
+ * console.log(proxied.region); // 'eu-west-1'
  * ```
  */
 export class RegistryProxyHandler<T extends Registry> implements ProxyHandler<T> {

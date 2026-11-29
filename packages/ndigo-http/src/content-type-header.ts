@@ -65,8 +65,13 @@ export function multipartBoundary(contentType: string | undefined | null): strin
  *
  * @example
  * ```ts
- * HTTPHeaders.CONTENT_TYPE.baseValue('multipart/form-data; boundary=abc'); // 'multipart/form-data'
- * HTTPHeaders.CONTENT_TYPE.boundary('multipart/form-data; BOUNDARY="x"');  // 'x'
+ * import { ContentTypeHeader } from '@ndigo/http';
+ *
+ * const header = new ContentTypeHeader('Content-Type');
+ *
+ * console.log(header.baseValue('multipart/form-data; boundary=abc')); // 'multipart/form-data'
+ * console.log(header.boundary('multipart/form-data; BOUNDARY="x"')); // 'x'
+ * console.log(header.boundary('application/json')); // null
  * ```
  */
 export class ContentTypeHeader extends HTTPHeader {

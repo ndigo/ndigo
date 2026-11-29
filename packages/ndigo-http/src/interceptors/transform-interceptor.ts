@@ -14,7 +14,13 @@ import * as HTTPHeaders from '../http-headers';
  *
  * @example
  * ```ts
- * const instance = new TransformInterceptor();
+ * import { TransformInterceptor } from '@ndigo/http';
+ *
+ * const interceptor = new TransformInterceptor([], [(body) => ({ ...(body as Record<string, unknown>), seen: true })]);
+ * const response = new Response('{"id":1}', { headers: { 'Content-Type': 'application/json' } });
+ * const result = await interceptor.postResponse(response);
+ *
+ * console.log(result instanceof Response ? await result.text() : null); // '{"id":1,"seen":true}'
  * ```
  */
 export class TransformInterceptor implements RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor {

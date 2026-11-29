@@ -32,10 +32,16 @@ export * from './http-server-types.js';
  *
  * @example
  * ```ts
- * const server = context.getValue<HTTPServer>('httpServer');
+ * import { HTTPServer, NodeDispatcher } from '@ndigo/platform-node';
+ *
+ * const server = new HTTPServer(new NodeDispatcher(), { port: 0 });
  * await server.start();
- * // ... later
- * context.close(); // stops the server
+ *
+ * console.log(server.started); // true
+ * console.log(server.port > 0); // true
+ * await server.close();
+ *
+ * console.log(server.started); // false
  * ```
  *
  * Deliberately NOT `Closeable`: shutdown is owned by `ManagedLifecycle` — the

@@ -75,7 +75,18 @@ const DEFAULT_CONNECT_SRC = ["'self'"];
  *
  * @example
  * ```ts
- * const instance = new SecurityHeadersInterceptor();
+ * import { IncomingMessage, ServerResponse } from 'node:http';
+ * import { Socket } from 'node:net';
+ * import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE, SecurityHeadersInterceptor } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const res = new ServerResponse(new IncomingMessage(new Socket()));
+ * const route = new PathRoute('/');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = { headers: {}, body: {}, cookies: {}, session: {} };
+ * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
+ *
+ * console.log(await new SecurityHeadersInterceptor().preHandle(route, undefined)); // true
+ * console.log(res.getHeader('x-content-type-options')); // 'nosniff'
  * ```
  */
 export class SecurityHeadersInterceptor implements RouteHandlerInterceptor {

@@ -9,10 +9,17 @@
  *
  * @example
  * ```ts
- * import { MediaType, createConversionService } from '@ndigo/core';
+ * import { MediaType, RingBuffer, createConversionService } from '@ndigo/core';
  *
- * const service = createConversionService();
- * const mt = MediaType.for('application/json');
+ * const conversions = createConversionService();
+ * const port = conversions.convert('8080', Number);
+ *
+ * const recent = new RingBuffer<string>(16);
+ * recent.put('accepted', 'rejected');
+ *
+ * console.log(port);      // 8080
+ * console.log([...recent]); // ['accepted', 'rejected']
+ * console.log(MediaType.for('application/json')!.isJSON); // true
  * ```
  */
 

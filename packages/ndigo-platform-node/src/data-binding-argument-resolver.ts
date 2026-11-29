@@ -27,7 +27,18 @@ const NODE_BINDABLE_SOURCES: readonly DataBindingSource[] = ['body', 'cookie'];
  *
  * @example
  * ```ts
- * const instance = new NodeDataBindingMethodArgumentResolver();
+ * import { NODE_REQUEST_ATTRIBUTE, NodeDataBindingMethodArgumentResolver } from '@ndigo/platform-node';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const resolver = new NodeDataBindingMethodArgumentResolver();
+ * const route = new PathRoute('/profile');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = {
+ *     headers: {}, cookies: {}, session: {}, body: { name: 'Ada', 'address.city': 'Oslo' },
+ * };
+ * const parameter = new MethodParameter(MethodParameterType.data('body'), 'body');
+ *
+ * console.log(resolver.resolveArgument(parameter, route, undefined)); // { name: 'Ada', address: { city: 'Oslo' } }
  * ```
  */
 export class NodeDataBindingMethodArgumentResolver extends AbstractDataBindingArgumentResolver {

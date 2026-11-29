@@ -136,8 +136,14 @@ export function getDispatchError(route: Route): Error | null {
  *
  * @example
  * ```ts
+ * import { AbstractDispatcher } from '@ndigo/dispatcher';
+ *
  * const dispatcher = new AbstractDispatcher();
- * dispatcher.applicationContext = context;
+ * dispatcher.start();
+ *
+ * console.log(dispatcher.isRunning); // true
+ * dispatcher.stop();
+ * console.log(dispatcher.isRunning); // false
  * ```
  */
 export class AbstractDispatcher

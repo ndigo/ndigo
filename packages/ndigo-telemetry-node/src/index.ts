@@ -1,5 +1,20 @@
 /**
  * NodeSDK configuration and the Node platform instrumentations.
+ *
+ * @example
+ * ```ts
+ * import { BootInstrumentation, configureTelemetry } from '@ndigo/telemetry-node';
+ *
+ * const boot = new BootInstrumentation();
+ * configureTelemetry({
+ *     traceExporter: 'none',
+ *     metricExporter: 'none',
+ *     logExporter: 'none',
+ *     instrumentations: [boot],
+ * });
+ *
+ * console.log(boot.instrumentationName); // '@ndigo/instrumentation-boot'
+ * ```
  */
 export {
     configureTelemetry,

@@ -8,7 +8,12 @@ import { AbstractRouter, RouterCallback } from '@ndigo/router';
  *
  * @example
  * ```ts
- * const instance = new FileSystemRouter();
+ * import { FileSystemRouter } from '@ndigo/platform-node';
+ *
+ * const router = new FileSystemRouter((route) => console.log(route.path));
+ * router.navigate('/users/42'); // users/42
+ *
+ * console.log(router.route); // '/users/42'
  * ```
  */
 export class FileSystemRouter extends AbstractRouter {

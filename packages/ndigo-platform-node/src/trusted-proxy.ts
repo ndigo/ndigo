@@ -217,7 +217,12 @@ function push16(bytes: number[], value: number): void {
  *
  * @example
  * ```ts
- * const instance = new TrustedProxySet();
+ * import { TrustedProxySet } from '@ndigo/platform-node';
+ *
+ * const proxies = new TrustedProxySet(['10.0.0.0/8']);
+ *
+ * console.log(proxies.size); // 1
+ * console.log(proxies.matches('10.1.2.3')); // true
  * ```
  */
 export class TrustedProxySet implements Matchable<string> {

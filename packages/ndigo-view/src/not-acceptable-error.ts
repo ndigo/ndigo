@@ -12,7 +12,14 @@ import { ProblemTypes, ResponseStatuses } from '@ndigo/http';
  *
  * @example
  * ```ts
- * const instance = new NotAcceptableError();
+ * import { NotAcceptableError } from '@ndigo/view';
+ * import { MediaTypes } from '@ndigo/core';
+ *
+ * const error = new NotAcceptableError('report', [MediaTypes.APPLICATION_XML]);
+ *
+ * console.log(error.message); // 'No acceptable representation for view "report"; accepted: application/xml'
+ * console.log(error.problemStatus?.code); // 406
+ * console.log(error.disposition); // 'client'
  * ```
  */
 export class NotAcceptableError extends FrameworkError {

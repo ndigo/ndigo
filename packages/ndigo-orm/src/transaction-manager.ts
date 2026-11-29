@@ -74,7 +74,19 @@ export interface TransactionManager {
  *
  * @example
  * ```ts
- * const instance = new InMemoryTransactionManager();
+ * import { InMemoryDataSource, InMemoryTransactionManager } from '@ndigo/orm';
+ *
+ * const dataSource = new InMemoryDataSource();
+ * const transactions = new InMemoryTransactionManager(dataSource);
+ * dataSource.createStore('users');
+ * dataSource.getStore('users').set(1, 'Ada');
+ *
+ * await transactions.run(() => {
+ *     dataSource.getStore('users').set(2, 'Grace');
+ *     throw new Error('rollback');
+ * }).catch(() => undefined);
+ *
+ * console.log(dataSource.getStore('users').size); // 1
  * ```
  */
 export class InMemoryTransactionManager implements TransactionManager {

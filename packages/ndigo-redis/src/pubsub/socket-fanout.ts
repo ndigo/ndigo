@@ -109,7 +109,25 @@ export function decodeSocketFanoutEnvelope(
     };
 }
 
-/** Redis Pub/Sub live fan-out: at-most-once, no replay, reconnect, or offline queue. */
+/**
+ * Redis Pub/Sub live fan-out: at-most-once, no replay, reconnect, or offline queue.
+ *
+ * @example
+ * ```ts
+ * import { RedisConnection } from '@ndigo/redis';
+ * import { RedisSocketFanout } from '@ndigo/redis/pubsub';
+ *
+ * const connection = new RedisConnection({ url: 'redis://localhost:6379' });
+ * const fanout = new RedisSocketFanout({
+ *     connection,
+ *     subscriberUrl: 'redis://localhost:6379',
+ *     namespace: 'app',
+ * });
+ *
+ * console.log(fanout.lastError); // undefined — construction opens no socket
+ * await fanout.destroy(); // releases the owned subscriber; connect() is what dials
+ * ```
+ */
 export class RedisSocketFanout implements SocketFanout, AsyncDestroyable {
     /**
      * The `Symbol.toStringTag` value for this instance.

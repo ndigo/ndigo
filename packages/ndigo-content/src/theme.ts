@@ -47,7 +47,13 @@ export interface ThemeSource {
  *
  * @example
  * ```ts
- * const instance = new StaticThemeSource();
+ * import { StaticContentSource, StaticThemeSource } from '@ndigo/content';
+ *
+ * const dark = { name: 'dark', contentSource: new StaticContentSource({ bg: { en: '#002b36' } }) };
+ * const themes = new StaticThemeSource([dark]);
+ *
+ * console.log(themes.getTheme('dark').name); // 'dark'
+ * console.log(themes.availableThemes()); // [ 'dark' ]
  * ```
  */
 export class StaticThemeSource implements ThemeSource {

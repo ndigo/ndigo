@@ -16,7 +16,13 @@ import { Cookies } from './cookies';
  *
  * @example
  * ```ts
- * const instance = new CookieLanguageResolver();
+ * import { CookieLanguageResolver } from '@ndigo/platform-web';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * document.cookie = 'lang=fr-FR';
+ * const resolver = new CookieLanguageResolver();
+ *
+ * console.log(resolver.resolveLanguage(new PathRoute('/'))); // 'fr-FR'
  * ```
  */
 export class CookieLanguageResolver extends AbstractLanguageResolver {

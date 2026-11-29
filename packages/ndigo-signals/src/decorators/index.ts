@@ -420,6 +420,26 @@ export function effect(target: (...args: unknown[]) => void, context: ClassMetho
  * @param target - The class constructor to activate.
  * @param context - The class decorator context.
  * @returns The activated subclass, named after `target`.
+ *
+ * @example
+ * ```ts
+ * import { computed, reactive, signal } from '@ndigo/signals/decorators';
+ *
+ * @reactive
+ * class Counter {
+ *     @signal count = 0;
+ *
+ *     @computed
+ *     get doubled(): number {
+ *         return this.count * 2;
+ *     }
+ * }
+ *
+ * const counter = new Counter();
+ * counter.count = 2;
+ *
+ * console.log(counter.doubled); // 4
+ * ```
  */
 export function reactive<T extends new (...args: unknown[]) => object>(
     target: T,

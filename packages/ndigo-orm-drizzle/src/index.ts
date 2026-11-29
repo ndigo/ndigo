@@ -1,5 +1,23 @@
 /**
  * Public API of `@ndigo/orm-drizzle` — Drizzle adapters and LibSQL stores.
+ *
+ * @example
+ * ```ts
+ * import { column, entity, primaryColumn } from '@ndigo/orm';
+ * import { DrizzleDataSource, DrizzleEntityManager, DrizzleRepository } from '@ndigo/orm-drizzle';
+ *
+ * @entity('notes')
+ * class Note {
+ *     @primaryColumn() id!: number;
+ *     @column() title!: string;
+ * }
+ *
+ * const dataSource = new DrizzleDataSource(); // defaults to an in-memory libSQL database
+ * await dataSource.init([Note]);
+ * const notes = new DrizzleRepository(Note, new DrizzleEntityManager(dataSource));
+ * await notes.save(Object.assign(new Note(), { id: 1, title: 'Release' }));
+ * console.log(await notes.count()); // 1
+ * ```
  */
 export { DrizzleDataSource, createTableStatements } from './drizzle-data-source';
 export type { DrizzleDataSourceOptions } from './drizzle-data-source';

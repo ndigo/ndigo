@@ -40,7 +40,16 @@ export interface FlagEvaluationContextResolver {
  *
  * @example
  * ```ts
- * const instance = new ClientAddressFlagContextResolver();
+ * import { ClientAddressFlagContextResolver, NODE_REQUEST_ATTRIBUTE } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/checkout');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = {
+ *     headers: {}, body: {}, cookies: {}, session: {}, remoteAddress: '203.0.113.9',
+ * };
+ *
+ * const context = new ClientAddressFlagContextResolver().resolve(route);
+ * console.log(context?.targetingKey?.startsWith('ip:')); // true
  * ```
  */
 export class ClientAddressFlagContextResolver implements FlagEvaluationContextResolver {
@@ -94,7 +103,17 @@ export class ClientAddressFlagContextResolver implements FlagEvaluationContextRe
  *
  * @example
  * ```ts
- * const instance = new SessionPrincipalFlagContextResolver();
+ * import { DefaultPrincipal } from '@ndigo/auth-core';
+ * import { NODE_REQUEST_ATTRIBUTE, SessionPrincipalFlagContextResolver } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const principal = new DefaultPrincipal('user-42', 'Ada', ['admin']);
+ * const route = new PathRoute('/checkout');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = { headers: {}, body: {}, cookies: {}, session: { principal } };
+ *
+ * const context = new SessionPrincipalFlagContextResolver().resolve(route);
+ * console.log(context?.targetingKey); // 'user-42'
+ * console.log(context?.attributes?.roles); // [ 'admin' ]
  * ```
  */
 export class SessionPrincipalFlagContextResolver implements FlagEvaluationContextResolver {

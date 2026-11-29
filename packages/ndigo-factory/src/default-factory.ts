@@ -9,7 +9,16 @@ import { AbstractFactory } from './abstract-factory';
  *
  * @example
  * ```ts
+ * import { DefaultFactory } from '@ndigo/factory';
+ *
  * const factory = new DefaultFactory();
+ * factory.setValue('greeting', 'hello');
+ *
+ * console.log(factory.hasValue('greeting'));            // true
+ * console.log(factory.getValue<string>('greeting'));    // 'hello'
+ *
+ * factory.destroyValue('greeting');
+ * console.log(factory.hasValue('greeting'));            // false
  * ```
  */
 export class DefaultFactory extends AbstractFactory {
@@ -34,11 +43,16 @@ export class DefaultFactory extends AbstractFactory {
 
  * @example
  * ```ts
+ * import { ProxiedFactory } from '@ndigo/factory';
+ *
  * const factory = new ProxiedFactory();
- * factory.foo = 123;
- * 'foo' in factory; //=> true
- * delete factory.foo;
- * 'foo' in factory; //=> false
+ * factory.cacheSize = 100;
+ *
+ * console.log(factory.cacheSize);      // 100 — property access reads the registry
+ * console.log('cacheSize' in factory); // true
+ *
+ * delete factory.cacheSize;
+ * console.log('cacheSize' in factory); // false
  * ```
  * @see {@link DefaultFactory}
  */

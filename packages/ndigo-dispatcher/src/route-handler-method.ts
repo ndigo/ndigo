@@ -85,7 +85,12 @@ export interface RouteHandlerMethodMappingNamingStrategy<T = unknown> {
  *
  * @example
  * ```ts
- * const method = new RouteHandlerMethod(handler, routeMapping);
+ * import { RouteHandlerMethod } from '@ndigo/dispatcher';
+ *
+ * const handler = { list: () => ['A-1', 'A-2'] };
+ * const method = new RouteHandlerMethod(handler, 'list');
+ *
+ * console.log(method.invoke({} as never)); // [ 'A-1', 'A-2' ]
  * ```
  */
 export class RouteHandlerMethod implements HandlerMethod, Serializable {
@@ -242,7 +247,13 @@ export class RouteHandlerMethod implements HandlerMethod, Serializable {
  *
  * @example
  * ```ts
- * const method = new ErrorHandlerMethod(handler, routeMapping);
+ * import { ErrorHandlerMethod, ModelAndView, RouteHandlerMethod } from '@ndigo/dispatcher';
+ *
+ * const handler = { handle: () => new ModelAndView('error/simple') };
+ * const method = new ErrorHandlerMethod(handler, 'handle');
+ *
+ * const result = method.invoke<ModelAndView>({} as never, new Error('boom'), new RouteHandlerMethod({}, 'failed'));
+ * console.log(result.viewName); // 'error/simple'
  * ```
  */
 export class ErrorHandlerMethod extends RouteHandlerMethod {

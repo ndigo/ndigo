@@ -65,6 +65,18 @@ function isExported(node) {
     return !!node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 }
 
+/**
+ * Whether a declaration opts out with `@internal`.
+ *
+ * The documented contract (docs/guides/package-documentation.md) exempts
+ * internal API surface: it is exported for sibling modules in the same package,
+ * not for consumers, so it owes neither a consumer-facing example nor member
+ * `@param` coverage.
+ */
+function isInternal(node) {
+    return tagsOf(node).some((t) => tagName(t) === 'internal');
+}
+
 function scanPackage(dir) {
     const src = join(PACKAGES, dir, 'src');
     if (!existsSync(src)) return null;
@@ -89,6 +101,7 @@ function scanPackage(dir) {
         for (const stmt of sf.statements) {
             if (ts.isImportDeclaration(stmt) || ts.isExportDeclaration(stmt)) continue;
             if (!isExported(stmt)) continue;
+            if (isInternal(stmt)) continue;
 
             const stmtName = stmt.name?.getText?.() ?? stmt.name?.text ?? null;
             if (
@@ -168,6 +181,9 @@ function scanPackage(dir) {
         }
     }
     stats.missingExamples = missingExamples;
+    // The gate covers classes and functions: they carry behavior a reader has
+    // to see used. Interfaces and type aliases are documented by their shape.
+    stats.symbolsWithoutExample = missingExamples.filter((m) => m.kind === 'class' || m.kind === 'function').length;
     return stats;
 }
 
@@ -229,6 +245,7 @@ if (CHECK) {
         ['membersUndocumented', 'undocumented members'],
         ['methodsMissingParam', 'methods missing @param'],
         ['functionsMissingReturns', 'functions missing @returns'],
+        ['symbolsWithoutExample', 'classes/functions without @example'],
     ];
     let failures = 0;
     for (const dir of dirs) {

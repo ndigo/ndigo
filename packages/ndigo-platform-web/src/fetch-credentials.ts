@@ -35,8 +35,14 @@ export interface FetchCredentialsInterceptorConfig {
  *
  * @example
  * ```ts
- * const http = new HTTP([new FetchCredentialsInterceptor({ credentials: 'include' })]);
- * await http.get('https://api.example.com/data');
+ * import { FetchCredentialsInterceptor } from '@ndigo/platform-web';
+ * import { HTTP } from '@ndigo/http';
+ *
+ * const interceptor = new FetchCredentialsInterceptor({ credentials: 'include' });
+ * const request = new Request('https://api.example.com/data');
+ * const outgoing = await interceptor.preRequest(request, HTTP.create());
+ *
+ * if (outgoing instanceof Request) console.log(outgoing.credentials); // 'include'
  * ```
  */
 export class FetchCredentialsInterceptor implements RequestAwareHTTPInterceptor {

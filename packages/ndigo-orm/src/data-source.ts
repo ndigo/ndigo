@@ -85,7 +85,13 @@ export interface DataSource extends Initializable, Destroyable {
  *
  * @example
  * ```ts
+ * import { InMemoryDataSource } from '@ndigo/orm';
+ *
  * const dataSource = new InMemoryDataSource();
+ * dataSource.createStore('users');
+ * dataSource.getStore<{ id: number; name: string }>('users').set(1, { id: 1, name: 'Ada' });
+ *
+ * console.log(dataSource.getStore('users').size); // 1
  * ```
  */
 export class InMemoryDataSource implements DataSource {

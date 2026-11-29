@@ -103,11 +103,14 @@ const JOURNAL_DDL = `CREATE TABLE IF NOT EXISTS "${JOURNAL_TABLE}" (
  *
  * @example
  * ```ts
- * const migrator = new DrizzleMigrator(dataSource);
- * await migrator.migrate([
- *     { version: 1, description: 'initial schema', up: (ctx) => ctx.batch(createTableStatements([Note])) },
- *     { version: 2, description: 'add title column', up: (ctx) => ctx.execute('ALTER TABLE "notes" ADD COLUMN "title" TEXT') },
- * ]);
+ * import { DrizzleDataSource, DrizzleMigrator, type Migration } from '@ndigo/orm-drizzle';
+ *
+ * const migrations: Migration[] = [
+ *     { version: 1, description: 'create users', up: (ctx) => ctx.execute('CREATE TABLE "users" ("id" INTEGER PRIMARY KEY)') },
+ * ];
+ * const migrator = new DrizzleMigrator(new DrizzleDataSource());
+ * await migrator.migrate(migrations);
+ * console.log((await migrator.status(migrations))[0].state); // 'applied'
  * ```
  */
 export class DrizzleMigrator {

@@ -54,9 +54,13 @@ export const likePropertyValues = (value: unknown): value is PropertyValues =>
  *
  * @example
  * ```ts
- * const pv = new PropertyValue('name', 'ndigo');
- * pv.name; // "name"
- * pv.value; // "ndigo"
+ * import { PropertyValue } from '@ndigo/core';
+ *
+ * const property = new PropertyValue('user.name', 'Ada');
+ *
+ * console.log(property.name);       // 'user.name'
+ * console.log(property.value);      // 'Ada'
+ * console.log(property.toString()); // 'user.name'
  * ```
  */
 export class PropertyValue implements Equatable, Serializable {
@@ -138,9 +142,15 @@ export class PropertyValue implements Equatable, Serializable {
  *
  * @example
  * ```ts
+ * import { MutablePropertyValues } from '@ndigo/core';
+ *
  * const values = new MutablePropertyValues();
- * values.addPropertyValue('name', 'Ada');
- * values.getPropertyValue('name'); // PropertyValue { name: 'name', value: 'Ada' }
+ * values.addPropertyValue('user.name', 'Ada');
+ * values.addPropertyValue('user.age', 36);
+ *
+ * console.log(values.getValue('user.name'));       // 'Ada'
+ * console.log(values.propertyValues.length);       // 2
+ * console.log(values.getPropertyValue('missing')); // null
  * ```
  */
 export class MutablePropertyValues

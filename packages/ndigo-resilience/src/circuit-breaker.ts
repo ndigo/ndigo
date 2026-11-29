@@ -54,7 +54,12 @@ export interface CircuitBreakerSpec {
  *
  * @example
  * ```ts
- * const instance = new CircuitOpenError();
+ * import { CircuitOpenError } from '@ndigo/resilience';
+ *
+ * const error = new CircuitOpenError('charge', 'PaymentsAPI', 8_000);
+ *
+ * console.log(error.message); // "circuit open for 'PaymentsAPI.charge' — failing fast (reset in 8000 ms)"
+ * console.log(error.disposition); // 'application'
  * ```
  */
 export class CircuitOpenError extends ApplicationError {
@@ -151,8 +156,20 @@ function validateCircuitBreakerSpec(spec: CircuitBreakerSpec): void {
  *
  * @example
  * ```ts
- * const interceptor = new CircuitBreakerInterceptor();
- * // register on a woven proxy chain for methods carrying @circuitBreaker
+ * import { CircuitBreakerInterceptor, CircuitOpenError, circuitBreaker } from '@ndigo/resilience';
+ * import { createIntercepted, hasAnnotation } from '@ndigo/advice';
+ *
+ * class Payments {
+ *     @circuitBreaker({ failureThreshold: 1, resetMs: 60_000 })
+ *     async charge(): Promise<void> { throw new Error('declined'); }
+ * }
+ *
+ * const payments = createIntercepted(Payments, [
+ *     { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
+ * ]);
+ * await payments.charge().catch(() => undefined); // records one failure, opening the circuit
+ * const error = await payments.charge().catch((caught: unknown) => caught);
+ * console.log(error instanceof CircuitOpenError); // true — the open circuit skipped the method
  * ```
  */
 export class CircuitBreakerInterceptor implements MethodInterceptor {

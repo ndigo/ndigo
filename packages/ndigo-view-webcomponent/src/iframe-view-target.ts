@@ -15,7 +15,18 @@ import { DOMElementViewTarget, type DOMViewTarget, type RenderHost } from './eng
  *
  * @example
  * ```ts
- * const instance = new IframeViewTarget();
+ * import { IframeViewTarget } from '@ndigo/view-webcomponent';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const iframe = document.createElement('iframe');
+ * document.body.append(iframe);
+ *
+ * const target = new IframeViewTarget(iframe);
+ * const route = new PathRoute('/preview');
+ * await target.prepare(route);
+ * await target.commit('<p>Preview</p>', null, route);
+ *
+ * console.log(iframe.contentDocument?.body.innerHTML); // '<p>Preview</p>'
  * ```
  */
 export class IframeViewTarget implements DOMViewTarget, Destroyable {

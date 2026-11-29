@@ -15,7 +15,18 @@ import { DOMElementViewTarget, type DOMViewTarget, type RenderHost } from './eng
  *
  * @example
  * ```ts
- * const instance = new ShadowRootViewTarget();
+ * import { ShadowRootViewTarget } from '@ndigo/view-webcomponent';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const host = document.createElement('user-card');
+ * document.body.append(host);
+ *
+ * const target = new ShadowRootViewTarget(host);
+ * const route = new PathRoute('/users/7');
+ * await target.prepare(route);
+ * await target.commit('<h2>Ada</h2>', null, route);
+ *
+ * console.log(host.shadowRoot?.innerHTML); // '<h2>Ada</h2>'
  * ```
  */
 export class ShadowRootViewTarget implements DOMViewTarget, Destroyable {

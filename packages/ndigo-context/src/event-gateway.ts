@@ -151,8 +151,12 @@ const parseNamespace = (eventType: EventType): string | undefined => {
  *
  * @example
  * ```ts
+ * import { PermissiveRelayValidationStrategy } from '@ndigo/context';
+ *
  * const strategy = new PermissiveRelayValidationStrategy();
- * strategy.validate(relay); // { relay, valid: true }
+ * const result = strategy.validate({ from: 'orders:created', to: 'notifications:created' });
+ *
+ * console.log(result.valid); // true
  * ```
  */
 export class PermissiveRelayValidationStrategy implements RelayValidationStrategy {
@@ -190,8 +194,12 @@ export class PermissiveRelayValidationStrategy implements RelayValidationStrateg
  *
  * @example
  * ```ts
+ * import { NamespaceRelayValidationStrategy } from '@ndigo/context';
+ *
  * const strategy = new NamespaceRelayValidationStrategy({ featureNamespace: 'orders' });
- * const result = strategy.validate({ from: 'site:change', to: 'orders:change' });
+ *
+ * console.log(strategy.validate({ from: 'orders:created', to: 'site:notify' }).valid); // true
+ * console.log(strategy.validate({ from: 'billing:created', to: 'site:notify' }).valid); // false
  * ```
  */
 export class NamespaceRelayValidationStrategy implements RelayValidationStrategy {
@@ -285,7 +293,12 @@ export class NamespaceRelayValidationStrategy implements RelayValidationStrategy
  *
  * @example
  * ```ts
- * throw new InvalidRelayError('Source namespace "orders" is not allowed');
+ * import { InvalidRelayError } from '@ndigo/context';
+ *
+ * const error = new InvalidRelayError('Source namespace "billing" is not allowed');
+ *
+ * console.log(error.name); // 'InvalidRelayError'
+ * console.log(error.disposition); // 'framework'
  * ```
  */
 export class InvalidRelayError extends FrameworkError {
@@ -308,8 +321,16 @@ export class InvalidRelayError extends FrameworkError {
  *
  * @example
  * ```ts
- * const gateway = new ContextEventGateway(sourceCtx, targetCtx, [{ from: 'change', to: 'change' }]);
- * gateway.connect();
+ * import { ContextEventGateway, GenericApplicationContext } from '@ndigo/context';
+ *
+ * const source = new GenericApplicationContext('source');
+ * const target = new GenericApplicationContext('target');
+ * target.on('order:created', (id: unknown) => console.log('relayed', id));
+ *
+ * const gateway = new ContextEventGateway(source, target, [{ from: 'order:created', to: 'order:created' }]);
+ * source.emit('order:created', 42); // relayed 42
+ *
+ * console.log(gateway.relayedEventCount); // 1
  * ```
  */
 export class ContextEventGateway implements Destroyable {

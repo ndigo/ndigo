@@ -40,7 +40,19 @@ export * from './oidc-stores.js';
  *
  * @example
  * ```ts
- * const instance = new OIDCAdapter();
+ * import { OIDCAdapter } from '@ndigo/auth-client';
+ *
+ * const adapter = new OIDCAdapter({
+ *     issuer: 'https://auth.example.com',
+ *     clientId: 'ndigo-demo',
+ *     redirectUri: 'https://app.example.com/callback',
+ *     jwksUrl: 'https://auth.example.com/jwks',
+ * });
+ *
+ * const request = await adapter.createAuthorizationRequest();
+ *
+ * console.log(request.url.startsWith('https://auth.example.com/authorize?')); // true
+ * console.log(request.url.includes('code_challenge_method=S256')); // true
  * ```
  */
 export class OIDCAdapter implements AuthAdapter {

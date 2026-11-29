@@ -15,7 +15,14 @@ import { AbstractSerializingView } from './abstract-serializing-view.js';
  *
  * @example
  * ```ts
- * const instance = new JSONView();
+ * import { JSONView } from '@ndigo/view';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const view = new JSONView();
+ * const { body } = await view.renderTo({ id: 7, title: 'Notes' }, new PathRoute('/notes.json'));
+ *
+ * console.log(view.mediaType?.toString()); // 'application/json;charset=UTF-8'
+ * console.log(body); // '{"id":7,"title":"Notes"}'
  * ```
  */
 export class JSONView extends AbstractSerializingView {

@@ -2,6 +2,17 @@
  * Public token surface of `@ndigo/ui` — the typed half of the design-token
  * contract. The canonical values live in `tokens/ndigo-tokens.css`; the
  * catalog mirrors them for documentation, autocomplete, and drift checks.
+ *
+ * @example
+ * ```ts
+ * import { resolveToken, TOKEN_NAMES } from '@ndigo/ui';
+ *
+ * console.log(resolveToken('--nd-color-bg-surface'));
+ * // 'var(--nd-color-bg-surface)'
+ * console.log(resolveToken('--nd-color-bg-surface', '#ffffff'));
+ * // 'var(--nd-color-bg-surface, #ffffff)'
+ * console.log(TOKEN_NAMES.length > 0); // true
+ * ```
  */
 export { getTokenDefinition, TOKEN_NAMES, TOKENS } from './token-catalog.js';
 export type { TokenDefinition } from './token-definition.js';

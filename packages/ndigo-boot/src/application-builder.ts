@@ -88,7 +88,14 @@ function assertAllowedConfigUrl(url: string | URL): void {
  *
  * @example
  * ```ts
- * const instance = new ApplicationBuilder();
+ * import { ApplicationBuilder } from '@ndigo/boot';
+ *
+ * class AppConfig {}
+ *
+ * const builder = new ApplicationBuilder([AppConfig]);
+ * const application = builder.profiles('production').properties({ 'server.port': 8080 }).build();
+ *
+ * console.log(application.sources.has(AppConfig)); // true
  * ```
  */
 export class ApplicationBuilder {

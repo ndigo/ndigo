@@ -127,9 +127,15 @@ const createGateway = (
  *
  * @example
  * ```ts
- * const manager = new FeatureContextMountManager(context);
- * manager.registerFeature({ name: 'checkout', loader: () => import('./checkout-module') });
- * await manager.mountLazy('checkout');
+ * import { FeatureContextMountManager, GenericApplicationContext } from '@ndigo/context';
+ *
+ * const shell = new GenericApplicationContext('shell');
+ * const manager = new FeatureContextMountManager(shell);
+ * manager.registerFeature({ name: 'orders' });
+ *
+ * const feature = manager.mount('orders');
+ * console.log(feature.context.name); // 'orders'
+ * console.log(manager.isMounted('orders')); // true
  * ```
  */
 export class FeatureContextMountManager implements Destroyable {

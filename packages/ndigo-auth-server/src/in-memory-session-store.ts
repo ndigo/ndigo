@@ -38,7 +38,15 @@ const DEFAULT_MAX_SESSIONS = 512;
  *
  * @example
  * ```ts
- * const instance = new InMemorySessionStore();
+ * import { InMemorySessionStore } from '@ndigo/auth-server';
+ * import { DefaultPrincipal } from '@ndigo/auth-core';
+ *
+ * const sessions = new InMemorySessionStore();
+ * const principal = new DefaultPrincipal('usr_42', 'Ada Lovelace');
+ * const id = await sessions.create({ principal, tokenVersion: 0, issuedAt: Date.now() }, 60_000);
+ *
+ * console.log((await sessions.get(id))?.principal.id); // 'usr_42'
+ * console.log(await sessions.deleteForUser('usr_42')); // 1
  * ```
  */
 export class InMemorySessionStore implements SessionStore {

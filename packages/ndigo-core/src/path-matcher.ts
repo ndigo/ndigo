@@ -121,6 +121,17 @@ export const likePathMatcher = like({ getPatternComparator: Function, match: Fun
  * @param excludePatterns - Patterns that opt the value out.
  * @param match - Tests one pattern against the value (pattern first).
  * @returns `true` when the value is included and not excluded.
+ *
+ * @example
+ * ```ts
+ * import { URLGlobPathMatcher, matchesPathPatterns } from '@ndigo/core';
+ *
+ * const matcher = new URLGlobPathMatcher();
+ * const match = (pattern: string, value: string) => matcher.match(pattern, value);
+ *
+ * console.log(matchesPathPatterns('/api/users', ['/api/**'], ['/api/admin/**'], match));       // true
+ * console.log(matchesPathPatterns('/api/admin/users', ['/api/**'], ['/api/admin/**'], match)); // false — exclusion wins
+ * ```
  */
 export function matchesPathPatterns(
     value: string,

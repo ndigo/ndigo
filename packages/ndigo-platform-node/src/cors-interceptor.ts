@@ -74,7 +74,21 @@ const DEFAULT_ALLOWED_HEADERS = ['Content-Type', 'Authorization', 'X-Requested-W
  *
  * @example
  * ```ts
- * const instance = new CORSInterceptor();
+ * import { IncomingMessage, ServerResponse } from 'node:http';
+ * import { Socket } from 'node:net';
+ * import { CORSInterceptor, NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const cors = new CORSInterceptor({ allowedOrigins: ['https://app.example'] });
+ * const res = new ServerResponse(new IncomingMessage(new Socket()));
+ * const route = new PathRoute('/api/items');
+ * route.method = 'OPTIONS';
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = { headers: { origin: 'https://app.example', 'access-control-request-method': 'GET' }, body: {}, cookies: {}, session: {} };
+ * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
+ *
+ * const outcome = await cors.preHandle(route, undefined);
+ * console.log(typeof outcome === 'object' ? outcome.statusCode : outcome); // 204
+ * console.log(res.getHeader('access-control-allow-origin')); // 'https://app.example'
  * ```
  */
 export class CORSInterceptor implements RouteHandlerInterceptor {

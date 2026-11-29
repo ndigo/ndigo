@@ -12,8 +12,17 @@ import { Route } from '@ndigo/router';
  *
  * @example
  * ```ts
- * const chain = new RouteHandlerExecutionChain(handler, interceptors);
- * await chain.execute(request);
+ * import { RouteHandlerExecutionChain } from '@ndigo/dispatcher';
+ *
+ * const interceptor = {
+ *     preHandle: async () => true,
+ *     postHandle: async () => {},
+ *     completeHandle: async () => {},
+ * };
+ * const chain = new RouteHandlerExecutionChain({ name: 'orders' }, [interceptor]);
+ *
+ * console.log(chain.handler); // { name: 'orders' }
+ * console.log(chain.interceptors.length); // 1
  * ```
  */
 export default class RouteHandlerExecutionChain {

@@ -80,7 +80,18 @@ const getEntries = (data: DataInit) => entriesIterator(isString(data) ? QueryStr
  *
  * @example
  * ```ts
- * const instance = new DataParameterInterceptor();
+ * import { DataParameterInterceptor, type DataParameterInit } from '@ndigo/http';
+ *
+ * const interceptor = new DataParameterInterceptor();
+ *
+ * const post: DataParameterInit = { method: 'POST', data: '{"title":"Hello"}' };
+ * interceptor.preInit(new URL('https://api.example.com/posts'), post);
+ * console.log(post.body); // '{"title":"Hello"}'
+ *
+ * const list: DataParameterInit = { method: 'GET', data: 'page=2' };
+ * const url = new URL('https://api.example.com/posts');
+ * interceptor.preInit(url, list);
+ * console.log(url.search); // '?page=2'
  * ```
  */
 export class DataParameterInterceptor implements InitializationAwareHTTPInterceptor<DataParameterInit> {

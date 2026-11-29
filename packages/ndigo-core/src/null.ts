@@ -3,8 +3,12 @@
  *
  * @example
  * ```ts
- * const obj = createNull();
- * Object.getPrototypeOf(obj); // null
+ * import { Null } from '@ndigo/core';
+ *
+ * const value = new Null();
+ *
+ * console.log(Object.getPrototypeOf(Null.prototype)); // null
+ * console.log(Object.prototype.toString.call(value)); // '[object Null]'
  * ```
  */
 export class Null {

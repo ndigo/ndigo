@@ -66,7 +66,12 @@ export const normalizeLocale = (value: unknown): string | undefined => {
  *
  * @example
  * ```ts
- * const instance = new LanguageCode();
+ * import { LanguageCode } from '@ndigo/content';
+ *
+ * const code = new LanguageCode('EN-us');
+ * console.log(code.code); // 'en-US'
+ * console.log(String(code)); // 'en-US'
+ * console.log(LanguageCode.for('en_us')); // null
  * ```
  */
 export class LanguageCode implements Serializable, Equatable<LanguageCode>, StringComparable<LanguageCode> {

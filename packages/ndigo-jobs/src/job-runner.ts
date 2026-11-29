@@ -74,7 +74,20 @@ export interface JobRunnerOptions {
  *
  * @example
  * ```ts
- * const instance = new JobRunner();
+ * import { InProcessJobDriver, JobHandlerRegistry, JobQueue, JobRunner } from '@ndigo/jobs';
+ *
+ * const driver = new InProcessJobDriver();
+ * const registry = new JobHandlerRegistry();
+ * registry.register('email.send', async () => {});
+ * await new JobQueue({ driver }).enqueue({ type: 'email.send' });
+ *
+ * const runner = new JobRunner({ driver, registry });
+ * const claimed = await runner.tick();
+ * await runner.drain();
+ *
+ * console.log(claimed); // 1
+ * console.log(runner.inFlight); // 0
+ * console.log(await driver.size()); // 0 (completed and removed)
  * ```
  */
 export class JobRunner implements AsyncDestroyable {

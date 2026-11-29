@@ -40,7 +40,12 @@ function nextRouteId(): number {
  *
  * @example
  * ```ts
- * const segment = new PathRouteSegment('users');
+ * import { PathRouteSegment } from '@ndigo/router';
+ *
+ * const segment = new PathRouteSegment('users;role=admin');
+ *
+ * console.log(segment.name); // 'users'
+ * console.log(segment.toString()); // 'users;role=admin'
  * ```
  */
 export class PathRouteSegment implements RouteSegment, Serializable {
@@ -165,7 +170,12 @@ export class PathRouteSegment implements RouteSegment, Serializable {
  *
  * @example
  * ```ts
- * const route = new PathRoute('/users/{id}');
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const route = new PathRoute('/users/42');
+ *
+ * console.log(route.matches('/users/{id}')); // true
+ * console.log(route.params?.id); // '42'
  * ```
  */
 export class PathRoute implements Route<Record<string, string>>, Serializable, Matchable<string> {

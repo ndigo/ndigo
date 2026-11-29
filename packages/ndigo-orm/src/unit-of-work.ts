@@ -72,7 +72,21 @@ export interface UnitOfWork {
  *
  * @example
  * ```ts
- * const uow = new InMemoryUnitOfWork(entityManager);
+ * import { InMemoryDataSource, InMemoryEntityManager, InMemoryUnitOfWork, entity, primaryColumn } from '@ndigo/orm';
+ *
+ * @entity('users')
+ * class User {
+ *     @primaryColumn() id!: number;
+ * }
+ *
+ * const em = new InMemoryEntityManager(new InMemoryDataSource());
+ * const unitOfWork = new InMemoryUnitOfWork(em);
+ * const user = Object.assign(new User(), { id: 1 });
+ * unitOfWork.registerNew(user);
+ * console.log(unitOfWork.getState(user)); // 'new'
+ * unitOfWork.flush();
+ * console.log(unitOfWork.getState(user)); // undefined
+ * console.log(em.findAll(User).length); // 1
  * ```
  */
 export class InMemoryUnitOfWork implements UnitOfWork {

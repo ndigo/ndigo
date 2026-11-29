@@ -30,7 +30,13 @@ export type OIDCErrorCode =
  *
  * @example
  * ```ts
- * const instance = new OIDCError();
+ * import { OIDCError } from '@ndigo/auth-client';
+ *
+ * const error = new OIDCError('invalid_token', 'ID token audience does not match the configured audience');
+ *
+ * console.log(error.name); // 'OIDCError'
+ * console.log(error.code); // 'invalid_token'
+ * console.log(error.message); // 'ID token audience does not match the configured audience'
  * ```
  */
 export class OIDCError extends FrameworkError {

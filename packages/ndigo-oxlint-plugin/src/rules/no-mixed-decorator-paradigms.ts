@@ -54,7 +54,7 @@ function decoratorNames(node: { decorators?: ESTree.Decorator[] }): string[] {
  * import { defineConfig } from 'oxlint';
  *
  * export default defineConfig({
- *     plugins: ['@ndigo'],
+ *     jsPlugins: ['@ndigo/oxlint-plugin'],
  *     rules: { '@ndigo/no-mixed-decorator-paradigms': 'error' },
  * });
  * ```

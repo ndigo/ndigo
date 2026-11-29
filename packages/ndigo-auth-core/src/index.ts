@@ -3,6 +3,20 @@
  *
  * Provides `Principal`, `AuthSession`, password encoders, and adapter
  * contracts for authentication flows.
+ *
+ * @example
+ * ```ts
+ * import { DefaultAuthSession, DefaultPrincipal } from '@ndigo/auth-core';
+ *
+ * const session = new DefaultAuthSession();
+ * const principal = new DefaultPrincipal('usr_42', 'Ada Lovelace', ['admin']);
+ *
+ * session.setPrincipal(principal, 'tok_abc123');
+ *
+ * console.log(session.isAuthenticated); // true
+ * console.log(session.principal?.name); // 'Ada Lovelace'
+ * console.log(session.principal?.hasRole('admin')); // true
+ * ```
  */
 export * from './principal';
 export * from './state';

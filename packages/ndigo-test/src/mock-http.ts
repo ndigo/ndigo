@@ -133,7 +133,15 @@ function toResult(prepared: PreparedRoute, response: MemoryResponse): MockResult
  *
  * @example
  * ```ts
- * const instance = new MockHTTPRequestBuilder();
+ * import { MockHTTP, MockHTTPRequestBuilder, bootNodeApp } from '@ndigo/test';
+ *
+ * const app = bootNodeApp([]);
+ * const request = new MockHTTPRequestBuilder(new MockHTTP(app), { path: '/todos' });
+ * const res = await request.query({ filter: 'active' }).exec();
+ *
+ * console.log(res.response.status); // 404 — no controller maps GET /todos
+ *
+ * app.close();
  * ```
  */
 export class MockHTTPRequestBuilder {
@@ -295,9 +303,15 @@ export class MockHTTPRequestBuilder {
  *
  * @example
  * ```ts
- * const boot = await bootNodeApp([MyConfiguration]);
- * const mockHTTP = new MockHTTP(boot.dispatcher);
- * const res = await mockHTTP.get('/todos').exec();
+ * import { MockHTTP, bootNodeApp } from '@ndigo/test';
+ *
+ * const app = bootNodeApp([]);
+ * const mockHTTP = new MockHTTP(app);
+ * const res = await mockHTTP.request({ method: 'POST', path: '/todos', body: { title: 'Buy milk' } });
+ *
+ * console.log(res.response.status); // 404 — no controller maps POST /todos
+ *
+ * app.close();
  * ```
  */
 export class MockHTTP {

@@ -156,6 +156,17 @@ function scopedToDocsPaths(
  * paths — decorators cannot carry instance options), carrying a private
  * access condition so the spec never self-references (dispatch never reads
  * the access condition).
+ *
+ * @example
+ * ```ts
+ * import { OpenAPIDocsAutoConfiguration, OpenAPIDocsController } from '@ndigo/platform-node';
+ *
+ * const configuration = new OpenAPIDocsAutoConfiguration({ path: '/docs', title: 'Example API' });
+ * const controller = configuration.docsController();
+ *
+ * console.log(controller instanceof OpenAPIDocsController); // true
+ * console.log(configuration.handlerMappings().length); // 1
+ * ```
  */
 @configuration
 export class OpenAPIDocsAutoConfiguration {

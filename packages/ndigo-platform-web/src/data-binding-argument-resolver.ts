@@ -26,7 +26,15 @@ const BROWSER_BINDABLE_SOURCES: readonly DataBindingSource[] = ['query', 'cookie
  *
  * @example
  * ```ts
- * const instance = new BrowserDataBindingMethodArgumentResolver();
+ * import { BrowserDataBindingMethodArgumentResolver } from '@ndigo/platform-web';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const resolver = new BrowserDataBindingMethodArgumentResolver();
+ * const parameter = new MethodParameter(MethodParameterType.data('query'), 'query');
+ * const route = new PathRoute('/items?page=2&sort=name');
+ *
+ * console.log(JSON.stringify(resolver.resolveArgument(parameter, route, null))); // '{"page":"2","sort":"name"}'
  * ```
  */
 export class BrowserDataBindingMethodArgumentResolver extends AbstractDataBindingArgumentResolver {

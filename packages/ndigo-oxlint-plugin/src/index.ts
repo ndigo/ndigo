@@ -1,5 +1,20 @@
 /**
  * Oxlint plugin that bundles Ndigo's consumer-facing lint rules.
+ *
+ * @example
+ * ```ts
+ * import { defineConfig } from 'oxlint';
+ * import ndigo from '@ndigo/oxlint-plugin';
+ *
+ * const config = defineConfig({
+ *     jsPlugins: [{ name: 'ndigo', specifier: '@ndigo/oxlint-plugin' }],
+ *     rules: { 'ndigo/no-raw-console': 'error' },
+ * });
+ *
+ * console.log(ndigo.meta?.name); // '@ndigo/oxlint-plugin'
+ * console.log(Object.keys(ndigo.rules).length); // 8
+ * console.log(config.rules); // { 'ndigo/no-raw-console': 'error' }
+ * ```
  */
 import { eslintCompatPlugin } from '@oxlint/plugins';
 

@@ -13,7 +13,14 @@ import { isProblemDetails, toProblemDetails, type ProblemDetails } from './probl
  *
  * @example
  * ```ts
- * const instance = new ResponseEntityView();
+ * import { ResponseEntity, ResponseEntityView } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const view = new ResponseEntityView();
+ * const result = await view.renderTo(ResponseEntity.ok({ status: 'ok' }), new PathRoute('/health'));
+ *
+ * console.log(result.status); // 200
+ * console.log(result.body); // '{"status":"ok"}'
  * ```
  */
 export class ResponseEntityView implements ProducerView {

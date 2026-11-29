@@ -61,6 +61,8 @@ function createRunContext(options: VerifyOptions): RunContext {
  * checks (or the catalog union), with `--full` adding typecheck, test, and
  * lint.
  *
+ * @internal Package-internal: used by `ndigo verify` only.
+ *
  * @param capability - The named capability, when one was given.
  * @param catalog - Every catalog capability.
  * @param full - Whether to add the full lanes.
@@ -81,6 +83,8 @@ export function selectChecks(
 
 /**
  * Runs every selected check sequentially.
+ *
+ * @internal Package-internal: used by `ndigo verify` only.
  *
  * @param options - Application, capability, catalog, and full-lane choice.
  * @returns The report; `ok` is false when any check failed.

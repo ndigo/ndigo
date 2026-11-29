@@ -83,7 +83,16 @@ export const canonicalizeRouteMappingPath = (path: string): string => {
  *
  * @example
  * ```ts
+ * import { PatternsRouteCondition, RadixMetadataHandlerMapping, RouteHandlerMethod } from '@ndigo/dispatcher';
+ * import { RouteMappingInfo } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
  * const mapping = new RadixMetadataHandlerMapping();
+ * const info = new RouteMappingInfo('orders', new PatternsRouteCondition('/orders'));
+ * mapping.registerMapping(info, { list: () => [] }, 'list');
+ *
+ * const chain = mapping.getHandler({ path: '/orders', attributes: {}, data: {} } as Route);
+ * console.log(chain?.handler instanceof RouteHandlerMethod); // true
  * ```
  */
 export class RadixMetadataHandlerMapping

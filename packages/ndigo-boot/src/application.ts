@@ -63,7 +63,16 @@ const splitProfiles = (raw: string): string[] =>
  *
  * @example
  * ```ts
- * const instance = new Application();
+ * import { Application } from '@ndigo/boot';
+ *
+ * class AppConfig {}
+ *
+ * const application = new Application([AppConfig]);
+ * application.setName('demo');
+ * const context = await application.run();
+ *
+ * console.log(context.name); // 'demo'
+ * console.log(context.isActive); // true
  * ```
  */
 export class Application extends Emitter {

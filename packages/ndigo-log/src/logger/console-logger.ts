@@ -8,10 +8,8 @@ import { Logger, LogAttributes } from './logger.js';
 /**
  * Logger that writes to the console, gated by a minimum severity.
  *
- * @example
- * ```ts
- * const instance = new ConsoleLogger();
- * ```
+ * @internal Concrete implementation behind the `getLogger` factory; the package
+ * entry exposes the `Logger` contract and the factory, not this class.
  */
 export class ConsoleLogger implements Logger {
     /**

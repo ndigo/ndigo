@@ -31,7 +31,13 @@ export interface OfflineInterceptorConfig {
  *
  * @example
  * ```ts
- * const instance = new OfflineInterceptor();
+ * import { OfflineInterceptor } from '@ndigo/platform-web';
+ * import { Emitter } from '@ndigo/context';
+ *
+ * const interceptor = new OfflineInterceptor({ checkInterval: 1000 }, new Emitter());
+ *
+ * console.log(interceptor.isOnline); // true
+ * interceptor.dispose();
  * ```
  */
 export class OfflineInterceptor implements ResponseAwareHTTPInterceptor {
@@ -44,7 +50,7 @@ export class OfflineInterceptor implements ResponseAwareHTTPInterceptor {
      * @returns The string "OfflineInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object OfflineInterceptor]"
+     * console.log(Object.prototype.toString.call(interceptor)); // "[object OfflineInterceptor]"
      */
     get [Symbol.toStringTag](): string {
         return 'OfflineInterceptor';

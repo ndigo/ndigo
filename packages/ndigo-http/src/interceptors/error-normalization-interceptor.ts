@@ -32,7 +32,18 @@ export interface ErrorNormalizationInterceptorConfig {
  *
  * @example
  * ```ts
- * const instance = new ErrorNormalizationInterceptor();
+ * import { ErrorNormalizationInterceptor, HTTP } from '@ndigo/http';
+ *
+ * const interceptor = new ErrorNormalizationInterceptor();
+ * const response = await interceptor.postError(
+ *     new TypeError('Failed to fetch'),
+ *     new Request('https://api.example.com/users'),
+ *     new HTTP(),
+ * );
+ *
+ * // A transport failure surfaces as an error-shaped response.
+ * console.log(response instanceof Error); // true
+ * console.log(response?.status); // 418
  * ```
  */
 export class ErrorNormalizationInterceptor implements ResponseAwareHTTPInterceptor, ErrorAwareHTTPInterceptor {

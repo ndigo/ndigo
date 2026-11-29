@@ -10,7 +10,15 @@ import { AbstractBaseInstrumentation } from '../base';
  *
  * @example
  * ```ts
- * const instance = new RateLimitInstrumentation();
+ * import { RateLimitInstrumentation } from '@ndigo/telemetry';
+ *
+ * const instrumentation = new RateLimitInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-rate-limit'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object RateLimitInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class RateLimitInstrumentation extends AbstractBaseInstrumentation {

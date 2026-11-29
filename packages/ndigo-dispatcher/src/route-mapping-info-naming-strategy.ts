@@ -14,7 +14,13 @@ const SEPARATOR = '';
  *
  * @example
  * ```ts
+ * import { RouteHandlerMethod, RouteMappingInfo } from '@ndigo/dispatcher';
+ * import { RouteMappingInfoHandlerMethodMappingNamingStrategy } from '@ndigo/dispatcher';
+ *
  * const strategy = new RouteMappingInfoHandlerMethodMappingNamingStrategy();
+ * const mapping = new RouteMappingInfo('orders');
+ *
+ * console.log(strategy.getName(new RouteHandlerMethod({ list: () => [] }, 'list'), mapping)); // 'orders'
  * ```
  */
 export class RouteMappingInfoHandlerMethodMappingNamingStrategy implements RouteHandlerMethodMappingNamingStrategy<RouteMappingInfo> {

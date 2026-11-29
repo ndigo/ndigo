@@ -114,9 +114,14 @@ type OfflineQueueEntry = {
  *
  * @example
  * ```ts
- * const http = new HTTP([new RetryOnOfflineInterceptor()]);
- * await http.get('/api/data');
- * // If offline, the request is queued and retried automatically
+ * import { RetryOnOfflineInterceptor } from '@ndigo/platform-web';
+ * import { HTTP } from '@ndigo/http';
+ *
+ * const interceptor = new RetryOnOfflineInterceptor({ maxRetries: 3 });
+ * const http = new HTTP([interceptor]);
+ * await interceptor.preRequest(new Request('https://api.example.com/items'), http);
+ *
+ * console.log(interceptor.queuedCount); // 0 — online, nothing queued
  * ```
  */
 export class RetryOnOfflineInterceptor

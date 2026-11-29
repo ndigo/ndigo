@@ -46,8 +46,15 @@ export * from './property-index';
  *
  * @example
  * ```ts
- * const resolver = new PrototypalPropertyResolver({ sources: [new MapPropertySource('app', { 'server.port': '8080' })] });
- * resolver.getProperty('server.port'); // '8080'
+ * import { MutablePropertySources, PrototypalPropertyResolver } from '@ndigo/context';
+ *
+ * const sources = new MutablePropertySources();
+ * sources.addLast('defaults', { server: { port: 8080 } });
+ * sources.addLast('overrides', { server: { port: 9090 } });
+ *
+ * const resolver = PrototypalPropertyResolver.create(sources, { index: 'flat' });
+ * console.log(resolver.getProperty('server.port')); // 8080
+ * console.log(resolver.originOf('server.port')); // 'defaults'
  * ```
  */
 export class PrototypalPropertyResolver implements PropertyResolver {

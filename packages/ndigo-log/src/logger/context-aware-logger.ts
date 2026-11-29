@@ -14,7 +14,15 @@ import { LogAttributes, Logger } from './logger.js';
  *
  * @example
  * ```ts
- * const instance = new ContextAwareLogger();
+ * import { ContextAwareLogger, LoggerFactory, levelToSeverityNumber } from '@ndigo/log';
+ *
+ * LoggerFactory.setContextAware(false); // hand out plain loggers to wrap
+ * const inner = LoggerFactory.getLogger('checkout');
+ * const logger = new ContextAwareLogger(inner);
+ *
+ * logger.setThreshold(levelToSeverityNumber('error'));
+ *
+ * console.log(inner.threshold); // 17 — the decorator delegates to the wrapped logger
  * ```
  */
 export class ContextAwareLogger implements Logger {

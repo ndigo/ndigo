@@ -25,7 +25,21 @@ import { getNodeRequest } from './node-request';
  *
  * @example
  * ```ts
- * const instance = new NodeMultipartFileMethodArgumentResolver();
+ * import { Readable } from 'node:stream';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { NODE_REQUEST_ATTRIBUTE, type MultipartFile } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ * import { NodeMultipartFileMethodArgumentResolver } from '@ndigo/platform-node';
+ *
+ * const file: MultipartFile = {
+ *     name: 'avatar', originalFilename: 'me.png', size: 3, isEmpty: () => false,
+ *     bytes: () => new Uint8Array([1, 2, 3]), stream: () => Readable.from([Buffer.from([1])]),
+ *     transferTo: async () => {},
+ * };
+ * const route = new PathRoute('/upload');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = { headers: {}, body: {}, cookies: {}, session: {}, multipart: { fields: {}, files: new Map([['avatar', [file]]]), cleanup: async () => {} } };
+ * const parameter = new MethodParameter(MethodParameterType.MULTIPART_FILE, 'avatar');
+ * console.log((new NodeMultipartFileMethodArgumentResolver().resolveArgument(parameter, route, undefined) as MultipartFile).originalFilename); // 'me.png'
  * ```
  */
 export class NodeMultipartFileMethodArgumentResolver extends AbstractPlatformArgumentResolver {

@@ -34,6 +34,16 @@ import { configuredPort } from './_configured-port.js';
  *
  * Register this configuration class with your `ApplicationContext` alongside
  * NodeEnvironment to enable full server-side request handling.
+ *
+ * @example
+ * ```ts
+ * import { NodeAutoConfiguration, NodeDispatcher } from '@ndigo/platform-node';
+ *
+ * const configuration = new NodeAutoConfiguration();
+ *
+ * console.log(configuration.dispatcher() instanceof NodeDispatcher); // true
+ * console.log(configuration.rateLimiter().kind); // 'fixed-window'
+ * ```
  */
 @whenNode
 @configuration

@@ -19,9 +19,20 @@ const { isArray } = Array;
  *
  * @example
  * ```ts
- * const mapping = new MyPathHandlerMapping();
- * mapping.registerHandler('/orders', orderHandler);
- * const chain = mapping.getHandler(route);
+ * import { AbstractPathHandlerMapping } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * const handler = { list: () => [] };
+ *
+ * class OrderMapping extends AbstractPathHandlerMapping {
+ *     register(path: string): void {
+ *         this._registerHandler(path, handler);
+ *     }
+ * }
+ *
+ * const mapping = new OrderMapping();
+ * mapping.register('/orders');
+ * console.log(mapping.lookUpHandler('/orders', { path: '/orders' } as Route)?.handler === handler); // true
  * ```
  */
 export abstract class AbstractPathHandlerMapping extends AbstractHandlerMapping implements MatchableHandlerMapping {
@@ -223,8 +234,21 @@ export abstract class AbstractPathHandlerMapping extends AbstractHandlerMapping 
  *
  * @example
  * ```ts
- * const mapping = new MyDetectingMapping();
- * mapping.setApplicationContext(applicationContext);
+ * import { AbstractDetectingPathHandlerMapping } from '@ndigo/dispatcher';
+ * import { ApplicationContext } from '@ndigo/context';
+ * import { Route } from '@ndigo/router';
+ *
+ * class DetectingMapping extends AbstractDetectingPathHandlerMapping {
+ *     protected _determinePathsForHandler(name: string): string[] {
+ *         return name === 'orders' ? ['/orders'] : [];
+ *     }
+ * }
+ *
+ * const handler = { list: () => [] };
+ * const context = { orders: handler, getValue: () => handler } as unknown as ApplicationContext;
+ * const mapping = new DetectingMapping();
+ * mapping.setApplicationContext(context);
+ * console.log(mapping.lookUpHandler('/orders', { path: '/orders' } as Route)?.handler === handler); // true
  * ```
  */
 export abstract class AbstractDetectingPathHandlerMapping extends AbstractPathHandlerMapping {

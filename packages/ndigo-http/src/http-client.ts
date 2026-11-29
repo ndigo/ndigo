@@ -28,8 +28,17 @@ import { HTTPExecutionChain, isHTTPExecutionChain } from './http-execution-chain
  *
  * @example
  * ```ts
- * const http = new HTTP([], { baseURL: '/api' });
- * const res = await http.get('/users');
+ * import { HTTP } from '@ndigo/http';
+ *
+ * const http = new HTTP(
+ *     [],
+ *     { baseURL: 'https://api.example.com/' },
+ *     async () => new Response('ok'),
+ * );
+ * const response = await http.get('/health');
+ *
+ * console.log(response.status); // 200
+ * console.log(await response.text()); // 'ok'
  * ```
  */
 export class HTTP {

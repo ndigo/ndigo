@@ -37,9 +37,20 @@ const defaultNamingStrategy = new RouteMappingInfoHandlerMethodMappingNamingStra
  *
  * @example
  * ```ts
- * const mapping = new MyHandlerMapping();
- * mapping.init();
- * const methods = mapping.getHandlerMethods();
+ * import { AbstractHandlerMethodMapping, RouteMappingInfo } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * class MetadataMapping extends AbstractHandlerMethodMapping<RouteMappingInfo> {
+ *     protected _isHandler(): boolean { return true; }
+ *     protected _getMappingComparator(route: Route) {
+ *         return { compare: (a: RouteMappingInfo, b: RouteMappingInfo) => a.compareTo(b, route) };
+ *     }
+ *     protected _getMatchingMapping(mapping: RouteMappingInfo, route: Route) { return mapping.match(route); }
+ * }
+ *
+ * const mapping = new MetadataMapping();
+ * mapping.registerMapping(new RouteMappingInfo('orders'), { list: () => [] }, 'list');
+ * console.log(mapping.getHandlerMethods().size); // 1
  * ```
  */
 export abstract class AbstractHandlerMethodMapping<T extends RouteMappingInfo>

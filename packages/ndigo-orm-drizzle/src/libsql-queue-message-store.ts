@@ -96,7 +96,14 @@ export interface LibSQLQueueMessageStoreOptions {
  *
  * @example
  * ```ts
- * const instance = new LibSQLQueueMessageStore();
+ * import { LibSQLQueueMessageStore } from '@ndigo/orm-drizzle';
+ *
+ * const store = new LibSQLQueueMessageStore();
+ * const message = await store.append({ destination: '/queue/orders', messageId: 'm-1', body: 'created', headers: {} });
+ *
+ * console.log(message.seq); // 1
+ * console.log(await store.has('/queue/orders')); // true
+ * store.dispose();
  * ```
  */
 export class LibSQLQueueMessageStore implements QueueMessageStore {

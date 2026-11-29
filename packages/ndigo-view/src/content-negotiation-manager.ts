@@ -7,6 +7,24 @@ import type { ContentNegotiationStrategy, MediaTypeFileExtensionResolver } from 
 import { likeMediaTypeFileExtensionResolver } from './content-negotiation-types.js';
 import { MappingMediaTypeFileExtensionResolver } from './mapping-media-type-file-extension-resolver.js';
 
+/**
+ * Aggregates content-negotiation strategies and file-extension resolvers.
+ *
+ * @example
+ * ```ts
+ * import { ContentNegotiationManager, PathExtensionContentNegotiationStrategy } from '@ndigo/view';
+ * import { MediaTypes } from '@ndigo/core';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const manager = new ContentNegotiationManager([
+ *     new PathExtensionContentNegotiationStrategy(new Map([['csv', MediaTypes.TEXT_CSV]])),
+ * ]);
+ * const mediaTypes = manager.resolveMediaTypes(new PathRoute('/reports/sales.csv'));
+ *
+ * console.log(mediaTypes.map((mediaType) => String(mediaType))); // [ 'text/csv' ]
+ * console.log(manager.getAllFileExtensions()); // [ 'csv' ]
+ * ```
+ */
 export class ContentNegotiationManager implements ContentNegotiationStrategy, MediaTypeFileExtensionResolver {
     /**
      * The `Symbol.toStringTag` value for this instance.
@@ -119,12 +137,3 @@ export class ContentNegotiationManager implements ContentNegotiationStrategy, Me
         throw new FrameworkError('No content negotiation strategy could resolve media types');
     }
 }
-
-/**
- * Resolves views using content negotiation results.
- *
- * @example
- * ```ts
- * const instance = new ContentNegotiationViewResolver();
- * ```
- */

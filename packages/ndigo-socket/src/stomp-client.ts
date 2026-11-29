@@ -54,14 +54,16 @@ const DEFAULT_CONNECT_TIMEOUT_MS = 10_000;
  *
  * @example
  * ```ts
- * const socket = new WebSocketClient('ws://localhost:3000/stomp/chat');
- * const stomp = new STOMPClient(socket, { host: 'localhost:3000' });
+ * import { STOMPClient, WebSocketClient } from '@ndigo/socket';
  *
- * const sub = stomp.subscribe('/topic/chat');
- * for await (const message of sub.messages) {
- *     console.log(message.json());
- * }
- * stomp.send('/topic/chat', JSON.stringify({ hello: 'world' }));
+ * const socket = new WebSocketClient('ws://localhost:8080/ws');
+ * const stomp = new STOMPClient(socket, { host: 'localhost:8080' });
+ *
+ * const subscription = stomp.subscribe('/topic/chat');
+ * console.log(subscription.destination); // '/topic/chat'
+ * console.log(stomp.connected.value); // false — the CONNECTED frame has not arrived
+ *
+ * stomp.disconnect();
  * ```
  */
 export class STOMPClient {

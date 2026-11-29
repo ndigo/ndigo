@@ -105,7 +105,13 @@ class RouteTransaction {
  *
  * @example
  * ```ts
- * const instance = new HashRouter();
+ * import { HashRouter } from '@ndigo/platform-web';
+ *
+ * const router = new HashRouter(() => undefined);
+ * await router.navigate('/dashboard');
+ *
+ * console.log(router.route); // '/dashboard'
+ * router.destroy();
  * ```
  */
 export class HashRouter extends AbstractRouter {
@@ -118,7 +124,7 @@ export class HashRouter extends AbstractRouter {
      * @returns The string "HashRouter".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object HashRouter]"
+     * console.log(Object.prototype.toString.call(router)); // "[object HashRouter]"
      */
     get [Symbol.toStringTag](): string {
         return 'HashRouter';

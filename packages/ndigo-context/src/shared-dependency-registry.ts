@@ -81,9 +81,15 @@ export interface SharedDependencyRegistry {
  *
  * @example
  * ```ts
+ * import { DefaultSharedDependencyRegistry } from '@ndigo/context';
+ *
  * const registry = new DefaultSharedDependencyRegistry();
  * registry.declare({ logger: { singleton: true, version: '1.2.0' } });
- * const result = registry.validate({ logger: '^1.0.0' }, {});
+ *
+ * const result = registry.validate({ logger: '^1.0.0' }, { cache: '^2.0.0' });
+ *
+ * console.log(result.valid); // true
+ * console.log(result.warnings); // [ "Optional dependency 'cache' not declared in shell" ]
  * ```
  */
 export class DefaultSharedDependencyRegistry implements SharedDependencyRegistry {

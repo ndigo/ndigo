@@ -45,7 +45,13 @@ const FLAG_SPAN_KEY = 'ndigo:featureFlagSpan';
  *
  * @example
  * ```ts
- * OpenFeature.addHooks(new FeatureFlagTelemetryHook());
+ * import { OpenFeature } from '@openfeature/server-sdk';
+ * import { FeatureFlagTelemetryHook } from '@ndigo/flags-openfeature';
+ *
+ * const hook = new FeatureFlagTelemetryHook();
+ * OpenFeature.addHooks(hook);
+ *
+ * console.log(OpenFeature.getHooks().length); // 1 — the hook now runs on every evaluation
  * ```
  */
 export class FeatureFlagTelemetryHook implements Hook {

@@ -8,8 +8,17 @@
  *
  * @example
  * ```ts
- * const client = new SocketClient('ws://localhost:8080/ws');
- * await client.connect();
+ * import { InMemoryQueueMessageStore, STOMPBroker } from '@ndigo/socket';
+ *
+ * const store = new InMemoryQueueMessageStore({ maxMessagesPerDestination: 10 });
+ * const broker = new STOMPBroker({ queueStore: store });
+ * await broker.connect();
+ *
+ * const stored = await broker.publish('/queue/jobs', 'job-1');
+ *
+ * console.log(stored?.body); // 'job-1'
+ * console.log(await store.has('/queue/jobs')); // true
+ * await broker.close();
  * ```
  */
 export * from './socket-session';

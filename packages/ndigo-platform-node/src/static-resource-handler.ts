@@ -51,7 +51,21 @@ export * from './static-resource-handler-types.js';
  *
  * @example
  * ```ts
- * const instance = new StaticResourceHandler();
+ * import { mkdtemp, writeFile } from 'node:fs/promises';
+ * import { IncomingMessage, ServerResponse } from 'node:http';
+ * import { Socket } from 'node:net';
+ * import { tmpdir } from 'node:os';
+ * import { join } from 'node:path';
+ * import { NODE_RESPONSE_ATTRIBUTE, StaticResourceHandler } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ * const dir = await mkdtemp(join(tmpdir(), 'ndigo-'));
+ * await writeFile(join(dir, 'index.html'), '<h1>Hello</h1>');
+ * const res = new ServerResponse(new IncomingMessage(new Socket()));
+ * const route = new PathRoute('/index.html');
+ * route.method = 'GET';
+ * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
+ * await new StaticResourceHandler(dir).handle(route, 'index.html');
+ * console.log(res.statusCode); // 200
  * ```
  */
 export class StaticResourceHandler {

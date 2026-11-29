@@ -126,7 +126,17 @@ addDefaultParser(MediaTypes.TEXT_XML, markupParser);
  *
  * @example
  * ```ts
- * const instance = new ResponseTypeInterceptor();
+ * import { ResponseTypeInterceptor, type ResponseTypeInit, type ResponseTypeSettings } from '@ndigo/http';
+ *
+ * const interceptor = new ResponseTypeInterceptor();
+ * const settings: ResponseTypeInit = { responseType: 'application/json' };
+ * const response = new Response('{"id":7}', { headers: { 'Content-Type': 'application/json' } });
+ *
+ * interceptor.preInit(new URL('https://api.example.com/users/7'), settings);
+ * // preInit normalizes responseType and responseParsers in place.
+ * await interceptor.postResponse(response, settings as ResponseTypeSettings);
+ *
+ * console.log((response as Response & { data: { id: number } }).data.id); // 7
  * ```
  */
 export class ResponseTypeInterceptor

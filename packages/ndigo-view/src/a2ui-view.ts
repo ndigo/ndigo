@@ -13,7 +13,15 @@ import type { ViewResolver } from './view-resolver.js';
  *
  * @example
  * ```ts
- * const instance = new A2UIView();
+ * import { A2UIView } from '@ndigo/view';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const view = new A2UIView();
+ * const messages = [{ type: 'createSurface', surfaceId: 'inbox' }];
+ * const { body } = await view.renderTo(messages, new PathRoute('/inbox'));
+ *
+ * console.log(view.mediaType?.toString()); // 'application/a2ui+json;charset=UTF-8'
+ * console.log(body); // '[{"type":"createSurface","surfaceId":"inbox"}]'
  * ```
  */
 export class A2UIView extends AbstractSerializingView {

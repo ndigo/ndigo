@@ -10,7 +10,15 @@ import { AbstractBaseInstrumentation } from '../base';
  *
  * @example
  * ```ts
- * const instance = new STOMPInstrumentation();
+ * import { STOMPInstrumentation } from '@ndigo/telemetry';
+ *
+ * const instrumentation = new STOMPInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-stomp'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object STOMPInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class STOMPInstrumentation extends AbstractBaseInstrumentation {

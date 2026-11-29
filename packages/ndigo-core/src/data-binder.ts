@@ -14,7 +14,12 @@ const { keys } = Object;
  *
  * @example
  * ```ts
+ * import { BindError } from '@ndigo/core';
+ *
  * const error = new BindError('Required field "user.email" is missing');
+ *
+ * console.log(error.name);        // 'BindError'
+ * console.log(error.disposition); // 'framework'
  * ```
  */
 export class BindError extends FrameworkError {
@@ -39,12 +44,17 @@ export class BindError extends FrameworkError {
  *
  * @example
  * ```ts
- * const target = { user: { name: '' } };
- * const binder = new DataBinder(target);
+ * import { DataBinder, MutablePropertyValues } from '@ndigo/core';
+ *
  * const values = new MutablePropertyValues();
  * values.addPropertyValue('user.name', 'Ada');
+ *
+ * const binder = new DataBinder({ user: { name: '' } });
  * binder.bind(values);
- * target.user.name; // 'Ada'
+ *
+ * // Binding is immutable: the populated copy is `result`, the source stays untouched.
+ * const result = binder.result as { user: { name: string } };
+ * console.log(result.user.name); // 'Ada'
  * ```
  */
 export class DataBinder {

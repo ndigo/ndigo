@@ -42,9 +42,15 @@ const recordRequestDuration = createLazyHistogram({
  *
  * @example
  * ```ts
- * configureTelemetry({
- *   instrumentations: [new HTTPServerInstrumentation()],
- * });
+ * import { HTTPServerInstrumentation } from '@ndigo/telemetry-node';
+ *
+ * const instrumentation = new HTTPServerInstrumentation();
+ * instrumentation.enable();
+ *
+ * console.log(instrumentation.instrumentationName); // '@ndigo/instrumentation-http-server'
+ * console.log(Object.prototype.toString.call(instrumentation)); // '[object HTTPServerInstrumentation]'
+ *
+ * instrumentation.disable();
  * ```
  */
 export class HTTPServerInstrumentation extends AbstractBaseInstrumentation {

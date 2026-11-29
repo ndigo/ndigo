@@ -3,7 +3,13 @@
  *
  * @example
  * ```ts
- * const instance = new LocalStorageResourceLoader();
+ * import { LocalStorageResourceLoader } from '@ndigo/platform-web';
+ *
+ * const store = new LocalStorageResourceLoader('my-app');
+ * store.setItem('settings', { theme: 'dark' });
+ *
+ * console.log(store.getItem('settings')); // '{"theme":"dark"}'
+ * console.log(store.getJSON<{ theme: string }>('settings')?.theme); // 'dark'
  * ```
  */
 export class LocalStorageResourceLoader {
@@ -16,7 +22,7 @@ export class LocalStorageResourceLoader {
      * @returns The string "LocalStorageResourceLoader".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object LocalStorageResourceLoader]"
+     * console.log(Object.prototype.toString.call(store)); // "[object LocalStorageResourceLoader]"
      */
     get [Symbol.toStringTag](): string {
         return 'LocalStorageResourceLoader';

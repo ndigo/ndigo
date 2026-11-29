@@ -33,7 +33,20 @@ import { DrizzleRepository } from './drizzle-repository';
  *
  * @example
  * ```ts
- * const instance = new DrizzleDerivedQueryRepository();
+ * import { column, entity, primaryColumn } from '@ndigo/orm';
+ * import { DrizzleDataSource, DrizzleDerivedQueryRepository, DrizzleEntityManager } from '@ndigo/orm-drizzle';
+ *
+ * @entity('notes')
+ * class Note {
+ *     @primaryColumn() id!: number;
+ *     @column() title!: string;
+ * }
+ *
+ * const dataSource = new DrizzleDataSource();
+ * await dataSource.init([Note]);
+ * const repository = new DrizzleDerivedQueryRepository(Note, new DrizzleEntityManager(dataSource));
+ * await repository.save(Object.assign(new Note(), { id: 1, title: 'Release' }));
+ * console.log((await repository.derive('findByTitle', ['Release'])).length); // 1
  * ```
  */
 export class DrizzleDerivedQueryRepository<T extends object, ID> extends DrizzleRepository<T, ID> {

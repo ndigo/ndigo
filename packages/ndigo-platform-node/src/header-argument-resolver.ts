@@ -16,7 +16,18 @@ import { getNodeRequest } from './node-request';
  *
  * @example
  * ```ts
- * const instance = new NodeHeaderValueMethodArgumentResolver();
+ * import { NODE_REQUEST_ATTRIBUTE, NodeHeaderValueMethodArgumentResolver } from '@ndigo/platform-node';
+ * import { MethodParameter, MethodParameterType } from '@ndigo/dispatcher';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const resolver = new NodeHeaderValueMethodArgumentResolver();
+ * const route = new PathRoute('/orders');
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = {
+ *     headers: { accept: 'application/json' }, body: {}, cookies: {}, session: {},
+ * };
+ * const parameter = new MethodParameter(MethodParameterType.HEADER, 'accept');
+ *
+ * console.log(resolver.resolveArgument(parameter, route, undefined)); // 'application/json'
  * ```
  */
 export class NodeHeaderValueMethodArgumentResolver extends AbstractPlatformArgumentResolver {

@@ -8,7 +8,13 @@ import { FrameworkError } from '@ndigo/core';
  *
  * @example
  * ```ts
- * throw new STOMPProtocolError('missing command');
+ * import { STOMPProtocolError } from '@ndigo/socket';
+ *
+ * const error = new STOMPProtocolError('missing command');
+ *
+ * console.log(error.name); // 'STOMPProtocolError'
+ * console.log(error.message); // 'missing command'
+ * console.log(error.disposition); // 'framework'
  * ```
  */
 export class STOMPProtocolError extends FrameworkError {

@@ -8,9 +8,17 @@ import { AbstractDispatcher } from '@ndigo/dispatcher';
  *
  * @example
  * ```ts
+ * import { BrowserDispatcher } from '@ndigo/platform-web';
+ * import { GenericApplicationContext } from '@ndigo/context';
+ *
+ * const context = new GenericApplicationContext('app');
+ * context.refresh();
+ *
  * const dispatcher = new BrowserDispatcher();
- * dispatcher.initStrategies(context);
- * dispatcher.applicationContext = context;
+ * dispatcher.setApplicationContext(context);
+ * dispatcher.start();
+ *
+ * console.log(dispatcher.isRunning); // true
  * ```
  */
 export class BrowserDispatcher extends AbstractDispatcher {

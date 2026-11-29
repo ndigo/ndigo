@@ -23,7 +23,16 @@ export { negotiateEncoding, statusForKind } from './static-resource-resolver-sup
  *
  * @example
  * ```ts
- * const instance = new StaticResourceResolver();
+ * import { mkdtemp, writeFile } from 'node:fs/promises';
+ * import { tmpdir } from 'node:os';
+ * import { join } from 'node:path';
+ * import { StaticResourceResolver } from '@ndigo/platform-node';
+ *
+ * const dir = await mkdtemp(join(tmpdir(), 'ndigo-'));
+ * await writeFile(join(dir, 'index.html'), '<h1>Hello</h1>');
+ *
+ * const result = await new StaticResourceResolver(dir).resolve('index.html');
+ * console.log(result.kind); // 'ok'
  * ```
  */
 export class StaticResourceResolver {

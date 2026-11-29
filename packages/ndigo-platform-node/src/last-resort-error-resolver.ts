@@ -14,7 +14,13 @@ import { problemEntity } from './problem-details';
  *
  * @example
  * ```ts
- * const instance = new NodeLastResortErrorResolver();
+ * import { isResponseEntity, NodeLastResortErrorResolver } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const resolver = new NodeLastResortErrorResolver();
+ * const result = resolver.resolveError(new PathRoute('/orders/42'), null, new Error('boom'));
+ *
+ * console.log(isResponseEntity(result) ? result.status.code : 'not an entity'); // 500
  * ```
  */
 export class NodeLastResortErrorResolver extends AbstractRouteErrorResolver {

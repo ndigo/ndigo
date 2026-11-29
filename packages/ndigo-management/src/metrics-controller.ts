@@ -60,7 +60,14 @@ export function prefersJsonView(accept: string | undefined): boolean {
  *
  * @example
  * ```ts
+ * import { ManagementAutoConfiguration } from '@ndigo/management';
+ * import { MetricsController } from '@ndigo/management';
+ *
+ * const configuration = new ManagementAutoConfiguration();
  * const controller = new MetricsController();
+ *
+ * console.log(configuration.metricAggregator().featureNames); // []
+ * console.log(await controller.metrics('application/json')); // { metrics: {} }
  * ```
  */
 @requestMapping('/metrics')

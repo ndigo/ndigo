@@ -15,11 +15,13 @@ import { BoundedCache } from '@ndigo/core';
  *
  * @example
  * ```ts
+ * import { CacheMiss, MemoryCache } from '@ndigo/cache';
+ *
  * const cache = new MemoryCache<string>();
  * const value = await cache.get('missing');
- * if (value === CacheMiss.INSTANCE) {
- *     console.log('no entry cached');
- * }
+ *
+ * console.log(value === CacheMiss.INSTANCE); // true
+ * console.log(Object.prototype.toString.call(value)); // '[object CacheMiss]'
  * ```
  */
 export class CacheMiss {
@@ -167,9 +169,15 @@ export interface Cache<V = unknown> {
  *
  * @example
  * ```ts
- * const cache = new MemoryCache<number>({ maxSize: 128 });
- * cache.set('a', 1);
- * cache.get('a'); // 1
+ * import { MemoryCache } from '@ndigo/cache';
+ *
+ * const cache = new MemoryCache<number>({ maxSize: 2 });
+ * await cache.set('a', 1);
+ * await cache.set('b', 2);
+ * await cache.set('c', 3); // evicts 'a' — the default LRU policy
+ *
+ * console.log(await cache.has('a')); // false
+ * console.log(await cache.get('c')); // 3
  * ```
  */
 export class MemoryCache<V = unknown> implements Cache<V> {

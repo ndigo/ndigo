@@ -8,7 +8,15 @@ import { HTTPTransformer, TransformContext } from './http-transformer';
  *
  * @example
  * ```ts
- * const transformer = new CompositionTransformer([normalize, sanitize]);
+ * import { CompositionTransformer, type TransformContext } from '@ndigo/http';
+ *
+ * const context: TransformContext = { url: '/prices', headers: new Headers(), mediaType: null, direction: 'response' };
+ * const transformer = new CompositionTransformer<number, number>([
+ *     (value) => Number(value) + 1,
+ *     (value) => Number(value) * 2,
+ * ]);
+ *
+ * console.log(transformer.transform(3, context)); // 8
  * ```
  */
 export class CompositionTransformer<TInput = unknown, TOutput = unknown> implements HTTPTransformer<TInput, TOutput> {

@@ -34,6 +34,7 @@ export const DEFAULT_AUTHENTICATE_TIMEOUT_MS = 10_000;
  *
  * @param value - The candidate identity.
  * @returns `true` when the value exposes `hasRole`.
+ * @internal Package-internal socket-auth shape guard; not re-exported from the package entry.
  */
 export function likeRolePrincipal(value: unknown): value is { hasRole(role: string): boolean } {
     return like({ hasRole: Function })(value);
@@ -46,6 +47,7 @@ export function likeRolePrincipal(value: unknown): value is { hasRole(role: stri
  *
  * @param value - The candidate identity.
  * @returns `true` when the value exposes `hasScope`.
+ * @internal Package-internal socket-auth shape guard; not re-exported from the package entry.
  */
 export function likeScopePrincipal(value: unknown): value is { hasScope(scope: string): boolean } {
     return like({ hasScope: Function })(value);
@@ -188,6 +190,7 @@ export interface NodeHTTPServerAdapterOptions {
  *
  * @param value - Inline PEM or a path to a PEM file.
  * @returns The PEM content.
+ * @internal Package-internal TLS loader for the adapter listener; not re-exported from the package entry.
  */
 export function readPemMaterial(value: string): string | Buffer {
     const trimmed = value.trim();
@@ -208,6 +211,7 @@ export function readPemMaterial(value: string): string | Buffer {
  *
  * @param origin - The raw `Origin` header value.
  * @returns The canonical origin key, or `null` when invalid.
+ * @internal Package-internal origin canonicalizer for the adapter and upgrade path; not re-exported.
  */
 export function normalizeOrigin(origin: string): string | null {
     try {

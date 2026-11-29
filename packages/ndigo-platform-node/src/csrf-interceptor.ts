@@ -73,7 +73,19 @@ export interface CSRFInterceptorOptions {
  *
  * @example
  * ```ts
- * const instance = new CSRFInterceptor();
+ * import { IncomingMessage, ServerResponse } from 'node:http';
+ * import { Socket } from 'node:net';
+ * import { CSRFInterceptor, NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE } from '@ndigo/platform-node';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const res = new ServerResponse(new IncomingMessage(new Socket()));
+ * const route = new PathRoute('/checkout');
+ * route.method = 'GET';
+ * route.attributes[NODE_REQUEST_ATTRIBUTE] = { headers: {}, body: {}, cookies: {}, session: {} };
+ * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
+ *
+ * console.log(new CSRFInterceptor().preHandle(route)); // true
+ * console.log(String(res.getHeader('set-cookie')).startsWith('__Host-ndigo-csrf=')); // true
  * ```
  */
 export class CSRFInterceptor implements RouteHandlerInterceptor {

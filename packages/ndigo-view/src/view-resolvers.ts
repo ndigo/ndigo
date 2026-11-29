@@ -19,7 +19,14 @@ const { defineProperty } = Reflect;
  *
  * @example
  * ```ts
- * const instance = new ImportViewResolver();
+ * import { ImportViewResolver } from '@ndigo/view';
+ *
+ * const resolver = new ImportViewResolver();
+ * resolver.prefix = 'file:///app/views/';
+ * resolver.suffix = '.js';
+ *
+ * console.log(resolver.mediaType?.toString()); // 'application/javascript'
+ * console.log(await resolver.resolveViewName('../secrets')); // null — `..` escapes the prefix
  * ```
  */
 export class ImportViewResolver extends AbstractPathBasedViewResolver {
@@ -70,7 +77,18 @@ export class ImportViewResolver extends AbstractPathBasedViewResolver {
  *
  * @example
  * ```ts
- * const instance = new NameViewResolver();
+ * import { JSONView, NameViewResolver } from '@ndigo/view';
+ * import { GenericApplicationContext } from '@ndigo/context';
+ *
+ * const context = new GenericApplicationContext('views');
+ * context.setValue('reportView', new JSONView());
+ *
+ * const resolver = new NameViewResolver();
+ * resolver.setApplicationContext(context);
+ *
+ * const view = await resolver.resolveViewName('reportView');
+ * console.log(view.mediaType?.toString()); // 'application/json;charset=UTF-8'
+ * console.log(await resolver.resolveViewName('missing')); // null
  * ```
  */
 export class NameViewResolver extends AsApplicationContextAware(Null) implements ViewResolver {
@@ -121,7 +139,16 @@ export class NameViewResolver extends AsApplicationContextAware(Null) implements
  *
  * @example
  * ```ts
- * const instance = new ViewResolverComposite();
+ * import { TextView, ViewResolverComposite, type ViewResolver } from '@ndigo/view';
+ *
+ * const greetingResolver: ViewResolver = {
+ *     resolveViewName: async (name: string) => (name === 'greeting' ? new TextView() : null),
+ * };
+ * const composite = new ViewResolverComposite([greetingResolver]);
+ *
+ * const view = await composite.resolveViewName('greeting');
+ * console.log(view.mediaType?.toString()); // 'text/plain;charset=UTF-8'
+ * console.log(await composite.resolveViewName('missing')); // null
  * ```
  */
 export class ViewResolverComposite extends AsApplicationContextAware(Null) implements Initializable, ViewResolver {

@@ -15,7 +15,19 @@ import { DOMEventBinder } from './_dom-event-binder';
  *
  * @example
  * ```ts
- * const instance = new AbstractWebComponent();
+ * import { AbstractWebComponent } from '@ndigo/view-webcomponent';
+ *
+ * class GreetingCard extends AbstractWebComponent {
+ *     render(): void {
+ *         this.replaceChildren(this.create('h1', { textContent: 'Hello' }));
+ *     }
+ * }
+ *
+ * customElements.define('greeting-card', GreetingCard);
+ * const card = document.createElement('greeting-card') as GreetingCard;
+ * card.render();
+ *
+ * console.log(card.innerHTML); // '<h1>Hello</h1>'
  * ```
  */
 export abstract class AbstractWebComponent

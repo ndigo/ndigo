@@ -65,7 +65,13 @@ export interface JWTAdapterConfig {
  *
  * @example
  * ```ts
- * const instance = new JWTTokenError();
+ * import { JWTTokenError } from '@ndigo/auth-server';
+ *
+ * const error = new JWTTokenError('Refresh token superseded or revoked');
+ *
+ * console.log(error.name); // 'JWTTokenError'
+ * console.log(error.message); // 'Refresh token superseded or revoked'
+ * console.log(error.disposition); // 'framework'
  * ```
  */
 export class JWTTokenError extends FrameworkError {

@@ -11,7 +11,21 @@ import type { ServiceInterceptor } from './service-types.js';
  *
  * @example
  * ```ts
- * const chain = new ServiceExecutionChain(service, interceptors);
+ * import { Emitter } from '@ndigo/context';
+ * import { HTTP } from '@ndigo/http';
+ * import { CryptoRequestIdCorrelation, EventEmitterTelemetryHooks, MapServiceRegistry } from '@ndigo/service';
+ * import { Service } from '@ndigo/service';
+ * import { ServiceExecutionChain } from '@ndigo/service';
+ *
+ * const service = new Service(
+ *     'users', HTTP.create(), new MapServiceRegistry(),
+ *     new EventEmitterTelemetryHooks(new Emitter()), new CryptoRequestIdCorrelation(),
+ * );
+ * const chain = new ServiceExecutionChain(service, [{ postRequest: () => {}, postComplete: () => {} }]);
+ * chain.addInterceptor({ postFailure: () => {}, postError: async () => undefined });
+ *
+ * console.log(chain.service.name); // 'users'
+ * console.log(chain.interceptors.length); // 2
  * ```
  */
 export class ServiceExecutionChain {

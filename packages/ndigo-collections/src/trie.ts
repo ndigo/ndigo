@@ -15,10 +15,15 @@ interface TrieNode<V> {
  *
  * @example
  * ```ts
+ * import { Trie } from '@ndigo/collections';
+ *
  * const trie = new Trie<number>();
  * trie.insert('cat', 1);
- * trie.search('cat'); // 1
- * trie.startsWith('ca'); // true
+ * trie.insert('car', 2);
+ *
+ * console.log(trie.search('cat')); // 1
+ * console.log(trie.startsWith('ca')); // true
+ * console.log([...trie.wordsWithPrefix('ca')]); // [ [ 'car', 2 ], [ 'cat', 1 ] ]
  * ```
  */
 export class Trie<V = unknown> implements Serializable, Equatable<Trie<V>> {

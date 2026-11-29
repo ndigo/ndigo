@@ -146,7 +146,15 @@ const isPlainObject = (value: unknown): boolean => value !== null && typeof valu
  *
  * @example
  * ```ts
- * const instance = new StandardConfigFileLoader();
+ * import { StandardConfigFileLoader } from '@ndigo/boot';
+ * import { StandardEnvironment } from '@ndigo/context';
+ *
+ * const environment = new StandardEnvironment();
+ * const reader = async (path: string) => (path.endsWith('application.json') ? '{"server":{"port":8080}}' : null);
+ * const loader = new StandardConfigFileLoader({ reader });
+ *
+ * console.log(await loader.load(environment)); // 1
+ * console.log(environment.getProperty('server.port')); // 8080
  * ```
  */
 export class StandardConfigFileLoader {

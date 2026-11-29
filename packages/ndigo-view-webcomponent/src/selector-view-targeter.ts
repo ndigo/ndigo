@@ -74,7 +74,18 @@ export interface SelectorViewTargeterOptions {
  *
  * @example
  * ```ts
- * const instance = new SelectorViewTargeter();
+ * import { SelectorViewTargeter } from '@ndigo/view-webcomponent';
+ * import { PathRoute } from '@ndigo/router';
+ *
+ * const host = document.createElement('main');
+ * host.id = 'content';
+ * document.body.append(host);
+ *
+ * const targeter = new SelectorViewTargeter(() => '#content');
+ * const context = { route: new PathRoute('/'), viewName: null, view: null, model: null, language: 'en-US' };
+ * const first = targeter.resolveViewTarget(context);
+ *
+ * console.log(first === targeter.resolveViewTarget(context)); // true — cached per selector
  * ```
  */
 export class SelectorViewTargeter implements ViewTargeter, Destroyable {

@@ -37,7 +37,17 @@ export interface TelemetryHooks {
  *
  * @example
  * ```ts
- * const hooks = new EventEmitterTelemetryHooks(context.eventEmitter);
+ * import { Emitter } from '@ndigo/context';
+ * import { EventEmitterTelemetryHooks } from '@ndigo/service';
+ *
+ * const emitter = new Emitter();
+ * const events: unknown[] = [];
+ * emitter.on('service:request:start', (payload: unknown) => events.push(payload));
+ *
+ * const hooks = new EventEmitterTelemetryHooks(emitter);
+ * hooks.onRequest(new Request('https://api.example.com/users'));
+ *
+ * console.log(events); // [{ url: 'https://api.example.com/users', method: 'GET' }]
  * ```
  */
 export class EventEmitterTelemetryHooks implements TelemetryHooks {

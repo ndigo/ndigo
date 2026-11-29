@@ -46,7 +46,12 @@ export type ContentDictionary = Record<string, Record<string, string>>;
  *
  * @example
  * ```ts
- * const instance = new StaticContentSource();
+ * import { StaticContentSource } from '@ndigo/content';
+ *
+ * const source = new StaticContentSource({ title: { en: 'Hello', fr: 'Bonjour' } });
+ * console.log(await source.getContent('title', 'fr')); // 'Bonjour'
+ * console.log(await source.getContent('title', 'de')); // 'Hello'
+ * console.log(source.hasContent('title', 'fr')); // true
  * ```
  */
 export class StaticContentSource implements ContentSource {

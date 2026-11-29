@@ -83,7 +83,14 @@ const MAX_KEY_LENGTH = 64;
  *
  * @example
  * ```ts
- * const instance = new ScryptPasswordEncoder();
+ * import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+ *
+ * const encoder = new ScryptPasswordEncoder({ ln: 10, r: 8, p: 1 });
+ * const hash = encoder.encode('correct horse battery staple');
+ *
+ * console.log(hash.startsWith('$ln=10,r=8,p=1$')); // true
+ * console.log(encoder.verify('correct horse battery staple', hash)); // true
+ * console.log(encoder.needsRehash(hash)); // false
  * ```
  */
 export class ScryptPasswordEncoder implements PasswordEncoder {

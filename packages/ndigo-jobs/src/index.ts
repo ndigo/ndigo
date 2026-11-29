@@ -1,6 +1,26 @@
 /**
  * Public API of `@ndigo/jobs` — durable job queues, worker execution, and the
  * transactional outbox for Node.js.
+ *
+ * @example
+ * ```ts
+ * import { InProcessJobDriver, JobHandlerRegistry, JobQueue, JobRunner } from '@ndigo/jobs';
+ *
+ * const driver = new InProcessJobDriver();
+ * const queue = new JobQueue({ driver });
+ * const registry = new JobHandlerRegistry();
+ * const delivered: unknown[] = [];
+ * registry.register('email.send', async (payload) => {
+ *     delivered.push(payload);
+ * });
+ *
+ * await queue.enqueue({ type: 'email.send', payload: { to: 'ada@example.com' } });
+ * const runner = new JobRunner({ driver, registry });
+ *
+ * console.log(await runner.tick()); // 1
+ * await runner.drain();
+ * console.log(delivered); // [{ to: 'ada@example.com' }]
+ * ```
  */
 
 export type { ClaimOptions, JobId, JobRecord, JobRequest, ResolvedJobRequest } from './job';

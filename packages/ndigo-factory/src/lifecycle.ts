@@ -188,7 +188,28 @@ export const likeManagedLifecycle = (value: unknown): value is ManagedLifecycle 
  *
  * @example
  * ```ts
+ * import { DefaultLifecycleCoordinator, ProxiedFactory } from '@ndigo/factory';
+ *
+ * class Migrations {
+ *     readonly phase = 0;
+ *     readonly isAutoStartup = true;
+ *     isRunning = false;
+ *     start(): void {
+ *         this.isRunning = true;
+ *     }
+ *     stop(): void {
+ *         this.isRunning = false;
+ *     }
+ * }
+ *
+ * const context = new ProxiedFactory();
+ * const migrations = new Migrations();
+ * context.migrations = migrations;
+ *
  * const coordinator = new DefaultLifecycleCoordinator();
+ * coordinator.onRefresh(context);
+ *
+ * console.log(migrations.isRunning); // true
  * ```
  */
 export class DefaultLifecycleCoordinator implements LifecycleCoordinator {

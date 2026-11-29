@@ -68,9 +68,20 @@ export interface MatchableHandlerMapping extends RouteHandlerMapping {
  *
  * @example
  * ```ts
- * const mapping = new MyHandlerMapping();
- * mapping.setApplicationContext(applicationContext);
- * const chain = mapping.getHandler(route);
+ * import { AbstractHandlerMapping } from '@ndigo/dispatcher';
+ * import { Route } from '@ndigo/router';
+ *
+ * const handler = { list: () => [] };
+ *
+ * class OrderMapping extends AbstractHandlerMapping {
+ *     protected _getHandler(_route: Route): object {
+ *         return handler;
+ *     }
+ * }
+ *
+ * const mapping = new OrderMapping();
+ * const chain = mapping.getHandler({ path: '/orders' } as Route);
+ * console.log(chain?.handler === handler); // true
  * ```
  */
 export abstract class AbstractHandlerMapping

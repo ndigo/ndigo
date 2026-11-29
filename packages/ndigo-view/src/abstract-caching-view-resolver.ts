@@ -36,7 +36,20 @@ const unresolvedView: View = new UnresolvedView();
  *
  * @example
  * ```ts
- * const instance = new AbstractCachingViewResolver();
+ * import { AbstractCachingViewResolver, TextView, type View } from '@ndigo/view';
+ *
+ * class MapResolver extends AbstractCachingViewResolver {
+ *     protected async _loadView(name: string): Promise<View | null> {
+ *         return name === 'greeting' ? new TextView() : null;
+ *     }
+ * }
+ *
+ * const resolver = new MapResolver();
+ * const first = await resolver.resolveViewName('greeting');
+ * const second = await resolver.resolveViewName('greeting');
+ *
+ * console.log(first === second); // true — the resolved view is cached
+ * console.log(await resolver.resolveViewName('missing')); // null
  * ```
  */
 export abstract class AbstractCachingViewResolver implements ViewResolver {

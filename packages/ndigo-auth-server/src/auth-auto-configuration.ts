@@ -11,6 +11,19 @@ import { AUTH_SERVER, PASSWORD_ENCODER, SESSION_STORE, USER_STORE } from './cont
 
 /**
  * Auto-configuration for authentication defaults.
+ *
+ * @example
+ * ```ts
+ * import { AuthAutoConfiguration, AuthServer, InMemorySessionStore, InMemoryUserStore } from '@ndigo/auth-server';
+ * import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+ *
+ * const config = new AuthAutoConfiguration();
+ *
+ * console.log(config.sessionStore() instanceof InMemorySessionStore); // true
+ * console.log(config.userStore() instanceof InMemoryUserStore); // true
+ * console.log(config.passwordEncoder() instanceof ScryptPasswordEncoder); // true
+ * console.log(config.authServer() instanceof AuthServer); // true
+ * ```
  */
 @configuration
 export class AuthAutoConfiguration extends AsApplicationContextAware(Null) {

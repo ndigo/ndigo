@@ -13,17 +13,14 @@ import { LanguageCode } from './language-code';
  *
  * @example
  * ```ts
- * const base = new StaticContentSource({
- *   title: { en: 'My App', fr: 'Mon App' },
- *   tagline: { en: 'Welcome', fr: 'Bienvenue' },
- * });
- * const override = new StaticContentSource({
- *   tagline: { en: 'Hello!' },
- * });
+ * import { PriorityContentSource, StaticContentSource } from '@ndigo/content';
  *
- * const merged = new PriorityContentSource([override, base]);
- * merged.getContent('title', 'en');  // 'My App'  (from base)
- * merged.getContent('tagline', 'en'); // 'Hello!'  (from override)
+ * const base = new StaticContentSource({ title: { en: 'My App' }, tagline: { en: 'Welcome' } });
+ * const override = new StaticContentSource({ tagline: { en: 'Hello!' } });
+ *
+ * const source = new PriorityContentSource([override, base]);
+ * console.log(await source.getContent('title', 'en')); // 'My App'
+ * console.log(await source.getContent('tagline', 'en')); // 'Hello!'
  * ```
  */
 export class PriorityContentSource implements ContentSource {

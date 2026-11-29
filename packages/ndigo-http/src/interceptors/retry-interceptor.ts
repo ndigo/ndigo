@@ -88,7 +88,21 @@ type RetrySettings = HTTPInit & { [RETRY_ATTEMPT]?: number };
  *
  * @example
  * ```ts
- * const instance = new RetryInterceptor();
+ * import { HTTP, NotOKInterceptor, RetryInterceptor } from '@ndigo/http';
+ *
+ * let attempts = 0;
+ * const http = HTTP.create({
+ *     baseURL: 'https://api.example.com/',
+ *     interceptors: [new NotOKInterceptor(), new RetryInterceptor({ retryLimit: 3 })],
+ *     fetch: async () => {
+ *         attempts += 1;
+ *         return new Response(null, { status: 404 });
+ *     },
+ * });
+ *
+ * const response = await http.get('/users');
+ * console.log(attempts); // 1 (404 is not retryable)
+ * console.log(response.status); // 404
  * ```
  */
 export class RetryInterceptor implements ErrorAwareHTTPInterceptor, RequestAwareHTTPInterceptor {

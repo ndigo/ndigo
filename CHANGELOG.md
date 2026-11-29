@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Web Locks lock driver (`@ndigo/locks`): `WebLocksLockDriver` uses
+  `navigator.locks` (browsers and Node 24+) for same-origin mutual exclusion —
+  non-blocking acquire via `ifAvailable`, the lease TTL emulated by releasing
+  the underlying lock when it lapses, and local fencing (`renew`/`release`
+  after expiry fail). `destroy()` releases only the instance's own locks.
+  See the distributed-locks guide for the mapping and its divergences.
 - Signal-backed event subscriptions (`@ndigo/context`): `Emitter.on` and
   `once` accept `{ signal }` (an `AbortSignal`). Aborting the signal removes
   the listener; a pre-aborted signal never registers it; a listener removed

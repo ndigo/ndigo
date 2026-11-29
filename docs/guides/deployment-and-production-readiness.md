@@ -156,7 +156,7 @@ NDIGO_TLS_CA=/run/secrets/ca.crt   # optional client/chain CA
 ```
 
 The server starts an HTTP/2 secure listener with `allowHTTP1` fallback; HTTP/3
-stays at the edge . A half-configured TLS pair fails at startup
+stays at the edge. A half-configured TLS pair fails at startup
 rather than silently serving plaintext.
 
 Behind a proxy, configure `trustedProxies` ([Security Hardening](security-hardening.md)) so rate limiting,

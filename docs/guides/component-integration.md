@@ -235,7 +235,7 @@ so swapping libraries is a localized change.
 
 ## 4. Choosing a third-party library
 
-Reuse the checklist and record the evidence in a selecting ADR:
+Reuse the checklist and record the evidence with the selection:
 
 | #   | Criterion     | Gate                                                                  |
 | --- | ------------- | --------------------------------------------------------------------- |
@@ -366,7 +366,7 @@ system-preference glue lives in the opt-in `@ndigo/ui-web` adapter.
 If the library injects inline styles/scripts, extend the CSP explicitly
 (`style-src`/`script-src` with a nonce or hash) rather than disabling CSP
 ([Security Hardening](security-hardening.md)). Budget per component: import only what the page uses, measure the
-gzip delta, and record it in the ADR. ndigo-ui items ship with a recorded
+gzip delta, and record it with the component's selection notes. ndigo-ui items ship with a recorded
 budget; a third-party library's claim is not a measurement.
 
 ## 10. Web Awesome as a third-party example

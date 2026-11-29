@@ -11,10 +11,12 @@
  *
  * Catches: renamed/moved files, wrong relative depth, wrong link dates,
  * and heading anchors that no longer exist. On every published markdown file
- * and package source file it also rejects internal decision-record IDs; the
- * pages published as the site's Concepts section additionally reject internal
- * security IDs and links into the internal record trees — readers there cannot
- * resolve repository bookkeeping. Root-relative targets
+ * and package source file it also rejects internal decision-record IDs; reader
+ * docs reject ADR references altogether, and every published page rejects the
+ * punctuation left behind by a reference-stripping pass (`word .`, `— ;`,
+ * `; ;`, `(, )`). The pages published as the site's Concepts section
+ * additionally reject internal security IDs and links into the internal record
+ * trees — readers there cannot resolve repository bookkeeping. Root-relative targets
  * (`/reference/…`, `/guides/…`, …) are site routes on the published docs
  * site, not repository paths — the checker cannot resolve them without the
  * site's route table, so it counts and skips them. Run via `pnpm docs:links`.
@@ -55,6 +57,11 @@ function headingSlugs(text) {
 /** Strip fenced code blocks so code samples cannot produce false positives. */
 function withoutCodeFences(text) {
     return text.replace(/```[\s\S]*?```/g, '');
+}
+
+/** Blank fenced blocks while preserving their line count for accurate reporting. */
+function maskCodeFences(text) {
+    return text.replace(/```[\s\S]*?```/g, (block) => '\n'.repeat((block.match(/\n/g) ?? []).length));
 }
 
 /** Generated/installed trees that never contain maintained markdown. */
@@ -135,6 +142,52 @@ function isInternalDoc(file) {
 const PUBLISHED_DOC_VIOLATIONS = [{ pattern: /\bAD-\d+\b/, label: 'decision-record ID' }];
 
 /**
+ * Reader-facing docs must not point at the decision-record process at all:
+ * the records are not published, so an ADR label, a bare "decision record"
+ * mention, or a link into the internal trees is an unresolvable reference.
+ * Maintainer contracts are exempt — see `isMaintainerDoc`.
+ */
+const DECISION_REFERENCE_RULES = [
+    { pattern: /\bADRs?\b/, label: 'decision-record reference' },
+    { pattern: /\bdecision records?\b/i, label: 'decision-record reference' },
+];
+
+const DECISION_RULES = [
+    ...DECISION_REFERENCE_RULES,
+    { pattern: /\]\([^)]*docs\/(?:decisions|plans|audits|reference)\//, label: 'link into internal records' },
+];
+
+/**
+ * The 2026-11-11 ADR sweep replaced reference text with nothing, leaving
+ * prose like `word .`, `— ;`, `; ;`, and `(, )`. Catch that class before it
+ * can reach the site again.
+ */
+const RESIDUE_RULES = [
+    { pattern: /\s+[.,;:](?=\s|$)/, label: 'space before punctuation' },
+    { pattern: /^\s*[.,;:]\s*$/, label: 'dangling punctuation line' },
+    { pattern: /[;:]\s*;/, label: 'dangling punctuation' },
+    { pattern: /\(\s*,|,\s*\)/, label: 'empty reference' },
+    { pattern: /\]\(\s*\)/, label: 'empty link' },
+];
+
+/**
+ * Maintainer contracts define the decision-record process and keep its name.
+ * The site publishes them under `/reference/contributing/`, but they are read
+ * with repository access; reader-facing prose must not cite ADRs.
+ */
+function isMaintainerDoc(file) {
+    const rel = file.slice(root.length + 1);
+    return (
+        rel === 'README.md' ||
+        rel === 'CONTRIBUTING.md' ||
+        rel === 'docs/README.md' ||
+        rel === 'docs/guides/README.md' ||
+        rel === 'docs/guides/package-documentation.md' ||
+        rel === 'docs/guides/application-conventions.md'
+    );
+}
+
+/**
  * Package source reaches readers through the generated API reference, so
  * public TSDoc must not cite internal tracking IDs any more than it may cite
  * decision records. IDs such as `(SE-7)`, `(CTX-01)`, or `(D-6)` are
@@ -142,6 +195,7 @@ const PUBLISHED_DOC_VIOLATIONS = [{ pattern: /\bAD-\d+\b/, label: 'decision-reco
  */
 const SOURCE_VIOLATIONS = [
     ...PUBLISHED_DOC_VIOLATIONS,
+    ...DECISION_REFERENCE_RULES,
     {
         pattern: /\((?:CTX|SE|SEC|COR|REU|REUSE|DAT|WC|PWB|TO|HG|AUD|CF)[A-Z0-9/-]*\d\)/,
         label: 'internal tracking ID',
@@ -234,6 +288,7 @@ for (const file of files) {
 }
 
 const internalRefs = [];
+const residue = [];
 let publishedDocCount = 0;
 let conceptPageCount = 0;
 for (const file of files) {
@@ -241,11 +296,25 @@ for (const file of files) {
     publishedDocCount++;
     const concept = isConceptPage(file);
     if (concept) conceptPageCount++;
-    const rules = concept ? CONCEPT_VIOLATIONS : PUBLISHED_DOC_VIOLATIONS;
-    const lines = readFileSync(file, 'utf8').split('\n');
+    const raw = readFileSync(file, 'utf8');
+    const lines = raw.split('\n');
+    const rules = [
+        ...(concept ? CONCEPT_VIOLATIONS : PUBLISHED_DOC_VIOLATIONS),
+        ...(isMaintainerDoc(file) ? [] : DECISION_RULES),
+    ];
     for (const [index, line] of lines.entries()) {
         const hit = rules.find(({ pattern }) => pattern.test(line));
         if (hit) internalRefs.push(`${file}:${index + 1} -> ${hit.label}: ${line.trim()}`);
+    }
+    // Fenced blocks are masked rather than removed so line numbers stay true;
+    // inline code becomes a placeholder (not nothing) so the punctuation that
+    // follows it stays attached (`eslint .` is a command, not a broken line).
+    const residueLines = maskCodeFences(raw)
+        .split('\n')
+        .map((line) => line.replace(/`[^`]*`/g, 'x'));
+    for (const [index, line] of residueLines.entries()) {
+        const hit = RESIDUE_RULES.find(({ pattern }) => pattern.test(line));
+        if (hit) residue.push(`${file}:${index + 1} -> ${hit.label}: ${lines[index].trim()}`);
     }
 }
 
@@ -282,7 +351,7 @@ for (const file of sourceFiles) {
     }
 }
 
-if (broken.length > 0 || internalRefs.length > 0) {
+if (broken.length > 0 || internalRefs.length > 0 || residue.length > 0) {
     if (broken.length > 0) {
         console.error(`Broken links (${broken.length}):`);
         for (const b of broken) console.error(`  - ${b}`);
@@ -292,10 +361,15 @@ if (broken.length > 0 || internalRefs.length > 0) {
         for (const ref of internalRefs) console.error(`  - ${ref}`);
         console.error('Use prose or a public guide link; decision records stay in docs/decisions/.');
     }
+    if (residue.length > 0) {
+        console.error(`Residue from reference stripping (${residue.length}):`);
+        for (const r of residue) console.error(`  - ${r}`);
+        console.error('Rewrite the sentence; do not remove reference text and leave its punctuation behind.');
+    }
     process.exit(1);
 }
 console.log(
     `docs link check: ${files.length} files, ${linkCount} relative links, ${siteRouteCount} site routes; ` +
         `${publishedDocCount} published docs (${conceptPageCount} concepts) and ${sourceFiles.length} package sources ` +
-        `free of internal record IDs — OK`
+        `free of internal record IDs and stripping residue — OK`
 );

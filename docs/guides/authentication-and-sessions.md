@@ -185,7 +185,7 @@ in-process `FixedWindowRateLimiter` by default — one process, one budget.
 Under multiple processes the in-memory default multiplies the effective
 limit per node; override the entry with `@ndigo/redis/rate-limit`'s
 `RedisRateLimiter` so every node counts against the **same** budgets
-(shared store, **fail-closed** by default — ; see
+(shared store, **fail-closed** by default; see
 [Persistence & Shared Stores §3](persistence-and-shared-stores.md)).
 
 ## 6. CSRF on auth mutations
@@ -237,7 +237,7 @@ first-party tokens:
   `revocationCacheTtlMs` trades revocation latency for throughput
   (default 0 = always read, invalidated on refresh/logout). Only access
   tokens authenticate: a framework refresh token (`token_use: 'refresh'`)
-  is rejected, as is any present claim that is not `'access'` .
+  is rejected, as is any present claim that is not `'access'`.
 - `refresh(token)` — **version-advancing rotation**: every refresh bumps
   `tokenVersion` and issues a new pair; all older tokens die. Reuse of a
   rotated-out refresh is rejected by construction — no ledger. This means
@@ -312,7 +312,7 @@ Rules:
   never win.
 - Malformed config (hostnames, ports, bad prefixes) **fails at startup**,
   not silently; RFC 7239 `Forwarded` and `X-Forwarded-Proto`/`-Host`
-  rewriting remain deferrals .
+  rewriting remain deferrals.
 - Everything reading `remoteAddress` benefits automatically: rate limiting
   keys per resolved client instead of collapsing into one proxy bucket.
 

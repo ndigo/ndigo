@@ -36,7 +36,7 @@ revisiting every caller, including the browser preset's synchronous
 
 ## Open question: `Symbol.dispose`
 
-**Resolved** by the explicit-resource-management decision record: the
+**Resolved** by the explicit-resource-management design: the
 container recognizes `Destroyable` only — no `Symbol.dispose` fallback in
 the release path. Interop is explicit (`toDestroyable` / `toAsyncDestroyable`
 in `@ndigo/factory`), a short list of caller-owned types carries the symbols

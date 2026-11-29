@@ -173,7 +173,7 @@ The checklist's accessibility gate is not optional:
 
 ndigo-ui ships a conformance suite for its registry items (axe, keyboard, focus,
 reduced motion, landmark/skip-link contract). For a third-party library, require
-the same evidence in the selecting ADR and add the axe/keyboard fixtures to your
+the same evidence and add the axe/keyboard fixtures to your
 own tests. A component that fails a gate is not made accessible by a wrapper.
 
 ## 7. Testing

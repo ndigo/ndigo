@@ -1,8 +1,7 @@
 # Annotation Key Space (2026-11-28)
 
-Wave 6 of the annotation-consistency work ([#838](https://github.com/ndigo/ndigo/issues/838);
-recorded in the repository's decision records as the annotation key-space
-decision): every annotation key now follows the
+Wave 6 of the annotation-consistency work ([#838](https://github.com/ndigo/ndigo/issues/838)):
+every annotation key now follows the
 `<namespace>:<name>[:<member>]` grammar, every decorator writes one key, and
 annotations declare whether a method-advice rule is expected to claim them.
 

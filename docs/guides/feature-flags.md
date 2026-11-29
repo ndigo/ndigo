@@ -120,7 +120,7 @@ The same key always lands in the same bucket, across processes and
 restarts. Rollouts compose with refresh: bump the fraction, refresh, and
 the next request re-buckets. When a vendor provider later replaces the
 local one, its own flag configuration (and its own bucketing) takes over —
-the local algorithm is intentionally independent .
+the local algorithm is intentionally independent.
 
 ## Vendors: OpenFeature is the seam
 

@@ -153,7 +153,7 @@ the contract exposes bytes/stream so a caller pipes to their store unchanged. Wr
   caps (`maxFileSize` / `maxRequestSize`) separately so one knob doesn't masquerade as both.
 
 Reference: [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) (`POST /api/upload` demo gate in `upload-controller.ts`, round-trip +
-empty-file spec in `upload.spec.ts`). Design rationale: .
+empty-file spec in `upload.spec.ts`).
 
 ## See also
 

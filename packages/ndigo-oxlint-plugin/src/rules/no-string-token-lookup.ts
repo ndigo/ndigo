@@ -100,7 +100,7 @@ function bindPatternNames(pattern: ESTree.BindingPattern, bind: Scope): void {
  *
  * Strings are invisible at compile time: a renamed or mistyped entry name
  * fails at dispatch, not at build. `ContextToken<T>` is the canonical
- * handle (ADR-34 D1); the rule points authors at it, and an oxlint-disable
+ * handle; the rule points authors at it, and an oxlint-disable
  * comment documents intentional dynamic lookups (entry names computed from
  * data or re-exported constants).
  *

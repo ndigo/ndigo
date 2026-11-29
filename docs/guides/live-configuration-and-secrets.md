@@ -46,7 +46,7 @@ class ServerConfig {
 - **Freshness is on re-fetch, not on the reference**: an entry that captured
   a config object in its constructor keeps the old object until it
   re-looks up. No proxy machinery (repo posture) — documented, deliberate.
-- Coverage is config classes only in v1 ; `@entry` method
+- Coverage is config classes only in v1; `@entry` method
   results are not re-run.
 
 ### Refresh snapshot semantics
@@ -138,7 +138,7 @@ builder.configServer({
   context closes.
 - Runtime delivery (e.g. Vault): use a custom `fetch` seam with a
   `vault://`-style URL — documented extension point, no Vault-specific
-  code in v1 .
+  code in v1.
 
 ## See also
 

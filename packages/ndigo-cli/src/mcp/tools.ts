@@ -1,13 +1,25 @@
 /**
  * Tool implementations behind `ndigo mcp`: the application manifest,
- * diagnostics, logs, script targets, best-practice docs, and recorded rules.
+ * diagnostics, logs, script targets, best-practice docs, recorded rules, and
+ * the capability authoring loop (plan, apply, verify).
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectDiagnostics } from '../commands/_diagnostics.js';
+import {
+    appNameOf,
+    applyCapability,
+    CapabilityApplyError,
+    planCapability as planCapabilityExecution,
+    resolveCapability,
+    resolveCapabilityVariables,
+} from '../capabilities/apply.js';
+import { applyDocument, planDocument } from '../capabilities/document.js';
 import { getCatalogEntry, listCatalog } from '../capabilities/catalog.js';
-import { captureAppOnce, usageError } from '../helpers/app-scripts.js';
+import { loadValidatedCapabilities } from '../capabilities/validate.js';
+import { runVerification } from '../capabilities/verify.js';
+import { captureAppOnce, readAppManifest, resolveAppDir, usageError } from '../helpers/app-scripts.js';
 import { readLogTail, resolveLogFile } from '../helpers/log-tail.js';
 
 /** The `scripts.inspect` hint, identical to `ndigo inspect`. */
@@ -414,4 +426,116 @@ export function getCapability(id: string) {
     const entry = getCatalogEntry(id);
     if (entry === undefined) throw new Error(`unknown capability or item '${id}'`);
     return { ...entry.record, ...(entry.install === undefined ? {} : { install: entry.install }) };
+}
+
+/** Request shared by the capability plan and apply tools. */
+export interface CapabilityRequest {
+    /** The capability id, e.g. `agent-surface`. */
+    readonly capability: string;
+    /** Template variable as `name=value` (repeatable). */
+    readonly variable?: readonly string[];
+    /** Treat differing files and JSON values as pending updates. */
+    readonly force?: boolean;
+}
+
+/**
+ * Plans a capability install: the steps, conflicts, writes, and dependencies.
+ * Nothing is written — the apply is a separate, mutating tool.
+ *
+ * @param context - The server's application context (the target directory).
+ * @param request - The capability id, variables, and force flag.
+ * @returns The plan document, identical to `ndigo add <id> --json`.
+ * @throws With a message naming the unknown capability or variable.
+ *
+ * @example
+ * ```ts
+ * const plan = await capabilityPlan(context, { capability: 'agent-surface' });
+ * console.log(plan.conflicts); // []
+ * ```
+ */
+export async function capabilityPlan(context: AppToolContext, request: CapabilityRequest) {
+    return planDocument(capabilityExecution(context, request, 'plan'));
+}
+
+/**
+ * Applies a capability install. The apply is transactional: a failure rolls
+ * every written file and the package manifest back, and the error message
+ * says so. Conflicts abort before anything is written.
+ *
+ * @param context - The server's application context (the target directory).
+ * @param request - The capability id, variables, and force flag.
+ * @returns The plan plus the apply document, identical to
+ * `ndigo add <id> --apply --json`.
+ * @throws With the conflict, install, or write failure message; a rollback
+ * appends `(rolled back — the application is unchanged)`.
+ *
+ * @example
+ * ```ts
+ * const result = await capabilityApply(context, { capability: 'agent-surface' });
+ * console.log(result.applied); // true
+ * ```
+ */
+export async function capabilityApply(context: AppToolContext, request: CapabilityRequest) {
+    const execution = capabilityExecution(context, request, 'apply');
+    if (execution.plan.conflicts.length > 0) {
+        throw usageError(execution.plan.conflicts.join('\n'));
+    }
+    try {
+        const result = await applyCapability(execution, { dir: resolveAppDir(context.dir) });
+        return { ...planDocument(execution), ...applyDocument(result) };
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const rolledBack = error instanceof CapabilityApplyError;
+        throw new Error(rolledBack ? `${message} (rolled back — the application is unchanged)` : message, {
+            cause: error,
+        });
+    }
+}
+
+/**
+ * Runs the capability checks against the live application: the declared
+ * checks plus `doctor`, with `full` adding the typecheck, test, and lint
+ * lanes.
+ *
+ * @param context - The server's application context (the target directory).
+ * @param request - The named capability (default: the catalog union) and the
+ * full-lane flag.
+ * @returns The verification report, identical to `ndigo verify --json`.
+ * @throws When the capability id is unknown.
+ *
+ * @example
+ * ```ts
+ * const report = await capabilityVerify(context, { capability: 'agent-surface' });
+ * console.log(report.ok); // true
+ * ```
+ */
+export async function capabilityVerify(
+    context: AppToolContext,
+    request: { readonly capability?: string; readonly full?: boolean }
+) {
+    const capabilities = loadValidatedCapabilities();
+    const resolved = request.capability === undefined ? undefined : resolveCapability(request.capability, capabilities);
+    return runVerification({
+        dir: resolveAppDir(context.dir),
+        catalog: capabilities,
+        ...(resolved === undefined ? {} : { capability: resolved }),
+        full: request.full === true,
+    });
+}
+
+/**
+ * Resolves and plans a capability against the server's directory — the shared
+ * front of the plan and apply tools.
+ */
+function capabilityExecution(context: AppToolContext, request: CapabilityRequest, mode: 'plan' | 'apply') {
+    const resolved = resolveAppDir(context.dir);
+    const capabilities = loadValidatedCapabilities();
+    const capability = resolveCapability(request.capability, capabilities);
+    const variables = resolveCapabilityVariables(capability, request.variable, appNameOf(readAppManifest(resolved)));
+    return planCapabilityExecution(capability, {
+        dir: resolved,
+        mode,
+        variables,
+        force: request.force === true,
+    });
 }

@@ -7,13 +7,18 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAppServer, startAppServer } from '../src/mcp/server.js';
 import type { AppServerOptions } from '../src/mcp/server.js';
 import { buildCliApp } from '../src/index.js';
+
+/** The compiled bin — the nx lane runs build:lib before test. */
+const BIN = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'run.js');
 
 const MANIFEST = {
     version: 1,
@@ -103,6 +108,7 @@ describe('ndigo mcp', () => {
     it('lists the static tool set without get_commands', async () => {
         const client = await connect({ dir: createApp() });
         expect(await toolNames(client)).toEqual([
+            'apply_capability',
             'get_best_practices',
             'get_capability',
             'get_commands',
@@ -111,9 +117,11 @@ describe('ndigo mcp', () => {
             'get_manifest',
             'get_routes',
             'list_capabilities',
+            'plan_capability',
             'record_rule',
             'run_doctor',
             'run_target',
+            'run_verify',
         ]);
     });
 
@@ -121,8 +129,11 @@ describe('ndigo mcp', () => {
         const client = await connect({ dir: createApp(), readOnly: true });
         const names = await toolNames(client);
         expect(names).toContain('get_manifest');
+        expect(names).toContain('plan_capability');
+        expect(names).not.toContain('apply_capability');
         expect(names).not.toContain('run_target');
         expect(names).not.toContain('record_rule');
+        expect(names).not.toContain('run_verify');
     });
 
     it('answers get_manifest, get_routes, and get_config_keys', async () => {
@@ -275,5 +286,133 @@ describe('ndigo mcp', () => {
     it('delegates live mode to the application mcp script', async () => {
         await startAppServer({ dir: createApp({ mcp: true }), live: true });
         expect(process.exitCode).toBe(0);
+    });
+});
+
+describe('capability authoring parity', () => {
+    // The dependency is never resolved — declaring it satisfies the
+    // addDependency step, so the apply runs without a package manager.
+    const SATISFIED_DEPS = { '@ndigo/mcp': 'workspace:*' };
+    const SURFACE_VARS = ['configuration=FixtureConfiguration', 'configurationFile=app-configuration'];
+
+    interface CliResult {
+        readonly code: number;
+        readonly out: string;
+        readonly err: string;
+    }
+
+    function runCli(args: string[]): Promise<CliResult> {
+        return new Promise((resolvePromise) => {
+            const proc = spawn(process.execPath, [BIN, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+            const out: string[] = [];
+            const err: string[] = [];
+            if (proc.stdout !== null) {
+                void (async () => {
+                    for await (const chunk of proc.stdout) out.push(String(chunk));
+                })().catch(() => undefined);
+            }
+            if (proc.stderr !== null) {
+                void (async () => {
+                    for await (const chunk of proc.stderr) err.push(String(chunk));
+                })().catch(() => undefined);
+            }
+            proc.once('close', (code) => resolvePromise({ code: code ?? -1, out: out.join(''), err: err.join('') }));
+        });
+    }
+
+    function createCapableApp(): string {
+        const dir = createApp();
+        const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Record<string, unknown>;
+        manifest['dependencies'] = SATISFIED_DEPS;
+        writeFileSync(join(dir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+        return dir;
+    }
+
+    it('plan_capability returns the same document as ndigo add --json', async () => {
+        const dir = createCapableApp();
+        const client = await connect({ dir });
+        const viaMcp = (await call(client, 'plan_capability', {
+            capability: 'agent-surface',
+            variable: SURFACE_VARS,
+        })) as Record<string, unknown>;
+
+        const viaCliArgs = [
+            'add',
+            'agent-surface',
+            '--json',
+            ...SURFACE_VARS.flatMap((value) => ['--var', value]),
+            dir,
+        ];
+        const viaCli = await runCli(viaCliArgs);
+        expect(viaCli.code, `${viaCli.err} | args: ${JSON.stringify(viaCliArgs)}`).toBe(0);
+        expect(viaMcp).toEqual(JSON.parse(viaCli.out) as Record<string, unknown>);
+        expect(existsSync(join(dir, 'src', 'mcp.ts'))).toBe(false);
+    });
+
+    it('apply_capability returns the same document as ndigo add --apply --json', async () => {
+        const dir = createCapableApp();
+        const client = await connect({ dir });
+        const viaMcp = (await call(client, 'apply_capability', {
+            capability: 'agent-surface',
+            variable: SURFACE_VARS,
+        })) as Record<string, unknown>;
+        await client.close();
+        close = undefined;
+
+        const viaCli = await runCli([
+            'add',
+            'agent-surface',
+            '--apply',
+            '--json',
+            ...SURFACE_VARS.flatMap((value) => ['--var', value]),
+            dir,
+        ]);
+        expect(viaCli.code, viaCli.err).toBe(0);
+        // The second run (the CLI's) reports nothing to do — the MCP apply
+        // already wrote everything — and its all-satisfied plan is the state
+        // the MCP plan reports on the same applied app.
+        expect(viaCli.out).toContain('"applied": false');
+        expect(viaMcp['applied'], JSON.stringify(viaMcp)).toBe(true);
+        expect(existsSync(join(dir, 'src', 'mcp.ts'))).toBe(true);
+        expect(viaMcp['edited']).toEqual(['package.json#/scripts/mcp']);
+
+        const after = await connect({ dir });
+        const viaMcpAfter = (await call(after, 'plan_capability', {
+            capability: 'agent-surface',
+            variable: SURFACE_VARS,
+        })) as { steps: { status: string }[]; dependencies: string[] };
+        expect(viaMcpAfter.steps.every((step) => step.status === 'satisfied')).toBe(true);
+        expect(viaMcpAfter.dependencies).toEqual([]);
+    });
+
+    it('apply_capability reports conflicts as an error without writing', async () => {
+        const dir = createCapableApp();
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        writeFileSync(join(dir, 'src', 'mcp.ts'), '// hand-written\n');
+        const client = await connect({ dir });
+
+        const message = await callError(client, 'apply_capability', {
+            capability: 'agent-surface',
+            variable: SURFACE_VARS,
+        });
+        expect(message).toContain('already exists with different content');
+        expect(readFileSync(join(dir, 'src', 'mcp.ts'), 'utf8')).toBe('// hand-written\n');
+    });
+
+    it('run_verify returns the verification report shape', async () => {
+        const dir = createApp();
+        const client = await connect({ dir });
+        const report = (await call(client, 'run_verify', { capability: 'agent-surface' })) as {
+            ok: boolean;
+            app: string;
+            capability: string;
+            checks: { id: string; status: string }[];
+            summary: { pass: number; fail: number; skip: number };
+        };
+        expect(report.app).toBe(dir);
+        expect(report.capability).toBe('agent-surface');
+        expect(report.checks.map((check) => check.id)).toEqual(['doctor', 'route-parity:*', 'mcp-stdio:tools/list']);
+        expect(report.summary.pass + report.summary.fail + report.summary.skip).toBe(report.checks.length);
+        expect(report.ok).toBe(report.summary.fail === 0);
     });
 });

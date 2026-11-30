@@ -9,6 +9,9 @@ import { createMCPHost } from '../helpers/mcp-host.js';
 import type { MCPHost } from '../helpers/mcp-host.js';
 import { requireCommandIndex } from '../commands/_command-registry.js';
 import {
+    capabilityApply,
+    capabilityPlan,
+    capabilityVerify,
     createAppToolContext,
     getBestPractices,
     getCapability,
@@ -82,8 +85,8 @@ function createAppHost(options: AppServerOptions): MCPHost {
         version: '0.0.1',
         readOnly,
         instructions: readOnly
-            ? 'Read-only Ndigo application tools: manifest, routes, configuration keys, best-practice docs, diagnostics, logs, and the installable capability catalog.'
-            : 'Ndigo application tools: manifest, routes, configuration keys, best-practice docs, diagnostics, logs, the installable capability catalog, build/test/lint targets, and recorded rules. run_target executes the app script and returns its captured output.',
+            ? 'Read-only Ndigo application tools: manifest, routes, configuration keys, best-practice docs, diagnostics, logs, and the capability catalog (read-only — plan_capability is available, apply_capability is not).'
+            : 'Ndigo application tools: manifest, routes, configuration keys, best-practice docs, diagnostics, logs, the installable capability catalog with its plan/apply/verify loop, build/test/lint targets, and recorded rules. run_target executes the app script and returns its captured output.',
     });
 
     host.registerTool({
@@ -129,12 +132,61 @@ function createAppHost(options: AppServerOptions): MCPHost {
         name: 'get_capability',
         title: 'Get a capability',
         description:
-            'Return one capability or UI item by id: its summary, packages or install command, wiring operations, checks, and guide.',
+            'Return one capability or UI item by id: its summary, packages or install command, wiring operations, checks, and guide. Plan it with plan_capability; apply_capability performs the plan.',
         inputSchema: {
             id: z.string().min(1).describe('Capability or UI item id, e.g. "agent-surface".'),
         },
         annotations: { readOnlyHint: true },
         run: (args) => getCapability(args.id),
+    });
+
+    host.registerTool({
+        name: 'plan_capability',
+        title: 'Plan a capability install',
+        description:
+            'Plan the catalog capability into this application: every declared step with its classification, the blocking conflicts, the files it would write, and the dependencies it would install. Nothing is written; apply_capability performs the plan.',
+        inputSchema: {
+            capability: z.string().min(1).describe('Capability id, e.g. "agent-surface".'),
+            variable: z
+                .array(z.string())
+                .optional()
+                .describe('Template variable as name=value, e.g. "configuration=AppConfiguration" (repeatable).'),
+            force: z.boolean().optional().describe('Treat differing files and JSON values as pending updates.'),
+        },
+        annotations: { readOnlyHint: true },
+        run: (args) => capabilityPlan(context, args),
+    });
+
+    host.registerTool({
+        name: 'apply_capability',
+        title: 'Apply a capability install',
+        description:
+            'Apply the catalog capability into this application: write the files, edit the JSON keys, and install the dependencies. The apply is transactional — a failure rolls everything back — and conflicts abort before anything is written.',
+        inputSchema: {
+            capability: z.string().min(1).describe('Capability id, e.g. "agent-surface".'),
+            variable: z
+                .array(z.string())
+                .optional()
+                .describe('Template variable as name=value, e.g. "configuration=AppConfiguration" (repeatable).'),
+            force: z.boolean().optional().describe('Overwrite files or JSON values that differ from the catalog.'),
+        },
+        annotations: { destructiveHint: true },
+        mutating: true,
+        run: (args) => capabilityApply(context, args),
+    });
+
+    host.registerTool({
+        name: 'run_verify',
+        title: 'Verify the application',
+        description:
+            'Run the capability checks against the live application: the declared checks plus doctor, with full adding the typecheck, test, and lint lanes. It spawns application probes (inspect, the MCP stdio server, OpenAPI), so it is omitted in read-only mode.',
+        inputSchema: {
+            capability: z.string().optional().describe('Capability id to verify (default: every catalog check).'),
+            full: z.boolean().optional().describe('Also run the app typecheck, test, and lint lanes.'),
+        },
+        annotations: { destructiveHint: false },
+        mutating: true,
+        run: (args) => capabilityVerify(context, args),
     });
 
     host.registerTool({

@@ -3,11 +3,12 @@
  * mapping, conflict checks, `ui.lock.json`, and npm dependency installation.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { isAbsolute, join, normalize, relative } from 'node:path';
 import { compareBy, stringComparator } from '@ndigo/core';
 import { usageError } from '../helpers/app-scripts.js';
 import { addPackages } from '../helpers/package-manager.js';
+import { createFileTransaction } from '../helpers/transaction.js';
 import { UI_LOCK_FILE, resolveTargetPath } from './config.js';
 import type { UIAliases } from './config.js';
 import { isRemoteSource, readRegistryFile, resolveItemClosure } from './registry.js';
@@ -198,9 +199,16 @@ export async function planInstall(
 /**
  * Applies an install plan: writes files (refusing silent overwrites), updates
  * the lockfile, and installs dependencies unless disabled or dry-run.
+ *
+ * The apply is one transaction: staged writes commit before the package
+ * manager runs, and a failure rolls every written file, the lockfile, and the
+ * package manifest back — a failed install leaves the application unchanged
+ * (apart from `node_modules`, which is inert).
  * @param plan - Resolved install plan.
  * @param options - Application directory and behavior flags.
  * @returns The written/unchanged files and dependencies.
+ * @throws When a file conflicts (`usageError`, nothing written), a write
+ * fails, or the package manager fails — every failure path rolls back.
  *
  * @example
  * ```ts
@@ -212,6 +220,7 @@ export async function applyInstall(plan: InstallPlan, options: InstallOptions): 
     const written: string[] = [];
     const unchanged: string[] = [];
 
+    // Classify first: an overwrite conflict throws before anything is staged.
     for (const file of plan.files) {
         const absolute = join(dir, file.target);
         const existing = existsSync(absolute) ? readFileSync(absolute, 'utf8') : null;
@@ -222,22 +231,37 @@ export async function applyInstall(plan: InstallPlan, options: InstallOptions): 
         if (existing !== null && !overwrite) {
             throw usageError(`refusing to overwrite ${file.target} (use --overwrite)`);
         }
-        if (!dryRun) {
-            mkdirSync(dirname(absolute), { recursive: true });
-            writeFileSync(absolute, file.content);
-        }
         written.push(file.target);
     }
+    if (dryRun) return { written, unchanged, dependencies: plan.dependencies, lockPath: join(dir, UI_LOCK_FILE) };
 
-    if (!dryRun) {
-        writeLockFile(dir, plan);
-        if (install && plan.dependencies.length > 0) await installDependencies(dir, plan.dependencies, dependencyStdio);
+    const transaction = createFileTransaction(dir);
+    try {
+        const toWrite = new Set(written);
+        for (const file of plan.files) {
+            if (toWrite.has(file.target)) transaction.stage(file.target, file.content);
+        }
+        const lock = lockDocument(dir, plan);
+        transaction.stageJson(UI_LOCK_FILE, lock.document, lock.baseSha256);
+        transaction.commit();
+        if (install && plan.dependencies.length > 0) {
+            transaction.snapshotPackageManagerFiles();
+            await installDependencies(dir, plan.dependencies, dependencyStdio);
+        }
+    } catch (error) {
+        transaction.rollback();
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`${message} (rolled back — the application is unchanged)`, { cause: error });
     }
 
     return { written, unchanged, dependencies: plan.dependencies, lockPath: join(dir, UI_LOCK_FILE) };
 }
 
-function writeLockFile(dir: string, plan: InstallPlan): void {
+/**
+ * The merged lock document the install would write, plus the hash of the
+ * lockfile it was derived from (absent on first install).
+ */
+function lockDocument(dir: string, plan: InstallPlan): { document: UILockFile; baseSha256: string | undefined } {
     const path = join(dir, UI_LOCK_FILE);
     const lock = readLockFile(path);
     const installedAt = new Date().toISOString();
@@ -252,7 +276,11 @@ function writeLockFile(dir: string, plan: InstallPlan): void {
             installedAt,
         };
     }
-    writeFileSync(path, `${JSON.stringify(lock, null, 2)}\n`);
+    return { document: lock, baseSha256: existsSync(path) ? sha256Of(readFileSync(path)) : undefined };
+}
+
+function sha256Of(bytes: Buffer): string {
+    return createHash('sha256').update(bytes).digest('hex');
 }
 
 /** Local sources are stored relative to the app so the lockfile is portable. */
@@ -273,14 +301,15 @@ function readLockFile(path: string): UILockFile {
     }
 }
 
+/**
+ * Adds the plan's dependencies with the application's package manager. The
+ * manager's failure propagates as-is: it is a runtime failure (exit `1`), not
+ * a usage error, and the caller's rollback wraps it with the rollback notice.
+ */
 async function installDependencies(
     dir: string,
     dependencies: readonly string[],
     dependencyStdio: 'inherit' | 'stderr'
 ): Promise<void> {
-    try {
-        await addPackages(dir, dependencies, dependencyStdio);
-    } catch (error) {
-        throw usageError(error instanceof Error ? error.message : String(error));
-    }
+    await addPackages(dir, dependencies, dependencyStdio);
 }

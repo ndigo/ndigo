@@ -89,6 +89,13 @@ command must meet one contract:
   anything and exits `1`. A plan that reports a conflict still exits `0` — the
   plan was produced. `--force` resolves a differing file or JSON value, but
   never an unresolved template variable.
+- **Apply is transactional.** A failed apply — package-manager error, write
+  error, or a file that changed between plan and apply — leaves the
+  application unchanged: every written file and JSON edit is rolled back, and
+  `package.json` plus the lockfile are restored to their pre-apply bytes.
+  `node_modules` is the one exception; extra entries there are inert. The
+  `--json` document carries `rolledBack: true` and `failedStep`
+  (`install`/`write`) when it happens.
 
 Verbs an authoring agent drives today:
 
@@ -153,13 +160,13 @@ The vocabulary and the contract are settled (issue #701); every phase of the
 layer — the catalog, `ndigo add`, the coordination skills, and runtime
 verification — has landed.
 
-| Piece                                           | Status                                                                    |
-| :---------------------------------------------- | :------------------------------------------------------------------------ |
-| Audience and category vocabulary, this guide    | Landed                                                                    |
-| Capability catalog + `ndigo capabilities`       | Landed — declared entries, `list`/`get`/`check`, manifest facts           |
-| `ndigo add <capability>` (plan, dry run, apply) | Landed — plan default, `--apply`, `--var`, `--force`; no `nx g`           |
-| Capability skills                               | Landed — `ndigo-agent`, `ndigo-model`; rows in `ndigo-app`/`ndigo-verify` |
-| `ndigo verify [capability]`                     | Landed — declared checks, MCP probe, manifest ↔ OpenAPI parity            |
+| Piece                                           | Status                                                                                  |
+| :---------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| Audience and category vocabulary, this guide    | Landed                                                                                  |
+| Capability catalog + `ndigo capabilities`       | Landed — declared entries, `list`/`get`/`check`, manifest facts                         |
+| `ndigo add <capability>` (plan, dry run, apply) | Landed — plan default, `--apply`, `--var`, `--force`; transactional rollback; no `nx g` |
+| Capability skills                               | Landed — `ndigo-agent`, `ndigo-model`; rows in `ndigo-app`/`ndigo-verify`               |
+| `ndigo verify [capability]`                     | Landed — declared checks, MCP probe, manifest ↔ OpenAPI parity                          |
 
 Until the 1.0 publish gate closes, only the plan/dry-run half of a consumer
 install is exercisable; install fixtures resolve workspace packages with

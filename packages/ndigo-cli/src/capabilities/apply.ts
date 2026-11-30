@@ -2,10 +2,12 @@
  * Capability plan/apply: resolve a catalog entry against an application,
  * classify every declared operation, and execute only the pending ones.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { readAppManifest, usageError } from '../helpers/app-scripts.js';
 import { addPackages } from '../helpers/package-manager.js';
+import { createFileTransaction, type FileTransaction } from '../helpers/transaction.js';
 import { CAPABILITIES_DIR } from './catalog.js';
 import type { CapabilityEntry } from './catalog.js';
 import { isSafeRelativePath } from './validate.js';
@@ -63,7 +65,10 @@ export interface CapabilityWrite {
 }
 
 /**
- * One JSON edit the plan would apply.
+ * One planned JSON document: the pointers applied in order over a fully
+ * rendered document, plus the hash the plan was derived from. Apply refuses
+ * to write when the file no longer matches the hash, so a concurrent edit is
+ * a conflict, never a silent overwrite.
  *
  * @example
  * ```ts
@@ -73,10 +78,12 @@ export interface CapabilityWrite {
 export interface CapabilityEdit {
     /** Application-relative JSON file. */
     readonly path: string;
-    /** RFC 6901 pointer. */
-    readonly pointer: string;
-    /** Value to set. */
-    readonly value: unknown;
+    /** The RFC 6901 pointers applied, in plan order. */
+    readonly pointers: readonly string[];
+    /** The fully rendered document the plan produced. */
+    readonly document: unknown;
+    /** SHA-256 of the file the plan was derived from. */
+    readonly baseSha256: string;
 }
 
 /**
@@ -117,7 +124,7 @@ export interface CapabilityExecution {
     readonly plan: CapabilityPlan;
     /** Rendered file contents, keyed by application-relative path. */
     readonly files: ReadonlyMap<string, string>;
-    /** Pending JSON edits. */
+    /** Planned JSON documents, one per edited file. */
     readonly edits: readonly CapabilityEdit[];
 }
 
@@ -177,6 +184,43 @@ export interface ApplyCapabilityOptions {
      * must pass `stderr` because stdout carries the document.
      */
     readonly dependencyStdio?: 'inherit' | 'stderr';
+}
+
+/**
+ * An apply failure after rollback: the application is back to its pre-apply
+ * state (apart from `node_modules`, which is inert). `step` names the phase
+ * that failed.
+ *
+ * @example
+ * ```ts
+ * import { applyCapability, CapabilityApplyError, type CapabilityExecution } from './capabilities/apply.js';
+ *
+ * declare const execution: CapabilityExecution;
+ * declare function report(step: 'install' | 'write', rolledBack: boolean): void;
+ *
+ * try {
+ *     await applyCapability(execution, { dir: '/app' });
+ * } catch (error) {
+ *     if (error instanceof CapabilityApplyError) report(error.step, error.rolledBack);
+ * }
+ * ```
+ */
+export class CapabilityApplyError extends Error {
+    /** The phase that failed: dependency installation or the staged writes. */
+    readonly step: 'install' | 'write';
+    /** Always `true` — every failure path rolls the application back. */
+    readonly rolledBack = true as const;
+
+    /**
+     * @param message - What failed and why.
+     * @param step - The phase that failed.
+     * @param options - The underlying cause, when there is one.
+     */
+    constructor(message: string, step: 'install' | 'write', options?: { cause?: unknown }) {
+        super(message, options);
+        this.name = 'CapabilityApplyError';
+        this.step = step;
+    }
 }
 
 /**
@@ -297,7 +341,7 @@ export function planCapability(capability: CapabilityEntry, options: PlanCapabil
     const writes: CapabilityWrite[] = [];
     const dependencies = new Set<string>();
     const files = new Map<string, string>();
-    const edits: CapabilityEdit[] = [];
+    const editTargets = new Map<string, EditTarget>();
 
     for (const op of capability.ops) {
         if (op.op === 'addDependency') {
@@ -319,7 +363,7 @@ export function planCapability(capability: CapabilityEntry, options: PlanCapabil
             }
             continue;
         }
-        const step = planEditJson(op.path, op.pointer, op.value, options, edits, conflicts);
+        const step = planEditJson(op.path, op.pointer, op.value, options, editTargets, conflicts);
         steps.push(step);
     }
 
@@ -334,12 +378,33 @@ export function planCapability(capability: CapabilityEntry, options: PlanCapabil
             variables: options.variables,
         },
         files,
-        edits,
+        edits: [...editTargets.values()].map((target) => ({
+            path: target.path,
+            pointers: [...target.pointers],
+            document: target.document,
+            baseSha256: target.baseSha256,
+        })),
     };
 }
 
 /**
+ * One JSON file the plan edits: the working document every pointer applies
+ * to, in order, and the hash of the file the plan was derived from.
+ */
+interface EditTarget {
+    readonly path: string;
+    document: Record<string, unknown>;
+    readonly pointers: string[];
+    readonly baseSha256: string;
+}
+
+/**
  * Executes a plan. The caller must reject plans with conflicts first.
+ *
+ * The whole apply is one transaction: staged writes commit after the package
+ * manager succeeds, and any failure rolls every touched file back — a failed
+ * apply leaves the application unchanged (apart from `node_modules`, which is
+ * inert and documented).
  *
  * @example
  * ```ts
@@ -349,34 +414,42 @@ export function planCapability(capability: CapabilityEntry, options: PlanCapabil
  * @param execution - The plan and its rendered payloads.
  * @param options - Application directory and install policy.
  * @returns What was written, edited, and installed.
+ * @throws {@link CapabilityApplyError} when the install or the staged writes
+ * fail; the application is rolled back before the throw.
  */
 export async function applyCapability(
     execution: CapabilityExecution,
     options: ApplyCapabilityOptions
 ): Promise<CapabilityApplyResult> {
-    const planned = execution.plan.dependencies;
-    const installed = options.skipInstall === true ? [] : [...planned];
-    const skipped = options.skipInstall === true ? [...planned] : [];
-    if (installed.length > 0) await addPackages(options.dir, installed, options.dependencyStdio ?? 'inherit');
+    const transaction: FileTransaction = createFileTransaction(options.dir);
+    let failedStep: CapabilityApplyError['step'] = 'write';
+    try {
+        for (const [target, content] of execution.files) transaction.stage(target, content);
+        for (const edit of execution.edits) transaction.stageJson(edit.path, edit.document, edit.baseSha256);
 
-    const written: string[] = [];
-    for (const [target, content] of execution.files) {
-        const absolute = join(options.dir, target);
-        mkdirSync(dirname(absolute), { recursive: true });
-        writeFileSync(absolute, content, 'utf8');
-        written.push(target);
+        const planned = execution.plan.dependencies;
+        const installed = options.skipInstall === true ? [] : [...planned];
+        const skipped = options.skipInstall === true ? [...planned] : [];
+        failedStep = 'install';
+        // Snapshot only what the package manager can touch beyond the staged
+        // files, and only now: a staged file's own snapshot was taken when it
+        // was staged, so a concurrent edit that aborts staging survives.
+        transaction.snapshotPackageManagerFiles();
+        if (installed.length > 0) await addPackages(options.dir, installed, options.dependencyStdio ?? 'inherit');
+        failedStep = 'write';
+        transaction.commit();
+        return { written: [...execution.files.keys()], edited: editedPointers(execution.edits), installed, skipped };
+    } catch (error) {
+        transaction.rollback();
+        throw new CapabilityApplyError(error instanceof Error ? error.message : String(error), failedStep, {
+            cause: error,
+        });
     }
+}
 
-    const edited: string[] = [];
-    for (const edit of execution.edits) {
-        const absolute = join(options.dir, edit.path);
-        const data = JSON.parse(readFileSync(absolute, 'utf8')) as Record<string, unknown>;
-        setPointer(data, pointerSegments(edit.pointer), edit.value);
-        writeFileSync(absolute, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
-        edited.push(`${edit.path}#${edit.pointer}`);
-    }
-
-    return { written, edited, installed, skipped };
+/** Flattens a document's applied pointers into `path#pointer` rows. */
+function editedPointers(edits: readonly CapabilityEdit[]): string[] {
+    return edits.flatMap((edit) => edit.pointers.map((pointer) => `${edit.path}#${pointer}`));
 }
 
 function planWriteFile(
@@ -425,7 +498,7 @@ function planEditJson(
     pointer: string,
     value: unknown,
     options: PlanCapabilityOptions,
-    edits: CapabilityEdit[],
+    editTargets: Map<string, EditTarget>,
     conflicts: string[]
 ): CapabilityPlanStep {
     const target = `${path}#${pointer}`;
@@ -438,15 +511,30 @@ function planEditJson(
         conflicts.push(`${path} does not exist`);
         return { op: 'editJson', target, status: 'conflict' };
     }
-    let data: unknown;
-    try {
-        data = JSON.parse(readFileSync(absolute, 'utf8'));
-    } catch (error) {
-        conflicts.push(`${path} is not valid JSON (${error instanceof Error ? error.message : String(error)})`);
-        return { op: 'editJson', target, status: 'conflict' };
+    let editTarget = editTargets.get(path);
+    if (editTarget === undefined) {
+        const bytes = readFileSync(absolute);
+        let document: unknown;
+        try {
+            document = JSON.parse(bytes.toString('utf8'));
+        } catch (error) {
+            conflicts.push(`${path} is not valid JSON (${error instanceof Error ? error.message : String(error)})`);
+            return { op: 'editJson', target, status: 'conflict' };
+        }
+        if (typeof document !== 'object' || document === null || Array.isArray(document)) {
+            conflicts.push(`${path} is not a JSON object`);
+            return { op: 'editJson', target, status: 'conflict' };
+        }
+        editTarget = {
+            path,
+            document: document as Record<string, unknown>,
+            pointers: [],
+            baseSha256: createHash('sha256').update(bytes).digest('hex'),
+        };
+        editTargets.set(path, editTarget);
     }
     const segments = pointerSegments(pointer);
-    const read = readPointer(data, segments);
+    const read = readPointer(editTarget.document, segments);
     if (read.blockedAt !== undefined) {
         conflicts.push(`${target} cannot be set: /${read.blockedAt} is not an object`);
         return { op: 'editJson', target, status: 'conflict' };
@@ -458,7 +546,8 @@ function planEditJson(
         conflicts.push(`${target} already has a different value (use --force)`);
         return { op: 'editJson', target, status: 'conflict' };
     }
-    edits.push({ path, pointer, value });
+    setPointer(editTarget.document, segments, value);
+    editTarget.pointers.push(pointer);
     return { op: 'editJson', target, status: 'pending' };
 }
 

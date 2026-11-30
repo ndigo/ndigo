@@ -155,12 +155,16 @@ describe('ndigo mcp', () => {
         const client = await connect({ dir: createApp() });
         const index = (await call(client, 'get_commands', {})) as {
             commands: { command: string; flags: { name: string }[]; positionals: { name: string }[] }[];
+            families?: { command: string; defaultCommand?: string }[];
         };
         expect(index.commands.map((entry) => entry.command)).toContain('commands');
         expect(index.commands.map((entry) => entry.command)).toContain('capabilities');
         const mcp = index.commands.find((entry) => entry.command === 'mcp');
         expect(mcp?.flags.map((flag) => flag.name)).toEqual(['readOnly', 'live']);
         expect(mcp?.positionals.map((positional) => positional.name)).toEqual(['dir']);
+        const families = index.families?.map((family) => family.command);
+        expect(families).toEqual(['lint', 'ai', 'ui', 'db']);
+        expect(index.families?.find((family) => family.command === 'lint')?.defaultCommand).toBe('lint run');
     });
 
     it('reports a missing inspect script with the hint', async () => {

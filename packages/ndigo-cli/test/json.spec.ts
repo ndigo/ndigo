@@ -41,6 +41,7 @@ const TOP_LEVEL = [
     'info',
     'inspect',
     'lint init',
+    'lint run',
     'logs',
     'mcp',
     'new',
@@ -157,6 +158,26 @@ describe('ndigo commands --json', () => {
             ...AI_COMMANDS.map((name) => `ai ${name}`),
         ].sort();
         expect(index.commands.map((entry) => entry.command).sort()).toEqual(expected);
+    });
+
+    it('describes the route families and marks default commands', async () => {
+        const result = await runCli(['commands', '--json']);
+        const index = document<{
+            commands: { command: string; default?: boolean }[];
+            families: { command: string; brief: string; children: string[]; defaultCommand?: string }[];
+        }>(result);
+        const families = Object.fromEntries(index.families.map((family) => [family.command, family]));
+        // The default command is hidden from `--help`, so the index marks it
+        // and keeps it under its family; bare `ndigo lint` runs it.
+        expect(families['lint']).toMatchObject({ defaultCommand: 'lint run', children: ['lint run', 'lint init'] });
+        for (const name of ['ai', 'ui', 'db']) {
+            expect(families[name]).toBeDefined();
+            expect(families[name].defaultCommand).toBeUndefined();
+            expect(families[name].children.length).toBeGreaterThan(0);
+        }
+        const defaults = index.commands.filter((entry) => entry.default === true).map((entry) => entry.command);
+        expect(defaults).toEqual(['lint run']);
+        expect(index.commands.find((entry) => entry.command === 'lint run')).toMatchObject({ default: true });
     });
 });
 

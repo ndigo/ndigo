@@ -380,6 +380,20 @@ gracefulShutdown(context, { resources: [server] });
 `gracefulShutdown` drains the server then closes the context on
 `SIGINT`/`SIGTERM`, exiting `0`.
 
+### Build-only boot (`createNodeContext`)
+
+The preset half of `createNodeApplication` — same assembly,
+`NodeEnvironment`, config files, builder and `beforeStart` hooks, **no
+server lifecycle and no signal teardown**. The caller owns closing the
+context; this is what `ndigo inspect` entries are built on:
+
+```ts
+const context = await createNodeContext([AppConfiguration]);
+const manifest = inspectApplication({ context });
+process.stdout.write(JSON.stringify(manifest, null, 2));
+context.close();
+```
+
 ### RFC 9457 error documents
 
 Every 4xx/5xx response is `application/problem+json`: `type`
@@ -396,6 +410,9 @@ and `writeProblem` are exported for custom errors.
 
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
 [`src/index.ts`](src/index.ts);
+
+- `createNodeApplication(sources, options)` — boot, bind, and tear down
+- `createNodeContext(sources, options)` — boot without binding (the inspect-entry preset)
 
 ## Development
 

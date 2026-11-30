@@ -55,6 +55,30 @@ const splitProfiles = (raw: string): string[] =>
         .filter((profile) => profile.length > 0);
 
 /**
+ * Collects the classes of the context's eagerly registered entries.
+ *
+ * `@entry()` registrations become enumerable own properties at refresh, so
+ * enumerating them reads only instances the context already created; a key
+ * that is not an entry (factory bookkeeping such as `processors`) resolves to
+ * `undefined` and is skipped. Constructor entries stay non-enumerable until
+ * first resolved, so lazy entries are deliberately left out — the registry
+ * must not create anything to see it.
+ *
+ * @param context - The refreshed application context.
+ * @returns The distinct entry classes, in registration order.
+ */
+const entryClassesOf = (context: ConfigurableApplicationContext): Set<Function> => {
+    const entryClasses = new Set<Function>();
+    for (const name of Object.keys(context)) {
+        const entry = context.getValue(name);
+        if (entry === null || (typeof entry !== 'object' && typeof entry !== 'function')) continue;
+        const entryClass = (entry as { constructor?: unknown }).constructor;
+        if (typeof entryClass === 'function') entryClasses.add(entryClass);
+    }
+    return entryClasses;
+};
+
+/**
  * Class that can be used to bootstrap and launch an application.
  *
  * @param name - The name of the application
@@ -572,6 +596,15 @@ export class Application extends Emitter {
         // reachable despite the gate.
         const routes = new RouteRegistry();
         routes.scanSources(activeSources, context);
+        // @entry()-registered controllers are not builder sources: the
+        // generated app shape registers its controller as an entry instance
+        // during refresh, so the source scan above sees nothing for it. The
+        // dispatcher discovers these same handlers by enumerating the
+        // context, and routeRegistry must match what the app actually
+        // serves. `Object.keys` reads enumerable own properties only —
+        // eagerly registered instances — so this creates nothing and skips
+        // lazily-resolved constructor entries.
+        routes.scanSources(entryClassesOf(context), context);
         context.setValue('routeRegistry', routes);
         return context;
     }

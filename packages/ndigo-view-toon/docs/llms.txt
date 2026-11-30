@@ -13,7 +13,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Public exports
 
-- `TOONView`
+- `TOONView` — Serializes a model as `text/toon;charset=utf-8` — the provisional media type's text/* default charset, matching spec §17.
 - `toonViewResolver` — Builds a resolver that serves TOONView for one logical view name.
 - `TOONEncodeOptions` *(type)* — TOON encoding options, mirroring the reference encoder's supported surface (spec §9): indentation width for nested lines, and the row/inline-array delimiter —…
 - `encodeToon` — Encodes a JSON-model value as a TOON document (spec v4.4).

@@ -36,7 +36,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `NameViewTargeter` — Targets the element named after the rendered view.
 - `RouteSelectorMap` *(type)* — Maps a route pattern to a selector.
 - `RouteViewTargeterOptions` *(type)* — Options for RouteViewTargeter.
-- `RouteViewTargeter` — ': '#sidebar', '/': '#app' }); ```
+- `RouteViewTargeter` — Targets the element configured for the current route path.
 - `AttributeViewTargeterOptions` *(type)* — Options for AttributeViewTargeter.
 - `AttributeViewTargeter` — Targets the element named by a route attribute.
 - `hydrateIslands` — Hydrates all islands in a root element: finds every `[data-ndigo-island]` marker, connects it to its serialized `data-ndigo-model`, and drives the element's fi…

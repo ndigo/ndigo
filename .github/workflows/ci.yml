@@ -156,6 +156,12 @@ jobs:
         # workspace-vs-vendored resolution, and the `@`-pre-check.
         run: pnpm test:tooling
 
+      - name: Agent command contract
+        # Every `ndigo …` reference in the skills, instructions, and guides
+        # must resolve against the built route map (hidden defaults, aliases,
+        # and route families included). `pnpm build` above supplies the CLI.
+        run: pnpm check:commands
+
       - name: Example apps boot + probe (smoke)
         # Boots every Node example app on its dedicated probe port, asserts its
         # documented route (and the hello-node WebSocket echo), then requires a

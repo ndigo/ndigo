@@ -46,17 +46,17 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `CSVViewOptions` *(type)* — Construction options for CSVView.
 - `CSVView` — A view that encodes an array of record objects as a CSV document (`text/csv`), RFC 4180-style: a header row, `\r\n` row endings, and quoting of fields containi…
 - `OctetStreamView` — A view that encodes its model as raw bytes (`application/octet-stream`) for downloads and binary payloads.
-- `ContentNegotiationViewResolver`
+- `ContentNegotiationViewResolver` — Resolves views using content negotiation results.
 - `MediaTypeFileExtensionResolver` *(type)*
 - `ContentNegotiationStrategy` *(type)* — Resolves the media types supported for a request.
 - `likeMediaTypeFileExtensionResolver` — Structural check for a `MediaTypeFileExtensionResolver`: accepts any value exposing both `getAllFileExtensions` and `resolveFileExtensions`, so a custom resolv…
-- `MappingMediaTypeFileExtensionResolver`
-- `FixedContentNegotiationStrategy`
+- `MappingMediaTypeFileExtensionResolver` — Maps media types to file extensions and back.
+- `FixedContentNegotiationStrategy` — Returns the same media types for every request.
 - `canServeMediaType` — Whether a candidate media type can serve an accepted media range, honoring type/subtype inclusion and wildcard semantics. Single source of truth for the candid…
 - `firstServableMediaType` — Returns the first candidate media type that can serve one of the accepted ranges, honoring the client's priority order (accepted ranges are already ordered by…
 - `AbstractMappingContentNegotiationStrategy` — Base class for content negotiation strategies that also resolve file extensions.
 - `PathExtensionContentNegotiationStrategy` — Content negotiation strategy that is intended to derive media types from the request path extension.
-- `ContentNegotiationManager`
+- `ContentNegotiationManager` — Aggregates content-negotiation strategies and file-extension resolvers.
 - `NotAcceptableError` — NotAcceptableError.
 - `serializeModel` — Serializes a view model into a JSON string safe to embed in an HTML attribute.
 - `parseModel` — Parses a serialized island model back into a JS value.

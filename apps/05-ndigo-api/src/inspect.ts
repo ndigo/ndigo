@@ -2,50 +2,42 @@
  * `ndigo inspect` demo entry point — builds the application manifest without
  * listening on a port (OP: introspection substrate).
  *
- * Boots the same assembly as `src/index.ts` and prints the manifest as pretty
- * JSON, then exits. No HTTP server is started: `run()` builds and refreshes
- * the context; only `server.start()` (which this entry omits) would bind a
- * port. Routes, mappings, and job handlers are derived from the context — the
- * `routeRegistry` entry boot publishes and the `DISPATCHER` entry the Node
- * auto-configuration provides — so the entry only names the configuration
- * classes whose declared keys belong in the manifest.
+ * Boots the same assembly as `src/index.ts` through the build-only preset —
+ * same `NodeEnvironment`, config files, and builder wiring, minus the server
+ * lifecycle — prints the manifest as pretty JSON and exits. Routes, mappings,
+ * and job handlers derive from the context, so the entry names only the
+ * configuration classes whose declared keys belong in the manifest.
  */
 import 'node:process';
-import { ApplicationBuilder } from '@ndigo/boot';
 import { getEnv } from '@ndigo/context';
 import { inspectApplication } from '@ndigo/inspect';
-import { ManagementConfiguration } from './management-configuration';
-import { NodeAutoConfiguration } from '@ndigo/platform-node';
+import { createNodeContext } from '@ndigo/platform-node';
 import { getLogger } from '@ndigo/log';
 import { getErrorMessage } from '@ndigo/util';
-import { NodeAppConfiguration } from './node-app-configuration';
+import { ManagementConfiguration } from './management-configuration';
 import { SecureDocsConfiguration } from './secure-docs-configuration';
+import { NodeAppConfiguration } from './node-app-configuration';
 import { ServerConfig, SecretsConfig } from './server-config';
 
 const logger = getLogger('ndigo-api:inspect');
 
 async function main() {
-    const builder = new ApplicationBuilder([
-        NodeAutoConfiguration,
-        ManagementConfiguration,
-        SecureDocsConfiguration,
-        ServerConfig,
-        SecretsConfig,
-        NodeAppConfiguration,
-    ])
-        .profiles('dev')
-        .properties({ 'server.port': getEnv('PORT') ?? '3000', 'server.name': 'ndigo-api' });
+    // `server.port` keeps the serve-path parity for config-derived behavior;
+    // nothing binds here.
+    const context = await createNodeContext(
+        [ManagementConfiguration, SecureDocsConfiguration, ServerConfig, SecretsConfig, NodeAppConfiguration],
+        { profiles: ['dev'], properties: { 'server.port': getEnv('PORT') ?? '3000', 'server.name': 'ndigo-api' } }
+    );
 
-    const context = await builder.run();
-
-    const manifest = inspectApplication({ context, configurationClasses: [ServerConfig, SecretsConfig] });
-
-    const json = `${JSON.stringify(manifest, null, 2)}\n`;
-    await new Promise<void>((resolvePromise, rejectPromise) => {
-        process.stdout.write(json, 'utf8', (error) => (error ? rejectPromise(error) : resolvePromise()));
-    });
-
-    context.close();
+    try {
+        const manifest = inspectApplication({ context, configurationClasses: [ServerConfig, SecretsConfig] });
+        const json = `${JSON.stringify(manifest, null, 2)}\n`;
+        await new Promise<void>((resolvePromise, rejectPromise) => {
+            process.stdout.write(json, 'utf8', (error) => (error ? rejectPromise(error) : resolvePromise()));
+        });
+    } finally {
+        context.close();
+    }
 }
 
 main().then(

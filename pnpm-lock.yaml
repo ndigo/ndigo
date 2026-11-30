@@ -558,6 +558,9 @@ importers:
       '@ndigo/dispatcher':
         specifier: ~0.0.1
         version: link:../../packages/ndigo-dispatcher
+      '@ndigo/inspect':
+        specifier: ~0.0.1
+        version: link:../../packages/ndigo-inspect
       '@ndigo/log':
         specifier: ~0.0.1
         version: link:../../packages/ndigo-log

@@ -6,7 +6,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HTTP_SERVER } from '../src/context-tokens';
-import { createNodeApplication } from '../src/node-application';
+import { createNodeApplication, createNodeContext } from '../src/node-application';
 import type { NodeApplication, CreateNodeApplicationOptions } from '../src/node-application';
 
 class EmptyConfiguration {}
@@ -177,5 +177,62 @@ describe('createNodeApplication', () => {
             }
             await rm(dir, { recursive: true, force: true });
         }
+    });
+});
+
+describe('createNodeContext', () => {
+    let savedPort: string | undefined;
+
+    beforeEach(() => {
+        savedPort = process.env.PORT;
+        delete process.env.PORT;
+    });
+
+    afterEach(() => {
+        if (savedPort === undefined) {
+            delete process.env.PORT;
+        } else {
+            process.env.PORT = savedPort;
+        }
+    });
+
+    test('boots the same assembly without binding a port or installing teardown', async () => {
+        const baseline = process.listenerCount('SIGTERM');
+        const context = await createNodeContext([EmptyConfiguration], { port: 0 });
+
+        try {
+            expect(context.isActive).toBe(true);
+            expect(context.hasValue(HTTP_SERVER)).toBe(true);
+            // The server entry exists but was never started: no socket bound.
+            expect(context.getValue(HTTP_SERVER).isRunning).toBe(false);
+            expect(process.listenerCount('SIGTERM')).toBe(baseline);
+        } finally {
+            context.close();
+        }
+        expect(context.isActive).toBe(false);
+    });
+
+    test('runs the beforeStart hook and hands the close to the caller', async () => {
+        let ran = false;
+        const context = await createNodeContext([EmptyConfiguration], {
+            port: 0,
+            beforeStart: () => {
+                ran = true;
+            },
+        });
+
+        expect(ran).toBe(true);
+        context.close();
+        expect(context.isActive).toBe(false);
+    });
+
+    test('a beforeStart failure closes the context and rethrows', async () => {
+        await expect(
+            createNodeContext([EmptyConfiguration], {
+                beforeStart: () => {
+                    throw new Error('hook failed');
+                },
+            })
+        ).rejects.toThrow('hook failed');
     });
 });

@@ -88,6 +88,18 @@ export interface NodeApplication {
 }
 
 /**
+ * Options for {@link createNodeContext}: the wiring half of
+ * {@link CreateNodeApplicationOptions}. There is no server lifecycle to
+ * configure, so the resource and shutdown options are absent.
+ *
+ * @example
+ * ```ts
+ * const value = {} as CreateNodeContextOptions;
+ * ```
+ */
+export type CreateNodeContextOptions = Omit<CreateNodeApplicationOptions, 'resources' | 'shutdown'>;
+
+/**
  * Runs a Node application: builds the context (`NodeAutoConfiguration` and
  * `NodeEnvironment` by default), loads config files, starts the managed
  * `HTTP_SERVER`, and wires `SIGINT`/`SIGTERM` to a graceful teardown.
@@ -112,46 +124,7 @@ export async function createNodeApplication(
     sources: readonly Function[],
     options: CreateNodeApplicationOptions = {}
 ): Promise<NodeApplication> {
-    const builder = new ApplicationBuilder([
-        ...((options.platform ?? true) ? [NodeAutoConfiguration] : []),
-        ...sources,
-    ]).environment(new NodeEnvironment());
-
-    if (options.profiles?.length) {
-        builder.profiles(...options.profiles);
-    }
-
-    const properties: JSONObject = { ...options.properties };
-    if (options.port !== undefined) {
-        properties['server.port'] = options.port;
-    }
-    if (Object.keys(properties).length > 0) {
-        builder.properties(properties);
-    }
-
-    const configFiles = options.configFiles ?? true;
-    if (configFiles !== false) {
-        builder.configFiles(
-            configFiles === true ? new StandardConfigFileLoader({ reader: nodeConfigFileReader }) : configFiles
-        );
-    }
-
-    try {
-        await options.configureBuilder?.(builder);
-    } catch (error) {
-        logger.error(`Startup failed: ${getErrorMessage(error)}`);
-        throw error;
-    }
-
-    const context = await builder.run();
-
-    try {
-        await options.beforeStart?.(context);
-    } catch (error) {
-        logger.error(`Startup failed: ${getErrorMessage(error)}`);
-        context.close();
-        throw error;
-    }
+    const context = await createNodeContext(sources, options);
 
     if (!context.hasValue(HTTP_SERVER)) {
         context.close();
@@ -199,4 +172,71 @@ export async function createNodeApplication(
         close,
         [Symbol.asyncDispose]: close,
     };
+}
+
+/**
+ * Boots the Node application context without binding a port: the same
+ * assembly, `NodeEnvironment`, config files, builder hook, and `beforeStart`
+ * hook as {@link createNodeApplication}, minus the server lifecycle and the
+ * signal teardown. The caller owns closing the context — the shape
+ * `ndigo inspect` entries are built on.
+ *
+ * @example
+ * ```ts
+ * const context = await createNodeContext([AppConfiguration]);
+ * const manifest = inspectApplication({ context });
+ * process.stdout.write(JSON.stringify(manifest, null, 2));
+ * context.close();
+ * ```
+ *
+ * @param sources - Application source classes (configurations, controllers, …).
+ * @param options - The wiring options shared with `createNodeApplication`.
+ * @returns The refreshed application context.
+ */
+export async function createNodeContext(
+    sources: readonly Function[],
+    options: CreateNodeContextOptions = {}
+): Promise<ConfigurableApplicationContext> {
+    const builder = new ApplicationBuilder([
+        ...((options.platform ?? true) ? [NodeAutoConfiguration] : []),
+        ...sources,
+    ]).environment(new NodeEnvironment());
+
+    if (options.profiles?.length) {
+        builder.profiles(...options.profiles);
+    }
+
+    const properties: JSONObject = { ...options.properties };
+    if (options.port !== undefined) {
+        properties['server.port'] = options.port;
+    }
+    if (Object.keys(properties).length > 0) {
+        builder.properties(properties);
+    }
+
+    const configFiles = options.configFiles ?? true;
+    if (configFiles !== false) {
+        builder.configFiles(
+            configFiles === true ? new StandardConfigFileLoader({ reader: nodeConfigFileReader }) : configFiles
+        );
+    }
+
+    try {
+        await options.configureBuilder?.(builder);
+    } catch (error) {
+        logger.error(`Startup failed: ${getErrorMessage(error)}`);
+        throw error;
+    }
+
+    const context = await builder.run();
+
+    try {
+        await options.beforeStart?.(context);
+    } catch (error) {
+        logger.error(`Startup failed: ${getErrorMessage(error)}`);
+        context.close();
+        throw error;
+    }
+
+    return context;
 }

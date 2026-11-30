@@ -281,11 +281,14 @@ signals relay, crashes reap.
 ## Adding the conventions
 
 `db:migrate`, `db:generate`, `db:status` and `inspect` look for the app's
-declared scripts — add them when the CLI reports them missing (the
-`inspect` entry builds the manifest without binding a port; routes,
-mappings, and job handlers derive from the context, so the entry names
-only its configuration classes, exactly as
-[apps/05-ndigo-api/src/inspect.ts](https://github.com/ndigo/ndigo/blob/main/apps/05-ndigo-api/src/inspect.ts) does). The `db:*` lifecycle — versioned
+declared scripts. `ndigo new` scaffolds `src/inspect.ts` and the
+`inspect` script for Node apps; existing apps add them when the CLI
+reports them missing (the entry builds the manifest without binding a
+port; routes, mappings, and job handlers derive from the context, so the
+entry names only its configuration classes — see
+[apps/02-ndigo-hello-node/src/inspect.ts](https://github.com/ndigo/ndigo/blob/main/apps/02-ndigo-hello-node/src/inspect.ts)
+and
+[apps/05-ndigo-api/src/inspect.ts](https://github.com/ndigo/ndigo/blob/main/apps/05-ndigo-api/src/inspect.ts)). The `db:*` lifecycle — versioned
 migration files, generation from entity metadata, and run-on-boot — is
 [ORM & Migrations](orm-and-migrations.md).
 

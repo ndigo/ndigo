@@ -133,6 +133,12 @@ describe('app generator', () => {
         expect(index).toContain('port: 3020');
         expect(index).not.toContain('@author Jeff Rose');
         expect(read(tree, `${appDir}/src/todo-widget-configuration.ts`)).toContain('@entry()');
+        // The inspect entry is scaffolded with the app: `ndigo inspect`
+        // works out of the box, no manual wiring.
+        const inspect = read(tree, `${appDir}/src/inspect.ts`);
+        expect(inspect).toContain('createNodeContext');
+        expect(inspect).toContain('inspectApplication');
+        expect(inspect).toContain("from './todo-widget-configuration'");
         expect(read(tree, `${appDir}/README.md`)).toContain('apps/03-ndigo-todo-widget');
         expect(read(tree, `${appDir}/README.md`)).toContain('3020');
     });
@@ -171,11 +177,17 @@ describe('app generator', () => {
         expect(manifest.name).toBe('@ndigo/widget');
         expect(manifest.private).toBe(true);
         expect(manifest.type).toBe('module');
-        expect(manifest.scripts).toEqual({ lint: 'oxlint', start: 'tsx src/index.ts', test: 'vitest run' });
+        expect(manifest.scripts).toEqual({
+            lint: 'oxlint',
+            start: 'tsx src/index.ts',
+            inspect: 'tsx src/inspect.ts',
+            test: 'vitest run',
+        });
         expect(Object.keys(manifest.dependencies)).toEqual(
             expect.arrayContaining([
                 '@ndigo/context',
                 '@ndigo/dispatcher',
+                '@ndigo/inspect',
                 '@ndigo/log',
                 '@ndigo/platform-node',
                 '@ndigo/util',

@@ -1,8 +1,12 @@
 /**
  * Public entry point for `@ndigo/inspect` — the programmatic manifest
  * generator. `inspectApplication()` produces a deterministic, versioned JSON
- * description of a running application: identity, routes, handler mappings and
- * declared configuration keys (values are never read or emitted).
+ * description of a running application: identity, routes, handler mappings,
+ * declared configuration keys (values are never read or emitted), and job
+ * handlers (the handler function is never carried).
+ *
+ * Routes and mappings default to the context's own registrations; explicit
+ * inputs win.
  *
  * There is no `ndigo inspect` CLI ( defers it); the demo entry point that
  * prints a manifest is `pnpm --filter @ndigo/api inspect`.
@@ -29,12 +33,16 @@
  */
 
 export { inspectApplication } from './inspect-application';
+export { collectJobs } from './jobs';
 export type {
     InspectApp,
     InspectConfigEntry,
     InspectDispatcherLike,
     InspectHandler,
     InspectInput,
+    InspectJob,
+    InspectJobHandlerLike,
+    InspectJobSource,
     InspectManifest,
     InspectManifestVersion,
     InspectMapping,

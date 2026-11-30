@@ -106,17 +106,17 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ServerSentEvent` *(type)* — One Server-Sent Event on the wire.
 - `MediaType` — An interned, immutable media type (`type/subtype;param=value`) with comparison, matching, and content-negotiation helpers. Instances are interned process-wide:…
 - `parseMediaType` — Parses a media type string into a MediaType instance.
-- `SpecificityComparator`
+- `SpecificityComparator` — Comparator to sort `MediaType` in order of specificity.
 - `Null` — An object with a `null` prototype.
 - `createNull` — Creates a plain object whose prototype is `null`.
 - `PathMatcher` *(type)* — Defines a contract for matching and merging path patterns. This interface extends `PatternMatcher` for string patterns and paths.
-- `PathMatcherFilter` *(type)*
+- `PathMatcherFilter` *(type)* — Defines a contract for filtering paths based on include and exclude patterns. This interface is typically implemented by mixins or classes that need path filte…
 - `likePathMatcher` — Type guard that checks if a given value is a PathMatcher. A value is considered a `PathMatcher` if it has `getPatternComparator`, `match`, and `merge` methods.
 - `matchesPathPatterns` — Applies include/exclude patterns to a value.
 - `AsPathMatcherFilter` — Mixin adding include/exclude pattern filtering to a class that owns a `pathMatcher`: `matches()` accepts a path when it satisfies every include pattern and no…
-- `GlobPatternInfo`
+- `GlobPatternInfo` — Wildcard-pattern analysis used by `GlobPatternComparator`: counts `*` and `**` occurrences and answers the specificity questions ordering depends on (`isLeastS…
 - `EqualsPathMatcher` — Path matcher for literal comparison: `merge` joins two patterns and `match` accepts only an exact string match. The identity matcher for callers that need patt…
-- `URLGlobPathMatcher`
+- `URLGlobPathMatcher` — `PathMatcher` for URL globs: translates a pattern (`*`, `**`, `?`, character classes) into a regular expression, caches compiled patterns in a bounded LRU keye…
 - `Parser` *(type)* — Class-based interface for parsing a string into a structured value of type `T`.
 - `Stringifier` *(type)* — Class-based interface for serializing a value of type `T` into a string.
 - `Converter` *(type)* — A general-purpose type conversion from source `S` to target `T`.
@@ -198,7 +198,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `KeypathConverter` — Parses a dotted and bracketed property-access expression into an ordered array of path tokens.
 - `WildcardConverter` — Parses a wildcard pattern into a bounded regular-expression source string.
 - `KeypathToken` *(type)* — A token in a parsed keypath — either a string property name or a numeric array index. *
-- `parseUrlGlob`
+- `parseUrlGlob` — Parses a URL/route glob pattern into an anchored regular-expression source string.
 - `AgentToolAnnotations` *(type)* — Safety hints understood by agent hosts.
 - `AgentTool` *(type)* — A tool an agent host can call.
 - `AgentToolRegistration` *(type)* — The outcome of a tool registration; `supported` is false when the host is absent.

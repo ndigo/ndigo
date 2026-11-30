@@ -10,6 +10,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `MappedServiceInterceptor`
+- `Service` — A service that provides a high-level API for interacting with remote endpoints.
 - `ServiceExecutionChain`
 - `likeCompletionAwareServiceInterceptor`
 - `likeErrorAwareServiceInterceptor`

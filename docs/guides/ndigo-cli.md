@@ -105,7 +105,7 @@ clients, so an agent can discover the CLI surface without shelling out. The
 
 ### Agent context
 
-`ndigo ai:init [dir]` writes the version-matched agent context:
+`ndigo ai init [dir]` writes the version-matched agent context:
 
 - the managed block in `AGENTS.md` between `<!-- BEGIN:ndigo-agent-rules -->`
   and `<!-- END:ndigo-agent-rules -->`, preserving everything outside;
@@ -114,7 +114,7 @@ clients, so an agent can discover the CLI surface without shelling out. The
 - `.mcp.json` only with `--mcp`, merging the `ndigo` server and preserving every
   other server.
 
-`ndigo ai:check` exits `1` when the generated content is stale; `ndigo ai:update`
+`ndigo ai check` exits `1` when the generated content is stale; `ndigo ai update`
 refreshes it. `--force` replaces drifted generated skill files; `--skills`
 writes skills only; `--instruction-file <path>` targets another instruction
 file; `--dry-run` prints the plan. The content ships with the CLI, so it matches
@@ -160,7 +160,7 @@ Projection, transports, policy, MCP Apps, and WebMCP are covered end-to-end in
 | :------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------ |
 | `ndigo commands`     | (CLI-owned: every verb, flag, positional, and exit code; `--json`)                                                            | `ndigo commands --json`                           |
 | `ndigo capabilities` | `list`/`get`/`check` over the shipped catalog and UI registry items (`--json`)                                                | `ndigo capabilities check`                        |
-| `ndigo ai`           | `init`/`check`/`update` — `AGENTS.md` rules, `.agents/skills/`, optional `.mcp.json`                                          | `ndigo ai:init`                                   |
+| `ndigo ai`           | `init`/`check`/`update` — `AGENTS.md` rules, `.agents/skills/`, optional `.mcp.json`                                          | `ndigo ai init`                                   |
 | `ndigo doctor`       | (self-diagnostics: versions, workspace, git, checks)                                                                          | `ndigo doctor`                                    |
 | `ndigo info`         | `doctor` + installed `@ndigo/*` packages                                                                                      | `ndigo info`                                      |
 | `ndigo update`       | (CLI-owned: applies exact pins from a version manifest, then `pnpm install`; `--check` compares, `--manifest` picks the file) | `ndigo update --check`                            |

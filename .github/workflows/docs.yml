@@ -62,3 +62,11 @@ jobs:
         # reference block, "What you'll learn", "See also", index coverage,
         # existing reference paths, and parseable TypeScript fences.
         run: pnpm guides:check
+
+      # Docs-only PRs skip the main lane, so the command contract runs here
+      # too: a guide that teaches a verb the CLI rejects must fail its PR.
+      - name: Build libraries
+        run: pnpm build
+
+      - name: Agent command contract
+        run: pnpm check:commands

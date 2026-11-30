@@ -235,8 +235,21 @@ function precedingDoc(text, index) {
     const before = text.slice(0, index);
     const close = before.lastIndexOf('*/');
     if (close === -1 || before.slice(close + 2).trim() !== '') return undefined;
-    const open = before.lastIndexOf('/*', close);
-    if (open === -1 || !before.startsWith('/**', open)) return undefined;
+    // The last `/**` before the close is not necessarily the opener: examples
+    // contain glob patterns and URLs (`'/api/**'`, `https://host/**`). A real
+    // JSDoc opener starts a line (or the file), so skip candidates embedded in
+    // a token instead of slicing from the middle of an example.
+    let open = -1;
+    for (let cursor = close; cursor >= 0;) {
+        const candidate = before.lastIndexOf('/**', cursor);
+        if (candidate === -1) break;
+        if (candidate === 0 || /\s/u.test(before[candidate - 1])) {
+            open = candidate;
+            break;
+        }
+        cursor = candidate - 1;
+    }
+    if (open === -1) return undefined;
     const lines = [];
     for (const raw of before.slice(open + 3, close).split('\n')) {
         const line = raw.replace(/^\s*\* ?/u, '').trim();

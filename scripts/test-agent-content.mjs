@@ -97,6 +97,36 @@ void test('the rendered package index carries the header, subpaths, and exports'
     assert.match(text, /- `MediaTypes`/u);
 });
 
+void test('a glob pattern in a doc example does not become the summary', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ndigo-package-'));
+    try {
+        mkdirSync(join(root, 'src'));
+        writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@ndigo/probe' }), 'utf8');
+        writeFileSync(
+            join(root, 'src', 'index.ts'),
+            [
+                '/**',
+                ' * Applies include/exclude patterns to a value.',
+                ' *',
+                ' * @example',
+                ' * ```ts',
+                " * const match = (pattern: string) => pattern === '/api/**';",
+                " * console.log(matchesPathPatterns('/api/admin/users', match)); // false",
+                ' * ```',
+                ' */',
+                'export const probe = 1;',
+                '',
+            ].join('\n'),
+            'utf8'
+        );
+        const text = renderPackageIndex({ root, manifest: { name: '@ndigo/probe' } });
+        assert.match(text, /- `probe` — Applies include\/exclude patterns to a value\./u);
+        assert.ok(!text.includes("— '"), 'summary must not start inside the example');
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
 void test('the rendered package index carries composed capabilities', () => {
     const root = join(ROOT, 'packages', 'ndigo-mcp');
     const entry = {

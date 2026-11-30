@@ -8,7 +8,7 @@ import { assertDecoratorTarget, FrameworkError, methodAnnotation } from '@ndigo/
  * Metadata key under which `@jobHandler` writes its per-method registration
  * (`jobs:handler:<methodName>`): the base key and its member-scan form.
  */
-export const JOB_HANDLER_METADATA_KEY = 'jobs:handler';
+const JOB_HANDLER_METADATA_KEY = 'jobs:handler';
 export const JOB_HANDLER_METADATA_PREFIX = `${JOB_HANDLER_METADATA_KEY}:`;
 
 /** The `jobs:handler` handle: the decorator writes it, the registry reads it. */

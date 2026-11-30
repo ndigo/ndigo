@@ -100,7 +100,7 @@ function createAppHost(options: AppServerOptions): MCPHost {
         name: 'get_commands',
         title: 'List CLI commands',
         description:
-            'Return the CLI command index: every verb, its positionals, flags, brief, and the shared exit-code contract.',
+            'Return the CLI command index: every verb with its positionals, flags, brief, and the shared exit-code contract, plus the route families and their default commands.',
         inputSchema: {},
         annotations: { readOnlyHint: true },
         run: () => requireCommandIndex(),

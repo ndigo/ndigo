@@ -101,7 +101,9 @@ instead of the static set.
 
 `get_commands` exposes the same command index (`ndigo commands --json`) to MCP
 clients, so an agent can discover the CLI surface without shelling out. The
-`ui mcp` server stays registry-specific.
+index includes route families (`lint`, `ai`, `ui`, `db`) with their default
+commands — `ndigo lint` runs `lint run` — so a bare family verb resolves too.
+The `ui mcp` server stays registry-specific.
 
 ### Agent context
 
@@ -158,7 +160,7 @@ Projection, transports, policy, MCP Apps, and WebMCP are covered end-to-end in
 
 | Command              | Runs…                                                                                                                         | Example                                           |
 | :------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------ |
-| `ndigo commands`     | (CLI-owned: every verb, flag, positional, and exit code; `--json`)                                                            | `ndigo commands --json`                           |
+| `ndigo commands`     | (CLI-owned: every verb, flag, positional, exit code, route family, and default command; `--json`)                             | `ndigo commands --json`                           |
 | `ndigo capabilities` | `list`/`get`/`check` over the shipped catalog and UI registry items (`--json`)                                                | `ndigo capabilities check`                        |
 | `ndigo ai`           | `init`/`check`/`update` — `AGENTS.md` rules, `.agents/skills/`, optional `.mcp.json`                                          | `ndigo ai init`                                   |
 | `ndigo doctor`       | (self-diagnostics: versions, workspace, git, checks)                                                                          | `ndigo doctor`                                    |

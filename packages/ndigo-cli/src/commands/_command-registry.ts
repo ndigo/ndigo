@@ -72,12 +72,34 @@ export interface CommandIndexEntry {
     readonly positionals: readonly CommandPositionalIndex[];
     /** The exit-code contract for the command. */
     readonly exitCodes: CommandExitCodes;
+    /**
+     * Whether bare family invocation runs this command (`ndigo lint` runs
+     * `lint run`). Default commands are hidden from `--help`, so the index
+     * marks them instead of dropping them.
+     */
+    readonly default?: boolean;
+}
+
+/** One route-map family in the index. */
+export interface CommandFamilyIndex {
+    /** Space-joined verb path, e.g. `db`. */
+    readonly command: string;
+    /** Verb path segments. */
+    readonly path: readonly string[];
+    /** One-line help text. */
+    readonly brief: string;
+    /** Command paths the family routes to: visible commands plus its default. */
+    readonly children: readonly string[];
+    /** The command path bare invocation runs, when the family has a default. */
+    readonly defaultCommand?: string;
 }
 
 /** The full command index. */
 export interface CommandIndex {
     /** Commands in route-map order. */
     readonly commands: readonly CommandIndexEntry[];
+    /** Route-map families in route-map order; the root is not a family. */
+    readonly families: readonly CommandFamilyIndex[];
 }
 
 interface FlagShape {
@@ -126,6 +148,8 @@ interface RouteEntryShape {
 
 interface RouteMapShape {
     readonly getAllEntries: () => readonly RouteEntryShape[];
+    readonly brief?: unknown;
+    readonly getDefaultCommand?: () => unknown;
 }
 
 /** Narrows a routing target to a command by its parameter block. */
@@ -147,27 +171,88 @@ function likeRouteMap(target: unknown): target is RouteMapShape {
 
 /**
  * Derives the command index from the built route map: every visible command,
- * its flags and positionals as Stricli resolved them, and the exit contract.
+ * its flags and positionals as Stricli resolved them, the exit contract, and
+ * one entry per route-map family.
+ *
+ * Visibility rule: the index lists what `--help` shows — visible commands and
+ * families — plus each family's default command marked `default: true`,
+ * because bare family invocation runs it. Hidden non-default routes stay out.
  *
  * @param root - The root route map registered on the application.
  * @returns The index, in route-map order.
  */
 export function collectCommandIndex(root: RouteMap<CommandContext>): CommandIndex {
-    const commands: CommandIndexEntry[] = [];
-    walk(root, [], commands);
-    return { commands };
+    const state: WalkState = { commands: [], families: [] };
+    collectFamily(root, [], state);
+    return { commands: state.commands, families: state.families };
 }
 
-function walk(routeMap: RouteMapShape, prefix: readonly string[], out: CommandIndexEntry[]): void {
+/** Mutable walk accumulator. */
+interface WalkState {
+    readonly commands: CommandIndexEntry[];
+    readonly families: CommandFamilyIndex[];
+}
+
+/**
+ * Walks one route map, emitting its family entry and recursing into children.
+ *
+ * The root has no family entry: bare `ndigo` prints help rather than running
+ * anything. A nested family's commands belong to the enclosing family's
+ * `children` too, so every family lists its full subtree.
+ *
+ * @param routeMap - The route map to walk.
+ * @param prefix - Verb path of this route map (empty at the root).
+ * @param state - Accumulator for commands and families.
+ * @returns Every indexed command path under this route map.
+ */
+function collectFamily(routeMap: RouteMapShape, prefix: readonly string[], state: WalkState): readonly string[] {
+    const defaultCommand = routeMap.getDefaultCommand?.();
+    let defaultPath: readonly string[] | undefined;
+    const children: string[] = [];
     for (const entry of routeMap.getAllEntries()) {
-        if (entry.hidden) continue;
         const path = [...prefix, entry.name.original];
         if (likeRouteMap(entry.target)) {
-            walk(entry.target, path, out);
-        } else if (likeCommand(entry.target)) {
-            out.push(toEntry(entry.target, path));
+            children.push(...collectFamily(entry.target, path, state));
+            continue;
         }
+        const isDefault = entry.target === defaultCommand;
+        // Hidden non-default routes stay out of the index entirely; the
+        // default command is hidden from `--help` but reachable bare.
+        if (entry.hidden && !isDefault) continue;
+        if (!likeCommand(entry.target)) continue;
+        children.push(path.join(' '));
+        if (isDefault) defaultPath = path;
+        const entryIndex = toEntry(entry.target, path);
+        state.commands.push(isDefault ? { ...entryIndex, default: true } : entryIndex);
     }
+    if (prefix.length > 0) {
+        state.families.push(toFamily(routeMap, prefix, children, defaultPath));
+    }
+    return children;
+}
+
+/**
+ * Builds the index entry for one route-map family.
+ *
+ * @param routeMap - The family's route map.
+ * @param prefix - Verb path of the family.
+ * @param children - Indexed command paths under the family.
+ * @param defaultPath - Verb path of the default command, when declared.
+ * @returns The family index entry.
+ */
+function toFamily(
+    routeMap: RouteMapShape,
+    prefix: readonly string[],
+    children: readonly string[],
+    defaultPath: readonly string[] | undefined
+): CommandFamilyIndex {
+    return {
+        command: prefix.join(' '),
+        path: prefix,
+        brief: typeof routeMap.brief === 'string' ? routeMap.brief : '',
+        children,
+        ...(defaultPath === undefined ? {} : { defaultCommand: defaultPath.join(' ') }),
+    };
 }
 
 function toEntry(command: CommandShape, path: readonly string[]): CommandIndexEntry {

@@ -213,6 +213,26 @@ describe('ndigo (real bin)', () => {
         expect(`${genOut}${genErr}`).not.toContain('    at ');
     });
 
+    test('scanner usage failures exit with the documented code 2 (issue #865)', async () => {
+        // Stricli exits these through negative sentinels — unknown command
+        // `-5`, invalid argument `-4` — which Node surfaces as 251/252 through
+        // the bitwise exit mask. `runCli` normalizes them onto the published
+        // contract (`CLI_EXIT_CODES.usage`), so every usage-class failure
+        // exits 2 exactly as `ndigo commands --json` documents.
+        const cases = [
+            ['ai:init'], // colon form is not a registered verb
+            ['db', 'bogus'], // unknown subcommand
+            ['db', 'status', '--nope'], // unknown flag
+            ['generate'], // missing required positional
+        ];
+        const results = await Promise.all(cases.map((args) => runCli(args)));
+        for (const [index, args] of cases.entries()) {
+            const { code, out, err } = results[index];
+            expect(code, `ndigo ${args.join(' ')}`).toBe(2);
+            expect(`${out}${err}`).not.toContain('    at ');
+        }
+    });
+
     test('routes is an alias of inspect (issue #148)', async () => {
         const dir = join(base, 'no-inspect');
         const { code, out, err } = await runCli(['routes', dir]);

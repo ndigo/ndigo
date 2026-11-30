@@ -1,10 +1,19 @@
 // @vitest-environment node
 /**
  * The capability plan/apply engine and `ndigo add`: classification,
- * idempotence, conflicts, JSON contract, and exit codes.
+ * idempotence, conflicts, JSON contract, exit codes, and rollback.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +21,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
     appNameOf,
     applyCapability,
+    CapabilityApplyError,
     planCapability,
     resolveCapability,
     resolveCapabilityVariables,
@@ -313,5 +323,142 @@ describe('ndigo add', () => {
             applied: false,
             conflicts: ['package.json#/scripts/mcp already has a different value (use --force)'],
         });
+    });
+});
+
+describe('transactional apply', () => {
+    /** A directory holding an `npm` executable that exits with `code`. */
+    function fakeNpm(exitCode: number): string {
+        const bin = mkdtempSync(join(tmpdir(), 'ndigo-fake-pm-'));
+        dirs.push(bin);
+        const script = join(bin, 'npm');
+        writeFileSync(script, `#!/usr/bin/env node\nprocess.exit(${exitCode});\n`);
+        chmodSync(script, 0o755);
+        return bin;
+    }
+
+    /** Every temp file the transaction may have left behind. */
+    function tempFiles(dir: string): string[] {
+        const found: string[] = [];
+        const walk = (current: string): void => {
+            for (const entry of readdirSync(current, { withFileTypes: true })) {
+                const absolute = join(current, entry.name);
+                if (entry.name.endsWith('.ndigo-tmp')) found.push(absolute);
+                else if (entry.isDirectory() && entry.name !== 'node_modules') walk(absolute);
+            }
+        };
+        walk(dir);
+        return found;
+    }
+
+    it('restores the application when the package manager fails', async () => {
+        const dir = createApp();
+        const before = readFileSync(join(dir, 'package.json'), 'utf8');
+        const bin = fakeNpm(1);
+        const savedPath = process.env.PATH;
+        process.env.PATH = `${bin}:${savedPath}`;
+        try {
+            const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });
+            await expect(applyCapability(execution, { dir })).rejects.toMatchObject({
+                name: 'CapabilityApplyError',
+                step: 'install',
+                rolledBack: true,
+            });
+        } finally {
+            process.env.PATH = savedPath;
+        }
+        expect(existsSync(join(dir, 'src', 'mcp.ts'))).toBe(false);
+        expect(readFileSync(join(dir, 'package.json'), 'utf8')).toBe(before);
+        expect(tempFiles(dir)).toEqual([]);
+    });
+
+    it('restores the application when a staged write fails', async () => {
+        const dir = createApp({ '@ndigo/mcp': 'x' });
+        const before = readFileSync(join(dir, 'package.json'), 'utf8');
+        const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });
+        chmodSync(dir, 0o500); // the directory refuses the new src/ directory
+        try {
+            await expect(applyCapability(execution, { dir })).rejects.toMatchObject({
+                step: 'write',
+                rolledBack: true,
+            });
+        } finally {
+            chmodSync(dir, 0o700);
+        }
+        expect(existsSync(join(dir, 'src', 'mcp.ts'))).toBe(false);
+        expect(readFileSync(join(dir, 'package.json'), 'utf8')).toBe(before);
+        expect(tempFiles(dir)).toEqual([]);
+    });
+
+    it('rolls back created files when the JSON write fails', async () => {
+        const dir = createApp({ '@ndigo/mcp': 'x' });
+        const before = readFileSync(join(dir, 'package.json'), 'utf8');
+        const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        chmodSync(dir, 0o500); // src is writable, but the dir refuses the package.json temp file
+        try {
+            await expect(applyCapability(execution, { dir })).rejects.toMatchObject({ step: 'write' });
+        } finally {
+            chmodSync(dir, 0o700);
+        }
+        expect(existsSync(join(dir, 'src', 'mcp.ts'))).toBe(false);
+        expect(readFileSync(join(dir, 'package.json'), 'utf8')).toBe(before);
+        expect(tempFiles(dir)).toEqual([]);
+    });
+
+    it('refuses to apply over a file that changed since the plan', async () => {
+        const dir = createApp({ '@ndigo/mcp': 'x' });
+        const before = readFileSync(join(dir, 'package.json'), 'utf8');
+        const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });
+        writeFileSync(
+            join(dir, 'package.json'),
+            `${JSON.stringify({ name: '@fixture/app', private: true, description: 'edited after planning' }, null, 2)}\n`
+        );
+
+        await expect(applyCapability(execution, { dir })).rejects.toThrow(/changed since the plan/u);
+        expect(existsSync(join(dir, 'src', 'mcp.ts'))).toBe(false);
+        expect(readFileSync(join(dir, 'package.json'), 'utf8')).not.toBe(before); // the concurrent edit survives
+        expect(tempFiles(dir)).toEqual([]);
+    });
+
+    it('reports the rollback in the JSON document', async () => {
+        const dir = createApp();
+        const bin = fakeNpm(1);
+        const savedPath = process.env.PATH;
+        process.env.PATH = `${bin}:${savedPath}`;
+        try {
+            const result = await runCli([
+                'add',
+                'agent-surface',
+                '--apply',
+                '--json',
+                '--var',
+                'configuration=FixtureConfiguration',
+                '--var',
+                'configurationFile=app-configuration',
+                dir,
+            ]);
+            expect(result.code).toBe(1);
+            const document = JSON.parse(result.out) as {
+                applied: boolean;
+                rolledBack: boolean;
+                failedStep: string;
+                error: string;
+            };
+            expect(document.applied).toBe(false);
+            expect(document.rolledBack).toBe(true);
+            expect(document.failedStep).toBe('install');
+            expect(document.error).toContain('npm install failed');
+        } finally {
+            process.env.PATH = savedPath;
+        }
+        expect(existsSync(join(dir, 'src', 'mcp.ts'))).toBe(false);
+    });
+
+    it('leaves no temp files behind on success', async () => {
+        const dir = createApp({ '@ndigo/mcp': 'link:../../packages/ndigo-mcp' });
+        const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });
+        await applyCapability(execution, { dir });
+        expect(tempFiles(dir)).toEqual([]);
     });
 });

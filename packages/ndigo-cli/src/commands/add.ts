@@ -6,6 +6,7 @@ import { buildCommand } from '@stricli/core';
 import {
     appNameOf,
     applyCapability,
+    CapabilityApplyError,
     planCapability,
     resolveCapability,
     resolveCapabilityVariables,
@@ -61,8 +62,19 @@ export const addCommand = buildCommand({
             });
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            if (flags.json === true) writeJson({ ...planDocument(execution), applied: false, error: message });
-            else process.stderr.write(`✗ ${message}\n`);
+            const rolledBack = error instanceof CapabilityApplyError;
+            if (flags.json === true) {
+                writeJson({
+                    ...planDocument(execution),
+                    applied: false,
+                    error: message,
+                    ...(rolledBack ? { rolledBack: true, failedStep: error.step } : {}),
+                });
+            } else if (rolledBack) {
+                process.stderr.write(`✗ ${message}\n  rolled back — the application is unchanged\n`);
+            } else {
+                process.stderr.write(`✗ ${message}\n`);
+            }
             process.exitCode = 1;
             return;
         }

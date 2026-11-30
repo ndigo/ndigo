@@ -41,11 +41,11 @@ Built on `@stricli/core` as an embedded library — commands, typed flags, `--he
 
 ### Scaffolding
 
-| Command                  | Runs…                                                                                         | Example                                                                                                  |
-| :----------------------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
-| `ndigo new <name>`       | the `app` generator (a new app under `apps/NN-ndigo-<name>`)                                  | `ndigo new todo-widget --preset api`                                                                     |
-| `ndigo generate <kind>`  | `@ndigo/generators` via Nx                                                                    | `ndigo generate entity --name note --package demo`                                                       |
-| `ndigo add <capability>` | plans a catalog capability; `--apply` writes the wiring (`--var`, `--force`, `--skipInstall`) | `ndigo add agent-surface --var configuration=AppConfiguration --var configurationFile=app-configuration` |
+| Command                  | Runs…                                                                                                                    | Example                                                                                                  |
+| :----------------------- | :----------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `ndigo new <name>`       | the `app` generator (a new app under `apps/NN-ndigo-<name>`)                                                             | `ndigo new todo-widget --preset api`                                                                     |
+| `ndigo generate <kind>`  | `@ndigo/generators` via Nx                                                                                               | `ndigo generate entity --name note --package demo`                                                       |
+| `ndigo add <capability>` | plans a catalog capability; `--apply` writes the wiring (`--var`, `--force`, `--skipInstall`); a failed apply rolls back | `ndigo add agent-surface --var configuration=AppConfiguration --var configurationFile=app-configuration` |
 
 ### Database
 
@@ -68,15 +68,15 @@ app's registered `NdigoDatabaseAdapter`s (see `@ndigo/orm`), where
 
 ### UI registry
 
-| Command                  | Runs…                                                                   | Example                                                      |
-| :----------------------- | :---------------------------------------------------------------------- | :----------------------------------------------------------- |
-| `ndigo ui init [dir]`    | writes `ndigo.ui.json` with the registry source and aliases             | `ndigo ui init ./apps/my-app --registry ../../registry.json` |
-| `ndigo ui list`          | lists registry items                                                    | `ndigo ui list --registry registry.json`                     |
-| `ndigo ui view <item>`   | shows one item's type, dependencies, and file targets                   | `ndigo ui view code-block --registry registry.json`          |
-| `ndigo ui validate`      | validates item shape, targets, and local files                          | `ndigo ui validate --registry registry.json`                 |
-| `ndigo ui add <item...>` | installs items and `registryDependencies` into `ndigo.ui.json` aliases  | `ndigo ui add button dialog --dir ./apps/my-app`             |
-| `ndigo ui catalog`       | emits the A2UI catalog for installed items (`--json`)                   | `ndigo ui catalog --dir ./apps/my-app --json`                |
-| `ndigo ui mcp`           | serves the registry over stdio MCP (`--readOnly` omits `install_items`) | `ndigo ui mcp --dir ./apps/my-app --readOnly`                |
+| Command                  | Runs…                                                                                               | Example                                                      |
+| :----------------------- | :-------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
+| `ndigo ui init [dir]`    | writes `ndigo.ui.json` with the registry source and aliases                                         | `ndigo ui init ./apps/my-app --registry ../../registry.json` |
+| `ndigo ui list`          | lists registry items                                                                                | `ndigo ui list --registry registry.json`                     |
+| `ndigo ui view <item>`   | shows one item's type, dependencies, and file targets                                               | `ndigo ui view code-block --registry registry.json`          |
+| `ndigo ui validate`      | validates item shape, targets, and local files                                                      | `ndigo ui validate --registry registry.json`                 |
+| `ndigo ui add <item...>` | installs items and `registryDependencies` into `ndigo.ui.json` aliases; a failed install rolls back | `ndigo ui add button dialog --dir ./apps/my-app`             |
+| `ndigo ui catalog`       | emits the A2UI catalog for installed items (`--json`)                                               | `ndigo ui catalog --dir ./apps/my-app --json`                |
+| `ndigo ui mcp`           | serves the registry over stdio MCP (`--readOnly` omits `install_items`)                             | `ndigo ui mcp --dir ./apps/my-app --readOnly`                |
 
 `ui mcp` exposes `list_items`, `search_items`, `get_item`, `get_catalog`,
 `install_items`, and `validate_registry`. Installs default to a dry run;

@@ -47,7 +47,9 @@
     },
     "benchmarks": {
       "entry": ["http/*.mjs"],
-      "project": ["**/*.{js,mjs,ts}"]
+      "project": ["**/*.{js,mjs,ts}"],
+      "ignore": ["agent/tasks/**"],
+      "ignoreBinaries": ["opencode"]
     },
     "packages/ndigo-flags-openfeature": {
       "entry": ["src/index.ts", "src/web/index.ts"]

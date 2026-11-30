@@ -17,6 +17,7 @@ pnpm bench:report     # render the newest artifact as Markdown
 pnpm build            # required once for the macro HTTP app's built packages
 pnpm bench:http       # Ndigo vs Fastify/Express/Hono, connection-close
 pnpm bench:start      # cold start and RSS for the four HTTP apps
+pnpm bench:agent      # the model-in-the-loop authoring eval (manual; see benchmarks/agent)
 pnpm test:benchmark:react    # jsdom approximation (works for React)
 pnpm test:benchmark:vanilla  # jsdom approximation (works for vanilla JS)
 ```
@@ -57,6 +58,23 @@ published for those targets.
 
 The artifact records the actual values for every run; this table is the
 committed reference class.
+
+## Authoring eval (`benchmarks/agent`)
+
+The model-in-the-loop lane asks a different question from the ones above: not
+"how fast is the framework" but "can an agent build with it". A task's grader
+decides success (the app's tests, the route registry, a wire-level probe) —
+never the agent's claim. Context variants (`none` / `agents` /
+`agents+skills`) measure what the managed context contributes; the harness,
+fixtures, and graders are deterministic and validated in `pnpm test:tooling`,
+while the model run is manual (`pnpm bench:agent`) and never a CI gate.
+
+Methodology, the boundary statement (model + harness + Ndigo version), and
+the task set live in [`benchmarks/agent/README.md`](benchmarks/agent/README.md).
+Published numbers carry the model, harness version, and commit they were
+produced with; they are evidence at a point in time, not a framework
+constant, and are never compared across surfaces or models without re-running
+both sides.
 
 ## Results
 

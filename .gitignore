@@ -85,6 +85,9 @@ docs-ts/
 playwright-report/
 test-results/
 
+# agent eval artifacts (per-run model results; never committed)
+benchmarks/agent/results/
+
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 

@@ -93,11 +93,14 @@ so an agent's component vocabulary is exactly what the application ships.
 exposes `get_manifest` (the `scripts.inspect` output), `get_routes`,
 `get_config_keys` (presence only — values are never in the manifest),
 `get_best_practices` (`STYLE_GUIDE.md`/`ARCHITECTURE.md` sections), `run_doctor`,
-`get_logs`, and the capability catalog (`list_capabilities`,
-`get_capability`). `run_target` (`scripts.build`/`test`/`lint`) and
-`record_rule` (`.ndigo/rules/*.md` plus an index) are omitted under
-`--readOnly`. `--live` hands stdio to the application's own `scripts.mcp`
-instead of the static set.
+`get_logs`, and the capability authoring loop: `list_capabilities` and
+`get_capability` read the catalog, `plan_capability` plans an install (read-only),
+`apply_capability` performs it (transactional — a failure rolls everything
+back), and `run_verify` proves the result. `run_target`
+(`scripts.build`/`test`/`lint`) and `record_rule` (`.ndigo/rules/*.md` plus an
+index) are omitted under `--readOnly`, as are `apply_capability` and
+`run_verify` — both spawn application processes. `--live` hands stdio to the
+application's own `scripts.mcp` instead of the static set.
 
 `get_commands` exposes the same command index (`ndigo commands --json`) to MCP
 clients, so an agent can discover the CLI surface without shelling out. The

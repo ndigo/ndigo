@@ -106,11 +106,17 @@ ndigo capabilities --json  # capabilities plus UI items, one sorted index
 ndigo capabilities check   # catalog reference integrity
 ndigo add agent-surface    # the install plan (nothing is written)
 ndigo verify --capability agent-surface  # declared checks + runtime probes
-ndigo inspect              # the app manifest: routes, mappings, config keys
+ndigo inspect              # the app manifest: routes, mappings, jobs, config keys
 ndigo routes --json        # the route list alone
 ndigo openapi              # the generated OpenAPI document
 ndigo mcp --readOnly       # the manifest, routes, and catalog over MCP
 ```
+
+The same authoring loop exists over MCP, so an agent that never shells out
+can drive it: `plan_capability`, `apply_capability` (omitted under
+`--readOnly`), and `run_verify` return the documents the CLI verbs return —
+one shaping module (`capabilities/document.ts`) backs both surfaces, and the
+MCP spec asserts CLI ↔ MCP parity.
 
 `ndigo new` still reaches a workspace generator and is monorepo-internal. The
 consumer-side install path is `ndigo add <capability>` (section 6).
@@ -167,6 +173,7 @@ verification — has landed.
 | `ndigo add <capability>` (plan, dry run, apply) | Landed — plan default, `--apply`, `--var`, `--force`; transactional rollback; no `nx g` |
 | Capability skills                               | Landed — `ndigo-agent`, `ndigo-model`; rows in `ndigo-app`/`ndigo-verify`               |
 | `ndigo verify [capability]`                     | Landed — declared checks, MCP probe, manifest ↔ OpenAPI parity                          |
+| The authoring loop over MCP                     | Landed — `plan_capability`/`apply_capability`/`run_verify`, one document shaping        |
 
 Until the 1.0 publish gate closes, only the plan/dry-run half of a consumer
 install is exercisable; install fixtures resolve workspace packages with

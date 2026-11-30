@@ -11,6 +11,7 @@ import {
     resolveCapability,
     resolveCapabilityVariables,
 } from '../capabilities/apply.js';
+import { applyDocument, failedApplyDocument, planDocument } from '../capabilities/document.js';
 import type { CapabilityApplyResult, CapabilityExecution } from '../capabilities/apply.js';
 import { loadValidatedCapabilities } from '../capabilities/validate.js';
 import { readAppManifest, resolveAppDir } from '../helpers/app-scripts.js';
@@ -64,12 +65,11 @@ export const addCommand = buildCommand({
             const message = error instanceof Error ? error.message : String(error);
             const rolledBack = error instanceof CapabilityApplyError;
             if (flags.json === true) {
-                writeJson({
-                    ...planDocument(execution),
-                    applied: false,
-                    error: message,
-                    ...(rolledBack ? { rolledBack: true, failedStep: error.step } : {}),
-                });
+                writeJson(
+                    rolledBack
+                        ? failedApplyDocument(execution, message, { step: error.step })
+                        : failedApplyDocument(execution, message)
+                );
             } else if (rolledBack) {
                 process.stderr.write(`✗ ${message}\n  rolled back — the application is unchanged\n`);
             } else {
@@ -127,29 +127,6 @@ export const addCommand = buildCommand({
     },
     docs: { brief: 'Plan or apply a capability into an app' },
 });
-
-function planDocument(execution: CapabilityExecution) {
-    const { plan } = execution;
-    return {
-        capability: plan.capability,
-        mode: plan.mode,
-        steps: plan.steps,
-        conflicts: plan.conflicts,
-        writes: plan.writes,
-        dependencies: plan.dependencies,
-        variables: plan.variables,
-    };
-}
-
-function applyDocument(result: CapabilityApplyResult) {
-    return {
-        applied: result.written.length + result.edited.length + result.installed.length > 0,
-        written: result.written,
-        edited: result.edited,
-        installed: result.installed,
-        skipped: result.skipped,
-    };
-}
 
 function printPlan(execution: CapabilityExecution): void {
     const { plan } = execution;

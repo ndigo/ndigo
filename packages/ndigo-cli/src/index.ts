@@ -62,7 +62,7 @@ import { uiRouteMap } from './commands/ui/index.js';
 import { aiRouteMap } from './commands/ai/index.js';
 import { capabilitiesCommand } from './commands/capabilities.js';
 import { commandsCommand } from './commands/commands.js';
-import { collectCommandIndex, setCommandIndex } from './commands/_command-registry.js';
+import { collectCommandIndex, setCommandIndex, toContractExitCode } from './commands/_command-registry.js';
 
 /**
  * Builds the Stricli application for `@ndigo/cli`.
@@ -183,7 +183,7 @@ export function buildCliApp() {
         // side channel the error factory used to set.
         determineExitCode: (exc: unknown): number => {
             const exitCode = (exc as { exitCode?: unknown })?.exitCode;
-            return typeof exitCode === 'number' ? exitCode : ExitCode.CommandRunError;
+            return typeof exitCode === 'number' ? toContractExitCode(exitCode) : ExitCode.CommandRunError;
         },
     });
 }
@@ -201,7 +201,16 @@ export function buildCliApp() {
  */
 export async function runCli(args: string[] = process.argv.slice(2)): Promise<unknown> {
     const app = buildCliApp();
-    return run(app, args, { process });
+    await run(app, args, { process });
+    // `run` applies its exit through `process.exitCode ??=`. Unknown commands
+    // bypass `determineExitCode` entirely — Stricli returns the raw
+    // `UnknownCommand` sentinel from its scanner — so the negative sentinels
+    // need normalizing here, after the run, to keep the published contract
+    // (`ndigo commands --json` exit codes) true of the binary.
+    if (typeof process.exitCode === 'number') {
+        process.exitCode = toContractExitCode(process.exitCode);
+    }
+    return undefined;
 }
 
 // Re-export nothing from @stricli/core for backwards compat; consumers use runCli.

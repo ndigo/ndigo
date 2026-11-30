@@ -305,6 +305,24 @@ function toPositionals(positional: TuplePositionals | ArrayPositionals | undefin
     }));
 }
 
+/**
+ * Maps one raw exit code onto the published contract.
+ *
+ * Stricli exits usage-class failures through negative sentinels
+ * (`UnknownCommand: -5`, `InvalidArgument: -4`, and the unreachable-here
+ * load/integration/internal codes), which Node surfaces as `256+N` through
+ * the bitwise exit mask — 251 and 252 in practice. The published contract
+ * (`CLI_EXIT_CODES`, in `ndigo commands --json`) has one usage code, so every
+ * sentinel maps onto it. Positive codes (command-set exits, `doctor`'s `1`)
+ * pass through untouched.
+ *
+ * @param exitCode - The raw code Stricli or the command produced.
+ * @returns The contract exit code.
+ */
+export function toContractExitCode(exitCode: number): number {
+    return exitCode < 0 ? CLI_EXIT_CODES.usage : exitCode;
+}
+
 let current: CommandIndex | undefined;
 
 /**

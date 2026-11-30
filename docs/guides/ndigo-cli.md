@@ -172,8 +172,11 @@ Projection, transports, policy, MCP Apps, and WebMCP are covered end-to-end in
 | `ndigo completion`   | prints a bash completion script                                                                                               | `ndigo completion > /etc/bash_completion.d/ndigo` |
 
 Every command follows the Stricli contract: `--help`/`-h`, `--version`/`-v`,
-exit `0` ok / `2` usage / `1` runtime. `ndigo doctor` exits `1` when a check
-fails (an unsupported Node, a missing pnpm/git, or no workspace above the cwd).
+exit `0` ok / `2` usage / `1` runtime. Usage covers every input failure — an
+unknown verb (the colon forms like `ai:init`), unknown flag, or missing
+argument exits `2` with a message-only error. `ndigo doctor` exits `1` when a
+check fails (an unsupported Node, a missing pnpm/git, or no workspace above
+the cwd).
 
 ### `--json`
 

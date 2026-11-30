@@ -5,6 +5,11 @@
  * keeps a pinned copy under `skills/` so `ndigo ai init` works offline;
  * `sync-skills.mjs` refreshes that copy and records provenance in
  * `skills.lock.json`.
+ *
+ * The shape rules mirror the canonical validator,
+ * `ndigo-skills/scripts/check.mjs`, which runs in that repository's CI. A
+ * rule change must land in both: the lock pins content, not rules, so a
+ * snapshot synced from a rule-breaking commit has to fail here too.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +23,13 @@ const MAX_SKILL_LINES = 120;
  * package's `skills/` directory.
  */
 const packageNamePattern = /^@ndigo\/[a-z0-9-]+$/u;
+
+/**
+ * The required `compatibility` frontmatter field: the compatible `@ndigo/*`
+ * framework range in npm style over a concrete version.
+ */
+const compatibilityPattern =
+    /^(?:[~^>=<]*\s*)?v?\d+\.\d+\.\d+(?:[-+][\w.]+)?(?:\s+(?:[~^>=<]*\s*)?v?\d+\.\d+\.\d+(?:[-+][\w.]+)?)?$/u;
 
 /**
  * Reads and validates every `<id>/SKILL.md` directory under `root`.
@@ -34,7 +46,13 @@ export function readSkills(root) {
     return ids.map((id) => {
         const file = join(root, id, 'SKILL.md');
         const content = skillContent(root, id);
-        return { id, content, package: skillPackage(frontmatterHeader(content, file), file) };
+        const header = frontmatterHeader(content, file);
+        return {
+            id,
+            content,
+            package: skillPackage(header, file),
+            compatibility: skillCompatibility(header, file),
+        };
     });
 }
 
@@ -81,4 +99,27 @@ function skillPackage(header, file) {
         throw new Error(`${file} declares package '${name}'; expected @ndigo/<lower-case-name>`);
     }
     return name;
+}
+
+/**
+ * Reads and validates the required `compatibility` frontmatter field.
+ *
+ * @param header - The frontmatter block without its `---` fences.
+ * @param file - The skill file, for error messages.
+ * @returns The declared framework version range.
+ */
+function skillCompatibility(header, file) {
+    const value = /^compatibility:\s*(.+)$/mu
+        .exec(header)?.[1]
+        ?.trim()
+        .replace(/^["']|["']$/gu, '');
+    if (value === undefined || value === '') {
+        throw new Error(`${file} is missing its compatibility range; every canonical skill declares one`);
+    }
+    if (!compatibilityPattern.test(value)) {
+        throw new Error(
+            `${file} declares compatibility '${value}'; expected an npm-style range over a concrete version`
+        );
+    }
+    return value;
 }

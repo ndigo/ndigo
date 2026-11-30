@@ -24,13 +24,14 @@ import { readSkills } from '../tools/agent-content/_skills.mjs';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
 /** Creates a throwaway skills tree with one probe skill. */
-function fixtureSkills(packageLine) {
+function fixtureSkills(packageLine, compatibilityLine = 'compatibility: ">=0.0.1 <0.1.0"') {
     const root = mkdtempSync(join(tmpdir(), 'ndigo-skills-'));
     mkdirSync(join(root, 'probe-skill'));
     const frontmatter = [
         '---',
         'name: probe-skill',
         'description: Probe skill.',
+        compatibilityLine,
         packageLine,
         '---',
         '',
@@ -74,6 +75,34 @@ void test('a non-lower-case package name is rejected', () => {
     const root = fixtureSkills('package: "@ndigo/UI"');
     try {
         assert.throws(() => readSkills(root), /expected @ndigo\/<lower-case-name>/u);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+void test('a valid compatibility range is accepted and returned', () => {
+    const root = fixtureSkills('');
+    try {
+        const [skill] = readSkills(root);
+        assert.equal(skill.compatibility, '>=0.0.1 <0.1.0');
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+void test('a missing compatibility range is rejected', () => {
+    const root = fixtureSkills('', '');
+    try {
+        assert.throws(() => readSkills(root), /missing its compatibility range/u);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+void test('a compatibility range without a concrete version is rejected', () => {
+    const root = fixtureSkills('', 'compatibility: ">=0.1"');
+    try {
+        assert.throws(() => readSkills(root), /expected an npm-style range/u);
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

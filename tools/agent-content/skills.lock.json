@@ -1,18 +1,18 @@
 {
   "source": "https://github.com/ndigo/ndigo-skills.git",
   "version": "0.1.0",
-  "commit": "dcddb7940ee9863e6d754510e44b8da2a815577b",
+  "commit": "c4433f46f6c017f52746db2e64776139d051feef",
   "files": {
-    "ndigo-agent/SKILL.md": "03998a51e34c74761b43b3f95eff3f9f1c24f14e65cb70eb923c36d8333a05b8",
-    "ndigo-app/SKILL.md": "4098bbcf582dbd739dda7d86620df56179141c5ccff59aeba2c691141846de08",
-    "ndigo-debug/SKILL.md": "583243d2ee73fbaf807cb143c23e617448f5eebb172ac87729bcec7ffe567db3",
-    "ndigo-endpoint/SKILL.md": "13993adc33bde7d9130bcd2fd684924877206542e55c7f1a52c4121b86166c31",
-    "ndigo-model/SKILL.md": "32cba74edbeff23f90e7e41ebbb361f4e97b58abad7318d1c7a4d0ae83e52dbd",
-    "ndigo-persistence/SKILL.md": "84c42ad6734350ed0276f66ff11a4d2568eeb28b67b5a11975b0d373ecc2b34a",
-    "ndigo-reactive/SKILL.md": "5fdbdcf1ceb6cb6ab685fbdcf8976ebd0b0aaae572c7685a10e91afa24033c87",
-    "ndigo-ui/SKILL.md": "d84620f11dba4fb4f7596498e091f8b96ec99897b01801a033e7040395abdfcf",
-    "ndigo-upgrade/SKILL.md": "97b6078f8a89e62b0ae73781a6afa4628c5059ddfd38c01c90b4d5cb4d97ea18",
-    "ndigo-verify/SKILL.md": "0bf1a48aaf228b1f037ab4858613b4d37e736786ecc9b090a61277337292e66e",
-    "ndigo-views/SKILL.md": "f26136bb54ed176c4b01e90ea9cbfeeac97eabaf4a6c33c7131589c7e1f02d1e"
+    "ndigo-agent/SKILL.md": "978912370f04c01bdd7911a470b6f178bc8d58848e71cf8d87c40f184524bfd8",
+    "ndigo-app/SKILL.md": "b8841bc1cdec5f9e524c575d5c6b7fb5ad6bed7b64bc5984b43349a4bf27089f",
+    "ndigo-debug/SKILL.md": "e1ff15b63e441883e88e35cc0e219bc38715bb81bd049033c9295193fae2af36",
+    "ndigo-endpoint/SKILL.md": "7d7529bd0c809cf71b30a056435e49b5e8a03357ea2cc37a4ecce6b0dd503bf1",
+    "ndigo-model/SKILL.md": "429c3023fdf884ae8f20ed094846677439ae496be15f0a5e897c3e2dfeaaaed8",
+    "ndigo-persistence/SKILL.md": "9041f87074d30accd566020e8f62d728eabbdb4610bdceb82cb01e72d82ced71",
+    "ndigo-reactive/SKILL.md": "5668ee5624734bab7b617a9a23cbefac0c570ec2d8dd6786de1402b49932d023",
+    "ndigo-ui/SKILL.md": "79fabd8a8787277f88ab877b3173b45f6b7d169dcf934a7461f3567e9ddbd376",
+    "ndigo-upgrade/SKILL.md": "ce5ce14994d5b9c7897bafff3b864c0d436dad12ec66b950fd5a6c1c14938149",
+    "ndigo-verify/SKILL.md": "50b9343ce56aa9d01fdd5c882c965430f4c29fd00cd10e9fcb92fc7e7f192b62",
+    "ndigo-views/SKILL.md": "415f2306981c423ea390f73b354b7a93ff985349cd0d5c78ea1732a11c1d3594"
   }
 }

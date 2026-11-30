@@ -90,7 +90,7 @@ function createAppHost(options: AppServerOptions): MCPHost {
         name: 'get_manifest',
         title: 'Get the Ndigo application manifest',
         description:
-            'Run the application scripts.inspect and return the versioned manifest: app identity, routes, mappings, and configuration keys.',
+            'Run the application scripts.inspect and return the versioned manifest: app identity, routes, mappings, configuration keys, and job handlers.',
         inputSchema: {},
         annotations: { readOnlyHint: true },
         run: () => getManifest(context),

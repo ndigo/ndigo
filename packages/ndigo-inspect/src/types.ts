@@ -126,6 +126,66 @@ export interface InspectConfigEntry {
 }
 
 /**
+ * One registered job handler as the manifest reports it: the job type and the
+ * handler that serves it, never the handler function itself.
+ *
+ * @example
+ * ```ts
+ * const value = {} as InspectJob;
+ * ```
+ */
+export interface InspectJob {
+    /** The job type served. */
+    type: string;
+    /** `<entryName>.<methodName>` — diagnostics and spans. */
+    name: string;
+    /** Attempts allowed before terminal failure, when declared. */
+    maxAttempts?: number;
+    /** Per-execution timeout, when declared. */
+    timeoutMs?: number;
+}
+
+/**
+ * The shape a job-handler registry contributes: the registered handlers, in
+ * registration order. Structural by design — `@ndigo/inspect` takes no
+ * dependency on the jobs package, and the `run` function is ignored.
+ *
+ * @example
+ * ```ts
+ * const value = {} as InspectJobHandlerLike;
+ * ```
+ */
+export interface InspectJobHandlerLike {
+    /** The job type served. */
+    readonly type: string;
+    /** `<entryName>.<methodName>` — diagnostics and spans. */
+    readonly name: string;
+    /** Attempts allowed before terminal failure, when declared. */
+    readonly maxAttempts?: number;
+    /** Per-execution timeout, when declared. */
+    readonly timeoutMs?: number;
+    /**
+     * The handler function the real registry carries; the manifest ignores it
+     * (declared so a registry's rows can be passed through structurally).
+     */
+    readonly run?: unknown;
+}
+
+/**
+ * A job-handler source for the manifest: the application's registry (its
+ * `handlers` read model) or any structural equivalent.
+ *
+ * @example
+ * ```ts
+ * const value = {} as InspectJobSource;
+ * ```
+ */
+export interface InspectJobSource {
+    /** The registered handlers, in registration order. */
+    readonly handlers: readonly InspectJobHandlerLike[];
+}
+
+/**
  * The deterministic, versioned application manifest.
  *
  * @example
@@ -146,6 +206,8 @@ export interface InspectManifest {
     mappings: InspectMapping[];
     /** Declared configuration keys, sorted by key. */
     config: InspectConfigEntry[];
+    /** Registered job handlers, sorted by type; the handler function is never carried. */
+    jobs: InspectJob[];
 }
 
 /**
@@ -218,12 +280,24 @@ export type MappingSource = readonly InspectMappingTable[] | InspectMappingTable
 export interface InspectInput {
     /** The application context to inspect. */
     context: ApplicationContext;
-    /** Declarative routes; omitted ⇒ the manifest has no routes. */
+    /**
+     * Declarative routes. Omitted ⇒ the context's `routeRegistry` entry (set by
+     * `@ndigo/boot`) is read when it has one; otherwise the manifest has no
+     * routes.
+     */
     routes?: RouteSource;
-    /** Handler mappings; omitted ⇒ the manifest has no mappings. */
+    /**
+     * Handler mappings. Omitted ⇒ the context's `DISPATCHER` entry is read
+     * when it has one; otherwise the manifest has no mappings.
+     */
     mappings?: MappingSource;
     /** Configuration-properties classes whose declared keys are enumerated. */
     configurationClasses?: Function[];
+    /**
+     * The application's job-handler registry (`JOB_HANDLER_REGISTRY`), or any
+     * structural equivalent. Omitted ⇒ the manifest has no jobs.
+     */
+    jobs?: InspectJobSource;
     /** A fixed `generatedAt` timestamp (ISO 8601), for deterministic output. */
     now?: string;
 }

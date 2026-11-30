@@ -266,3 +266,111 @@ describe('inspectApplication', () => {
         ).toThrow(FrameworkError);
     });
 });
+
+describe('context-derived manifest', () => {
+    test('a context-only manifest equals the explicit-source manifest', () => {
+        const routes = new RouteRegistry();
+        routes.scanSources([DemoController], new GenericApplicationContext('routes'));
+        const mapping = buildMapping();
+        const context = new GenericApplicationContext('derived');
+        context.setValue('routeRegistry', routes);
+        // The mapping table is a structural stand-in for the dispatcher the
+        // platform publishes; the token's type demands a dispatcher.
+        // oxlint-disable-next-line @ndigo/no-string-token-lookup -- structural stand-in, not the real dispatcher type
+        context.setValue('dispatcher', mapping);
+
+        const derived = inspectApplication({ context, now: FIXED_NOW });
+        const explicit = inspectApplication({
+            context: contextWith(),
+            routes,
+            mappings: mapping,
+            now: FIXED_NOW,
+        });
+
+        expect(derived.version).toBe(1);
+        expect(derived.routes).toEqual(explicit.routes);
+        expect(derived.mappings).toEqual(explicit.mappings);
+        expect(derived.jobs).toEqual([]);
+        expect(derived.config).toEqual(explicit.config);
+    });
+
+    test('a context without the entries yields no routes and no mappings', () => {
+        const context = new GenericApplicationContext('empty');
+
+        const manifest = inspectApplication({ context, now: FIXED_NOW });
+
+        expect(manifest.routes).toEqual([]);
+        expect(manifest.mappings).toEqual([]);
+    });
+
+    test('explicit inputs win over the context', () => {
+        const context = new GenericApplicationContext('override');
+        context.setValue('routeRegistry', new RouteRegistry());
+        // oxlint-disable-next-line @ndigo/no-string-token-lookup -- structural stand-in, not the real dispatcher type
+        context.setValue('dispatcher', buildMapping());
+
+        const manifest = inspectApplication({
+            context,
+            routes: [{ name: 'explicit', path: '/explicit' }],
+            mappings: [],
+            now: FIXED_NOW,
+        });
+
+        expect(manifest.routes).toEqual([{ name: 'explicit', path: '/explicit' }]);
+        expect(manifest.mappings).toEqual([]);
+    });
+
+    test('route entries the app scans manually are contained in the context set', () => {
+        // The generated app shape: the controller is an @entry() instance, so
+        // the explicit inspect entry scanned it by hand while boot's registry
+        // (after the entry fix) already carries it.
+        const routes = new RouteRegistry();
+        routes.scanSources([DemoController], new GenericApplicationContext('routes'));
+        const context = new GenericApplicationContext('entry');
+        context.setValue('routeRegistry', routes);
+
+        const explicit = inspectApplication({
+            context: contextWith(),
+            routes,
+            now: FIXED_NOW,
+        });
+        const derived = inspectApplication({ context, now: FIXED_NOW });
+
+        for (const route of explicit.routes) {
+            expect(derived.routes).toContainEqual(route);
+        }
+    });
+
+    test('jobs are sorted by type and never carry the handler function', () => {
+        const registry = {
+            handlers: [
+                {
+                    type: 'email.send',
+                    name: 'outbox.flush',
+                    run: () => 'secret-handler',
+                    timeoutMs: 5000,
+                },
+                {
+                    type: 'audit.append',
+                    name: 'ledger.record',
+                    maxAttempts: 3,
+                    run: () => 'secret-handler',
+                },
+            ],
+        };
+
+        const manifest = inspectApplication({ context: contextWith(), jobs: registry, now: FIXED_NOW });
+
+        expect(manifest.jobs).toEqual([
+            { type: 'audit.append', name: 'ledger.record', maxAttempts: 3 },
+            { type: 'email.send', name: 'outbox.flush', timeoutMs: 5000 },
+        ]);
+        expect(JSON.stringify(manifest)).not.toContain('secret-handler');
+    });
+
+    test('a job registry without handlers yields an empty slice', () => {
+        const manifest = inspectApplication({ context: contextWith(), jobs: { handlers: [] }, now: FIXED_NOW });
+
+        expect(manifest.jobs).toEqual([]);
+    });
+});

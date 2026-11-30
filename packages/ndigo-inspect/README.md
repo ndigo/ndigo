@@ -62,6 +62,7 @@ context.close();
         },
     ],
     "config": [{ "key": "server.port", "type": "number", "origin": "boot", "hasValue": true }],
+    "jobs": [{ "type": "email.send", "name": "outbox.flush", "maxAttempts": 3 }],
 }
 ```
 
@@ -69,6 +70,22 @@ Every collection is sorted and de-duplicated: two runs over the same
 application produce identical output apart from `generatedAt`. Inject a fixed
 timestamp with `now` for byte-identical results (useful in snapshots and CI
 drift checks).
+
+The manifest version stays `1` for additive optional slices (like `jobs`); a
+removed or renamed field bumps it.
+
+### Derivation defaults
+
+Routes and mappings default to the context's own registrations — the
+`routeRegistry` entry `@ndigo/boot` publishes (every served route, including
+`@entry()` controllers) and the `DISPATCHER` entry the platform
+auto-configuration provides. An explicit `routes`/`mappings` input always
+wins; an explicitly `null` one is still a caller error. An inspect entry that
+names only its configuration classes is therefore enough:
+
+```ts
+const manifest = inspectApplication({ context, configurationClasses: [ServerConfig] });
+```
 
 ### Routes
 
@@ -88,7 +105,18 @@ exposes `getMappingEntries()` — the read-only enumeration seam this package
 reads — with a `getHandlerMethods()` fallback for structural compatibility.
 Rows are flattened per claimed pattern and de-duplicated first-registration
 wins, mirroring dispatch precedence. An explicit `null` source is rejected with
-a `FrameworkError`; omit `mappings` (or pass `undefined`) to inspect none.
+a `FrameworkError`; omit `mappings` (or pass `undefined`) to derive from the
+context's dispatcher, or to inspect none when the context has no `DISPATCHER`
+entry.
+
+### Jobs
+
+Pass the application's job-handler registry (`JOB_HANDLER_REGISTRY`), or any
+structural equivalent with a `handlers` array of `{ type, name, maxAttempts?,
+timeoutMs? }`. Rows are sorted by job type; the handler function is never
+carried, so the manifest stays printable and diffable. Omit `jobs` to inspect
+none. `@ndigo/inspect` takes no dependency on the jobs package — the source is
+read structurally.
 
 ### Configuration
 
@@ -104,8 +132,9 @@ is read from `originOf` — no value is ever read or decrypted.
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in [`src/index.ts`](src/index.ts).
 
 - `inspectApplication(input)` — build an `InspectManifest` from a context
+- `collectJobs(source)` — the job-handler enumeration
 - `InspectManifest` + companions — the manifest type model
-- `InspectInput` / `RouteSource` / `MappingSource` — the accepted inputs
+- `InspectInput` / `RouteSource` / `MappingSource` / `InspectJobSource` — the accepted inputs
 
 ## Development
 

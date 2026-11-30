@@ -10,11 +10,15 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `inspectApplication` — Build a deterministic, versioned manifest from an application context.
+- `collectJobs` — Enumerate the registered job handlers from a job source.
 - `InspectApp` *(type)* — The application identity block: the context name (when it has one) and the active profile set.
 - `InspectConfigEntry` *(type)* — A configuration key a `@configurationProperties` class declares.
 - `InspectDispatcherLike` *(type)* — A dispatcher-like object whose `handlerMappings` collection carries the registered handler mappings (e.g. an `AbstractDispatcher`).
 - `InspectHandler` *(type)* — The handler a mapping dispatches to.
 - `InspectInput` *(type)* — The input to "inspect-application".inspectApplication.
+- `InspectJob` *(type)* — One registered job handler as the manifest reports it: the job type and the handler that serves it, never the handler function itself.
+- `InspectJobHandlerLike` *(type)* — The shape a job-handler registry contributes: the registered handlers, in registration order. Structural by design — `@ndigo/inspect` takes no dependency on th…
+- `InspectJobSource` *(type)* — A job-handler source for the manifest: the application's registry (its `handlers` read model) or any structural equivalent.
 - `InspectManifest` *(type)* — The deterministic, versioned application manifest.
 - `InspectManifestVersion` *(type)* — The manifest schema version. Bumped when the emitted shape changes incompatibly; consumers switch on it.
 - `InspectMapping` *(type)* — A registered handler mapping: the pattern it claims, the HTTP methods it accepts, and the handler method it resolves to. Values are never emitted.

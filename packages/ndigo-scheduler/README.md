@@ -63,6 +63,68 @@ unknown time zones via an `Intl` probe). Non-method application → throws.
 Unresolvable owner instances fail refresh. The `no-scheduled-in-browser`
 lint rule flags browser-platform files importing this package.
 
+### Deterministic tests
+
+`TaskScheduler.tick(now)` advances the scheduler and awaits every run it
+starts, so a test never waits on the wall clock. Inject a fixed clock through
+the `TASK_SCHEDULER` entry; the platform's default scheduler is replaced for
+that context:
+
+```ts
+import '@tsmetadata/polyfill';
+import { configuration, entry } from '@ndigo/context';
+import { createNodeContext } from '@ndigo/platform-node';
+import { TASK_SCHEDULER, TaskScheduler, scheduled } from '@ndigo/scheduler';
+
+const FIXED = new Date('2026-12-01T08:00:00.000Z');
+
+class Heartbeat {
+    runs = 0;
+
+    @scheduled({ fixedRate: '30s' })
+    tick(): void {
+        this.runs += 1;
+    }
+}
+
+@configuration
+export class TestSchedulerConfiguration {
+    @entry()
+    heartbeat(): Heartbeat {
+        return new Heartbeat();
+    }
+
+    @entry(TASK_SCHEDULER)
+    scheduler(): TaskScheduler {
+        return new TaskScheduler({ clock: () => FIXED });
+    }
+}
+
+const context = await createNodeContext([TestSchedulerConfiguration, AppConfiguration]);
+const scheduler = context.getValue(TASK_SCHEDULER);
+const heartbeat = context.getValue<Heartbeat>('heartbeat');
+
+// The first 30s window is due at FIXED + 30s.
+expect(await scheduler.tick(new Date(FIXED.getTime() + 30_000))).toBe(1);
+expect(heartbeat.runs).toBe(1);
+
+// The same instant is not due again.
+expect(await scheduler.tick(new Date(FIXED.getTime() + 30_000))).toBe(0);
+context.close();
+```
+
+Notes:
+
+- A `@scheduled` method runs on its **registered owner instance** (`this` is
+  the entry), so it can resolve services, repositories, or `DATA_SOURCE` from
+  `this.applicationContext` when the owner extends
+  `AsApplicationContextAware`.
+- A fixed clock makes the internal `setTimeout` delay the interval, so a fast
+  test does not race the loop; close the context to clear it.
+- `tick` is single-flight and has no catch-up: an in-flight run is skipped and
+  its next window slides forward. Assert the task's effect, not just the run
+  count, when the task is idempotent.
+
 ## API
 
 Complete generated reference (all exports): run `pnpm doc:api`.

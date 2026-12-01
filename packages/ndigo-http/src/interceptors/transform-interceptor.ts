@@ -3,7 +3,8 @@
  */
 import { Transform, TransformContext } from '../transformers/http-transformer';
 import { MediaType } from '@ndigo/core';
-import { RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor, rebuildResponse } from '../http';
+import { RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor } from '../http-types';
+import { rebuildResponse } from '../http-shared';
 import * as HTTPHeaders from '../http-headers';
 
 /**

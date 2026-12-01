@@ -6,12 +6,9 @@ import { RadixTree, RadixMatch, MultiValueMap } from '@ndigo/collections';
 import { Comparator } from '@ndigo/core';
 import type { HTTPMethod } from '@ndigo/http';
 import { Route } from '@ndigo/router';
-import {
-    AbstractHandlerMethodMapping,
-    MatchableHandlerMapping,
-    MaybeHandler,
-    RouteMatchResult,
-} from './route-handler-mapping';
+import { AbstractHandlerMethodMapping } from './abstract-handler-method-mapping';
+import { MatchableHandlerMapping, MaybeHandler } from './abstract-handler-mapping';
+import { RouteMatchResult } from './route-match-result';
 import { RouteHandlerMethod } from './route-handler-method';
 import { RouteMappingInfo } from './route-mapping-info';
 import { hasRouteMapping } from './route-mapping';

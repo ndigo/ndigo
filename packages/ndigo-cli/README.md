@@ -122,9 +122,9 @@ capability authoring loop: `list_capabilities`, `get_capability`,
 under `--readOnly`, as are `apply_capability` and `run_verify` — both spawn
 application processes. `--live` delegates to the application's own `scripts.mcp`.
 
-`ndigo ai:init [dir]` writes the managed `AGENTS.md` block and the shipped skills under
+`ndigo ai init [dir]` writes the managed `AGENTS.md` block and the shipped skills under
 `.agents/skills/`; `--mcp` also merges the `ndigo` server into `.mcp.json`.
-`ndigo ai:check` exits `1` on stale content; `ndigo ai:update` refreshes it, and
+`ndigo ai check` exits `1` on stale content; `ndigo ai update` refreshes it, and
 `--force` replaces drifted generated files.
 
 ### Maintenance and DX

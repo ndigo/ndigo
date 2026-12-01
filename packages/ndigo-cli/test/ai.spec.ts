@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Real-bin specs for `ndigo ai:init | ai:check | ai:update`.
+ * Real-bin specs for `ndigo ai init | ai check | ai update`.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

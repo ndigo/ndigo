@@ -1,5 +1,5 @@
 /**
- * `ndigo ai:init` — write the version-matched agent context.
+ * `ndigo ai init` — write the version-matched agent context.
  */
 import { buildCommand } from '@stricli/core';
 import { appDirPositional } from '../_script-fronts.js';

@@ -1,5 +1,5 @@
 /**
- * `ndigo ai:update` — refresh the agent context after a framework update.
+ * `ndigo ai update` — refresh the agent context after a framework update.
  */
 import { buildCommand } from '@stricli/core';
 import { appDirPositional } from '../_script-fronts.js';

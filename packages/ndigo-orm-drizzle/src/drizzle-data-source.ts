@@ -1,6 +1,8 @@
 /**
  * Drizzle/libSQL data source and table bootstrap.
  */
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { createClient, Client } from '@libsql/client';
 import { drizzle as createDrizzle, LibSQLDatabase } from 'drizzle-orm/libsql';
 import { Constructable } from '@ndigo/core';
@@ -9,6 +11,21 @@ import { primaryKeyStorageType, sqliteTypeForColumnType } from './_column-types'
 import { TransactionScopedClient } from './_transaction-scoped-client';
 
 export type { LibSQLDatabase } from 'drizzle-orm/libsql';
+
+/**
+ * Creates the parent directory of a local `file:` database before libSQL opens
+ * it. The client constructor opens the connection immediately, so a consumer
+ * with `file:./data/app.db` cannot rely on a later `beforeStart` hook to create
+ * the directory.
+ *
+ * @param url - The libSQL connection URL.
+ */
+function ensureFileDirectory(url: string): void {
+    if (!url.startsWith('file:')) return;
+    const path = url.slice('file:'.length).split('?')[0];
+    const absolute = path.startsWith('/') ? path : resolve(process.cwd(), path);
+    mkdirSync(dirname(absolute), { recursive: true });
+}
 
 /**
  * Options for configuring the Drizzle data source.
@@ -66,6 +83,7 @@ export class DrizzleDataSource {
 
     constructor(options: DrizzleDataSourceOptions = {}) {
         this.#url = options.url ?? ':memory:';
+        ensureFileDirectory(this.#url);
         // The raw client is pooled (`@libsql/client` 0.18 gives every statement
         // its own connection), so everything built on it — the Drizzle database
         // and every store handed `client` — goes through the scoped wrapper that

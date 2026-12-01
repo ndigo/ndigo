@@ -15,7 +15,7 @@ runs.
 pnpm add @ndigo/ui
 ```
 
-Prerequisites for every Ndigo package: Node.js ≥24 and pnpm ≥12.
+Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 
 ## Getting Started
 

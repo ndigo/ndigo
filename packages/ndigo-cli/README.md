@@ -15,7 +15,7 @@ framework features (generators, introspection, ORM) staying in their packages.
 pnpm add @ndigo/cli
 ```
 
-Prerequisites: Node.js ≥24 (the repository runtime baseline), pnpm ≥12.
+Prerequisites: Node.js ≥26 (the repository runtime baseline), pnpm ≥12.
 
 ## Getting Started
 

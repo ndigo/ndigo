@@ -17,7 +17,7 @@ pnpm add @ndigo/flags-openfeature @openfeature/server-sdk
 pnpm add @ndigo/flags-openfeature @openfeature/web-sdk
 ```
 
-Prerequisites: Node.js ≥24 (the framework floor), and a provider package
+Prerequisites: Node.js ≥26 (the framework floor), and a provider package
 for your flag backend (e.g. `@openfeature/flagd-provider`,
 `@openfeature/ofrep-provider`, `@launchdarkly/openfeature-node-server` —
 the web SDK has its own provider set, e.g. `@openfeature/flagd-web-provider`).

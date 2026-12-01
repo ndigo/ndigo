@@ -16,7 +16,7 @@ rule — either through the `interception(...)` container processor or standalon
 pnpm add @ndigo/resilience
 ```
 
-Prerequisites for every Ndigo package: Node.js ≥24 and pnpm ≥12.
+Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 
 ## Getting Started
 

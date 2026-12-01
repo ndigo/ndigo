@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const MIN_NODE_MAJOR = 24;
+export const MIN_NODE_MAJOR = 26;
 
 /** The collected diagnostics, before any rendering. */
 export interface DiagnosticsReport {

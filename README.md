@@ -10,7 +10,7 @@ Ndigo gives TypeScript applications the structure of a server framework and the 
 
 ## Requirements
 
-- **Node.js:** ≥24 (runtime, engines entry in the root manifest)
+- **Node.js:** ≥26 (runtime, engines entry in the root manifest)
 - **pnpm:** ≥12.0.0
 
 ## Technology Stack

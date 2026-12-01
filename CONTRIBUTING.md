@@ -21,7 +21,7 @@ repository: how to install, validate, change a package, and prepare a release.
 
 ## Prerequisites
 
-- **Node.js ≥ 24** (runtime; CI uses 24)
+- **Node.js ≥ 26** (runtime; CI uses 26)
 - **pnpm ≥ 12** (corepack recommended: `corepack enable && corepack prepare pnpm@12 --activate`)
 
 ## Install

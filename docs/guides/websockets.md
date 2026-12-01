@@ -244,7 +244,7 @@ public-socket contrast.
 ## 6. The client (`@ndigo/socket`)
 
 `WebSocketClient` is the isomorphic client: WHATWG `WebSocket` global in
-browsers **and** Node ≥24, with signal-based status and reconnect:
+browsers **and** Node ≥26, with signal-based status and reconnect:
 
 ```ts
 import { WebSocketClient } from '@ndigo/socket';

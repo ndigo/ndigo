@@ -52,7 +52,7 @@ if (lease === null) {
 
 ## Same-origin contexts: Web Locks
 
-Browsers and Node 24+ expose `navigator.locks`, which excludes holders across
+Browsers and Node 26+ expose `navigator.locks`, which excludes holders across
 every context of the same origin/agent (tabs, workers, and the Node agent).
 `WebLocksLockDriver` maps the lease contract onto it: acquisition stays
 non-blocking (Web Locks' `ifAvailable`), the TTL is emulated by releasing the

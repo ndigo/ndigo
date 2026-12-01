@@ -736,6 +736,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `@entry(DATA_SOURCE)` boots; a later `init([Entity])` still creates the
   schema. The ORM wiring example now casts `DATA_SOURCE` to
   `DrizzleDataSource` for `migrateOnBoot` and `DrizzleEntityManager`.
+- `@ndigo/orm-drizzle`: a `file:` data source creates its parent directory
+  before opening the libSQL client, so a fresh app with
+  `file:./data/app.db` boots without a manual `mkdir` ahead of `beforeStart`.
 - `@ndigo/boot`: the route registry now includes controllers registered as
   `@entry()` instances. A generated Node app registers its controller that
   way, so its routes were missing from the registry (and from `ndigo inspect`)

@@ -2,6 +2,9 @@
  */
 import '@tsmetadata/polyfill';
 import { describe, test, expect, beforeAll, beforeEach } from 'vitest';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DrizzleDataSource } from '../src/drizzle-data-source';
 import { DrizzleEntityManager } from '../src/drizzle-entity-manager';
 import { entity as entityDecorator, primaryColumn, generatedColumn, column } from '@ndigo/orm';
@@ -282,5 +285,25 @@ describe('DrizzleEntityManager column-type decoding (DA-2)', () => {
         expect(found?.name).toBe('Lifecycle');
 
         dataSource.client.close();
+    });
+
+    test('creates the parent directory for a file: data source', async () => {
+        const root = mkdtempSync(join(tmpdir(), 'ndigo-drizzle-dir-'));
+        const dbPath = join(root, 'nested', 'deeper', 'app.db');
+
+        try {
+            const dataSource = new DrizzleDataSource({ url: `file:${dbPath}` });
+            expect(existsSync(dbPath)).toBe(true);
+
+            await dataSource.init([CrudUser]);
+            const entityManager = new DrizzleEntityManager(dataSource);
+            const user = new CrudUser('Directory');
+            await entityManager.persist(user);
+            expect((await entityManager.find(CrudUser, user.id as number))?.name).toBe('Directory');
+
+            dataSource.client.close();
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
     });
 });

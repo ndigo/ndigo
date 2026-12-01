@@ -163,11 +163,17 @@ pnpm doc:coverage    # TSDoc depth gate
 pnpm doc:api         # TypeDoc, zero warnings
 pnpm manifest:check  # package/README/metadata conformance
 pnpm agents:check    # generated agent files
+pnpm audit:cycles    # fallow, import/re-export/package cycles only
+pnpm audit:dead      # knip, unused files/exports/dependencies
 ```
 
 `pnpm doc:api` writes the per-package `api/` trees; CI compares them and fails
 on drift. `pnpm manifest:check` enforces the README skeleton and package
 metadata. `pnpm doc:coverage` is the zero-tolerance member-docs gate.
+
+`pnpm audit:cycles` is the only cycle check: `tsc -b` does not fail on ESM
+import cycles. It runs fallow with `--cycles` so dead code stays knip's job and
+fallow's complexity/duplication analyses stay advisory, not gates.
 
 ## 6. Adding a package or public symbol
 

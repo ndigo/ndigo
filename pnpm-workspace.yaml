@@ -130,3 +130,10 @@ auditConfig:
     - GHSA-g3hv-75wg-m249 # dev-only TypeDoc 0.28 toolchain: its minimatch pin (<11) is API-required; lifted when typedoc moves to the patched line
 patchedDependencies:
   cross-spawn@8.0.0: patches/cross-spawn@8.0.0.patch
+
+# fallow ships an agent skill; AD-123 keeps agent wiring out of this repo
+# (agents:sync / agent-content:* own that surface), so the package may not
+# write skills even though its binary is installed.
+permissions:
+  fallow:
+    skills: false

@@ -38,7 +38,7 @@ Run the whole lane locally with one command:
 ```bash
 pnpm hooks:install   # once per clone: worktree guard + pre-push lane
 pnpm preflight       # every gate below, fail-fast order (~5 min on a dev box)
-pnpm preflight:fast  # format, lint, links, typecheck, agent content only
+pnpm preflight:fast  # format, lint, cycles, links, typecheck, agent content only
 ```
 
 `preflight` mirrors `.github/workflows/ci.yml` and is what the pre-push hook

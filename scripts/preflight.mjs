@@ -7,8 +7,9 @@
  * in fail-fast order and refuses the push when one fails. The weekly sweep and
  * the self-hosted runner are the backstop, not the first line of defence.
  *
- * `--fast` keeps the sub-minute gates only (format, lint, links, typecheck,
- * agent-content) and is what a WIP branch wants before a throwaway push.
+ * `--fast` keeps the sub-minute gates only (format, lint, cycles, links,
+ * typecheck, agent-content) and is what a WIP branch wants before a throwaway
+ * push.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -20,6 +21,7 @@ const LIST = process.argv.includes('--list');
 const FULL_STEPS = [
     { label: 'maintained-file formatting', script: 'format:check' },
     { label: 'lint (zero warnings)', script: 'lint' },
+    { label: 'import cycles (fallow)', script: 'audit:cycles' },
     { label: 'root-tooling lane', script: 'test:tooling' },
     { label: 'internal lint rules', script: 'test:internal' },
     { label: 'docs relative links', script: 'docs:links' },
@@ -39,7 +41,14 @@ const FULL_STEPS = [
     { label: 'production dependency audit', bin: 'pnpm', args: ['audit', '--prod'] },
 ];
 
-const FAST_SCRIPTS = new Set(['format:check', 'lint', 'docs:links', 'typecheck', 'agent-content:check']);
+const FAST_SCRIPTS = new Set([
+    'format:check',
+    'lint',
+    'audit:cycles',
+    'docs:links',
+    'typecheck',
+    'agent-content:check',
+]);
 
 const steps = FAST ? FULL_STEPS.filter((step) => FAST_SCRIPTS.has(step.script)) : FULL_STEPS;
 

@@ -1,5 +1,5 @@
 /**
- * `ndigo ai:check` — fail when the generated agent content is stale.
+ * `ndigo ai check` — fail when the generated agent content is stale.
  */
 import { buildCommand } from '@stricli/core';
 import { resolveAppDir } from '../../helpers/app-scripts.js';
@@ -22,7 +22,7 @@ export const aiCheckCommand = buildCommand({
         });
         if (result.stale.length > 0) {
             for (const path of result.stale) process.stdout.write(`stale ${path}\n`);
-            process.stdout.write('run `ndigo ai:update --force` to regenerate the agent content\n');
+            process.stdout.write('run `ndigo ai update --force` to regenerate the agent content\n');
             process.exitCode = 1;
             return;
         }

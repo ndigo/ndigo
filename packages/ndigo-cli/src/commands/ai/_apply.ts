@@ -1,5 +1,5 @@
 /**
- * Shared implementation for `ndigo ai:init` and `ndigo ai:update`.
+ * Shared implementation for `ndigo ai init` and `ndigo ai update`.
  */
 import { resolveAppDir } from '../../helpers/app-scripts.js';
 import { DEFAULT_INSTRUCTION_FILE, applyAgentContent } from './_content.js';

@@ -9,8 +9,9 @@
  * walks every route map (hidden entries, default commands, and aliases
  * included), and reports unknown verbs with `file:line`.
  *
- * Scans `tools/agent-content/skills/**` and `instructions/*.md`; `--docs` adds
- * `docs/guides/*.md`. Run after `pnpm build`, via `pnpm check:commands`.
+ * Scans `tools/agent-content/skills/**`, `instructions/*.md`, the shipped CLI
+ * README, and `SECURITY.md`; `--docs` adds `docs/guides/*.md`. Run after
+ * `pnpm build`, via `pnpm check:commands`.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -37,6 +38,11 @@ const SOURCES = [
         : []),
 ];
 
+/** Shipped prose that agents read outside the agent-content tree. */
+const FILES = [join(ROOT, 'packages/ndigo-cli/README.md'), join(ROOT, 'SECURITY.md')].filter((file) =>
+    existsSync(file)
+);
+
 if (!existsSync(CLI_ENTRY)) {
     console.error(`agent command contract: ${relative(ROOT, CLI_ENTRY)} is missing — run \`pnpm build\` first`);
     process.exit(1);
@@ -45,7 +51,7 @@ if (!existsSync(CLI_ENTRY)) {
 const { buildCliApp } = await import(pathToFileURL(CLI_ENTRY).href);
 const tree = buildCommandTree(buildCliApp().root);
 
-const files = SOURCES.flatMap(({ directory, accept }) => collectFiles(directory, accept));
+const files = [...SOURCES.flatMap(({ directory, accept }) => collectFiles(directory, accept)), ...FILES];
 const failures = [];
 let referenceCount = 0;
 let commandCount = 0;

@@ -128,7 +128,7 @@ treats a model or a tool result as trusted.
   (presence only — never values), doctor output, and logs. `run_target` and
   `record_rule` are mutating and are omitted with `--readOnly`; use that flag
   when the client is not fully trusted.
-- **`ndigo ai:init`** writes `AGENTS.md`, `.agents/skills/`, and (with `--mcp`)
+- **`ndigo ai init`** writes `AGENTS.md`, `.agents/skills/`, and (with `--mcp`)
   merges `.mcp.json`. Generated content is version-matched, not a security
   boundary.
 - **Remote registry and config URLs are untrusted input.** The CLI contains

@@ -33,7 +33,7 @@ resolving a `CacheManager` off the instance.
 pnpm add @ndigo/cache
 ```
 
-Prerequisites for every Ndigo package: Node.js ≥24 and pnpm ≥12.
+Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 
 ## Getting Started
 

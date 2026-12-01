@@ -13,7 +13,7 @@ behave identically across providers, and telemetry stays provider-independent.
 pnpm add @ndigo/ai-sdk ai @ai-sdk/openai-compatible
 ```
 
-Prerequisites for every Ndigo package: Node.js ≥24 and pnpm ≥12. The provider
+Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12. The provider
 package is app-owned: `@ndigo/ai-sdk` wraps `ai`, not every provider.
 
 ## Getting Started

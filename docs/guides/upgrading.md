@@ -39,7 +39,7 @@ Consequences for upgrades:
 - Upgrade the `@ndigo/*` packages **as a set**. They are a self-contained graph
   with workspace ranges; mixing minors is not a supported configuration unless
   a guide says otherwise.
-- The runtime floors move with the release: Node.js ≥24 and pnpm ≥12.
+- The runtime floors move with the release: Node.js ≥26 and pnpm ≥12.
 
 ## 2. Check the versions
 
@@ -141,7 +141,7 @@ If you maintain a package or need to write the guide, see
 - **Forgetting the lockfile.** A `package.json` edit without a committed lock
   is not reproducible.
 - **Assuming a database rollback.** Test the restore path before the upgrade.
-- **Ignoring the runtime floor.** Node 24/pnpm 12 are part of the release, not
+- **Ignoring the runtime floor.** Node 26/pnpm 12 are part of the release, not
   a suggestion.
 - **Keeping old imports behind a wrapper.** Pre-1.0 aliases exist only when the
   release notes declared a deprecation window; migrate the call site before it closes.

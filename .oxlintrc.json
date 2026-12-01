@@ -103,6 +103,7 @@
     "typescript/unbound-method": "off",
     "typescript/no-redundant-type-constituents": "off",
     "typescript/no-implied-eval": "off",
+    "typescript/no-meaningless-void-operator": "off",
     "internal/require-doc-header": "error",
     "internal/no-upward-layer-imports": "error",
     "internal/valid-tsdoc": "off"

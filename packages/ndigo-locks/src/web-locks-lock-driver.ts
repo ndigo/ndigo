@@ -1,6 +1,6 @@
 /**
  * A {@link LockDriver} backed by the Web Locks API (`navigator.locks`),
- * available in browsers and Node 24+.
+ * available in browsers and Node 26+.
  *
  * Web Locks provides real mutual exclusion across every context of the same
  * origin/agent (tabs, workers, and Node's agent) while a request's callback is
@@ -106,7 +106,7 @@ export class WebLocksLockDriver implements LockDriver {
         const manager = options.lockManager ?? (globalThis.navigator as Navigator | undefined)?.locks;
         if (manager === undefined || typeof manager.request !== 'function') {
             throw new FrameworkError(
-                'WebLocksLockDriver: the Web Locks API is unavailable — use it in a browser or Node 24+, ' +
+                'WebLocksLockDriver: the Web Locks API is unavailable — use it in a browser or Node 26+, ' +
                     'or inject a lock manager for tests.'
             );
         }

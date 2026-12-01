@@ -14,8 +14,6 @@
     "@tsmetadata/polyfill",
     "@nx/devkit",
     "typedoc-plugin-markdown",
-    "@ndigo/context",
-    "@ndigo/dispatcher",
     "@ndigo/platform-node"
   ],
   "ignoreBinaries": ["graft", "openssl", "ss"],

@@ -1,5 +1,5 @@
 /**
- * Tests for the Web Locks driver. Node 24 exposes `navigator.locks`, so the
+ * Tests for the Web Locks driver. Node 26 exposes `navigator.locks`, so the
  * real lock manager is exercised (a fake manager covers the unavailable path).
  */
 // @vitest-environment node

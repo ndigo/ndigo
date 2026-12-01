@@ -8,7 +8,7 @@ deferred.
 
 ```sh
 pnpm add @ndigo/redis @ndigo/orm-drizzle @ndigo/cache @ndigo/socket
-# node only: @ndigo/redis requires Node 24+; standalone Redis 7.2+
+# node only: @ndigo/redis requires Node 26+; standalone Redis 7.2+
 ```
 
 **Use for:** durable sessions, shared caches, and cross-node fan-out with external backends.

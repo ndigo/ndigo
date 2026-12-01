@@ -21,7 +21,7 @@ Root `.oxlintrc.json` registers `plugin.ts` as an oxlint JS plugin under the
 ]
 ```
 
-oxlint executes the TypeScript directly (Node ≥24 type stripping), so:
+oxlint executes the TypeScript directly (Node ≥26 type stripping), so:
 
 - relative imports **must** carry explicit `.ts` extensions — the loader
   resolves them against the filesystem, not through a compiler;

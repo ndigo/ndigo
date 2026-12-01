@@ -14,7 +14,7 @@ identical schemas.
 pnpm add @ndigo/mcp
 ```
 
-Prerequisites for every Ndigo package: Node.js ≥24 and pnpm ≥12.
+Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 
 `ndigo add agent-surface` plans an MCP wiring module and the `mcp` script;
 `--apply` writes them. The package itself is added by that capability (or by

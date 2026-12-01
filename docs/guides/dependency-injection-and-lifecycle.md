@@ -228,7 +228,7 @@ releases the binding at scope exit. The container never recognizes
 `Symbol.dispose` — registration and a `using` binding are different ownership
 claims, and the same instance should never be both.
 
-- Caller-owned, block-scoped resources use `using` directly (Node 24+; add
+- Caller-owned, block-scoped resources use `using` directly (Node 26+; add
   `"esnext.disposable"` to your tsconfig `lib`).
 - The framework marks its caller-owned types so they compose with `using`:
   `ctx[Symbol.dispose]()` on a context, `await app[Symbol.asyncDispose]()` on

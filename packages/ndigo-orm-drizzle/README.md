@@ -107,14 +107,14 @@ export class DataConfiguration {
 // src/index.ts
 import { createNodeApplication } from '@ndigo/platform-node';
 import { DATA_SOURCE } from '@ndigo/orm';
-import { migrateOnBoot } from '@ndigo/orm-drizzle';
+import { DrizzleDataSource, migrateOnBoot } from '@ndigo/orm-drizzle';
 import { AppConfiguration } from './app-configuration';
 import { DataConfiguration } from './data-configuration';
 import { Incident } from './incident';
 
 const app = await createNodeApplication([DataConfiguration, AppConfiguration], {
     beforeStart: async (context) => {
-        const dataSource = context.getValue(DATA_SOURCE);
+        const dataSource = context.getValue(DATA_SOURCE) as DrizzleDataSource;
         await dataSource.init([Incident]); // CREATE TABLE IF NOT EXISTS; idempotent
         await migrateOnBoot({ dataSource, dir: 'db/migrations' }); // versioned files, when present
     },
@@ -132,13 +132,14 @@ construction, so do not read it in a field initializer or the constructor:
 
 ```ts
 import { AsApplicationContextAware, configuration, entry } from '@ndigo/context';
-import { DATA_SOURCE, type DataSource } from '@ndigo/orm';
+import { DATA_SOURCE } from '@ndigo/orm';
+import { DrizzleDataSource } from '@ndigo/orm-drizzle';
 
 class IncidentRepository extends AsApplicationContextAware(class {}) {
-    #dataSource?: DataSource;
+    #dataSource?: DrizzleDataSource;
 
-    get dataSource(): DataSource {
-        return (this.#dataSource ??= this.applicationContext!.getValue(DATA_SOURCE));
+    get dataSource(): DrizzleDataSource {
+        return (this.#dataSource ??= this.applicationContext!.getValue(DATA_SOURCE) as DrizzleDataSource);
     }
 }
 

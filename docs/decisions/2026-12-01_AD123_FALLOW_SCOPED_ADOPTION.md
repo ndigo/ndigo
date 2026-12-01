@@ -39,7 +39,7 @@ JSON output with a published schema) on the full workspace produced:
 ### D-1 — One dependency, one gate
 
 `fallow` is a root devDependency pinned exactly (`3.51.0`; the lockfile is
-authoritative). CI runs one new lane, `pnpm audit:cycles`
+authoritative). CI and `pnpm preflight` run one new lane, `pnpm audit:cycles`
 (`fallow architecture --cycles --quiet`), which reports import cycles,
 re-export cycles, and package cycles only. The spike used 3.52.0; the manifest
 pins 3.51.0 because 3.52.0 was published inside pnpm's 24-hour

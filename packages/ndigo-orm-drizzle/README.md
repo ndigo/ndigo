@@ -82,6 +82,86 @@ const migration: Migration = {
 export default migration;
 ```
 
+## Wire it into a Node application
+
+The application owns the data source lifecycle. Register it under the ORM's
+`DATA_SOURCE` token, then initialize the schema in the platform's
+`beforeStart` hook — after the context is refreshed, before the server binds:
+
+```ts
+// src/data-configuration.ts
+import { configuration, entry } from '@ndigo/context';
+import { DATA_SOURCE } from '@ndigo/orm';
+import { DrizzleDataSource } from '@ndigo/orm-drizzle';
+
+@configuration
+export class DataConfiguration {
+    @entry(DATA_SOURCE)
+    dataSource() {
+        return new DrizzleDataSource({ url: 'file:./data/app.db' });
+    }
+}
+```
+
+```ts
+// src/index.ts
+import { createNodeApplication } from '@ndigo/platform-node';
+import { DATA_SOURCE } from '@ndigo/orm';
+import { migrateOnBoot } from '@ndigo/orm-drizzle';
+import { AppConfiguration } from './app-configuration';
+import { DataConfiguration } from './data-configuration';
+import { Incident } from './incident';
+
+const app = await createNodeApplication([DataConfiguration, AppConfiguration], {
+    beforeStart: async (context) => {
+        const dataSource = context.getValue(DATA_SOURCE);
+        await dataSource.init([Incident]); // CREATE TABLE IF NOT EXISTS; idempotent
+        await migrateOnBoot({ dataSource, dir: 'db/migrations' }); // versioned files, when present
+    },
+});
+```
+
+`beforeStart` runs after the context is refreshed and before the HTTP server
+binds; a throw closes the context and fails boot. `dataSource.init()` is
+idempotent, so a fresh database and a migrated one can share the same call.
+
+An `@entry` method receives no arguments. To consume the data source, extend
+`AsApplicationContextAware` on the entry-created class and resolve it from
+`this.applicationContext` inside a method — the context is injected after
+construction, so do not read it in a field initializer or the constructor:
+
+```ts
+import { AsApplicationContextAware, configuration, entry } from '@ndigo/context';
+import { DATA_SOURCE, type DataSource } from '@ndigo/orm';
+
+class IncidentRepository extends AsApplicationContextAware(class {}) {
+    #dataSource?: DataSource;
+
+    get dataSource(): DataSource {
+        return (this.#dataSource ??= this.applicationContext!.getValue(DATA_SOURCE));
+    }
+}
+
+@configuration
+export class AppConfiguration {
+    @entry()
+    incidents() {
+        return new IncidentRepository();
+    }
+}
+```
+
+The configuration instance itself is not an entry and does not receive
+`applicationContext`; resolve dependencies from entry-created instances.
+
+The test harness (`bootNodeApp`) processes entry instances the same way, but
+does not run `beforeStart`. Initialize the source in `beforeAll` (or a test
+configuration) when a test needs persistence.
+
+The `apps/05-ndigo-api` demo uses a module-level lazy singleton instead of
+`beforeStart`; that works when the first controller call can initialize the
+source. Prefer `beforeStart` when the app must fail closed before serving.
+
 ## Usage
 
 ### Repository contract

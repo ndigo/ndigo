@@ -1268,6 +1268,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Transitive `cross-spawn` is pinned to `8.0.0` (GHSA-ghv9-86vm-4v8m),
+  closing a Windows command-injection path in the MCP SDK chain used by
+  `@ndigo/cli` and `@ndigo/mcp`. The pin adds the default export the SDK's
+  ESM and CJS builds expect, via a patch in `patches/`.
 - `@ndigo/ui` A2UI surfaces sanitize rendered attributes/props. `nd-a2ui-surface`
   writes to the DOM only through an allow-list of keys; dangerous attributes,
   event handlers, and any prop that escapes the registry surface are dropped.

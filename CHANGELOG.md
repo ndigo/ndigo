@@ -731,6 +731,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/orm-drizzle`: `DrizzleDataSource.init()` treats the container's
+  no-arg `Initializable` lifecycle call as a no-op, so a data source registered
+  with `@entry(DATA_SOURCE)` boots; a later `init([Entity])` still creates the
+  schema. The ORM wiring example now casts `DATA_SOURCE` to
+  `DrizzleDataSource` for `migrateOnBoot` and `DrizzleEntityManager`.
 - `@ndigo/boot`: the route registry now includes controllers registered as
   `@entry()` instances. A generated Node app registers its controller that
   way, so its routes were missing from the registry (and from `ndigo inspect`)

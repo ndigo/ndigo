@@ -262,4 +262,25 @@ describe('DrizzleEntityManager column-type decoding (DA-2)', () => {
         expect(reloaded?.enabled).toBe(true);
         expect(reloaded?.payload).toEqual({ tags: ['beta'] });
     });
+
+    test('the no-arg container init is a no-op and a later init creates the schema', async () => {
+        const dataSource = new DrizzleDataSource({ url: ':memory:' });
+
+        // The container calls Initializable.init() with no arguments;
+        // that must not provision zero tables or mark the source done.
+        await dataSource.init();
+        expect(dataSource.initialized).toBe(false);
+
+        await dataSource.init([CrudUser]);
+        expect(dataSource.initialized).toBe(true);
+
+        const entityManager = new DrizzleEntityManager(dataSource);
+        const user = new CrudUser('Lifecycle');
+        await entityManager.persist(user);
+
+        const found = await entityManager.find(CrudUser, user.id as number);
+        expect(found?.name).toBe('Lifecycle');
+
+        dataSource.client.close();
+    });
 });

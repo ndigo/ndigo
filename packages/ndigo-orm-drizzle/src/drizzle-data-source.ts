@@ -97,11 +97,17 @@ export class DrizzleDataSource {
     /**
      * Creates the tables for the given entities (idempotent).
      *
-     * @param entities - The entity classes to provision.
+     * The container calls `init()` with no arguments when the source is an
+     * `@entry` (`Initializable`). That lifecycle call is a no-op: it must not
+     * provision zero tables or mark the source initialized, so a later
+     * `init([Entity])` from `beforeStart` still creates the schema.
+     *
+     * @param entities - The entity classes to provision; omitted by the container lifecycle.
      * @returns A promise that resolves once the tables exist.
      */
-    async init(entities: Constructable[]): Promise<void> {
+    async init(entities: Constructable[] = []): Promise<void> {
         if (this.#initialized) return;
+        if (entities.length === 0) return;
 
         // DDL runs sequentially on one connection; parallel table creation can
         // race on shared catalog locks.

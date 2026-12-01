@@ -125,6 +125,34 @@ Notes:
   its next window slides forward. Assert the task's effect, not just the run
   count, when the task is idempotent.
 
+### Overriding the platform scheduler
+
+`createNodeContext` / `createNodeApplication` register `NodeAutoConfiguration`
+**before** the application sources. Its `taskScheduler` entry is a normal
+entry, and entry registration is **last-write-wins**, so a later
+`@entry(TASK_SCHEDULER)` in an application configuration replaces the platform
+default. Duplicate entries are not an error. `ScheduleRegistry` resolves the
+final entry on refresh and registers the `@scheduled` tasks on it.
+
+```ts
+const FIXED = new Date('2026-12-01T08:00:00.000Z');
+const fixedScheduler = new TaskScheduler({ clock: () => FIXED });
+
+@configuration
+export class TestSchedulerConfiguration {
+    @entry(TASK_SCHEDULER)
+    scheduler(): TaskScheduler {
+        return fixedScheduler;
+    }
+}
+
+const context = await createNodeContext([TestSchedulerConfiguration, AppConfiguration]);
+console.log(context.getValue(TASK_SCHEDULER) === fixedScheduler); // true
+```
+
+With `platform: false` there is no default scheduler entry; the application
+must provide one or `ScheduleRegistry` fails before serving.
+
 ## API
 
 Complete generated reference (all exports): run `pnpm doc:api`.

@@ -5,6 +5,7 @@ import {
     GenericApplicationContext,
     ProxiedGenericApplicationContext,
     ApplicationContextAwareProcessor,
+    AsApplicationContextAware,
 } from '../src/context';
 import { StaticContentSource, StaticThemeSource } from '@ndigo/content';
 import { MockEnvironment } from '../src/environment';
@@ -417,6 +418,16 @@ describe('ApplicationContextAwareProcessor', () => {
         expect(test.setEnvironment).toHaveBeenCalledWith(env);
         expect(test.setContentSource).toHaveBeenCalledWith(context);
         expect(test.setResourceLoader).toHaveBeenCalledWith(context);
+    });
+
+    test('an aware instance exposes the injected applicationContext', () => {
+        class AwareService extends AsApplicationContextAware(class {}) {}
+
+        context.setValue('aware', new AwareService());
+        const resolved = context.getValue<AwareService>('aware');
+
+        expect(resolved.applicationContext).toBe(context);
+        expect(typeof resolved.setApplicationContext).toBe('function');
     });
 });
 

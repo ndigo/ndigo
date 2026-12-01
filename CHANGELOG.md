@@ -731,6 +731,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/context`: `ApplicationContextAware` now exposes the injected
+  `applicationContext` property in the public type, so an
+  `AsApplicationContextAware` entry can resolve context values without a cast.
+  Implementations that model unset as `null` remain assignable.
 - `@ndigo/orm-drizzle`: `DrizzleDataSource.init()` treats the container's
   no-arg `Initializable` lifecycle call as a no-op, so a data source registered
   with `@entry(DATA_SOURCE)` boots; a later `init([Entity])` still creates the

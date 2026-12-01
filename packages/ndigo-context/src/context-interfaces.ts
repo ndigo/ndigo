@@ -214,6 +214,13 @@ export interface ApplicationContext
  */
 export interface ApplicationContextAware extends Aware {
     /**
+     * The ApplicationContext injected by `ApplicationContextAwareProcessor`.
+     * Present after `setApplicationContext` runs; undefined before injection.
+     * Implementations that model "unset" as `null` remain assignable.
+     */
+    readonly applicationContext?: ApplicationContext | null;
+
+    /**
      * Set the ApplicationContext that this object runs in. Normally this call will be used to initialize the object.
      *
      * Invoked after population of normal value properties but before an `init` callback.

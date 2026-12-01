@@ -5,10 +5,10 @@
 `@ndigo/inspect` answers "what does this application actually expose?" without a
 language server or a second source of truth: routes, registered handler
 mappings, and declared configuration keys are read straight from the live
-context and dispatcher metadata. Configuration **values are never read or
-decrypted** — only whether a key is present and which source won it — so the
-manifest is safe to print and diff, and a wired secret decryptor is never
-consulted.
+context and dispatcher metadata, and background jobs from a structural
+job-handler source. Configuration **values are never read or decrypted** — only
+whether a key is present and which source won it — so the manifest is safe to
+print and diff, and a wired secret decryptor is never consulted.
 
 ## Installation
 

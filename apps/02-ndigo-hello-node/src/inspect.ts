@@ -13,8 +13,9 @@ const logger = getLogger('ndigo-hello-node:inspect');
 
 async function main() {
     // Build-only preset: the same assembly, environment, and config files as
-    // `start`, minus the server lifecycle and signal teardown. Routes,
-    // mappings, and job handlers derive from the context.
+    // `start`, minus the server lifecycle and signal teardown. Routes and
+    // mappings derive from the context; job rows, when needed, come from an
+    // explicit structural source.
     const context = await createNodeContext([HelloConfiguration]);
     try {
         const manifest = inspectApplication({ context });

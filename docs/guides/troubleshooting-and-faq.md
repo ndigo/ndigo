@@ -102,7 +102,7 @@ bridged to `Destroyable` ([Persistence & Shared Stores](persistence-and-shared-s
 
 ```bash
 ndigo routes ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)     # the registered route/mapping table
-ndigo inspect ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)    # routes + mappings + declared config keys
+ndigo inspect ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)    # routes + mappings + jobs + declared config keys
 ndigo doctor                         # environment/workspace diagnostics
 curl -i localhost:3000/health        # liveness/readiness
 ```

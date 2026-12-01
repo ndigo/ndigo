@@ -116,9 +116,11 @@ reading a broader path.
 `ndigo mcp [dir]` runs the application's introspection tools as a stdio MCP
 server: `get_manifest`, `get_commands`, `get_routes`, `get_config_keys`
 (presence only), `get_best_practices`, `run_doctor`, `get_logs`, and the
-capability catalog (`list_capabilities`, `get_capability`).
+capability authoring loop: `list_capabilities`, `get_capability`,
+`plan_capability`, `apply_capability` (transactional), and `run_verify`.
 `run_target` (build/test/lint) and `record_rule` (`.ndigo/rules/`) are omitted
-under `--readOnly`; `--live` delegates to the application's own `scripts.mcp`.
+under `--readOnly`, as are `apply_capability` and `run_verify` — both spawn
+application processes. `--live` delegates to the application's own `scripts.mcp`.
 
 `ndigo ai:init [dir]` writes the managed `AGENTS.md` block and the shipped skills under
 `.agents/skills/`; `--mcp` also merges the `ndigo` server into `.mcp.json`.

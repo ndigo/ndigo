@@ -93,7 +93,7 @@ matches the task; do not guess APIs from memory.
 - `@ndigo/flags-openfeature` — OpenFeature bridge for Ndigo flags — the FlagEvaluator over @openfeature/server-sdk (and the web SDK for the ./web entry), so vendor providers (flagd, OFREP, LaunchDarkly, …) arrive behind the existing SPI
 - `@ndigo/host` — Ndigo Host — centralized micro frontend orchestration in the shell context
 - `@ndigo/http` — Fetch-based HTTP client, interceptors, and content parsing for Ndigo
-- `@ndigo/inspect` — Deterministic JSON manifest generator for Ndigo applications (routes, mappings, config keys)
+- `@ndigo/inspect` — Deterministic JSON manifest generator for Ndigo applications (routes, mappings, jobs, config keys)
 - `@ndigo/jobs` — Durable job queues, worker execution, and the transactional outbox for Node.js
 - `@ndigo/locks` — Distributed locks with fencing tokens for Node.js — the single-executor primitive behind multi-node @scheduled and cluster work
 - `@ndigo/log` — Isomorphic logging core for Ndigo — logger abstraction, severity mappings, and threshold filtering on the OpenTelemetry API

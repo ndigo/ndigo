@@ -118,9 +118,9 @@ Run them with the same command as the consumer rules: `pnpm lint`.
 ## 4. The inspection manifest
 
 `@ndigo/inspect` reads the live application and emits a deterministic JSON
-description of routes, handler mappings, and declared configuration keys. It
-never reads or decrypts values — only presence and the winning source — so the
-manifest is safe to print and diff.
+description of routes, handler mappings, jobs, and declared configuration keys.
+It never reads or decrypts values — only presence and the winning source — so
+the manifest is safe to print and diff.
 
 ```bash
 ndigo inspect ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)

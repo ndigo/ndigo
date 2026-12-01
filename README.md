@@ -283,7 +283,7 @@ Testing & quality:
 
 - [ndigo-test](packages/ndigo-test/README.md) — MockHTTP in-process test harness
 - [ndigo-oxlint-plugin](packages/ndigo-oxlint-plugin/README.md) — consumer-facing oxlint rules (repo-only rules live in [src/oxlint](src/oxlint/README.md))
-- [ndigo-inspect](packages/ndigo-inspect/README.md) — deterministic app manifest generator (routes, mappings, config keys)
+- [ndigo-inspect](packages/ndigo-inspect/README.md) — deterministic app manifest generator (routes, mappings, jobs, config keys)
 
 Micro frontends:
 
@@ -306,8 +306,9 @@ links them rather than restating them.
 Tooling and generated surfaces:
 
 - **Benchmarks** — `pnpm bench` runs the serial micro suite and writes JSON
-  artifacts; `pnpm build && pnpm bench:http` runs the macro HTTP comparison.
-  Methodology, environment, and results live in
+  artifacts; `pnpm build && pnpm bench:http` runs the macro HTTP comparison;
+  `pnpm bench:agent` runs the model-in-the-loop authoring eval (manual — never
+  a CI gate). Methodology, environment, and results live in
   [`BENCHMARKS.md`](BENCHMARKS.md). The jsdom DOM approximations are
   `pnpm test:benchmark:react` and `:vanilla`; the Svelte/Vue/Ndigo targets are
   quarantined pending a real-browser runner.

@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/inspect",
   "version": "0.0.1",
-  "description": "Deterministic JSON manifest generator for Ndigo applications (routes, mappings, config keys)",
+  "description": "Deterministic JSON manifest generator for Ndigo applications (routes, mappings, jobs, config keys)",
   "keywords": [
     "ndigo",
     "ndigo",

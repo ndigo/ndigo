@@ -4,9 +4,9 @@
  *
  * Boots the same assembly as `src/index.ts` through the build-only preset —
  * same `NodeEnvironment`, config files, and builder wiring, minus the server
- * lifecycle — prints the manifest as pretty JSON and exits. Routes, mappings,
- * and job handlers derive from the context, so the entry names only the
- * configuration classes whose declared keys belong in the manifest.
+ * lifecycle — prints the manifest as pretty JSON and exits. Routes and
+ * mappings derive from the context, so the entry names only the configuration
+ * classes whose declared keys belong in the manifest.
  */
 import 'node:process';
 import { getEnv } from '@ndigo/context';

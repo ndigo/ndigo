@@ -21,6 +21,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Agent authoring eval (`benchmarks/agent`): `pnpm bench:agent` runs a task
+  fixture through a coding agent and grades the result with the app's own
+  tests, `ndigo routes --json`, and a wire-level probe — never the agent's
+  claim. Context variants (`none` / `agents` / `agents+skills`) measure what
+  the managed context contributes; the harness and graders are validated in
+  `pnpm test:tooling`, and the model run is manual, never a CI gate. See
+  [`BENCHMARKS.md`](BENCHMARKS.md) and
+  [`benchmarks/agent/README.md`](benchmarks/agent/README.md).
+- MCP authoring loop (`ndigo mcp`): `plan_capability`, `apply_capability`, and
+  `run_verify` return the same documents as the CLI verbs, backed by one
+  shaping module; the mutating tools are omitted under `--readOnly`. See the
+  [capabilities guide](docs/guides/capabilities-for-authoring-agents.md).
+- `@ndigo/inspect`: a `jobs` manifest slice fed by a structural job-handler
+  source, with no dependency on `@ndigo/jobs`.
+- `@ndigo/platform-node`: `createNodeContext`, the build-only half of
+  `createNodeApplication` — the same assembly and teardown without binding a
+  port, for inspect entries and tests.
+- Node app template: `ndigo new` scaffolds `src/inspect.ts` and an `inspect`
+  script with `@ndigo/inspect`, so a generated app answers `ndigo inspect`
+  from the start.
+- CLI command index: `ndigo commands --json` describes route families and
+  their default commands (`ndigo lint` runs `lint run`).
+- Agent content: the vendored skill snapshot carries manifest and
+  compatibility metadata, and the tooling lane verifies that skill command
+  references still exist in the CLI route map.
 - Web Locks lock driver (`@ndigo/locks`): `WebLocksLockDriver` uses
   `navigator.locks` (browsers and Node 24+) for same-origin mutual exclusion —
   non-blocking acquire via `ifAvailable`, the lease TTL emulated by releasing
@@ -430,6 +455,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ndigo inspect` derives routes and handler mappings from the live
+  application context instead of requiring a separately wired inspection
+  source. Explicit `routes` / `mappings` inputs still win, and an explicit
+  `null` is still an error.
+- Capability and UI installs are transactional: a failed package install,
+  write, or a file changed between plan and apply rolls back every written
+  file and JSON edit and restores `package.json` plus the lockfile to their
+  pre-apply bytes. The `--json` document carries `rolledBack` and
+  `failedStep`, and a failed UI install now exits `1`. See the
+  [capabilities guide](docs/guides/capabilities-for-authoring-agents.md).
 - Standard error and promise protocols: `@ndigo/util` exports `isError`, which
   prefers the standard `Error.isError` brand check (cross-realm safe — worker,
   VM, and child-process errors) with an `instanceof` fallback, and
@@ -696,6 +731,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/boot`: the route registry now includes controllers registered as
+  `@entry()` instances. A generated Node app registers its controller that
+  way, so its routes were missing from the registry (and from `ndigo inspect`)
+  even though the dispatcher served them.
+- `ndigo`: usage-class failures (unknown command, bad flag, missing argument)
+  now exit `2`, matching the documented exit-code contract; runtime failures
+  remain `1`.
 - Docs lane: `scripts/check-doc-links.mjs` no longer resolves root-relative
   documentation-site routes (`/reference/…`, `/guides/…`, `/concepts/…`,
   `/ui/…`) as repository paths; it counts and skips them, since the site's

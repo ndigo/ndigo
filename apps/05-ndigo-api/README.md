@@ -21,11 +21,12 @@ deterministic, versioned JSON manifest of this app.
 pnpm --filter @ndigo/api inspect
 ```
 
-It boots the same assembly as `pnpm start`, enumerates routes, handler mappings
-and declared configuration keys through `@ndigo/inspect`, writes the manifest as
-pretty JSON to stdout and exits. It **never starts the HTTP server** (no port is
-bound) and **never reads or decrypts configuration values** — only key presence
-and the winning source name — so secrets are never emitted.
+It boots the same assembly as `pnpm start`, enumerates routes, handler mappings,
+background jobs and declared configuration keys through `@ndigo/inspect`, writes
+the manifest as pretty JSON to stdout and exits. It **never starts the HTTP
+server** (no port is bound) and **never reads or decrypts configuration
+values** — only key presence and the winning source name — so secrets are never
+emitted.
 
 ## Endpoints
 

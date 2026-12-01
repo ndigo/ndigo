@@ -4427,7 +4427,10 @@ cleanup.ts (100 lines)
 **4. Verify No Circular Dependencies**
 
 ```bash
-# Build will fail if circular dependencies exist
+# Cycle gate (fallow): import, re-export, and package cycles
+pnpm audit:cycles
+
+# Build still type-checks the split; it does not detect ESM import cycles.
 pnpm build
 
 # Check specific package

@@ -185,6 +185,14 @@ jobs:
       - name: Lint (zero warnings)
         run: pnpm lint
 
+      - name: Circular dependencies (fallow)
+        # `fallow architecture --cycles` only: import cycles, re-export cycles,
+        # and package cycles. fallow's other analyses stay advisory (AD-123) —
+        # knip remains the dead-code gate, and complexity/duplication are
+        # backlog tools, not gates. `tsc -b` does not fail on ESM import cycles,
+        # so this lane is the only cycle check in the pipeline.
+        run: pnpm audit:cycles
+
       - name: Internal lint rules (vitest)
         # Repository-only rules under src/oxlint run straight from TypeScript
         # (oxlint JS-plugin runtime, no build step); their specs pin both

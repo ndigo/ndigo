@@ -1,0 +1,10 @@
+diff --git a/src/index.js b/src/index.js
+index 98ff032a23ef4367deea0cd577c508a015924046..c68822f417625d1d4f3f058ac93d60d616e9ce31 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -18,3 +18,5 @@ function spawnSync(command, args, options) {
+ }
+ 
+ export { spawn, spawnSync };
++
++export default spawn;

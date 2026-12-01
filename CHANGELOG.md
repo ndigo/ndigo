@@ -1280,6 +1280,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Transitive `minimatch` is pinned to `>=11.0.7` (GHSA-cf2h-pxjq-68xw),
+  closing the quadratic `mergeRows` compile-time regression.
 - Transitive `cross-spawn` is pinned to `8.0.0` (GHSA-ghv9-86vm-4v8m),
   closing a Windows command-injection path in the MCP SDK chain used by
   `@ndigo/cli` and `@ndigo/mcp`. The pin adds the default export the SDK's

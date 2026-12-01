@@ -108,6 +108,13 @@ when they are entries — e.g. `ApplicationContextAware` values receive the
 context during registration (`ApplicationContextAwareProcessor`). Your own
 entries typically don't need this; controllers are plain classes.
 
+The configuration instance itself is not an entry: `this.applicationContext`
+is not injected into the `@configuration` object, so an `@entry` method must
+not read it. Entry-created instances that extend
+`AsApplicationContextAware` do receive the context after construction; resolve
+dependencies from those instances. For a worked persistence example, see
+[the ORM adapter's Node wiring](../../packages/ndigo-orm-drizzle/README.md#wire-it-into-a-node-application).
+
 ## 3. Controllers and mapping
 
 Controllers are plain classes whose methods carry mapping decorators.

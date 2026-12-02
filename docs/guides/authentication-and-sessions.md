@@ -57,6 +57,10 @@ pass an explicit unprefixed `name` and read it back with the same name.
 `requestSessionValue('principal')` binds for cookie-authenticated
 requests.
 
+For the complete login/logout/me controller, the generic 401, and the exact
+interceptor installation (including the `beforeStart` / `bootNodeApp` caveat),
+see [`@ndigo/auth-server` → Cookie session quickstart](../../packages/ndigo-auth-server/README.md#cookie-session-quickstart).
+
 ## 2. Password hashing
 
 `PasswordEncoder` (`encode`/`verify`/`needsRehash`) — the reference shape with

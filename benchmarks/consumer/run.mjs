@@ -54,6 +54,8 @@ const agentName = flag('--agent');
 const extraPrompt = flag('--prompt') ?? '';
 const timeoutMs = Number(flag('--timeout') ?? 1_800_000);
 const selfCheck = !has('--no-self-check');
+const knownGoodDir = flag('--known-good-dir');
+const checkOnly = has('--check-only');
 const force = has('--force');
 
 for (const [name, value] of Object.entries({ repo, issue, issueRepo, mirror, grader, workdir })) {
@@ -62,6 +64,8 @@ for (const [name, value] of Object.entries({ repo, issue, issueRepo, mirror, gra
 if (!CONTEXTS.includes(context)) fail(`--context must be one of ${CONTEXTS.join(', ')}`);
 if (!existsSync(join(mirror, 'overrides.yaml'))) fail(`no overrides.yaml in ${mirror} — run pnpm mirror:pack first`);
 if (!existsSync(grader)) fail(`grader not found: ${grader}`);
+if (knownGoodDir !== undefined && !existsSync(knownGoodDir)) fail(`known-good dir not found: ${knownGoodDir}`);
+if (checkOnly && knownGoodDir === undefined) fail('--check-only requires --known-good-dir');
 const repoDir = join(resolve(workdir), 'repo');
 if (existsSync(repoDir) && !force) fail(`workdir already has a repo: ${repoDir} (pass --force to replace it)`);
 if (force && existsSync(workdir)) rmSync(workdir, { recursive: true, force: true });
@@ -73,7 +77,7 @@ const artifact = {
     git: {},
     contextFiles: { variant: context, hidden: [] },
     install: { ok: false, durationMs: 0 },
-    selfCheck: { ran: selfCheck, pass: undefined },
+    selfCheck: { ran: selfCheck, pass: undefined, knownGood: undefined },
     agent: {
         exitCode: undefined,
         timedOut: false,
@@ -100,11 +104,22 @@ const stderrPath = join(workdir, 'stderr.log');
 
 try {
     prepare();
+    runKnownGood();
     runSelfCheck();
-    runAgent();
-    collectDiff();
-    auditIsolation();
-    runGrader();
+    if (checkOnly) {
+        artifact.grader.pass =
+            artifact.selfCheck.knownGood?.pass === true && (!selfCheck || artifact.selfCheck.pass === false);
+        artifact.checkOnly = {
+            ok: artifact.grader.pass,
+            knownGood: artifact.selfCheck.knownGood?.pass === true,
+            rejectsPreparedRepo: !selfCheck || artifact.selfCheck.pass === false,
+        };
+    } else {
+        runAgent();
+        collectDiff();
+        auditIsolation();
+        runGrader();
+    }
 } catch (error) {
     if (!artifact.install.ok) artifact.failureClass = 'install';
     else if (artifact.selfCheck.pass === true) artifact.failureClass = 'grader-invalid';
@@ -188,6 +203,17 @@ function applyContext() {
         if (tracked.status === 0) git(['rm', '-r', '--quiet', file], repoDir);
         else rmSync(join(repoDir, file), { recursive: true, force: true });
         artifact.contextFiles.hidden.push(file);
+    }
+}
+
+function runKnownGood() {
+    if (knownGoodDir === undefined) return;
+    const result = grade(knownGoodDir, undefined);
+    artifact.selfCheck.knownGood = { ran: true, pass: result.pass };
+    if (!result.pass) {
+        throw new Error(
+            'the grader rejected the known-good checkout (a crash or a false rejection, not a mission failure)'
+        );
     }
 }
 
@@ -299,8 +325,10 @@ function runGrader() {
     artifact.grader.unparseable = result.unparseable;
 }
 
-function grade() {
-    const result = spawnSync('node', [resolve(grader), '--dir', repoDir, '--transcript', transcriptPath], {
+function grade(targetDir = repoDir, targetTranscript = transcriptPath) {
+    const graderArgs = [resolve(grader), '--dir', targetDir];
+    if (targetTranscript !== undefined) graderArgs.push('--transcript', targetTranscript);
+    const result = spawnSync('node', graderArgs, {
         encoding: 'utf8',
         timeout: 1_200_000,
         maxBuffer: 64 * 1024 * 1024,
@@ -321,6 +349,9 @@ function grade() {
 
 function classify() {
     if (!artifact.install.ok) return 'install';
+    if (artifact.checkOnly !== undefined) return artifact.checkOnly.ok ? 'pass' : 'grader-invalid';
+    if (artifact.selfCheck.knownGood?.ran === true && artifact.selfCheck.knownGood.pass !== true)
+        return 'grader-invalid';
     if (selfCheck && artifact.selfCheck.pass === true) return 'grader-invalid';
     if (!artifact.isolation.ok) return 'isolation';
     if (artifact.agent.timedOut) return 'timeout';
@@ -361,5 +392,5 @@ function usage() {
     return `usage: consumer:mission --repo <path> --issue <n> --issue-repo <owner/name> \\
   --mirror <dir> --grader <path> --workdir <dir> [--ref main] [--context ${CONTEXTS.join('|')}] \\
   [--model <id>] [--opencode <path>] [--timeout <ms>] [--self-check|--no-self-check] [--force] \\
-  [--prompt <extra>] [--agent <name>] [--help]\n`;
+  [--prompt <extra>] [--agent <name>] [--known-good-dir <dir>] [--check-only] [--help]\n`;
 }

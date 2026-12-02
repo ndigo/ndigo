@@ -69,6 +69,20 @@ Failure classes: `install`, `grader-invalid`, `isolation`, `timeout`,
 `context` (no code and heavy documentation reads), `model` (no code), `app`
 (code but grader checks fail), `grader` (unparseable result), `harness`.
 
+## Known-good check
+
+`--self-check` proves the grader rejects the prepared repository. That alone
+cannot distinguish a real rejection from a crashing grader. Pass a prepared
+post-mission checkout to prove the other direction:
+
+```bash
+pnpm consumer:mission ... --known-good-dir ~/Workspace/ndigo-runs/r1/repo --check-only
+```
+
+`--check-only` runs both directions and writes an artifact without invoking the
+agent: the known-good checkout must **pass**, and the prepared repository must
+**fail**. Use it after editing a grader.
+
 ## Graders
 
 A grader is a Node script outside the agent-editable tree:

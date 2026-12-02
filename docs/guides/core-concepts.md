@@ -169,8 +169,10 @@ walk each preset end to end.
 
 ## 5. The package families
 
-The 47 packages group into layers. You do not need all of them; the ones you
-install are the ones your app imports.
+The 52 packages group into families. You do not need all of them; the ones you
+install are the ones your app imports. The enforced dependency ranks live in
+[`src/oxlint/_layers.ts`](../../src/oxlint/_layers.ts) (see also the
+[package map](../architecture/package-map.md)).
 
 | Layer         | Packages                                                                                                                                                | What it gives you                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |

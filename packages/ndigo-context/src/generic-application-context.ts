@@ -41,6 +41,7 @@ import { LifecycleAnnotationProcessor } from '@ndigo/factory';
 import { resolveSchemaConfig } from './schema-config';
 import type { z } from 'zod';
 import { getLogger, type Logger, LoggerFactory, levelToSeverityNumber } from '@ndigo/log';
+import { getErrorMessage } from '@ndigo/util';
 
 const logger = getLogger('ndigo-context:application-context');
 
@@ -736,8 +737,18 @@ export class GenericApplicationContext extends AsEventEmitter(AsModuleResourceLo
      * them to `LoggerFactory`. Absent keys leave the current (default)
      * settings untouched, so module-level `getLogger(...)` and context-injected
      * loggers keep their defaults when no logging config is supplied.
+     *
+     * Ownership (ARC-03): `LoggerFactory` is process-global, so only a ROOT
+     * context (no parent) configures it — a child or feature context that
+     * refreshes later must not reconfigure logging for unrelated contexts.
+     * Two independent root contexts in one process are outside this guard:
+     * the later refresh wins, which is why boot wiring (a single root)
+     * remains the recommended place for logging configuration.
      */
     protected _applyLoggingConfig(): void {
+        if (this.#parent !== null) {
+            return;
+        }
         try {
             const type = this.environment.getProperty('logging.type');
             const threshold = this.environment.getProperty('logging.threshold');
@@ -760,8 +771,10 @@ export class GenericApplicationContext extends AsEventEmitter(AsModuleResourceLo
             if (Object.keys(settings).length > 0) {
                 LoggerFactory.configure(settings as Parameters<typeof LoggerFactory.configure>[0]);
             }
-        } catch {
-            // Logging config is optional; never fail refresh because of it.
+        } catch (error) {
+            // Logging config is optional; never fail refresh because of it —
+            // but report the ignored value instead of swallowing silently.
+            this.getLogger('ndigo-context').warn(`Ignoring invalid logging configuration: ${getErrorMessage(error)}`);
         }
     }
 

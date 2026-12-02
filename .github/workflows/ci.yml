@@ -148,6 +148,9 @@ jobs:
       - name: Build libraries
         run: pnpm build
 
+      - name: Check packaged ESM specifiers
+        run: pnpm check:lib-esm
+
       # Fast gates first (MIN-1): the sub-minute checks below fail the lane in
       # ~1-2 minutes instead of after the heavy test + docs steps.
       - name: Root-tooling lane (node:test)

@@ -68,7 +68,7 @@
     "packages/ndigo-ui-web/docs/llms.txt": "ca8c6a7d03a6ff45f3d2bd148fd0d5319ba0e4d1a8211ed0d6d5bc31a8aa3c7c",
     "packages/ndigo-ui/docs/llms.txt": "a870d34a61a81382fc844e5131a3bf73f6b674d1cd5f64d2251ff65196a0ded0",
     "packages/ndigo-ui/skills/ndigo-ui/SKILL.md": "79fabd8a8787277f88ab877b3173b45f6b7d169dcf934a7461f3567e9ddbd376",
-    "packages/ndigo-util/docs/llms.txt": "b5a3e1522c14c7dddab53d6ca0897bf0456280e0733a7d4596cffd79fecb79eb",
+    "packages/ndigo-util/docs/llms.txt": "6b45c4442238be6c48f9155e21e310f518230379299cedab7de59537a4e9be22",
     "packages/ndigo-view-ejs/docs/llms.txt": "e0dc8d50680179b8da95d1ed8c6e36e7258bbd24b4bcaece14d88fa69058d5fd",
     "packages/ndigo-view-toon/docs/llms.txt": "c3a5fce74b635c92ae873075cd06d820ede603a521f47cfce4d0f7553bdbb158",
     "packages/ndigo-view-webcomponent/docs/llms.txt": "6ebb1c934d09ef9e1f1e2366b07c834fff7058918a0340c53119aa5324eb4a2e",

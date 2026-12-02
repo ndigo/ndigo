@@ -220,6 +220,9 @@ that changes one surface without the other is not finished.
 
 ## See also
 
+- [Application Capabilities](../architecture/capabilities.md) — the reader-facing
+  status of each capability and the gap list.
+
 - [The Ndigo CLI](ndigo-cli.md) — the command surface the
   authoring agent drives
 - [AI Agents & Streaming](ai-agents.md) — the runtime

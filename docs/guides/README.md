@@ -25,6 +25,9 @@ moving the file.
    context bootstrap, hash routing, DOM view targets, router interceptors,
    app-specific tokens, and the `bootWebApp` test harness. Reference
    applications: `apps/08-ndigo-views`, `apps/19-ndigo-hn`.
+4. [Getting Started with an Agent](agent-getting-started.md) — the agent-first
+   path: what the agent may read, copy-paste prompts for the common
+   capabilities, and the checks you run before accepting the diff.
 
 ## Fundamentals
 

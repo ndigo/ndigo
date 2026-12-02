@@ -17,6 +17,10 @@
           "title": "Building a Browser App"
         },
         {
+          "slug": "agent-getting-started",
+          "title": "Getting Started with an Agent"
+        },
+        {
           "slug": "environment-configuration",
           "title": "Environment & Configuration"
         },

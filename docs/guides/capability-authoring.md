@@ -97,6 +97,15 @@ A `writeFile` op copies a template into the application and substitutes
   files (`editJson` reaches only JSON). Write the template so the app adopts it
   by adding one class to its assembly, and say so in the template's header
   comment.
+- An application that adopts the **composition root** exposes
+  `src/assemblies.json`. The capability writes a default-exported
+  `@configuration` and/or a named `beforeStart` hook, then mounts it with
+  `editJson` at `/configurations/<id>` and `/beforeStart/<id>`. No source edit
+  is needed, and `app-boot` sees the contributed routes because the app's
+  `inspect` uses the same composition root. The `authentication` capability is
+  the reference.
+- Otherwise, write the template so the app adopts it by adding one class to its
+  assembly, and say so in the template's header comment.
 
 ## 4. Declared checks
 

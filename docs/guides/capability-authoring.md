@@ -107,6 +107,9 @@ checks that take one, its **target** vocabulary — `mcp-stdio` → `tools/list`
 
 - A **named** capability (`verify --capability <id>`) makes every declared check
   required: a missing script fails instead of skipping.
+- `script:<name>` runs the app's package script `<name>` and requires exit 0.
+  A capability that ships its own behavioral smoke writes that script in the
+  same plan, so `ndigo verify` can run it without a new check handler.
 - `--full` adds the app's `typecheck`, `test`, and `lint` lanes on top.
 - Adding a new check id means: a runtime implementation in
   `packages/ndigo-cli/src/capabilities/verify.ts`, a `checks.json` entry, and

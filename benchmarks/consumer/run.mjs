@@ -285,7 +285,8 @@ function auditIsolation() {
             artifact.isolation.violations.push(path);
         }
     }
-    if (text.includes(ROOT)) artifact.isolation.violations.push(ROOT);
+    const rootBoundary = new RegExp(`${ROOT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`);
+    if (rootBoundary.test(text)) artifact.isolation.violations.push(ROOT);
     artifact.isolation.violations = [...new Set(artifact.isolation.violations)];
     artifact.isolation.ok = artifact.isolation.violations.length === 0;
 }

@@ -13,7 +13,7 @@ import type { CapabilityEntry } from './catalog.js';
 import type { VerifyCheckResult, VerifyOptions, VerifyReport, VerifyStatus } from './report.js';
 
 /** The execution order of known checks. */
-const CHECK_ORDER = ['doctor', 'app-boot', 'mcp-stdio', 'route-parity', 'typecheck', 'test', 'lint'] as const;
+const CHECK_ORDER = ['doctor', 'app-boot', 'mcp-stdio', 'route-parity', 'script', 'typecheck', 'test', 'lint'] as const;
 
 /** The app lanes `--full` adds, on top of the declared checks and `doctor`. */
 const FULL_CHECKS = ['typecheck', 'test', 'lint'] as const;
@@ -142,6 +142,11 @@ async function execute(id: string, target: string | undefined, context: RunConte
             return runMcpCheck(target, context);
         case 'route-parity':
             return runParityCheck(target, context);
+        case 'script':
+            if (target === undefined) {
+                return { status: 'fail', message: 'script check needs a target (`script:<name>`)' };
+            }
+            return runScriptCheck(target, context, true);
         case 'typecheck':
         case 'test':
         case 'lint':
@@ -254,8 +259,8 @@ async function runParityCheck(target: string | undefined, context: RunContext): 
     return { status: 'pass', message: `${mapped.size} tools match the manifest and OpenAPI${note}` };
 }
 
-async function runScriptCheck(id: 'typecheck' | 'test' | 'lint', context: RunContext): Promise<CheckOutcome> {
-    if (!hasScript(context, id)) return { status: 'skip', message: `no "${id}" script` };
+async function runScriptCheck(id: string, context: RunContext, strict = false): Promise<CheckOutcome> {
+    if (!hasScript(context, id)) return missingScript(id, strict);
     const run = await captureAppOnce(context.options.dir, id, `add a "${id}" script`);
     if (run.exitCode !== 0) return { status: 'fail', message: `"${id}" exited ${run.exitCode}${outputTail(run)}` };
     return { status: 'pass' };

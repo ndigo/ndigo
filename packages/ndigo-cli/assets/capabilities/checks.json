@@ -17,6 +17,10 @@
     {
       "id": "typecheck",
       "summary": "The application typechecks after the capability is applied."
+    },
+    {
+      "id": "script",
+      "summary": "Run the capability's verification script and require exit 0."
     }
   ]
 }

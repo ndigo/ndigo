@@ -250,9 +250,9 @@ export class NdDatePicker extends NdElement {
         if (next) spreadProps(next, api.getNextTriggerProps({ view: 'day' }));
         if (viewLabel) {
             viewLabel.textContent = api.visibleRangeText.formatted;
-            // A11Y-05: navigating months replaces the grid silently; the
-            // visible-range label is the month name, so it doubles as the
-            // polite announcement of the change.
+            // Navigating months replaces the grid silently; the visible-range
+            // label is the month name, so it doubles as the polite
+            // announcement of the change (WCAG 4.1.3 status messages).
             viewLabel.setAttribute('aria-live', 'polite');
             viewLabel.setAttribute('aria-atomic', 'true');
         }

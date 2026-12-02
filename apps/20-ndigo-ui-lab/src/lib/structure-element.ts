@@ -36,7 +36,7 @@ function directChildPart<T extends HTMLElement = HTMLElement>(host: HTMLElement,
  * component's parts. Authored overlay parts (title, description, close) are
  * direct children of the content after `ensureOverlayStructure`; a nested
  * dialog's title lives deeper, so an unscoped descendant query would wire the
- * parent's `aria-labelledby` to the child's text (A11Y-06).
+ * parent's `aria-labelledby` to the child's text.
  *
  * @param content - The overlay's `[data-part="content"]` element.
  * @param name - Part name to find.
@@ -153,7 +153,7 @@ function ensureTrigger(host: HTMLElement, label: string): HTMLElement {
  * title/description parts; without a title part the dialog is unnamed. The
  * dialog/drawer READMEs tell authors to put `aria-label` (or
  * `aria-labelledby`) on the element — the content must carry what the author
- * wrote there, not lose it (A11Y-02).
+ * wrote there, not lose it.
  *
  * @param host - The overlay element (dialog, drawer, popover).
  * @param content - The resolved `[data-part="content"]` element.

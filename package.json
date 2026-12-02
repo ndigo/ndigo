@@ -5,7 +5,8 @@
   "description": "The Ndigo framework",
   "type": "module",
   "scripts": {
-    "build": "nx run-many -t build:lib",
+    "build": "nx run-many -t build:lib && node scripts/fix-lib-esm.mjs",
+    "check:lib-esm": "node scripts/check-lib-esm.mjs",
     "mirror:pack": "node scripts/pack-consumer-mirror.mjs",
     "build:all": "pnpm --filter todomvc-svelte build && pnpm --filter todomvc-vue build && pnpm --filter todomvc-react build && pnpm --filter todomvc-javascript-es6-webpack build",
     "test:benchmark": "node scripts/benchmark-quarantine.mjs ndigo",

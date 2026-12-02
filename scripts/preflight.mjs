@@ -31,6 +31,7 @@ const FULL_STEPS = [
     { label: 'agent content drift', script: 'agent-content:check' },
     { label: 'dead-code check (knip)', script: 'audit:dead' },
     { label: 'build libraries', script: 'build' },
+    { label: 'packaged ESM specifiers', script: 'check:lib-esm' },
     { label: 'agent command contract', script: 'check:commands' },
     { label: 'example apps boot + probe', script: 'apps:smoke' },
     { label: 'strict type-check', script: 'typecheck' },

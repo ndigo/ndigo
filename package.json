@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "nx run-many -t build:lib",
+    "mirror:pack": "node scripts/pack-consumer-mirror.mjs",
     "build:all": "pnpm --filter todomvc-svelte build && pnpm --filter todomvc-vue build && pnpm --filter todomvc-react build && pnpm --filter todomvc-javascript-es6-webpack build",
     "test:benchmark": "node scripts/benchmark-quarantine.mjs ndigo",
     "test:benchmark:react": "pnpm exec tsx scripts/benchmark-dom.ts --impl react",

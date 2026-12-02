@@ -280,6 +280,28 @@ the integration layer; package-manager sections follow the
   [manifest dependency sections](#manifest-dependency-sections) contract plus
   the `@ndigo/*` `~0.0.1` protocol.
 
+### Consumer package mirror
+
+A repository outside this monorepo cannot install `@ndigo/*` from npm before
+1.0. To validate a consumer against local packages, build and pack the public
+surface into a mirror:
+
+```bash
+pnpm mirror:pack --out /tmp/ndigo-mirror
+```
+
+The mirror contains one tarball per public `packages/*` package, plus:
+
+- `manifest.json` — source commit, timestamp, package names/versions/tarballs;
+- `overrides.yaml` — the `pnpm.overrides` block a consumer merges into its
+  `pnpm-workspace.yaml`;
+- `README.md` — the same provenance in one line.
+
+Add `--skip-build` when `lib/` is already current. Add `--verify` to install the
+mirror in a clean temporary consumer and run `ndigo doctor --json`; it also
+asserts the lockfile contains no `link:` or source-checkout path. The mirror is
+a stand-in for publishing, not a replacement for the 1.0 release gate.
+
 ### Dependency hygiene
 
 - Do not add vulnerable transitive deps. After changing any manifest, run

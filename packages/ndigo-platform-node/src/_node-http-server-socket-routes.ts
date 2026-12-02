@@ -39,7 +39,8 @@ export class SocketRouteIndex {
      * captured params is NOT automatically static — a bare `**` fallback
      * matches every concrete path with no params, so memoizing it would key
      * the cache by unbounded request input. Only mappings whose pattern is
-     * verifiably static may set `memoizable` (PL-8, SEC hardening).
+     * verifiably static may set `memoizable` (PL-8; hardening carried
+     * forward by the 2026-12 comprehensive review).
      *
      * @param path - The request path.
      * @param memoizable - Whether the matched mapping is a known-static

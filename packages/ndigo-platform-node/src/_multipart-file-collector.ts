@@ -68,7 +68,7 @@ export function collectFile(
         };
 
         /**
-         * Writes one chunk honoring the target's backpressure (PERF-02): when
+         * Writes one chunk honoring the target's backpressure: when
          * the OS write buffer saturates, the part stream is paused and
          * resumes on `drain`, so a slow temp filesystem cannot queue the
          * whole upload in memory behind the fd.

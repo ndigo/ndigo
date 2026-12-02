@@ -119,7 +119,7 @@ export class NodeHTTPRequestPipeline {
                 // contract (`data[key]` becomes an array on repeats). The
                 // array is created once and grown by push — spreading the
                 // accumulated array per repeat is O(k²) copies on
-                // attacker-controlled keys (PERF-05).
+                // attacker-controlled keys.
                 if (Object.hasOwn(data, key)) {
                     const existing = data[key];
                     if (Array.isArray(existing)) {
@@ -161,7 +161,8 @@ export class NodeHTTPRequestPipeline {
             // Memoize the probe only when the matched mapping's pattern is
             // verifiably static: a bare `**` fallback also matches with
             // `route.params === null`, so parameterization alone is not the
-            // boundedness criterion (PL-8, SEC hardening).
+            // boundedness criterion (PL-8; hardening carried forward by the
+            // 2026-12 comprehensive review).
             if (!noHandler && this.#host.hasSocketHandler(route.path, isStaticRoutePattern(route.pattern))) {
                 // A WebSocket-only endpoint (socketMapped) reached through a
                 // plain HTTP request: the method exists but only for upgraded
@@ -322,7 +323,7 @@ export class NodeHTTPRequestPipeline {
 
         // Assemble once at the end: per-segment string concatenation copies
         // the accumulated path on every segment — O(segments × length) on
-        // attacker-controlled URLs (PERF-05).
+        // attacker-controlled URLs.
         const cleanedSegments: string[] = [];
         const pathPartsLength = pathParts.length;
         for (let index = 0; index < pathPartsLength; index++) {

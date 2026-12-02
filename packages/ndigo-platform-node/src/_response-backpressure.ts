@@ -12,7 +12,7 @@ import type { ServerResponse } from 'node:http';
  * suspended producer. All three listeners (`drain`, `close`, `error`) are
  * removed the moment one settles: a `once()`-race leaks the losing listener
  * on the response, and repeated backpressure episodes on one long response
- * accumulate listeners until `MaxListenersExceededWarning` (PERF-03).
+ * accumulate listeners until `MaxListenersExceededWarning`.
  *
  * @param res - The response awaiting backpressure relief.
  * @returns `true` when the response drained, `false` when it closed (or

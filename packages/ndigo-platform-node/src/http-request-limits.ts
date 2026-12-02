@@ -190,7 +190,7 @@ export function parseBody(contentType: string | undefined, raw: Buffer): BodyPar
         const value: Record<string, unknown> = Object.create(null);
         for (const [key, val] of params) {
             // Same O(k) growth as the query/upgrade codecs — repeated keys
-            // push into one array instead of re-copying it (PERF-05).
+            // push into one array instead of re-copying it.
             if (Object.hasOwn(value, key)) {
                 const existing = value[key];
                 if (Array.isArray(existing)) {

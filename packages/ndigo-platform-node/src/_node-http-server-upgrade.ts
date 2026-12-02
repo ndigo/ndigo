@@ -136,7 +136,7 @@ export function createWebSocketServer(host: NodeUpgradeHost, server: Server): We
         if (queryString) {
             for (const [key, value] of new URLSearchParams(queryString)) {
                 // Same O(k) growth as the HTTP path — see the repeated-key
-                // note there (PERF-05).
+                // note there — same O(k) growth rule.
                 if (Object.hasOwn(query, key)) {
                     const existing = query[key];
                     if (Array.isArray(existing)) {
@@ -167,7 +167,7 @@ export function createWebSocketServer(host: NodeUpgradeHost, server: Server): We
         // travels with the entry so `connection` can remove it: a consumed
         // handshake becomes a long-lived WebSocket, and a socket-scoped
         // listener capturing `req` would retain the request's state for the
-        // connection's whole lifetime (PERF-04).
+        // connection's whole lifetime.
         if (accepts) {
             const reap = (): void => {
                 pendingUpgrades.delete(req);

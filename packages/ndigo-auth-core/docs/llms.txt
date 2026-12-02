@@ -11,6 +11,10 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 - `@ndigo/auth-core/scrypt`
 
+## Capabilities
+
+- `authentication` — Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter. Packages: `@ndigo/auth-core`, `@ndigo/auth-server`. Guide: `authentication-and-sessions`.
+
 ## Public exports
 
 - `Principal` *(type)* — Represents an authenticated user or entity in the system.

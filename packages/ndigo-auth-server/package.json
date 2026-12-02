@@ -43,5 +43,10 @@
     "api",
     "docs",
     "lib"
-  ]
+  ],
+  "ndigo": {
+    "capabilities": [
+      "authentication"
+    ]
+  }
 }

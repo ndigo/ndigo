@@ -82,6 +82,7 @@ describe('shipped catalog', () => {
         expect(catalog.capabilities.map((capability) => capability.id)).toEqual([
             'agent-model',
             'agent-surface',
+            'authentication',
             'background-jobs',
             'shared-cache',
         ]);
@@ -98,6 +99,8 @@ describe('shipped catalog', () => {
         expect(facts.get('@ndigo/mcp')?.capabilities).toEqual(['agent-surface']);
         expect(facts.get('@ndigo/ai')?.capabilities).toEqual(['agent-model']);
         expect(facts.get('@ndigo/ai-sdk')?.capabilities).toEqual(['agent-model']);
+        expect(facts.get('@ndigo/auth-core')?.capabilities).toEqual(['authentication']);
+        expect(facts.get('@ndigo/auth-server')?.capabilities).toEqual(['authentication']);
     });
 });
 
@@ -249,7 +252,7 @@ describe('ndigo capabilities', () => {
         expect(result.code).toBe(0);
         expect(JSON.parse(result.out)).toEqual({
             valid: true,
-            capabilities: 4,
+            capabilities: 5,
             items: expect.any(Number),
             errors: [],
         });

@@ -146,7 +146,7 @@ async function execute(id: string, target: string | undefined, context: RunConte
             if (target === undefined) {
                 return { status: 'fail', message: 'script check needs a target (`script:<name>`)' };
             }
-            return runScriptCheck(target, context, true);
+            return runScriptCheck(target, context, context.options.capability !== undefined);
         case 'typecheck':
         case 'test':
         case 'lint':

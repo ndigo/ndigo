@@ -13,7 +13,7 @@ import {
 } from './oidc-types.js';
 import { InMemoryPendingAuthorizationStore, InMemoryRefreshTokenStore } from './oidc-stores.js';
 import { fetchOidcJson } from './_oidc-http.js';
-import { hashRefreshToken, pkceCodeChallenge, principalFromPayload } from './_oidc-helpers.js';
+import { hashRefreshToken, pkceCodeChallenge, principalFromPayload, assertTrustedUrl } from './_oidc-helpers.js';
 import { CODE_VERIFIER_BYTES, DEFAULT_AUTHORIZATION_TTL_MS } from './_oidc-constants.js';
 import type { OIDCVerifier } from './_oidc-verifier.js';
 
@@ -50,7 +50,9 @@ export class OIDCTokenFlow {
         const doc = this.#config.discovery ? await this.#verifier.ensureDiscovery() : null;
         const authorizationEndpoint = doc
             ? doc.authorizationEndpoint
-            : `${this.#config.issuer.replace(/\/$/, '')}/authorize`;
+            : // Without discovery the endpoint is issuer-derived; the same
+              // HTTPS (loopback-exempt) rule discovery endpoints obey applies.
+              this.#trustedIssuerEndpoint('authorize');
 
         const state = randomToken(32);
         const nonce = randomToken(32);
@@ -94,7 +96,7 @@ export class OIDCTokenFlow {
         await this.#pending.delete(state);
 
         const doc = this.#config.discovery ? await this.#verifier.ensureDiscovery() : null;
-        const tokenEndpoint = doc ? doc.tokenEndpoint : `${this.#config.issuer.replace(/\/$/, '')}/token`;
+        const tokenEndpoint = doc ? doc.tokenEndpoint : this.#trustedIssuerEndpoint('token');
 
         let rawResponse: unknown;
         try {
@@ -120,9 +122,14 @@ export class OIDCTokenFlow {
         const principal = principalFromPayload(payload);
 
         // Bind the refresh token to the verified subject: refresh() redeems
-        // only tokens this adapter captured, and only for that principal.
+        // only tokens this adapter captured, and only for that principal. The
+        // nonce is recorded too — the refresh grant must return a matching
+        // nonce (OIDC Core §12.2), so the check has something to compare.
         if (tokens.refreshToken !== null) {
-            await this.#refresh.set(hashRefreshToken(tokens.refreshToken), { subject: principal.id });
+            await this.#refresh.set(hashRefreshToken(tokens.refreshToken), {
+                subject: principal.id,
+                nonce: pending.nonce,
+            });
         }
 
         return {
@@ -161,7 +168,7 @@ export class OIDCTokenFlow {
         }
 
         const doc = this.#config.discovery ? await this.#verifier.ensureDiscovery() : null;
-        const tokenEndpoint = doc ? doc.tokenEndpoint : `${this.#config.issuer.replace(/\/$/, '')}/token`;
+        const tokenEndpoint = doc ? doc.tokenEndpoint : this.#trustedIssuerEndpoint('token');
 
         let rawResponse: unknown;
         try {
@@ -207,7 +214,13 @@ export class OIDCTokenFlow {
         }
 
         const tokens = this.#assertTokenResponse(rawResponse);
-        const payload = await this.#verifier.verifyIdToken(tokens.idToken, null);
+        // OIDC Core §12.2: the nonce claim is optional in a refreshed ID
+        // token but, when present, must match the original request. The
+        // exchange stored the request's nonce on the binding; bindings
+        // persisted before that field existed skip the check (`null`).
+        const payload = await this.#verifier.verifyIdToken(tokens.idToken, binding.nonce ?? null, {
+            allowMissingNonce: true,
+        });
         const principal = principalFromPayload(payload);
         if (principal.id !== binding.subject) {
             throw new OIDCError('invalid_token', 'ID token subject does not match the refresh-token binding');
@@ -226,6 +239,23 @@ export class OIDCTokenFlow {
             expiresAt: tokens.expiresIn !== null ? Date.now() + tokens.expiresIn * 1000 : null,
             refreshToken: tokens.refreshToken,
         };
+    }
+
+    /**
+     * Builds an issuer-derived endpoint (`/authorize`, `/token`) and enforces
+     * the HTTPS (loopback-exempt) trust rule — without discovery there is no
+     * validated document to check the endpoint against, so the check runs on
+     * the derived URL itself (SEC-03).
+     *
+     * @param path - The endpoint path relative to the issuer.
+     * @returns The trusted endpoint URL string.
+     * @throws `OIDCError('configuration')` when the issuer is not HTTPS (and
+     *   not loopback).
+     */
+    #trustedIssuerEndpoint(path: string): string {
+        const endpoint = `${this.#config.issuer.replace(/\/$/, '')}/${path}`;
+        assertTrustedUrl(new URL(endpoint), `issuer-derived ${path} endpoint`);
+        return endpoint;
     }
 
     /** Validates the token-endpoint response shape before any claim work. */

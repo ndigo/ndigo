@@ -56,16 +56,24 @@ export class OIDCVerifier {
      *
      * @param token - The ID token.
      * @param expectedNonce - The nonce to enforce, or `null`.
+     * @param options - Verification-phase options. `allowMissingNonce` marks
+     *   the refresh-grant phase (OIDC Core §12.2): a refreshed ID token may
+     *   omit the nonce claim, but one that carries a non-matching nonce is
+     *   rejected. The initial exchange requires the nonce outright.
      * @returns The verified payload.
      */
-    async verifyIdToken(token: string, expectedNonce: string | null): Promise<JWTPayload> {
+    async verifyIdToken(
+        token: string,
+        expectedNonce: string | null,
+        options: { allowMissingNonce?: boolean } = {}
+    ): Promise<JWTPayload> {
         let payload: JWTPayload;
         try {
             payload = decodeJwt(token);
         } catch (error) {
             throw new OIDCError('malformed_token', 'ID token is not a decodable JWT', { cause: error });
         }
-        this.#assertClaims(payload, expectedNonce);
+        this.#assertClaims(payload, expectedNonce, options.allowMissingNonce === true);
 
         const validator = this.#config.tokenValidator;
         if (validator) {
@@ -132,7 +140,12 @@ export class OIDCVerifier {
 
     /** Resolves the JWKS source, from discovery when enabled. */
     async #resolveJwksUrl(): Promise<string | null> {
-        if (this.#config.jwksUrl) return this.#config.jwksUrl;
+        if (this.#config.jwksUrl) {
+            // A configured `jwksUrl` skips discovery, so the HTTPS guard must
+            // run here too — the same trust rule discovery endpoints obey.
+            assertTrustedUrl(new URL(this.#config.jwksUrl), 'configured jwksUrl');
+            return this.#config.jwksUrl;
+        }
         if (this.#config.discovery) {
             const doc = await this.ensureDiscovery();
             if (doc.jwksUri) return doc.jwksUri;
@@ -152,7 +165,7 @@ export class OIDCVerifier {
     }
 
     /** Claim-level validation shared by every verification path. */
-    #assertClaims(payload: JWTPayload, expectedNonce: string | null): void {
+    #assertClaims(payload: JWTPayload, expectedNonce: string | null, allowMissingNonce: boolean): void {
         if (payload.iss !== this.#config.issuer) {
             throw new OIDCError('invalid_token', 'ID token issuer does not match the configured issuer');
         }
@@ -174,8 +187,17 @@ export class OIDCVerifier {
         if (payload.nbf !== undefined && (typeof payload.nbf !== 'number' || payload.nbf - skew > now)) {
             throw new OIDCError('invalid_token', 'ID token is not yet valid');
         }
-        if (expectedNonce !== null && payload.nonce !== expectedNonce) {
-            throw new OIDCError('invalid_nonce', 'ID token nonce does not match the authorization request');
+        if (expectedNonce !== null) {
+            // Refresh phase (OIDC Core §12.2): the nonce claim is optional in
+            // a refreshed ID token but, when present, MUST match the original
+            // authorization request. The initial exchange has no such
+            // exemption — a request that sent a nonce must get it back.
+            if (payload.nonce === undefined && allowMissingNonce) {
+                return;
+            }
+            if (payload.nonce !== expectedNonce) {
+                throw new OIDCError('invalid_nonce', 'ID token nonce does not match the authorization request');
+            }
         }
     }
 }

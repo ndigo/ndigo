@@ -7,6 +7,7 @@ import {
     AbstractPlatformArgumentResolver,
     passthroughArgumentValue,
 } from '@ndigo/dispatcher';
+import { mergeOwnProperties } from '@ndigo/core';
 import { Route } from '@ndigo/router';
 import { getNodeRequest } from './node-request';
 
@@ -86,7 +87,9 @@ export class NodeRequestPartMethodArgumentResolver extends AbstractPlatformArgum
         let bound = value;
         if (parameter.target && value && typeof value === 'object' && !Array.isArray(value)) {
             instance = new parameter.target();
-            Object.assign(instance, value);
+            // Own-property merge: a parsed `{"__proto__": …}` must not swap the
+            // DTO's prototype before validation runs.
+            mergeOwnProperties(instance, value as Record<string, unknown>);
             bound = instance;
         }
 

@@ -5,6 +5,27 @@ import { HTTP, RequestAwareHTTPInterceptor } from '@ndigo/http';
 import { AuthSession } from '@ndigo/auth-core';
 
 /**
+ * Configuration for {@link AuthHeaderInterceptor}.
+ *
+ * @example
+ * ```ts
+ * const value = {} as AuthHeaderInterceptorOptions;
+ * ```
+ */
+export interface AuthHeaderInterceptorOptions {
+    /**
+     * Request-URL origins the session token may be attached to (SEC-05).
+     * Default `null` — the token is attached to every request on the client,
+     * which is safe when the client is dedicated to the application's own
+     * API but leaks the session to any third-party URL the client also
+     * serves. List origins (`'https://api.example.com'`) to restrict
+     * injection to them; requests to any other origin go out without the
+     * header.
+     */
+    origins?: readonly string[] | null;
+}
+
+/**
  * HTTP interceptor that injects an `Authorization: Bearer <token>` header
  * into outgoing requests when a valid session is available.
  *
@@ -43,14 +64,18 @@ export class AuthHeaderInterceptor implements RequestAwareHTTPInterceptor {
     }
 
     readonly #session: AuthSession;
+    readonly #origins: ReadonlySet<string> | null;
 
     /**
      * Creates the interceptor over an auth session.
      *
      * @param session - The session providing the current auth token.
+     * @param options - Injection scoping (`origins`); see
+     *   {@link AuthHeaderInterceptorOptions}.
      */
-    constructor(session: AuthSession) {
+    constructor(session: AuthSession, options: AuthHeaderInterceptorOptions = {}) {
         this.#session = session;
+        this.#origins = options.origins === undefined ? null : new Set(options.origins);
     }
 
     /**
@@ -58,10 +83,18 @@ export class AuthHeaderInterceptor implements RequestAwareHTTPInterceptor {
      *
      * @param request - The outgoing request.
      * @param _http - The HTTP client executing the request.
-     * @returns A cloned request with the header set, or void when no token is available.
+     * @returns A cloned request with the header set, or void when no token is
+     *   available or the destination is outside the configured origins.
      */
     async preRequest(request: Request, _http: HTTP): Promise<Request | void> {
         if (!this.#session.isAuthenticated || !this.#session.token) {
+            return;
+        }
+
+        // SEC-05: when origins are configured, a session token is a
+        // same-trust-domain credential — attaching it to an arbitrary
+        // third-party URL hands it to that server.
+        if (this.#origins !== null && !this.#origins.has(new URL(request.url).origin)) {
             return;
         }
 

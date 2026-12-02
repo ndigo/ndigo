@@ -45,6 +45,24 @@ let leakedBody = '';
 
 const issuer = () => `${ISSUER_BASE}:${port}`;
 
+/**
+ * Hand-rolled three-segment JWT with passable claims (unsigned). `decodeJwt`
+ * and the claim assertions succeed, so execution reaches JWKS resolution —
+ * where the SEC-03 URL guard (or, on loopback, the signature check) decides.
+ */
+function claimCompliantJwt(issuerOverride = 'https://auth.example.com'): string {
+    const encode = (value: object): string => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const header = encode({ alg: 'RS256', typ: 'JWT' });
+    const payload = encode({
+        iss: issuerOverride,
+        aud: 'my-client',
+        sub: 'u1',
+        exp: Math.floor(Date.now() / 1000) + 600,
+        iat: Math.floor(Date.now() / 1000),
+    });
+    return `${header}.${payload}.c2lnbmF0dXJl`;
+}
+
 function readBody(req: IncomingMessage): Promise<string> {
     const { promise, resolve } = Promise.withResolvers<string>();
     let data = '';
@@ -435,6 +453,57 @@ describe('OIDCAdapter full authorization-code flow', () => {
         await expect(adapter.createAuthorizationRequest()).rejects.toMatchObject({ code: 'configuration' });
     });
 
+    test('a non-discovery plain-HTTP off-loopback issuer is rejected (SEC-03)', async () => {
+        // Without discovery the authorize/token endpoints are issuer-derived;
+        // the HTTPS (loopback-exempt) rule must apply to them too. A valid
+        // HTTPS JWKS keeps the adapter constructible; the issuer itself fails.
+        const adapter = new OIDCAdapter({
+            issuer: 'http://example.invalid',
+            clientId: 'my-client',
+            redirectUri: 'https://myapp.com/callback',
+            jwksUrl: 'https://jwks.example.com/keys',
+        });
+        await expect(adapter.createAuthorizationRequest()).rejects.toMatchObject({ code: 'configuration' });
+    });
+
+    test('a non-discovery loopback issuer still works over plain HTTP (SEC-03 loopback exemption)', async () => {
+        const adapter = new OIDCAdapter({
+            issuer: `http://127.0.0.1:${port}`,
+            clientId: 'my-client',
+            redirectUri: 'https://myapp.com/callback',
+            jwksUrl: `http://127.0.0.1:${port}/jwks`,
+        });
+        const request = await adapter.createAuthorizationRequest();
+        expect(request.url).toContain('/authorize?');
+    });
+
+    test('a configured plain-HTTP off-loopback jwksUrl is rejected (SEC-03)', async () => {
+        const adapter = new OIDCAdapter({
+            issuer: 'https://auth.example.com',
+            clientId: 'my-client',
+            redirectUri: 'https://myapp.com/callback',
+            jwksUrl: 'http://jwks.example.invalid/keys',
+        });
+        // `validate` is the path that resolves JWKS; the guard must fire
+        // before any fetch (the host is unreachable on purpose). The token
+        // carries passable claims so execution reaches JWKS resolution.
+        await expect(adapter.validate(claimCompliantJwt())).rejects.toMatchObject({ code: 'configuration' });
+    });
+
+    test('a configured loopback jwksUrl is accepted (SEC-03 loopback exemption)', async () => {
+        const adapter = new OIDCAdapter({
+            issuer: `http://127.0.0.1:${port}`,
+            clientId: 'my-client',
+            redirectUri: 'https://myapp.com/callback',
+            jwksUrl: `http://127.0.0.1:${port}/jwks`,
+        });
+        // A syntactically valid token with mismatched claims fails signature
+        // validation — `validate` maps that to `null` — while a configuration
+        // guard rejection would throw. Null here proves the loopback JWKS was
+        // accepted and the failure is the (intended) signature mismatch.
+        await expect(adapter.validate(claimCompliantJwt(issuer()))).resolves.toBeNull();
+    });
+
     test('getEndSessionUrl resolves from discovery', async () => {
         const adapter = makeAdapter();
         expect(await adapter.getEndSessionUrl('id-token-hint')).toBe(`${issuer()}/logout?id_token_hint=id-token-hint`);
@@ -566,6 +635,59 @@ describe('OIDCAdapter refresh-token grant', () => {
         refreshAlg = 'HS256';
 
         await expect(adapter.refresh(refreshToken)).rejects.toMatchObject({ code: 'invalid_token' });
+    });
+
+    test('a refreshed ID token carrying a mismatched nonce is rejected (SEC-04)', async () => {
+        const adapter = makeAdapter();
+        const refreshToken = await exchangeForRefreshToken(adapter);
+        // The stub's refreshed ID token normally omits the nonce (allowed);
+        // an override that carries a different one must fail the grant.
+        const wrongNonceToken = await new SignJWT({ sub: '42', name: 'Flow User', nonce: 'not-the-original' })
+            .setProtectedHeader({ alg: 'RS256' })
+            .setIssuer(issuer())
+            .setAudience('my-client')
+            .setExpirationTime('1h')
+            .sign(privateKey);
+        refreshOverride = {
+            status: 200,
+            body: {
+                access_token: 'at-nonce',
+                id_token: wrongNonceToken,
+                token_type: 'Bearer',
+                expires_in: 3600,
+            },
+        };
+
+        await expect(adapter.refresh(refreshToken)).rejects.toMatchObject({ code: 'invalid_nonce' });
+    });
+
+    test('a refreshed ID token with the original nonce is accepted (SEC-04 continuity)', async () => {
+        const adapter = makeAdapter();
+        const request = await adapter.createAuthorizationRequest();
+        noncesByCode.set('refresh-code', request.nonce);
+        const result = await adapter.exchangeCodeForTokens('refresh-code', request.state);
+        expect(result.refreshToken).toBe('rt-1');
+
+        // The stub's refreshed token normally omits the nonce; the override
+        // carries the EXACT nonce from the original authorization request.
+        const matchingToken = await new SignJWT({ sub: '42', name: 'Flow User', nonce: request.nonce })
+            .setProtectedHeader({ alg: 'RS256' })
+            .setIssuer(issuer())
+            .setAudience('my-client')
+            .setExpirationTime('1h')
+            .sign(privateKey);
+        refreshOverride = {
+            status: 200,
+            body: {
+                access_token: 'at-nonce-ok',
+                id_token: matchingToken,
+                token_type: 'Bearer',
+                expires_in: 3600,
+            },
+        };
+
+        const refreshed = await adapter.refresh(result.refreshToken ?? '');
+        expect(refreshed.principal?.id).toBe('42');
     });
 
     test('a shared refreshStore lets another instance redeem the token', async () => {

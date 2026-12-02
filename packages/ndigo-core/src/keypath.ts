@@ -4,6 +4,15 @@
 import { KeypathToken } from './keypath-converter.js';
 
 /**
+ * Key names that reach the prototype chain and must never be written through
+ * a data-driven keypath: `__proto__` swaps the target's prototype,
+ * `constructor` reaches the owning function (whose `prototype` is mutable on
+ * function-based targets), and `prototype` mutates a constructor. DataBinder
+ * feeds these from request bodies, so every consumer shares one denylist.
+ */
+const UNSAFE_KEYPATH_KEYS: ReadonlySet<string> = new Set(['__proto__', 'prototype', 'constructor']);
+
+/**
  * Reads the value at `tokens` in `obj`, returning `undefined` when the path
  * is absent or leaves the object graph.
  *
@@ -28,9 +37,30 @@ export function getPath(tokens: KeypathToken[], obj: unknown): unknown {
 }
 
 /**
+ * Returns whether every token in `tokens` is safe to write: no segment may
+ * name `__proto__`, `prototype`, or `constructor` (string form), and numeric
+ * tokens must be non-negative integers.
+ *
+ * @param tokens - The parsed keypath tokens.
+ * @returns Whether the path is safe for `setPath`.
+ *
+ * @example
+ * ```ts
+ * isSafeKeypath(['user', 'name']); // true
+ * isSafeKeypath(['__proto__', 'x']); // false
+ * ```
+ */
+export function isSafeKeypath(tokens: KeypathToken[]): boolean {
+    return tokens.every((token) =>
+        typeof token === 'number' ? Number.isInteger(token) && token >= 0 : !UNSAFE_KEYPATH_KEYS.has(token)
+    );
+}
+
+/**
  * Sets `value` at `tokens` in `obj`, preserving class-instance prototypes
  * (mutating in place) and using immutable spread for plain and null-prototype
- * objects. Returns the (possibly new) root object.
+ * objects. Returns the (possibly new) root object, or `obj` unchanged when the
+ * path is unsafe (see `isSafeKeypath`).
  *
  * An empty token list replaces the root: `setPath([], value, obj)` returns
  * `value`.
@@ -47,6 +77,11 @@ export function getPath(tokens: KeypathToken[], obj: unknown): unknown {
  */
 export function setPath(tokens: KeypathToken[], value: unknown, obj: unknown): unknown {
     if (tokens.length === 0) return value;
+    // A keypath is request input (DataBinder binds body keys); a segment named
+    // `__proto__`/`prototype`/`constructor` would mutate the target's
+    // prototype chain or the owning constructor, so the write is refused and
+    // the root returned unchanged.
+    if (!isSafeKeypath(tokens)) return obj;
     const head = tokens[0];
     const tail = tokens.slice(1);
     const current = (obj as Record<PropertyKey, unknown> | undefined)?.[head];

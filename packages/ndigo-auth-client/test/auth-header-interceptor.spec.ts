@@ -61,4 +61,46 @@ describe('AuthHeaderInterceptor', () => {
 
         expect(result).toBeUndefined();
     });
+
+    describe('origin scoping (SEC-05)', () => {
+        function authenticatedSession(): DefaultAuthSession {
+            const session = new DefaultAuthSession();
+            session.setPrincipal(new AnonymousPrincipal(), 'session-token');
+            return session;
+        }
+
+        test('injects into a configured origin', async () => {
+            const interceptor = new AuthHeaderInterceptor(authenticatedSession(), {
+                origins: ['https://api.example.com'],
+            });
+
+            const result = await interceptor.preRequest(new Request('https://api.example.com/me'), new HTTP());
+
+            expect((result as Request).headers.get('Authorization')).toBe('Bearer session-token');
+        });
+
+        test('does not inject into an origin outside the allowlist', async () => {
+            const interceptor = new AuthHeaderInterceptor(authenticatedSession(), {
+                origins: ['https://api.example.com'],
+            });
+
+            const result = await interceptor.preRequest(
+                new Request('https://third-party.example.net/feed'),
+                new HTTP()
+            );
+
+            expect(result).toBeUndefined();
+        });
+
+        test('a non-configured interceptor keeps injecting everywhere (existing contract)', async () => {
+            const interceptor = new AuthHeaderInterceptor(authenticatedSession());
+
+            const result = await interceptor.preRequest(
+                new Request('https://third-party.example.net/feed'),
+                new HTTP()
+            );
+
+            expect((result as Request).headers.get('Authorization')).toBe('Bearer session-token');
+        });
+    });
 });

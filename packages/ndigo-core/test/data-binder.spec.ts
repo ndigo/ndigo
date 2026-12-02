@@ -2,7 +2,7 @@
  */
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { DataBinder } from '../src/data-binder';
-import { MutablePropertyValues } from '../src/property-value';
+import { MutablePropertyValues, PropertyValue } from '../src/property-value';
 
 describe('DataBinder', () => {
     let db: DataBinder;
@@ -16,6 +16,45 @@ describe('DataBinder', () => {
     afterEach(() => {
         db = undefined as unknown as DataBinder;
         target = undefined as unknown as Record<string, unknown>;
+    });
+
+    test('it refuses prototype-chain keypaths instead of swapping the target prototype (SEC-01)', () => {
+        class ProfileForm {
+            name = '';
+        }
+        const instance = new ProfileForm();
+
+        // `constructor.prototype.x` must not replace the class prototype, and
+        // a class target makes the assignment throw today — both are refused.
+        const ctorBinder = new DataBinder(instance, 'profile');
+        ctorBinder.bind(new MutablePropertyValues([new PropertyValue('constructor.prototype.polluted', 'PWNED')]));
+        expect(ctorBinder.result).toBe(instance);
+        expect((instance as unknown as Record<string, unknown>).polluted).toBeUndefined();
+        expect((new ProfileForm() as unknown as Record<string, unknown>).polluted).toBeUndefined();
+
+        // `__proto__.x` must not swap the instance prototype.
+        const protoBinder = new DataBinder(instance, 'profile');
+        protoBinder.bind(new MutablePropertyValues([new PropertyValue('__proto__.isAdmin', 'true')]));
+        expect(protoBinder.result).toBe(instance);
+        expect((instance as unknown as Record<string, unknown>).isAdmin).toBeUndefined();
+        expect(Object.getPrototypeOf(instance)).toBe(ProfileForm.prototype);
+        expect(instance).toBeInstanceOf(ProfileForm);
+    });
+
+    test('it keeps binding subsequent safe properties after a refused keypath', () => {
+        class ProfileForm {
+            name = '';
+        }
+        const instance = new ProfileForm();
+        const binder = new DataBinder(instance, 'profile');
+        const mpv = new MutablePropertyValues();
+        mpv.addPropertyValue('__proto__.isAdmin', 'true');
+        mpv.addPropertyValue('name', 'Ada');
+        binder.bind(mpv);
+
+        expect(binder.result).toBe(instance);
+        expect(instance.name).toBe('Ada');
+        expect((instance as unknown as Record<string, unknown>).isAdmin).toBeUndefined();
     });
 
     test('it should bind data to empty objects', () => {

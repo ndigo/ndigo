@@ -165,16 +165,18 @@ export class CSRFInterceptor implements RouteHandlerInterceptor {
                 ? (request.body[this.#fieldName] as string | undefined)
                 : undefined);
 
-        // Constant-time compare of the bearer secret. A length guard
-        // runs first so a length-mismatched token is rejected (no throw) —
-        // `timingSafeEqual` itself throws on unequal buffer lengths.
-        if (
-            typeof submitted === 'string' &&
-            submitted.length > 0 &&
-            submitted.length === token.length &&
-            timingSafeEqual(Buffer.from(submitted), Buffer.from(token))
-        ) {
-            return true;
+        // Constant-time compare of the bearer secret. Both buffers are
+        // constructed first and compared by BYTE length: a length guard on
+        // the JS strings would pass a same-character-count multibyte value
+        // (`é`.repeat(43)) whose UTF-8 encoding is longer, and
+        // `timingSafeEqual` throws `RangeError` on unequal buffer lengths —
+        // turning a clean 403 into a 500.
+        const submittedBuffer = typeof submitted === 'string' && submitted.length > 0 ? Buffer.from(submitted) : null;
+        const tokenBuffer = Buffer.from(token);
+        if (submittedBuffer !== null && submittedBuffer.length === tokenBuffer.length) {
+            if (timingSafeEqual(submittedBuffer, tokenBuffer)) {
+                return true;
+            }
         }
 
         this.#reject(route, 'Invalid CSRF token');

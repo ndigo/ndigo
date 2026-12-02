@@ -92,6 +92,30 @@ describe('JWTAdapter token issuance', () => {
         });
         await expect(adapter.issueTokens({ id: 'alice' })).rejects.toBeInstanceOf(JWTTokenError);
     });
+
+    test('a plain-HTTP off-loopback jwksUrl is rejected at construction (SEC-03)', () => {
+        expect(
+            () =>
+                new JWTAdapter({
+                    issuer: 'https://ndigo.example.com',
+                    audience: 'ndigo-api',
+                    algorithm: 'RS256',
+                    jwksUrl: 'http://jwks.example.invalid/keys',
+                })
+        ).toThrow(/must use HTTPS/);
+    });
+
+    test('a loopback jwksUrl is accepted at construction (SEC-03 loopback exemption)', () => {
+        expect(
+            () =>
+                new JWTAdapter({
+                    issuer: 'https://ndigo.example.com',
+                    audience: 'ndigo-api',
+                    algorithm: 'RS256',
+                    jwksUrl: 'http://127.0.0.1:1/keys',
+                })
+        ).not.toThrow();
+    });
 });
 
 describe('JWTAdapter revocation via ver claim', () => {

@@ -745,7 +745,10 @@ export abstract class AbstractFactory implements ConfigurableFactory, ScopedFact
                 const processor = this.processors[index];
                 if (likeInitializationAwareProcessor(processor) && processor.processAfterInitialization) {
                     const processed = processor.processAfterInitialization(name, result);
-                    if (!processed) {
+                    // `null` is the documented stop sentinel; other falsy
+                    // values (`false`, `0`, `''`) are legitimate processed
+                    // instances and must replace the running result.
+                    if (processed === null) {
                         return result;
                     }
                     result = processed;
@@ -778,7 +781,11 @@ export abstract class AbstractFactory implements ConfigurableFactory, ScopedFact
                 const processor = this.processors[index];
                 if (likeConstructionAwareProcessor(processor) && processor.processBeforeConstruction) {
                     result = processor.processBeforeConstruction<T>(name, constructor, argumentsList);
-                    if (!result) {
+                    // `null` is the documented "proceed with default
+                    // construction" sentinel; other falsy values (`false`,
+                    // `0`, `''`) are legitimate replacements and must reach
+                    // `_create` instead of triggering default construction.
+                    if (result === null) {
                         return result;
                     }
                 }
@@ -822,7 +829,10 @@ export abstract class AbstractFactory implements ConfigurableFactory, ScopedFact
                 const processor = this.processors[index];
                 if (likeInitializationAwareProcessor(processor) && processor.processBeforeInitialization) {
                     const processed = processor.processBeforeInitialization(name, result);
-                    if (!processed) {
+                    // `null` is the documented stop sentinel; other falsy
+                    // values (`false`, `0`, `''`) are legitimate processed
+                    // instances and must replace the running result.
+                    if (processed === null) {
                         return result;
                     }
                     result = processed;
@@ -874,7 +884,11 @@ export abstract class AbstractFactory implements ConfigurableFactory, ScopedFact
             if (constructor) {
                 instance = this._applyProcessorsBeforeConstruction<T>(name, constructor, argumentsList);
 
-                if (!instance) {
+                // A processor that declines (the `null` sentinel, or a
+                // contract-violating `undefined`) leaves default construction
+                // in charge; a falsy replacement (`false`, `0`, `''`) is an
+                // instance and must not be discarded.
+                if (instance === null || instance === undefined) {
                     instance = construct(constructor, argumentsList);
                 }
             }

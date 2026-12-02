@@ -1,7 +1,7 @@
 /**
  */
 import { describe, it, expect } from 'vitest';
-import { getPath, setPath } from '../src/keypath';
+import { getPath, setPath, isSafeKeypath } from '../src/keypath';
 import { KeypathConverter } from '../src/keypath-converter';
 
 describe('getPath', () => {
@@ -99,5 +99,97 @@ describe('setPath', () => {
         const obj = {};
         const next = setPath(['x', 'y'], 'v', obj);
         expect(getPath(['x', 'y'], next)).toBe('v');
+    });
+
+    describe('unsafe keypaths are refused (SEC-01)', () => {
+        class Form {
+            email = '';
+        }
+
+        it('rejects __proto__ on a class instance without swapping its prototype', () => {
+            const instance = new Form();
+            const result = setPath(['__proto__', 'polluted'], 'PWNED', instance);
+            expect(result).toBe(instance);
+            expect((instance as unknown as Record<string, unknown>).polluted).toBeUndefined();
+            expect(Object.getPrototypeOf(instance)).toBe(Form.prototype);
+            expect(instance).toBeInstanceOf(Form);
+        });
+
+        it('rejects constructor.prototype on a class instance (no throw, no mutation)', () => {
+            const instance = new Form();
+            const result = setPath(['constructor', 'prototype', 'polluted'], 'PWNED', instance);
+            expect(result).toBe(instance);
+            expect((instance as unknown as Record<string, unknown>).polluted).toBeUndefined();
+            expect(Object.getPrototypeOf(instance)).toBe(Form.prototype);
+        });
+
+        it('rejects constructor.prototype on a function-based target without replacing its prototype', () => {
+            const Legacy = function Legacy(this: { email?: string }): void {
+                this.email = '';
+            } as unknown as { new (): { email?: string }; prototype: Record<string, unknown> };
+            Legacy.prototype.greet = () => 'hi';
+            const instance = new Legacy();
+
+            const result = setPath(['constructor', 'prototype', 'polluted'], 'PWNED', instance);
+
+            expect((instance as Record<string, unknown>).polluted).toBeUndefined();
+            const next = new Legacy();
+            expect((next as Record<string, unknown>).polluted).toBeUndefined();
+            expect(typeof (next as Record<string, unknown>).greet).toBe('function');
+            expect(result).toBe(instance);
+        });
+
+        it('rejects constructor.prototype on a plain object (no throw, no mutation)', () => {
+            const obj: Record<string, unknown> = {};
+            const result = setPath(['constructor', 'prototype', 'polluted'], 'PWNED', obj);
+            expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined();
+            expect(result).toEqual({});
+        });
+
+        it('rejects a real own __proto__ key on a null-prototype root', () => {
+            const obj = Object.create(null) as Record<string, unknown>;
+            obj.a = 1;
+            const result = setPath(['__proto__', 'polluted'], 'PWNED', obj);
+            expect(result).toBe(obj);
+            expect(Object.keys(result as Record<string, unknown>)).toEqual(['a']);
+            expect(Object.getPrototypeOf(result as object)).toBeNull();
+        });
+
+        it('rejects the unsafe segment at any depth', () => {
+            const obj = { deep: { nested: {} } };
+            const result = setPath(['deep', 'constructor', 'prototype', 'x'], 1, obj);
+            expect(result).toBe(obj);
+            expect((obj.deep.nested as Record<string, unknown>).x).toBeUndefined();
+            expect(Object.getPrototypeOf(obj.deep.nested)).toBe(Object.prototype);
+        });
+
+        it('still writes an ordinary property named like a fragment of the denylist', () => {
+            const obj = { constructorName: '' };
+            const next = setPath(['constructorName'], 'ok', obj) as typeof obj;
+            expect(next.constructorName).toBe('ok');
+        });
+
+        it('keeps the immutable-spread contract for the surviving plain-object case', () => {
+            const obj = { a: 1 };
+            const next = setPath(['a'], 2, obj) as typeof obj;
+            expect(next).not.toBe(obj);
+            expect(obj.a).toBe(1);
+        });
+    });
+
+    describe('isSafeKeypath', () => {
+        it('accepts ordinary paths and numeric indices', () => {
+            expect(isSafeKeypath(['user', 'name'])).toBe(true);
+            expect(isSafeKeypath(['items', 0, 'title'])).toBe(true);
+            expect(isSafeKeypath([])).toBe(true);
+        });
+
+        it('rejects prototype-chain segments and negative indices', () => {
+            expect(isSafeKeypath(['__proto__'])).toBe(false);
+            expect(isSafeKeypath(['deep', 'prototype'])).toBe(false);
+            expect(isSafeKeypath(['constructor', 'prototype'])).toBe(false);
+            expect(isSafeKeypath(['items', -1])).toBe(false);
+            expect(isSafeKeypath(['items', 1.5])).toBe(false);
+        });
     });
 });

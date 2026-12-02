@@ -4,7 +4,7 @@
 
 import { isNil } from '@ndigo/util/types';
 import { Route } from '@ndigo/router';
-import { DataBinder, MutablePropertyValues, PropertyValues } from '@ndigo/core';
+import { DataBinder, MutablePropertyValues, PropertyValues, mergeOwnProperties } from '@ndigo/core';
 import { AbstractNamedValueMethodArgumentResolver } from './argument-resolver';
 import { convertArgumentValue } from './argument-value-converter';
 import { MethodParameter, MethodParameterType, type DataBindingSource } from './parameters';
@@ -219,7 +219,7 @@ export abstract class AbstractPlatformArgumentResolver extends AbstractNamedValu
             for (const key of Object.keys(target)) {
                 delete target[key];
             }
-            Object.assign(target, parsed);
+            mergeOwnProperties(target, parsed);
             validatedValue = instance;
         }
 

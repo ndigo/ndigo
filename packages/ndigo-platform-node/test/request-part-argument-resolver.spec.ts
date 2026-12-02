@@ -99,6 +99,29 @@ describe('NodeRequestPartMethodArgumentResolver', () => {
             expect(value).toEqual({ label: 'demo', tags: ['x'] });
         });
 
+        test('a __proto__ key in a JSON part must not swap the target prototype (SEC-01)', () => {
+            class MetaDTO {
+                label: string | null = null;
+            }
+            const route = makeRoute({ meta: '{"label":"demo","__proto__":{"isAdmin":true}}' });
+
+            const value = resolver.resolveArgument(partParam('meta', undefined, MetaDTO), route, {}) as MetaDTO;
+
+            expect(value).toBeInstanceOf(MetaDTO);
+            expect(value.label).toBe('demo');
+            expect((value as unknown as Record<string, unknown>).isAdmin).toBeUndefined();
+            expect(Object.getPrototypeOf(value)).toBe(MetaDTO.prototype);
+        });
+
+        test('a parsed __proto__ key on a plain-object part does not create prototype state', () => {
+            const route = makeRoute({ meta: '{"__proto__":{"isAdmin":true},"label":"demo"}' });
+
+            const value = resolver.resolveArgument(partParam('meta'), route, {}) as Record<string, unknown>;
+
+            expect(value.isAdmin).toBeUndefined();
+            expect(Object.getPrototypeOf(value)).toBe(Object.prototype);
+        });
+
         test('validates and coerces a target part through the Zod hook, stripping unknowns', () => {
             class MetaDTO {
                 label: string | null = null;

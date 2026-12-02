@@ -267,6 +267,85 @@ describe('DefaultFactory', () => {
         expect(test.setName).toHaveBeenCalledWith('test');
     });
 
+    test('a falsy processed instance is a legitimate result, not the null sentinel (COR-01)', () => {
+        const f = new DefaultFactory();
+        const sentinel = Object.freeze({ processed: true });
+        f.addProcessor({
+            // Every falsy value the contract must not treat as "stop".
+            processBeforeInitialization: (() => false) as InitializationAwareProcessor['processBeforeInitialization'],
+            processAfterInitialization: (() => false) as InitializationAwareProcessor['processAfterInitialization'],
+        });
+        f.addProcessor({
+            processBeforeInitialization: (() =>
+                sentinel) as InitializationAwareProcessor['processBeforeInitialization'],
+            processAfterInitialization: (() => sentinel) as InitializationAwareProcessor['processAfterInitialization'],
+        });
+
+        f.setValue('flag', class {});
+        const value = f.getInstance('flag');
+
+        // The first processor's `false` must flow through; the second
+        // processor then sees it and replaces it with its own result.
+        expect(value).toBe(sentinel);
+    });
+
+    test('a zero/empty-string replacement survives the before-construction pass (COR-01)', () => {
+        const f = new DefaultFactory();
+        f.addProcessor({
+            processBeforeConstruction: (() => 0) as ConstructionAwareProcessor['processBeforeConstruction'],
+        });
+        f.setValue(
+            'zero',
+            class {
+                marker = 'default-constructed';
+            }
+        );
+
+        const value = f.getInstance<{ marker?: string }>('zero');
+        expect(value).toBe(0);
+        expect((value as { marker?: string }).marker).toBeUndefined();
+    });
+
+    test('null from processBeforeConstruction still proceeds with default construction (COR-01)', () => {
+        const f = new DefaultFactory();
+        f.addProcessor({
+            processBeforeConstruction: (() => null) as ConstructionAwareProcessor['processBeforeConstruction'],
+        });
+        f.setValue(
+            'defaulted',
+            class {
+                marker = 'default-constructed';
+            }
+        );
+
+        const value = f.getInstance<{ marker: string }>('defaulted');
+        expect(value).toBeInstanceOf(Object);
+        expect(value.marker).toBe('default-constructed');
+    });
+
+    test('null from the initialization hooks still stops the same-phase chain (COR-01)', () => {
+        const f = new DefaultFactory();
+        const beforeSpy = vi.fn((_name: string, value: unknown) => value);
+        const afterSpy = vi.fn((_name: string, value: unknown) => value);
+        f.addProcessor({
+            processBeforeInitialization: (() => null) as InitializationAwareProcessor['processBeforeInitialization'],
+            processAfterInitialization: (() => null) as InitializationAwareProcessor['processAfterInitialization'],
+        });
+        f.addProcessor({
+            processBeforeInitialization: beforeSpy as InitializationAwareProcessor['processBeforeInitialization'],
+            processAfterInitialization: afterSpy as InitializationAwareProcessor['processAfterInitialization'],
+        });
+
+        f.setValue('stopped', class {});
+        f.getInstance('stopped');
+
+        // The `null` sentinel stops the remaining processors in the SAME
+        // phase — the before- and after-init pipelines are independent, so a
+        // later processor's other-phase hook still runs (existing contract).
+        expect(beforeSpy).not.toHaveBeenCalled();
+        expect(afterSpy).not.toHaveBeenCalled();
+    });
+
     test('it should create initializable instances', () => {
         const f = defined(factory);
         const p = defined(processor);

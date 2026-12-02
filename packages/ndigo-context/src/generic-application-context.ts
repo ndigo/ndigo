@@ -738,7 +738,7 @@ export class GenericApplicationContext extends AsEventEmitter(AsModuleResourceLo
      * settings untouched, so module-level `getLogger(...)` and context-injected
      * loggers keep their defaults when no logging config is supplied.
      *
-     * Ownership (ARC-03): `LoggerFactory` is process-global, so only a ROOT
+     * Ownership: `LoggerFactory` is process-global, so only a ROOT
      * context (no parent) configures it — a child or feature context that
      * refreshes later must not reconfigure logging for unrelated contexts.
      * Two independent root contexts in one process are outside this guard:

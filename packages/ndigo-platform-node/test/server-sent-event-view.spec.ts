@@ -40,6 +40,16 @@ class EventStreamProbeController {
             })()
         );
     }
+
+    @getMapping('/events/ids')
+    ids() {
+        return new ServerSentEventView(
+            (async function* () {
+                yield { id: '41', event: 'tick', data: { n: 1 } };
+                yield { id: 42, event: 'tick', data: { n: 2 } };
+            })()
+        );
+    }
 }
 
 describe('ServerSentEventView over a real HTTP server', () => {
@@ -73,6 +83,11 @@ describe('ServerSentEventView over a real HTTP server', () => {
     test('frames raw values as default-message data events', async () => {
         const res = await fetch(`${base}/events/raw`);
         expect(await res.text()).toBe('event: message\ndata: 1\n\nevent: message\ndata: "two"\n\n');
+    });
+
+    test('emits id fields and stringifies numeric ids', async () => {
+        const res = await fetch(`${base}/events/ids`);
+        expect(await res.text()).toBe('id: 41\nevent: tick\ndata: {"n":1}\n\nid: 42\nevent: tick\ndata: {"n":2}\n\n');
     });
 });
 

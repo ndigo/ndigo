@@ -14,13 +14,18 @@ const SSE_HEADERS: Record<string, string> = {
 /**
  * Normalizes a yielded item into the shared event envelope: `{ event, data }`
  * -shaped values pass through, anything else becomes an unnamed data event.
+ * An `id` is preserved (numbers are stringified) so the frame can carry the
+ * `id:` field that `Last-Event-ID` replay depends on.
  *
  * @param item - The item yielded by the event source.
  * @returns The normalized envelope.
  */
 function normalize(item: unknown): ServerSentEvent {
     if (typeof item === 'object' && item !== null && 'data' in item) {
+        const id =
+            'id' in item && (typeof item.id === 'string' || typeof item.id === 'number') ? String(item.id) : undefined;
         return {
+            ...(id !== undefined ? { id } : {}),
             event: 'event' in item && typeof item.event === 'string' ? item.event : 'message',
             data: item.data,
         };
@@ -42,12 +47,12 @@ function normalize(item: unknown): ServerSentEvent {
  * const res = new ServerResponse(new IncomingMessage(new Socket()));
  * const route = new PathRoute('/events');
  * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
- * const view = new ServerSentEventView((async function* () { yield { event: 'greeting', data: { text: 'hi' } }; })());
+ * const view = new ServerSentEventView((async function* () { yield { id: '1', event: 'greeting', data: { text: 'hi' } }; })());
  * const { body } = await view.renderTo(null, route);
  *
  * let frame = '';
  * for await (const chunk of body as AsyncIterable<string>) frame += chunk;
- * console.log(frame); // 'event: greeting\ndata: {"text":"hi"}\n\n'
+ * console.log(frame); // 'id: 1\nevent: greeting\ndata: {"text":"hi"}\n\n'
  * ```
  */
 export class ServerSentEventView implements ProducerView {
@@ -148,8 +153,8 @@ export class ServerSentEventView implements ProducerView {
                             onDisconnect();
                             return;
                         }
-                        const { event, data } = normalize(item);
-                        yield `${event !== undefined ? `event: ${event}\n` : ''}data: ${JSON.stringify(data)}\n\n`;
+                        const { id, event, data } = normalize(item);
+                        yield `${id !== undefined ? `id: ${id}\n` : ''}${event !== undefined ? `event: ${event}\n` : ''}data: ${JSON.stringify(data)}\n\n`;
                         onFrame();
                     }
                 } finally {

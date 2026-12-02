@@ -80,6 +80,22 @@ const registry = MCPToolRegistry.from(context.getValue(DISPATCHER), {
 await startStdioServer(registry, { name: 'ndigo-agent-lab', uiResources: [ordersUi] });
 ```
 
+The stdio entry is a **separate application boot**. If the app prepares
+persistence or security in a `beforeStart` hook, share that function with the
+MCP entry and pass it to `createNodeContext({ beforeStart })`:
+
+```ts
+const context = await createNodeContext([NodeAutoConfiguration, AppConfiguration], {
+    beforeStart: prepareApplication,
+});
+```
+
+`ApplicationBuilder.run()` does **not** run `beforeStart`: the server would
+answer `tools/list` and the first read would fail with a missing-table error.
+`ndigo add agent-surface` writes `src/app-preparation.ts` and calls it from the
+stdio entry; fill that function with the app's shared preparation (migrations,
+auth interceptors) or replace it with the existing boot hook.
+
 Streamable HTTP mounts the same registry on an ordinary route, so the normal
 interceptor chain (auth, rate limits, CSRF, feature gates) runs before the
 transport sees the request:
@@ -105,8 +121,9 @@ Notes:
 - Build the endpoint lazily in the real app: the registry projects the
   dispatcher's mappings, so it must run after every controller is registered
   (see `#resolveEndpoint` in the demo).
-- `ndigo add agent-surface` plans the wiring — a stdio entry, a `scripts.mcp`
-  entry, and the `@ndigo/mcp` dependency; `--apply` writes it. The entry boots
+- `ndigo add agent-surface` plans the wiring — a stdio entry, a shared
+  `src/app-preparation.ts` hook, a `scripts.mcp` entry, and the `@ndigo/mcp`
+  dependency; `--apply` writes it. The stdio entry boots
   the application's configuration, so pass `--var configuration=<Class>` and
   `--var configurationFile=<module>` when the class is not at a known path.
 

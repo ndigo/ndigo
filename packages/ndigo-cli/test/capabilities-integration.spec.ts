@@ -152,7 +152,11 @@ describe('capability apply (fixture app)', () => {
         ]);
         expect(surface.code).toBe(0);
         expect((JSON.parse(surface.out) as { applied: boolean }).applied).toBe(true);
-        expect(readFileSync(join(app, 'src', 'mcp.ts'), 'utf8')).toContain("name: 'capability-fixture'");
+        const mcp = readFileSync(join(app, 'src', 'mcp.ts'), 'utf8');
+        expect(mcp).toContain("name: 'capability-fixture'");
+        expect(mcp).toContain('createNodeContext');
+        expect(mcp).toContain('beforeStart: prepareApplication');
+        expect(readFileSync(join(app, 'src', 'app-preparation.ts'), 'utf8')).toContain('prepareApplication');
 
         const model = await runCli(['add', 'agent-model', '--apply', '--json']);
         expect(model.code).toBe(0);

@@ -132,16 +132,20 @@ describe('plan and apply', () => {
         expect(execution.plan.steps.map((step) => `${step.op}:${step.status}`)).toEqual([
             'addDependency:satisfied',
             'writeFile:pending',
+            'writeFile:pending',
             'editJson:pending',
         ]);
-        expect(execution.plan.writes).toEqual([{ path: 'src/mcp.ts', action: 'create' }]);
+        expect(execution.plan.writes).toEqual([
+            { path: 'src/app-preparation.ts', action: 'create' },
+            { path: 'src/mcp.ts', action: 'create' },
+        ]);
     });
 
     it('applies the plan and reports nothing to do on the second run', async () => {
         const dir = createApp({ '@ndigo/mcp': 'link:../../packages/ndigo-mcp' });
         const first = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });
         const applied = await applyCapability(first, { dir });
-        expect(applied.written).toEqual(['src/mcp.ts']);
+        expect(applied.written).toEqual(['src/app-preparation.ts', 'src/mcp.ts']);
         expect(applied.edited).toEqual(['package.json#/scripts/mcp']);
 
         const mcp = readFileSync(join(dir, 'src', 'mcp.ts'), 'utf8');
@@ -179,11 +183,16 @@ describe('plan and apply', () => {
         writeFileSync(join(dir, 'src', 'mcp.ts'), '// hand-written\n');
 
         const conflict = planCapability(surface, { dir, mode: 'plan', variables: SURFACE_VARS });
-        expect(conflict.plan.steps.find((step) => step.op === 'writeFile')?.status).toBe('conflict');
-        expect(conflict.plan.writes).toEqual([]);
+        expect(
+            conflict.plan.steps.find((step) => step.op === 'writeFile' && step.target === 'src/mcp.ts')?.status
+        ).toBe('conflict');
+        expect(conflict.plan.writes).toEqual([{ path: 'src/app-preparation.ts', action: 'create' }]);
 
         const forced = planCapability(surface, { dir, mode: 'plan', variables: SURFACE_VARS, force: true });
-        expect(forced.plan.writes).toEqual([{ path: 'src/mcp.ts', action: 'update' }]);
+        expect(forced.plan.writes).toEqual([
+            { path: 'src/app-preparation.ts', action: 'create' },
+            { path: 'src/mcp.ts', action: 'update' },
+        ]);
     });
 
     it('conflicts on a different JSON value and forces the update', () => {
@@ -210,7 +219,7 @@ describe('plan and apply', () => {
             'unresolved variable "{{configuration}}" in src/mcp.ts (pass --var configuration=…)',
             'unresolved variable "{{configurationFile}}" in src/mcp.ts (pass --var configurationFile=…)',
         ]);
-        expect(execution.plan.writes).toEqual([]);
+        expect(execution.plan.writes).toEqual([{ path: 'src/app-preparation.ts', action: 'create' }]);
     });
 
     it('refuses paths outside the application', () => {
@@ -250,7 +259,10 @@ describe('ndigo add', () => {
         expect(document.capability).toBe('agent-surface');
         expect(document.mode).toBe('plan');
         expect(document.conflicts).toEqual([]);
-        expect(document.writes).toEqual([{ path: 'src/mcp.ts', action: 'create' }]);
+        expect(document.writes).toEqual([
+            { path: 'src/app-preparation.ts', action: 'create' },
+            { path: 'src/mcp.ts', action: 'create' },
+        ]);
         expect(document.variables).toEqual(SURFACE_VARS);
         expect(existsSync(join(dir, 'src', 'mcp.ts'))).toBe(false);
     });
@@ -271,7 +283,7 @@ describe('ndigo add', () => {
         expect(result.code).toBe(0);
         const document = JSON.parse(result.out) as { applied: boolean; written: string[]; edited: string[] };
         expect(document.applied).toBe(true);
-        expect(document.written).toEqual(['src/mcp.ts']);
+        expect(document.written).toEqual(['src/app-preparation.ts', 'src/mcp.ts']);
         expect(document.edited).toEqual(['package.json#/scripts/mcp']);
         expect(existsSync(join(dir, 'src', 'mcp.ts'))).toBe(true);
     });

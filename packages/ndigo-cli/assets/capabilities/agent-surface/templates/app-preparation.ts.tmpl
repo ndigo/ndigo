@@ -1,0 +1,21 @@
+/**
+ * Runs before the MCP stdio server accepts requests.
+ *
+ * The stdio entry is a separate application boot, so it does not inherit the
+ * HTTP entrypoint's startup work. If this application prepares persistence or
+ * security in a shared boot hook (for example `migrateOnBoot` plus the auth
+ * interceptors), move that work into this function and call it from both
+ * entrypoints. A fresh database must have its schema before the first tool
+ * call; otherwise `tools/list` succeeds and the first read fails with a
+ * missing-table error.
+ */
+import type { ConfigurableApplicationContext } from '@ndigo/context';
+
+/**
+ * Prepares a refreshed application context for serving tools.
+ *
+ * @param _context - The refreshed application context.
+ */
+export async function prepareApplication(_context: ConfigurableApplicationContext): Promise<void> {
+    // Replace this body with the application's shared boot preparation.
+}

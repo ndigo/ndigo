@@ -7,6 +7,7 @@
     "packages/ndigo-cli/test/fixtures/**",
     "scripts/vite-plugin-lower-decorators.d.mts",
     "vitest.bench.config.ts",
+    "vitest.coverage.config.ts",
     "benchmarks/http/ndigo-app.ts",
     "benchmarks/consumer/graders/**"
   ],

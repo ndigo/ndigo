@@ -4,7 +4,6 @@
   "description": "Route registry, path partitions, and feature routing for Ndigo",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "ndigo-core"
   ],

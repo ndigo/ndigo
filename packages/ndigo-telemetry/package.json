@@ -4,7 +4,6 @@
   "description": "Isomorphic telemetry core for Ndigo — API-only: logger, metrics, severity, tracing decorators",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "ndigo-telemetry",
     "observability",

@@ -4,7 +4,6 @@
   "description": "Typed service clients and server-sent event streaming for Ndigo",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "ndigo-service"
   ],

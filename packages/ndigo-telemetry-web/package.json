@@ -4,7 +4,6 @@
   "description": "Browser telemetry for Ndigo — browser telemetry configuration and web instrumentations",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "telemetry",
     "opentelemetry",

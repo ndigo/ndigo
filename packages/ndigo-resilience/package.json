@@ -4,7 +4,6 @@
   "description": "Retry, circuit breaking, and backoff policies for Ndigo — annotations plus their advice",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "ndigo-resilience",
     "retry",

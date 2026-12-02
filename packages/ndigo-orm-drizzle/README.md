@@ -64,7 +64,7 @@ Two layers, both additive on the runner:
   `diffProjections(before, after)` renders the SQL delta (create/alter/drop)
   with anything the metadata predicate cannot express reported as
   unsupported; `renderMigrationFile` + `renderSnapshot`/`readSnapshot` are
-  the committed artifacts. `ndigo db generate` (guide 20) drives the whole
+  the committed artifacts. `ndigo db generate` (see [ORM & Migrations](../../docs/guides/orm-and-migrations.md)) drives the whole
   loop against the committed snapshot, so regeneration is byte-identical —
   the CI freshness gate's premise.
 

@@ -7,14 +7,14 @@ The number is **reading order only** — it never appears in a package name,
 import specifier, or nx target. Package names are stable (`@ndigo/<slug>`), so
 renumbering the ladder is a mechanical directory sweep and nothing more. New
 apps append at the next free number: `ndigo new <slug> --kind node|browser`
-scaffolds the skeleton and allocates the number and dev port (guide 37);
+scaffolds the skeleton and allocates the number and dev port ([The ndigo CLI](../docs/guides/ndigo-cli.md));
 add the app's row below by hand.
 
 Paired front-end/back-end apps use the `-web` / `-api` role suffixes and sit
 next to each other in the ladder (`03-ndigo-todo-web` + `04-ndigo-todo-api`,
 `10-ndigo-conduit-web` + `11-ndigo-conduit-api`). The full directory, package,
 and file-naming convention is in
-[guide 91 — Application Conventions](../docs/guides/application-conventions.md).
+[Application Conventions](../docs/guides/application-conventions.md).
 
 ## Progression
 
@@ -275,6 +275,31 @@ cd apps/19-ndigo-hn && pnpm dev
 # open http://127.0.0.1:3450/
 ```
 
+### 20-ndigo-ui-lab
+
+A browser lab for the owned design system: the full 42-item `@ndigo/ui`
+registry installed as copy-in source (tokens, native-first primitives,
+Zag.js behaviour elements, five blocks), the typed token catalog, and
+axe-clean conformance checks. The committed tree is the registry install
+tracked by `ui.lock.json`.
+
+```bash
+cd apps/20-ndigo-ui-lab && pnpm dev
+# open http://127.0.0.1:3460/
+```
+
+### 21-ndigo-agent-lab
+
+A local-model tool loop over MCP tools: the MCP App (`ui://orders`), an A2UI
+report surface, Streamable HTTP, SSE streaming with one GenAI trace, and the
+authoring eval harness. Requires a local model server (see the app README for
+the LM Studio setup).
+
+```bash
+cd apps/21-ndigo-agent-lab && pnpm start
+# open http://127.0.0.1:3210/
+```
+
 ### 22-ndigo-ui-storybook
 
 Storybook catalog for the owned design system: interactive showcase of the
@@ -312,6 +337,9 @@ apps on the next free port.
 | 3160 / 3161 | `16-ndigo-redis-fanout` (two instances for the fan-out demo)        |
 | 3200 / 3280 | `07-ndigo-island` (dev / e2e)                                       |
 | 3400        | `10-ndigo-conduit-web` (Vite dev; proxies `/api` → 3040)            |
+| 3210        | `21-ndigo-agent-lab`                                                |
+| 3460        | `20-ndigo-ui-lab` (Vite)                                            |
+| 6007        | `22-ndigo-ui-storybook` (Storybook)                                 |
 | 3450        | `19-ndigo-hn` (Vite)                                                |
 | 4000–4200   | dedicated `pnpm apps:smoke` probe ports (never reused as dev ports) |
 
@@ -335,7 +363,7 @@ pnpm apps:smoke
 
 ```bash
 # Browser apps — 01-ndigo-hello, 03-ndigo-todo-web, 06-ndigo-host-demo,
-# 08-ndigo-views, 10-ndigo-conduit-web, 19-ndigo-hn
+# 08-ndigo-views, 10-ndigo-conduit-web, 19-ndigo-hn, 20-ndigo-ui-lab
 cd apps/<app-dir> && pnpm build
 
 # 07-ndigo-island — builds only the client bundle; the server runs from source
@@ -376,11 +404,12 @@ endpoints, and what the app demonstrates:
 - [14-ndigo-kanban](14-ndigo-kanban/README.md)
 - [15-ndigo-resilience-lab](15-ndigo-resilience-lab/README.md)
 - [16-ndigo-redis-fanout](16-ndigo-redis-fanout/README.md)
-- [Telemetry -ndigo-telemetry-lab](17-ndigo-telemetry-lab/README.md)
+- [17-ndigo-telemetry-lab](17-ndigo-telemetry-lab/README.md)
 - [18-ndigo-auth-playground](18-ndigo-auth-playground/README.md)
 - [19-ndigo-hn](19-ndigo-hn/README.md)
 - [20-ndigo-ui-lab](20-ndigo-ui-lab/README.md)
 - [21-ndigo-agent-lab](21-ndigo-agent-lab/README.md)
+- [22-ndigo-ui-storybook](22-ndigo-ui-storybook/README.md)
 
 ## Configuration
 
@@ -392,5 +421,5 @@ Applications in this directory:
 - Use bundlers (Vite, etc.) for browser apps, `tsx` for node apps
 
 See individual app directories for specific details, and
-[guide 91 — Application Conventions](../docs/guides/application-conventions.md)
+[Application Conventions](../docs/guides/application-conventions.md)
 for the shared layout and naming rules.

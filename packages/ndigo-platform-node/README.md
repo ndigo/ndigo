@@ -66,7 +66,7 @@ is a `400`, never silently reshaped. `listen()` rejects on bind errors, and
 ### TLS and HTTP/2 origin (opt-in)
 
 The origin listens on plaintext HTTP/1.1 by default — the edge-terminated
-posture (see [guide 38 §6](../../docs/guides/deployment-and-production-readiness.md#6-tls-and-the-edge)).
+posture (see [Deployment & Production Readiness §6](../../docs/guides/deployment-and-production-readiness.md#6-tls-and-the-edge)).
 Pass TLS material and the listener becomes an `http2.createSecureServer`
 in `allowHTTP1` mode: ALPN negotiates HTTP/2 with an HTTP/1.1 fallback on
 one port, and WebSockets keep riding h1.1 (neither `ws` nor browsers
@@ -171,7 +171,7 @@ streaming transports redirect selected renders without forking the dispatcher.
 `ResponseEntity`, producing views (`renderTo`), plain JSON returns, and a
 `ModelAndView` with neither a view nor a name are complete documents written
 before the shared pipeline — they never construct a target. See
-[guide 50 §7](../../docs/guides/view-targeting.md) for targeting on Node.
+[View Targeting](../../docs/guides/view-targeting.md) for targeting on Node.
 
 ### Custom Configuration
 
@@ -220,17 +220,17 @@ Auto-configuration for Node.js-based applications that provisions:
   (`@ndigo/jobs`): `@jobHandler` methods are discovered at refresh, and the
   runner starts explicitly (worker processes call `start()`; an unstarted
   runner arms no timer) — see
-  [guide 22](../../docs/guides/jobs-and-outbox.md)
+  [Jobs & Outbox](../../docs/guides/jobs-and-outbox.md)
   :- A `lockDriver` entry (`@ndigo/locks`): the default in-process driver
   coordinates schedulers within one process; register a `RedisLockDriver`
   entry to make `@scheduled({ lock })` arbitrate across nodes — see
-  [guide 24](../../docs/guides/distributed-locks.md)
+  [Distributed Locks](../../docs/guides/distributed-locks.md)
   :- A `flagEvaluator` + `flagContextResolver` pair (`@ndigo/flags`): the
   `@whenFeature` gate is default-on and evaluates through them — the default
   evaluator reads `feature.*` properties live, the default context resolver
   targets the session principal (else the client address); override either
   entry for vendor flagging and tenant/attribute targeting — see
-  [guide 34](../../docs/guides/feature-flags.md)
+  [Feature Flags](../../docs/guides/feature-flags.md)
   :- A managed `httpServer` entry (`HTTPServer`, a `SmartLifecycle` entry)
   :- A `socketSessionRegistry` entry (`SocketSessionRegistry`): rooms, path
   broadcast, heartbeat, and backpressure for `@socketMapping` endpoints —

@@ -1,8 +1,8 @@
 # @ndigo/socket
 
-> Isomorphic WebSocket domain for Ndigo — session contracts and a WHATWG `WebSocket`-based client running in browsers and Node ≥24.
+> Isomorphic WebSocket domain for Ndigo — session contracts and a WHATWG `WebSocket`-based client running in browsers and Node.
 
-The isomorphic WebSocket domain package: the session contracts (still exported by `@ndigo/dispatcher` for `@socketMapping` handler signatures) and the client story, running on the WHATWG `WebSocket` global in browsers **and** Node ≥24 — no platform packages, no window globals. It also hosts the STOMP 1.2 protocol layer.
+The isomorphic WebSocket domain package: the session contracts (still exported by `@ndigo/dispatcher` for `@socketMapping` handler signatures) and the client story, running on the WHATWG `WebSocket` global (available since Node 24) in browsers **and** Node — no platform packages, no window globals. It also hosts the STOMP 1.2 protocol layer.
 
 ## Installation
 

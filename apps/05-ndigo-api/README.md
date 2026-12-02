@@ -95,7 +95,7 @@ viewTargeters() {
 }
 ```
 
-See [guide 50 — View Targeting](../../docs/guides/view-targeting.md) for
+See [View Targeting](../../docs/guides/view-targeting.md) for
 the centralized-vs-decentralized trade-offs.
 
 ## Socket authentication

@@ -4,7 +4,6 @@
   "description": "Request dispatch, parameter binding, and radix handler mappings for Ndigo",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "ndigo-dispatcher"
   ],

@@ -147,7 +147,7 @@ McArdle` — are included; that keeps the owner list at three pages of five.
   alongside the document, chosen by view name, with every other name delegated
   to the standard resolver.
 - `@ndigo/dispatcher` **whole-source form binding** (`dataBinderValue('body')`,
-  guide 06) on every post, with **Zod** as the single validation source
+  [Forms End-to-End](../../docs/guides/forms-end-to-end.md)) on every post, with **Zod** as the single validation source
   (`src/forms.ts`) and **query validation** (`validatedQuery`) for the paged
   searches.
 - **Validation that re-renders instead of failing**: the reason the form schemas

@@ -4,7 +4,6 @@
   "description": "Deterministic JSON manifest generator for Ndigo applications (routes, mappings, jobs, config keys)",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "inspect",
     "manifest",

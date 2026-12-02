@@ -4,7 +4,6 @@
   "description": "OpenAPI 3.0 documentation for Ndigo apps — spec generation from dispatch metadata + Swagger UI",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "openapi",
     "swagger",

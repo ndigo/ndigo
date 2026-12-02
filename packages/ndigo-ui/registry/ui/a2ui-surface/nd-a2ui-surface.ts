@@ -79,7 +79,7 @@ export class NdA2UISurface extends NdElement {
     #apply(): void {
         // Record focus BEFORE teardown removes the old projection: the active
         // element may live inside the subtree and would otherwise be detached
-        // along with it (A11Y-03). The record is the component id plus the
+        // along with it. The record is the component id plus the
         // part/tag path from the component root to the focused node, so
         // focusable internal controls (a switch's hidden input) restore
         // precisely.
@@ -256,7 +256,7 @@ export class NdA2UISurface extends NdElement {
                 continue;
             }
             if (value === undefined || value === null || typeof value === 'object') continue;
-            // The accessible-name contract (A11Y-01): label-carrying form
+            // The accessible-name contract: label-carrying form
             // components get a real `[data-part="label"]` the machine can
             // wire, not a host attribute their render pass ignores.
             if (key === 'label' && LABEL_PART_COMPONENTS.has(node.type)) {

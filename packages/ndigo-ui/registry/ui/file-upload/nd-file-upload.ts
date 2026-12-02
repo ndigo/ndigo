@@ -16,7 +16,7 @@ const DEFAULT_MAX_FILE_SIZE = Number.POSITIVE_INFINITY;
 const DEFAULT_MIN_FILE_SIZE = 0;
 const BYTE_UNITS = ['KB', 'MB', 'GB'] as const;
 
-/** Zag validation codes mapped to screen-reader-readable reasons (A11Y-04). */
+/** Zag validation codes mapped to screen-reader-readable reasons. */
 const REJECTION_REASONS: Record<string, string> = {
     TOO_MANY_FILES: 'too many files',
     FILE_INVALID_TYPE: 'file type not allowed',
@@ -287,7 +287,7 @@ export class NdFileUpload extends NdElement {
 
     /**
      * Renders the most recent rejections into a `role="alert"` error part
-     * (A11Y-04): a rejected upload must be announced, not only reported
+     * (WCAG 4.1.3): a rejected upload must be announced, not only reported
      * through the `nd-file-reject` event. The part exists only while there
      * are rejections, so an empty upload state stays clean.
      */

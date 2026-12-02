@@ -6,7 +6,8 @@ import { createReadStream } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { Route } from '@ndigo/router';
 import { CONTENT_LENGTH, CONTENT_RANGE, RANGE } from '@ndigo/http';
-import { waitForDrainOrClose, type RepresentationContext } from './_static-resource-http.js';
+import { waitForDrainOrClose } from './_response-backpressure.js';
+import type { RepresentationContext } from './_static-resource-http.js';
 import { isNotModified, parseSingleRange, ifRangeMatches } from './_static-resource-http.js';
 import { writeProblem } from './problem-details.js';
 

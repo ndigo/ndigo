@@ -2,31 +2,8 @@
  * Writes producer-view results to Node responses.
  */
 import type { ServerResponse } from 'node:http';
-import { once } from 'node:events';
 import { RenderResult } from '@ndigo/view';
-
-/**
- * Waits for a saturated response to become writable again, or to close.
- * A backpressured client that aborts emits `close` — never `drain`
- * — so awaiting `drain` alone would park the writer forever and leak the
- * suspended producer.
- *
- * @param res - The response awaiting backpressure relief.
- * @returns `true` when the response drained, `false` when it closed (or
- *   errored) first.
- */
-function waitForDrainOrClose(res: ServerResponse): Promise<boolean> {
-    return Promise.race([
-        once(res, 'drain').then(
-            () => true,
-            () => false
-        ),
-        once(res, 'close').then(
-            () => false,
-            () => false
-        ),
-    ]);
-}
+import { waitForDrainOrClose } from './_response-backpressure.js';
 
 /**
  * Writes a {@link RenderResult} to an HTTP response.

@@ -163,7 +163,7 @@ export class NodeHTTPServerAdapter implements HTTPServerAdapter {
             multipartLimits: this.#multipartLimits,
             trustedProxies: this.#trustedProxies,
             shutdownSignal: () => this.#shutdown.signal,
-            hasSocketHandler: (path, parameterized): boolean => this.#socketRoutes.has(path, parameterized),
+            hasSocketHandler: (path, memoizable): boolean => this.#socketRoutes.has(path, memoizable),
         });
         this.#sockets = new NodeSocketDispatcher({
             dispatcher: this.#dispatcher,

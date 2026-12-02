@@ -31,16 +31,23 @@ export class SocketRouteIndex {
     }
 
     /**
-     * Whether a path has a socket-mapped handler. Memoized per static path —
-     * handler mappings are static for the dispatcher's lifetime, and the
-     * HTTP pipeline needs this probe on every request.
+     * Whether a path has a socket-mapped handler. Memoized per path — handler
+     * mappings are static for the dispatcher's lifetime, and the HTTP
+     * pipeline needs this probe on every request.
+     *
+     * The caller decides when a path is memoizable: a mapping matched without
+     * captured params is NOT automatically static — a bare `**` fallback
+     * matches every concrete path with no params, so memoizing it would key
+     * the cache by unbounded request input. Only mappings whose pattern is
+     * verifiably static may set `memoizable` (PL-8, SEC hardening).
      *
      * @param path - The request path.
-     * @param parameterized - Whether the matched mapping captured path params.
+     * @param memoizable - Whether the matched mapping is a known-static
+     *   pattern (see `isStaticRoutePattern`).
      * @returns Whether the path resolves to a socket handler.
      */
-    has(path: string, parameterized: boolean): boolean {
-        if (parameterized) {
+    has(path: string, memoizable: boolean): boolean {
+        if (!memoizable) {
             return this.find(path) !== null;
         }
         if (!this.#memo.has(path)) {
@@ -101,4 +108,17 @@ export class SocketRouteIndex {
     clear(): void {
         this.#memo.clear();
     }
+}
+
+/**
+ * Whether a matched route's pattern is verifiably static — no parameter
+ * (`:id`), single-wildcard (`*`), or greedy (`**`/`{*name}`) segments — and
+ * therefore safe to memoize under the concrete request path (PL-8, SEC
+ * hardening). `undefined` (no match recorded a pattern) is never memoizable.
+ *
+ * @param pattern - The pattern the handler mapping matched, or `undefined`.
+ * @returns Whether the pattern names exactly one concrete path.
+ */
+export function isStaticRoutePattern(pattern: string | undefined): boolean {
+    return pattern !== undefined && !/[:*{]/u.test(pattern);
 }

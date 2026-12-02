@@ -16,6 +16,19 @@ import type { ResolvedMultipartLimits } from './_multipart-limits.js';
  * Consume one file part, buffering it in memory until it exceeds the spill
  * threshold, then streaming the remainder to a temp file. Resolves with the
  * finished {@link MultipartFile}; the parser discards it if an abort fired.
+ *
+ * @param context - The multipart context (temp-file tracking).
+ * @param name - The part name.
+ * @param tmpDir - The directory the spill file is written to.
+ * @param stream - The file part stream.
+ * @param info - The part's filename and MIME type.
+ * @param limits - The resolved multipart limits.
+ * @param onData - Byte-accounting callback (request cap).
+ * @param onOverLimit - Cap-exceeded callback.
+ * @param spills - Test seam: creates the spill target (defaults to
+ *   `createWriteStream`); injecting a controllable writable lets specs drive
+ *   backpressure and write errors deterministically.
+ * @returns The finished file part.
  */
 export function collectFile(
     context: NodeMultipartContext,
@@ -25,7 +38,8 @@ export function collectFile(
     info: { filename: string; mimeType: string },
     limits: ResolvedMultipartLimits,
     onData: () => void,
-    onOverLimit: () => void
+    onOverLimit: () => void,
+    spills: (tempPath: string) => WriteStream = createWriteStream
 ): Promise<MultipartFile> {
     return new Promise<MultipartFile>((resolve, reject) => {
         let mode: 'buffer' | 'temp' = 'buffer';
@@ -53,6 +67,27 @@ export function collectFile(
             }
         };
 
+        /**
+         * Writes one chunk honoring the target's backpressure (PERF-02): when
+         * the OS write buffer saturates, the part stream is paused and
+         * resumes on `drain`, so a slow temp filesystem cannot queue the
+         * whole upload in memory behind the fd.
+         */
+        const writeWithBackpressure = (chunk: Buffer): void => {
+            const target = ws;
+            if (!target) return;
+            if (target.write(chunk)) return;
+            stream.pause();
+            const resume = (): void => {
+                // `target` is captured: `ws` can be nulled by `closeSpill`
+                // before the drain fires (abort/teardown), and the stale
+                // resume must never touch the replaced (or destroyed) stream.
+                target.off('drain', resume);
+                if (!settled && !ended) stream.resume();
+            };
+            target.once('drain', resume);
+        };
+
         stream.on('data', (chunk: Buffer) => {
             size += chunk.length;
             onData();
@@ -68,15 +103,25 @@ export function collectFile(
                 if (size > limits.fileThreshold) {
                     tempPath = join(tmpDir, `ndigo-upload-${randomHex(8)}`);
                     context.trackTemp(tempPath);
-                    ws = createWriteStream(tempPath);
+                    ws = spills(tempPath);
+                    // A failing spill target (disk full, temp dir removed)
+                    // must reject the part instead of crashing the process
+                    // on an unhandled 'error' event.
+                    ws.once('error', (error) => {
+                        closeSpill();
+                        if (!settled) reject(error);
+                    });
+                    // The spill buffer is capped by `fileThreshold`, so the
+                    // initial flush is bounded regardless of disk speed; only
+                    // the continued stream needs backpressure below.
                     for (const buffered of chunks) {
                         ws.write(buffered);
                     }
                     chunks.length = 0;
                     mode = 'temp';
                 }
-            } else if (ws) {
-                ws.write(chunk);
+            } else {
+                writeWithBackpressure(chunk);
             }
         });
         stream.on('end', () => {

@@ -45,6 +45,14 @@ class ProbeMemoController {
         return { id };
     }
 
+    // A static-prefix fallback: every concrete path under /files matches with
+    // NO captured params, so `route.params === null` does not imply static —
+    // memoizing these paths would key the cache by unbounded request input.
+    @getMapping('/files/**')
+    files() {
+        return { route: 'files' };
+    }
+
     // Socket-only endpoints: the probe resolves both (HTTP 404), but plain
     // HTTP requests never reach the handlers below.
     @socketMapping('/echo')
@@ -58,6 +66,17 @@ class ProbeMemoController {
     @socketMapping('/live/:id')
     @parameters({ session: socketSessionValue('session') })
     async *live(session: SocketSession) {
+        for await (const message of session.messages) {
+            yield message;
+        }
+    }
+
+    // Socket-only fallback: every concrete path resolves here with no params
+    // (a bare `**` captures nothing), so the probe must re-resolve per
+    // request rather than memoize unbounded paths.
+    @socketMapping('/socket-files/**')
+    @parameters({ session: socketSessionValue('session') })
+    async *socketFiles(session: SocketSession) {
         for await (const message of session.messages) {
             yield message;
         }
@@ -146,6 +165,48 @@ describe('socket-probe memo boundedness', () => {
         // distinct ids must not retain entries — so every request pays the
         // probe's lookup: request match + probe + dispatch = 3 each.
         expect(await lookupsFor('/items/123', 4)).toBe(4 * 3);
+        spy.mockRestore();
+    });
+
+    test('a bare ** fallback route is not memoized even though it captures no params', async () => {
+        const spy = vi.spyOn(dispatcher, 'getHandler');
+        const lookupsFor = async (path: string, times: number): Promise<number> => {
+            spy.mockClear();
+            for (let remaining = times; remaining > 0; remaining--) {
+                // Sequential by design: the lookup-count assertion requires
+                // one request to fully settle before the next fires.
+                // oxlint-disable-next-line no-await-in-loop -- count-asserting loop by design
+                const res = await fetch(`${base}${path}`);
+                expect(res.status).toBe(404); // socket-only fallback over HTTP
+            }
+            return spy.mock.calls.length;
+        };
+
+        // Every request re-probes: request match + probe = 2 each (the
+        // socket-only 404 fires before dispatch, so there is no third
+        // lookup). Memoizing would collapse later probes to Map reads
+        // (2 + 3*1).
+        expect(await lookupsFor('/socket-files/anything', 4)).toBe(4 * 2);
+        expect(await lookupsFor('/socket-files/other', 4)).toBe(4 * 2);
+        spy.mockRestore();
+    });
+
+    test('a static fallback-prefix route still serves and stays out of the socket memo path', async () => {
+        const spy = vi.spyOn(dispatcher, 'getHandler');
+        spy.mockClear();
+        for (let index = 0; index < 4; index++) {
+            // Sequential by design: the lookup-count assertion requires one
+            // request to fully settle before the next fires.
+            // oxlint-disable-next-line no-await-in-loop -- count-asserting loop by design
+            const res = await fetch(`${base}/files/doc-${index}`);
+            expect(res.status).toBe(200);
+            // oxlint-disable-next-line no-await-in-loop -- count-asserting loop by design
+            expect(await res.json()).toEqual({ route: 'files' });
+        }
+        // The '/files/**' mapping has a live HTTP handler, so the socket
+        // probe runs on every request (never memoized — pattern is not
+        // static): request match + probe + dispatch = 3 each.
+        expect(spy.mock.calls.length).toBe(4 * 3);
         spy.mockRestore();
     });
 });

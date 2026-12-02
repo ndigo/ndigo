@@ -3,7 +3,6 @@
  * SPA fallback negotiation, and drain waiting.
  */
 import type { ServerResponse } from 'node:http';
-import { once } from 'node:events';
 import { MediaType, MediaTypes } from '@ndigo/core';
 import { IF_MODIFIED_SINCE, IF_NONE_MATCH, IF_RANGE } from '@ndigo/http';
 import type { StaticResourceResult } from './static-resource-resolver.js';
@@ -16,29 +15,6 @@ export const DEFAULT_INDEX_NAMES = ['index.html'] as const;
 /** Converts epoch-ms to the RFC 1123 date used by `Last-Modified`/`If-Modified-Since`. */
 export function toHttpDate(ms: number): string {
     return new Date(ms).toUTCString();
-}
-
-/**
- * Waits for a saturated response to become writable again, or to close.
- * A backpressured client that aborts emits `close` — never `drain`
- * — so awaiting `drain` alone would wedge the handler and leak the read
- * stream's fd.
- *
- * @param res - The response awaiting backpressure relief.
- * @returns `true` when the response drained, `false` when it closed (or
- *   errored) first.
- */
-export function waitForDrainOrClose(res: ServerResponse): Promise<boolean> {
-    return Promise.race([
-        once(res, 'drain').then(
-            () => true,
-            () => false
-        ),
-        once(res, 'close').then(
-            () => false,
-            () => false
-        ),
-    ]);
 }
 
 /** True when the request method may receive a body (GET/HEAD only, D-8). */

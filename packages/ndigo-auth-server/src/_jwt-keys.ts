@@ -49,7 +49,7 @@ export class JWTKeyResolver {
         // HTTPS (loopback exempt): a remote JWKS URL is a credential source;
         // fetching keys over plain HTTP would trust signatures an attacker on
         // the path can forge. The check runs at construction so a
-        // misconfiguration fails at startup (SEC-03).
+        // misconfiguration fails at startup rather than at first verification.
         if (config.jwksUrl !== undefined) {
             assertHttpsUrl(new URL(config.jwksUrl), 'jwksUrl');
             this.#remoteJwks = createRemoteJWKSet(new URL(config.jwksUrl));

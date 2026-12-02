@@ -14,7 +14,7 @@ import { AuthSession } from '@ndigo/auth-core';
  */
 export interface AuthHeaderInterceptorOptions {
     /**
-     * Request-URL origins the session token may be attached to (SEC-05).
+     * Request-URL origins the session token may be attached to.
      * Default `null` — the token is attached to every request on the client,
      * which is safe when the client is dedicated to the application's own
      * API but leaks the session to any third-party URL the client also
@@ -91,9 +91,9 @@ export class AuthHeaderInterceptor implements RequestAwareHTTPInterceptor {
             return;
         }
 
-        // SEC-05: when origins are configured, a session token is a
-        // same-trust-domain credential — attaching it to an arbitrary
-        // third-party URL hands it to that server.
+        // When origins are configured, a session token is a
+        // same-trust-domain credential: attaching it to an arbitrary
+        // third-party URL hands the token to that server.
         if (this.#origins !== null && !this.#origins.has(new URL(request.url).origin)) {
             return;
         }

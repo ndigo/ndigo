@@ -301,9 +301,9 @@ export interface RefreshTokenBinding {
     subject: string;
     /**
      * The `nonce` of the authorization request that produced the original ID
-     * token (SEC-04). OIDC Core §12.2: a nonce returned from the refresh
-     * grant must match the original request's nonce, so the flow records it
-     * here and enforces the match on every refreshed ID token. Optional so
+     * token. OIDC Core §12.2: a nonce returned from the refresh grant must
+     * match the original request's nonce, so the flow records it here and
+     * enforces the match on every refreshed ID token. Optional so
      * previously persisted bindings keep loading; a refresh without a stored
      * nonce skips the check (the legacy contract).
      */

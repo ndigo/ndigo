@@ -245,7 +245,7 @@ export class OIDCTokenFlow {
      * Builds an issuer-derived endpoint (`/authorize`, `/token`) and enforces
      * the HTTPS (loopback-exempt) trust rule — without discovery there is no
      * validated document to check the endpoint against, so the check runs on
-     * the derived URL itself (SEC-03).
+     * the derived URL itself — the same trust rule discovery endpoints obey.
      *
      * @param path - The endpoint path relative to the issuer.
      * @returns The trusted endpoint URL string.

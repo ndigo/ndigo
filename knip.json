@@ -16,7 +16,7 @@
     "typedoc-plugin-markdown",
     "@ndigo/platform-node"
   ],
-  "ignoreBinaries": ["graft", "openssl", "ss"],
+  "ignoreBinaries": ["graft", "ndigo", "openssl", "ss"],
   "exclude": ["optionalPeerDependencies"],
   "ignoreIssues": {
     "**/_*.ts": ["exports", "types", "nsExports", "nsTypes"],

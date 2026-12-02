@@ -152,6 +152,7 @@ export function validateCatalog(catalog: CatalogLoad, references: CatalogReferen
 function validateOps(capability: CapabilityEntry, problems: string[]): void {
     const writes = new Set<string>();
     const edits = new Set<string>();
+    const usedVariables = new Set<string>();
     for (const op of capability.ops) {
         if (op.op === 'addDependency') {
             for (const package_ of op.packages) {
@@ -171,7 +172,9 @@ function validateOps(capability: CapabilityEntry, problems: string[]): void {
                 if (!existsSync(template)) {
                     problems.push(`capability "${capability.id}" is missing template "${op.template}"`);
                 } else {
-                    problems.push(...templateVariableProblems(capability, template, op.template));
+                    const result = templateVariableProblems(capability, template, op.template);
+                    problems.push(...result.problems);
+                    for (const name of result.used) usedVariables.add(name);
                 }
             }
         } else {
@@ -184,6 +187,11 @@ function validateOps(capability: CapabilityEntry, problems: string[]): void {
             if (!op.pointer.startsWith('/')) {
                 problems.push(`capability "${capability.id}" has an invalid JSON pointer "${op.pointer}"`);
             }
+        }
+    }
+    for (const variable of capability.variables ?? []) {
+        if (!usedVariables.has(variable.name)) {
+            problems.push(`capability "${capability.id}" declares unused variable "${variable.name}"`);
         }
     }
 }
@@ -233,9 +241,13 @@ function isPackageName(value: string): boolean {
  * @param capability - The catalog entry.
  * @param file - Absolute template path.
  * @param template - Catalog-relative template path, for messages.
- * @returns Problems; empty when the template and declarations agree.
+ * @returns Problems and the placeholders this template uses.
  */
-function templateVariableProblems(capability: CapabilityEntry, file: string, template: string): string[] {
+function templateVariableProblems(
+    capability: CapabilityEntry,
+    file: string,
+    template: string
+): { problems: string[]; used: Set<string> } {
     const text = readFileSync(file, 'utf8');
     const declared = new Set((capability.variables ?? []).map((variable) => variable.name));
     const used = new Set([...text.matchAll(/\{\{([a-z][a-zA-Z0-9]*)\}\}/gu)].map((match) => match[1]));
@@ -247,8 +259,5 @@ function templateVariableProblems(capability: CapabilityEntry, file: string, tem
             );
         }
     }
-    for (const name of declared) {
-        if (!used.has(name)) problems.push(`capability "${capability.id}" declares unused variable "${name}"`);
-    }
-    return problems;
+    return { problems, used };
 }

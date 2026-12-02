@@ -21,6 +21,11 @@
     },
     {
       "op": "writeFile",
+      "template": "templates/app-preparation.ts.tmpl",
+      "path": "src/app-preparation.ts"
+    },
+    {
+      "op": "writeFile",
       "template": "templates/mcp.ts.tmpl",
       "path": "src/mcp.ts"
     },

@@ -4,13 +4,18 @@
  */
 import 'node:process';
 import '@tsmetadata/polyfill';
-import { ApplicationBuilder } from '@ndigo/boot';
 import { ARGUMENT_RESOLVERS, DISPATCHER } from '@ndigo/dispatcher';
 import { MCPToolRegistry, startStdioServer } from '@ndigo/mcp';
-import { NodeAutoConfiguration } from '@ndigo/platform-node';
+import { createNodeContext, NodeAutoConfiguration } from '@ndigo/platform-node';
+import { prepareApplication } from './app-preparation';
 import { {{configuration}} } from './{{configurationFile}}';
 
-const context = await new ApplicationBuilder([NodeAutoConfiguration, {{configuration}}]).run();
+// `createNodeContext` runs the shared preparation before tools are served.
+// `ApplicationBuilder.run()` would skip `beforeStart`, so a fresh database
+// would answer `tools/list` and then fail the first read.
+const context = await createNodeContext([NodeAutoConfiguration, {{configuration}}], {
+    beforeStart: prepareApplication,
+});
 const registry = MCPToolRegistry.from(context.getValue(DISPATCHER), {
     readOnly: true,
     argumentResolvers: context.getValue(ARGUMENT_RESOLVERS),
@@ -18,5 +23,8 @@ const registry = MCPToolRegistry.from(context.getValue(DISPATCHER), {
 await startStdioServer(registry, { name: '{{appName}}' });
 
 process.on('SIGINT', () => {
-    context.close();
+    void context.close();
+});
+process.on('SIGTERM', () => {
+    void context.close();
 });

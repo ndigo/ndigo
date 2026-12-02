@@ -176,6 +176,7 @@ export function capabilityProblems(input) {
         }
         const writes = new Set();
         const edits = new Set();
+        const usedVariables = new Set();
         for (const op of capability.ops) {
             if (op.op === 'writeFile') {
                 if (writes.has(op.path)) problems.push(`capability "${capability.id}" writes "${op.path}" twice`);
@@ -188,9 +189,13 @@ export function capabilityProblems(input) {
                 } else if (!existsSync(join(catalogDir, capability.id, op.template))) {
                     problems.push(`capability "${capability.id}" is missing template "${op.template}"`);
                 } else {
-                    problems.push(
-                        ...templateProblems(capability, join(catalogDir, capability.id, op.template), op.template)
+                    const result = templateProblems(
+                        capability,
+                        join(catalogDir, capability.id, op.template),
+                        op.template
                     );
+                    problems.push(...result.problems);
+                    for (const name of result.used) usedVariables.add(name);
                 }
             } else if (op.op === 'editJson') {
                 const target = `${op.path}#${op.pointer}`;
@@ -202,6 +207,11 @@ export function capabilityProblems(input) {
                 if (!op.pointer.startsWith('/')) {
                     problems.push(`capability "${capability.id}" has an invalid JSON pointer "${op.pointer}"`);
                 }
+            }
+        }
+        for (const variable of capability.variables ?? []) {
+            if (!usedVariables.has(variable.name)) {
+                problems.push(`capability "${capability.id}" declares unused variable "${variable.name}"`);
             }
         }
     }
@@ -388,12 +398,7 @@ function templateProblems(capability, file, templatePath) {
             );
         }
     }
-    for (const name of declared) {
-        if (!used.has(name)) {
-            problems.push(`capability "${capability.id}" declares unused variable "${name}"`);
-        }
-    }
-    return problems;
+    return { problems, used };
 }
 
 function isSafeRelativePath(path) {

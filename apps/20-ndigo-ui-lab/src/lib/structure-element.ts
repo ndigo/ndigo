@@ -32,6 +32,21 @@ function directChildPart<T extends HTMLElement = HTMLElement>(host: HTMLElement,
 }
 
 /**
+ * Finds one of the content element's own parts without matching a nested
+ * component's parts. Authored overlay parts (title, description, close) are
+ * direct children of the content after `ensureOverlayStructure`; a nested
+ * dialog's title lives deeper, so an unscoped descendant query would wire the
+ * parent's `aria-labelledby` to the child's text (A11Y-06).
+ *
+ * @param content - The overlay's `[data-part="content"]` element.
+ * @param name - Part name to find.
+ * @returns The part, or `null` when the content does not own it.
+ */
+export function ownContentPart<T extends HTMLElement = HTMLElement>(content: HTMLElement, name: string): T | null {
+    return directChildPart<T>(content, name);
+}
+
+/**
  * Finds one of the host's own parts without matching a nested component's parts.
  * A nested combobox or popover also uses `[data-part]`, so an unscoped descendant
  * query would steal its positioner or trigger.
@@ -128,4 +143,31 @@ function ensureTrigger(host: HTMLElement, label: string): HTMLElement {
     trigger.textContent = host.getAttribute('trigger-label') ?? label;
     host.prepend(trigger);
     return trigger;
+}
+
+/**
+ * Forwards the host's naming attributes to the overlay content when the
+ * content has no `[data-part="title"]` to name it.
+ *
+ * Zag wires `aria-labelledby`/`aria-describedby` on the content from the
+ * title/description parts; without a title part the dialog is unnamed. The
+ * dialog/drawer READMEs tell authors to put `aria-label` (or
+ * `aria-labelledby`) on the element — the content must carry what the author
+ * wrote there, not lose it (A11Y-02).
+ *
+ * @param host - The overlay element (dialog, drawer, popover).
+ * @param content - The resolved `[data-part="content"]` element.
+ */
+export function forwardOverlayNaming(host: HTMLElement, content: HTMLElement): void {
+    if (ownContentPart(content, 'title') !== null) return;
+    for (const attribute of ['aria-label', 'aria-labelledby']) {
+        const value = host.getAttribute(attribute);
+        if (value !== null && value !== '') {
+            content.setAttribute(attribute, value);
+        } else {
+            // The naming forward tracks the host: an attribute removed from
+            // the host must not linger on the content across renders.
+            content.removeAttribute(attribute);
+        }
+    }
 }

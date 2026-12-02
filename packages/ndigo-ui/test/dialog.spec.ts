@@ -179,4 +179,81 @@ describe('<nd-dialog>', () => {
         expect(content?.querySelector('[data-part="title"]')?.textContent).toBe('Minimal');
         expect(dialog.querySelector('[data-part="backdrop"]')).not.toBeNull();
     });
+
+    it('names the content from the host aria-label when no title part exists (A11Y-02)', async () => {
+        const dialog = mountElement<NdDialog>(
+            'nd-dialog',
+            `<button data-part="trigger">Open</button>
+             <div data-part="content">
+                 <button data-part="close-trigger">Close</button>
+                 <p>Body copy</p>
+             </div>`,
+            { 'aria-label': 'Delete confirmation' }
+        );
+        await flush();
+
+        const content = getPart<HTMLElement>(dialog, '[data-part="content"]');
+        expect(content?.getAttribute('aria-label')).toBe('Delete confirmation');
+    });
+
+    it('names the content from the host aria-labelledby when no title part exists (A11Y-02)', async () => {
+        const heading = document.createElement('h2');
+        heading.id = 'external-dialog-heading';
+        heading.textContent = 'External heading';
+        document.body.append(heading);
+        const dialog = mountElement<NdDialog>(
+            'nd-dialog',
+            `<button data-part="trigger">Open</button>
+             <div data-part="content"><p>Body copy</p></div>`,
+            { 'aria-labelledby': 'external-dialog-heading' }
+        );
+        await flush();
+
+        const content = getPart<HTMLElement>(dialog, '[data-part="content"]');
+        expect(content?.getAttribute('aria-labelledby')).toBe('external-dialog-heading');
+        heading.remove();
+    });
+
+    it('keeps the title-authored wiring and ignores the host naming attributes (A11Y-02)', async () => {
+        const dialog = mountElement<NdDialog>(
+            'nd-dialog',
+            `<button data-part="trigger">Open</button>
+             <div data-part="content">
+                 <h2 data-part="title">Invite teammate</h2>
+             </div>`,
+            { 'aria-label': 'Host label' }
+        );
+        await flush();
+
+        const content = getPart<HTMLElement>(dialog, '[data-part="content"]');
+        // Zag's labelledby wiring from the title part wins; the host label is
+        // not duplicated onto the content.
+        expect(content?.getAttribute('aria-label')).toBeNull();
+        expect(content?.getAttribute('aria-labelledby')).not.toBeNull();
+    });
+
+    it('does not adopt a nested overlay title for its own naming (A11Y-06)', async () => {
+        const dialog = mountElement<NdDialog>(
+            'nd-dialog',
+            `<button data-part="trigger">Open</button>
+             <div data-part="content">
+                 <nd-dialog id="inner">
+                     <button data-part="trigger">Inner open</button>
+                     <div data-part="content">
+                         <h2 data-part="title">Inner title</h2>
+                     </div>
+                 </nd-dialog>
+                 <p>Outer body</p>
+             </div>`
+        );
+        await flush();
+
+        // No outer title part: the naming forward must not pick up the inner
+        // dialog's title, and the outer content stays unnamed (or carries
+        // only what the outer host declared).
+        const outerContent = getPart<HTMLElement>(dialog, '[data-part="content"]');
+        const innerTitle = dialog.querySelector('nd-dialog [data-part="title"]');
+        expect(innerTitle?.textContent).toBe('Inner title');
+        expect(outerContent?.getAttribute('aria-labelledby')).not.toBe(innerTitle?.getAttribute('id') ?? undefined);
+    });
 });

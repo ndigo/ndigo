@@ -108,6 +108,48 @@ describe('<nd-file-upload>', () => {
         expect(rejected[0]?.map((file) => file.name)).toEqual(['report.txt']);
     });
 
+    it('announces rejected files in a role=alert error part (A11Y-04)', async () => {
+        const upload = mountElement<NdFileUpload>('nd-file-upload', MARKUP, { accept: 'image/*' });
+        await flush();
+
+        select(upload, [makeFile('report.txt')]);
+        await flush();
+
+        const error = getPart<HTMLElement>(upload, '[data-part="error"]');
+        expect(error).not.toBeNull();
+        expect(error?.getAttribute('role')).toBe('alert');
+        expect(error?.textContent).toContain('report.txt');
+        expect(error?.textContent).toContain('file type not allowed');
+    });
+
+    it('clears the rejection announcement when files are accepted afterwards (A11Y-04)', async () => {
+        const upload = mountElement<NdFileUpload>('nd-file-upload', MARKUP, { accept: 'image/*' });
+        await flush();
+
+        select(upload, [makeFile('report.txt')]);
+        await flush();
+
+        expect(upload.querySelector<HTMLElement>('[data-part="error"]')).not.toBeNull();
+
+        select(upload, [makeFile('photo.png', 'image/png')]);
+        await flush();
+        expect(upload.querySelector('[data-part="error"]')).toBeNull();
+    });
+
+    it('reports size rejections with a readable reason (A11Y-04)', async () => {
+        const upload = mountElement<NdFileUpload>('nd-file-upload', MARKUP, {
+            'max-file-size': '4',
+        });
+        await flush();
+
+        select(upload, [makeFile('big.txt')]);
+        await flush();
+
+        const error = getPart<HTMLElement>(upload, '[data-part="error"]');
+        expect(error?.textContent).toContain('big.txt');
+        expect(error?.textContent).toContain('file is too large');
+    });
+
     it('allows multiple files only above one', async () => {
         const single = mountElement<NdFileUpload>('nd-file-upload', MARKUP, { 'max-files': '1' });
         await flush();

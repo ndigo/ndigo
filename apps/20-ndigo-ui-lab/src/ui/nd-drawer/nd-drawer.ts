@@ -9,7 +9,7 @@ import type { Api as DialogApi } from '@zag-js/dialog';
 import { normalizeProps, spreadProps } from '@zag-js/vanilla';
 import { defineElement, NdElement } from '@/lib/base-element';
 import { createZagElement } from '@/lib/zag-element';
-import { ensureOverlayStructure } from '@/lib/structure-element';
+import { ensureOverlayStructure, forwardOverlayNaming, ownContentPart } from '@/lib/structure-element';
 
 const DEFAULT_TRIGGER_LABEL = 'Open drawer';
 const PLACEMENTS = new Set(['end', 'start', 'bottom', 'top']);
@@ -70,9 +70,11 @@ export class NdDrawer extends NdElement {
             triggerLabel: DEFAULT_TRIGGER_LABEL,
             backdrop: true,
         });
-        const title = content.querySelector<HTMLElement>('[data-part="title"]');
-        const description = content.querySelector<HTMLElement>('[data-part="description"]');
-        const close = content.querySelector<HTMLElement>('[data-part="close-trigger"]');
+        // Content-own-part scoping (see nd-dialog) and the no-title naming
+        // forward — same authored contract as the dialog.
+        const title = ownContentPart<HTMLElement>(content, 'title');
+        const description = ownContentPart<HTMLElement>(content, 'description');
+        const close = ownContentPart<HTMLElement>(content, 'close-trigger');
 
         spreadProps(trigger, api.getTriggerProps());
         // Zag hides everything outside the content — the authored trigger
@@ -87,6 +89,7 @@ export class NdDrawer extends NdElement {
         if (title) spreadProps(title, api.getTitleProps());
         if (description) spreadProps(description, api.getDescriptionProps());
         if (close) spreadProps(close, api.getCloseTriggerProps());
+        forwardOverlayNaming(this, content);
     }
 }
 

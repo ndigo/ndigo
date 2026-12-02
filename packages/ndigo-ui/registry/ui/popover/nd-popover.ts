@@ -10,7 +10,7 @@ import type { Api as PopoverApi } from '@zag-js/popover';
 import { normalizeProps, spreadProps } from '@zag-js/vanilla';
 import { defineElement, NdElement } from '@/lib/base-element';
 import { createZagElement } from '@/lib/zag-element';
-import { ensureOverlayStructure } from '@/lib/structure-element';
+import { ensureOverlayStructure, forwardOverlayNaming, ownContentPart } from '@/lib/structure-element';
 
 const DEFAULT_TRIGGER_LABEL = 'Open popover';
 
@@ -63,11 +63,13 @@ export class NdPopover extends NdElement {
         const { trigger, positioner, content } = ensureOverlayStructure(this, {
             triggerLabel: DEFAULT_TRIGGER_LABEL,
         });
-        const title = content.querySelector<HTMLElement>('[data-part="title"]');
-        const description = content.querySelector<HTMLElement>('[data-part="description"]');
-        const close = content.querySelector<HTMLElement>('[data-part="close-trigger"]');
-        const arrow = content.querySelector<HTMLElement>('[data-part="arrow"]');
-        const arrowTip = content.querySelector<HTMLElement>('[data-part="arrow-tip"]');
+        // Content-own-part scoping (see nd-dialog) and the no-title naming
+        // forward.
+        const title = ownContentPart<HTMLElement>(content, 'title');
+        const description = ownContentPart<HTMLElement>(content, 'description');
+        const close = ownContentPart<HTMLElement>(content, 'close-trigger');
+        const arrow = ownContentPart<HTMLElement>(content, 'arrow');
+        const arrowTip = ownContentPart<HTMLElement>(content, 'arrow-tip');
 
         spreadProps(trigger, api.getTriggerProps());
         spreadProps(positioner, api.getPositionerProps());
@@ -77,6 +79,7 @@ export class NdPopover extends NdElement {
         if (close) spreadProps(close, api.getCloseTriggerProps());
         if (arrow) spreadProps(arrow, api.getArrowProps());
         if (arrowTip) spreadProps(arrowTip, api.getArrowTipProps());
+        forwardOverlayNaming(this, content);
     }
 }
 

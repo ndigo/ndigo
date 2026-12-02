@@ -16,6 +16,16 @@ const DEFAULT_MAX_FILE_SIZE = Number.POSITIVE_INFINITY;
 const DEFAULT_MIN_FILE_SIZE = 0;
 const BYTE_UNITS = ['KB', 'MB', 'GB'] as const;
 
+/** Zag validation codes mapped to screen-reader-readable reasons (A11Y-04). */
+const REJECTION_REASONS: Record<string, string> = {
+    TOO_MANY_FILES: 'too many files',
+    FILE_INVALID_TYPE: 'file type not allowed',
+    FILE_TOO_LARGE: 'file is too large',
+    FILE_TOO_SMALL: 'file is too small',
+    FILE_INVALID: 'file could not be read',
+    FILE_EXISTS: 'file was already added',
+};
+
 let nextId = 0;
 
 export class NdFileUpload extends NdElement {
@@ -35,6 +45,12 @@ export class NdFileUpload extends NdElement {
     #items = new Map<File, HTMLElement>();
     /** An `aria-label` the author put on the dropzone before the machine ran. */
     #authoredDropzoneLabel: string | null = null;
+    /** The most recent rejections, announced through the `[data-part="error"]` live region. */
+    #rejections: ReadonlyArray<{ readonly name: string; readonly reasons: string[] }> = [];
+    /** The accepted-files snapshot of the last change event (`null` = none yet). */
+    #acceptedNames: string | null = null;
+    /** Whether the current change batch carries fresh rejections (reject fires before change). */
+    #rejectionBatch = false;
     #controller = createZagElement({
         machine: fileUploadMachine,
         connect: (service): FileUploadApi => connectFileUpload(service, normalizeProps),
@@ -54,7 +70,29 @@ export class NdFileUpload extends NdElement {
             onFileChange: (details) => {
                 this.dataset.value = details.acceptedFiles.map((file) => file.name).join(', ');
                 this.dataset.count = String(details.acceptedFiles.length);
+                // Zag emits a change per validation pass and its
+                // `rejectedFiles` can retain the previous batch, so the
+                // announcement clears on a genuinely NEW accepted selection
+                // (the reject events own the current batch's rejections).
+                const names = details.acceptedFiles.map((file) => file.name).join('|');
+                if (names !== this.#acceptedNames && !this.#rejectionBatch) {
+                    this.#acceptedNames = names;
+                    this.#rejections = [];
+                    this.#syncErrors();
+                }
+                this.#rejectionBatch = false;
                 this.emit('file-change', details);
+            },
+            onFileReject: (details) => {
+                this.#rejections = details.files.map((rejection) => ({
+                    name: rejection.file.name,
+                    reasons: rejection.errors.map((error) => REJECTION_REASONS[error] ?? 'file could not be accepted'),
+                }));
+                // A rejection is a machine side event — no state changes, so
+                // no render is scheduled; announce synchronously.
+                this.#rejectionBatch = true;
+                this.#syncErrors();
+                this.emit('file-reject', details);
             },
         }),
         render: (api) => this.#render(api),
@@ -244,6 +282,39 @@ export class NdFileUpload extends NdElement {
             spreadProps(group, api.getItemGroupProps());
             this.#syncItems(api, group);
         }
+        this.#syncErrors();
+    }
+
+    /**
+     * Renders the most recent rejections into a `role="alert"` error part
+     * (A11Y-04): a rejected upload must be announced, not only reported
+     * through the `nd-file-reject` event. The part exists only while there
+     * are rejections, so an empty upload state stays clean.
+     */
+    #syncErrors(): void {
+        const existing = this.querySelector<HTMLElement>('[data-part="error"]');
+        if (this.#rejections.length === 0) {
+            existing?.remove();
+            return;
+        }
+        const error = existing ?? this.ownerDocument.createElement('div');
+        error.dataset.part = 'error';
+        error.setAttribute('role', 'alert');
+        error.replaceChildren(
+            ...this.#rejections.map((rejection) => {
+                const item = this.ownerDocument.createElement('p');
+                item.dataset.part = 'error-item';
+                item.textContent = `${rejection.name}: ${rejection.reasons.join('; ')}`;
+                return item;
+            })
+        );
+        // After the file list, before the dropzone-following group, so the
+        // reading order is: label → dropzone/trigger → items → errors.
+        const group = this.querySelector<HTMLElement>('[data-part="item-group"]');
+        const clear = this.querySelector<HTMLElement>('[data-part="clear-trigger"]');
+        if (group) group.after(error);
+        else if (clear) clear.before(error);
+        else this.append(error);
     }
 }
 

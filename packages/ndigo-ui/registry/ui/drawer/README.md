@@ -43,8 +43,10 @@ connect, just like the dialog.
 
 The dialog machine owns the focus trap, initial focus, focus restore, Escape,
 outside-click dismissal, scroll lock, and `aria-modal`/labelledby/describedby.
-Provide a title or an `aria-label`. The edge placement is presentational only;
-keyboard behaviour is identical to the dialog.
+Provide a title or an `aria-label`; with no title part, the host's
+`aria-label`/`aria-labelledby` is carried onto the drawer content. The edge
+placement is presentational only; keyboard behaviour is identical to the
+dialog.
 
 ## Styling
 

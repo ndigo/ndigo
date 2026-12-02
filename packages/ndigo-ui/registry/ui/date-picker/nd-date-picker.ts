@@ -248,7 +248,14 @@ export class NdDatePicker extends NdElement {
         if (viewControl) spreadProps(viewControl, api.getViewControlProps({ view: 'day' }));
         if (prev) spreadProps(prev, api.getPrevTriggerProps({ view: 'day' }));
         if (next) spreadProps(next, api.getNextTriggerProps({ view: 'day' }));
-        if (viewLabel) viewLabel.textContent = api.visibleRangeText.formatted;
+        if (viewLabel) {
+            viewLabel.textContent = api.visibleRangeText.formatted;
+            // A11Y-05: navigating months replaces the grid silently; the
+            // visible-range label is the month name, so it doubles as the
+            // polite announcement of the change.
+            viewLabel.setAttribute('aria-live', 'polite');
+            viewLabel.setAttribute('aria-atomic', 'true');
+        }
         if (table) spreadProps(table, api.getTableProps({ view: 'day' }));
         if (head) spreadProps(head, api.getTableHeadProps({ view: 'day' }));
         if (body) spreadProps(body, api.getTableBodyProps({ view: 'day' }));

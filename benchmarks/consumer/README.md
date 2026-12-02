@@ -1,0 +1,87 @@
+# Consumer mission harness
+
+Runs one agent mission against an **external repository** that installs the
+packed `@ndigo/*` mirror. The monorepo is not in scope at run time: the agent
+sees the repository, `node_modules`, `MISSION.md`, and the context variant.
+
+This is the harness behind the consumer evidence in
+[`ndigo-demo/REPORT.md`](https://github.com/ndigo/ndigo-demo/blob/main/REPORT.md).
+A run succeeds only when an external grader passes; the agent's claim is not
+the result.
+
+## Prerequisites
+
+```bash
+pnpm mirror:pack --out /tmp/ndigo-mirror
+```
+
+`opencode` and `gh` must be authenticated. The harness gives the agent a fresh
+`HOME` and an isolated working copy.
+
+## Run
+
+```bash
+pnpm consumer:mission \
+  --repo ~/Workspace/ndigo-demo \
+  --issue 31 --issue-repo ndigo/ndigo-demo \
+  --ref 46a9b7c \
+  --mirror /tmp/ndigo-mirror \
+  --grader benchmarks/consumer/graders/d4b.mjs \
+  --context agents+skills \
+  --workdir ~/Workspace/ndigo-runs/d4b-agents-skills
+```
+
+The mission body is read from the GitHub issue, written to `MISSION.md`, and
+committed with the mirror overrides before the agent starts. The prepared
+commit, hidden context files, and agent changes are separate, so the artifact
+can distinguish them.
+
+## Context variants
+
+- `none` — hide `AGENTS.md` and the skill tree.
+- `agents` — keep `AGENTS.md`, hide the skill tree.
+- `agents+skills` — both, as shipped.
+
+Hiding is a commit in the prepared repository, recorded in `artifact.json`
+under `contextFiles`. The application code is identical across variants.
+
+## Artifact
+
+One `artifact.json` per run under `--workdir`, plus `transcript.jsonl`,
+`stderr.log`, and `diff.patch`:
+
+```json
+{
+    "task": { "issue": 31, "issueRepo": "ndigo/ndigo-demo", "title": "…", "ref": "46a9b7c" },
+    "run": { "context": "agents+skills", "model": "…", "startedAt": "…", "finishedAt": "…" },
+    "git": { "base": "…", "prepared": "…" },
+    "contextFiles": { "variant": "agents+skills", "hidden": [] },
+    "install": { "ok": true },
+    "selfCheck": { "ran": true, "pass": false },
+    "agent": { "steps": 0, "inputTokens": 0, "outputTokens": 0, "docsReads": 0 },
+    "isolation": { "ok": true, "violations": [] },
+    "grader": { "pass": true, "checks": [] },
+    "failureClass": "pass"
+}
+```
+
+Failure classes: `install`, `grader-invalid`, `isolation`, `timeout`,
+`context` (no code and heavy documentation reads), `model` (no code), `app`
+(code but grader checks fail), `grader` (unparseable result), `harness`.
+
+## Graders
+
+A grader is a Node script outside the agent-editable tree:
+
+```bash
+node grade.mjs --dir <repo> --transcript <jsonl>
+```
+
+It prints `{ "pass": boolean, "checks": [...] }` and exits `0`/`1`. The harness
+runs it **before** the agent when `--self-check` is on (the default) and
+refuses to trust a grader that accepts the untouched repository.
+
+## Validation
+
+`benchmarks/consumer/validate.mjs` is part of `pnpm test:tooling`; it checks the
+harness/grader layout. The model run is manual and is never a CI gate.

@@ -131,6 +131,7 @@ const ROOT_TOOLING = new Set([
     'esbuild', // Vite's esbuild transform path (app client builds need decorator lowering; oxc 0.153 passes them through)
     'knip', // root `audit:dead` script — CLI invoked (knip), never imported
     'fallow', // root `audit:cycles` script — CLI invoked (fallow architecture), never imported
+    '@vitest/coverage-v8', // vitest `--coverage` backend, resolved by vitest at runtime (never imported in workspace code)
 ]);
 
 /**

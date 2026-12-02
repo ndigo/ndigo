@@ -79,6 +79,181 @@ Denials fail closed with an explicit `InterceptorDenial` — `401` for a
 missing or invalid token, `403` for missing roles — overridable through the
 fourth constructor argument (`{ unauthenticatedStatus, forbiddenStatus }`).
 
+### Cookie session quickstart
+
+This is the complete credential-session path: build the in-memory pieces, add
+`login`/`logout`/`me`, and install the two interceptors. It mirrors the auth
+playground and the consumer demo.
+
+#### 1. Users, sessions, adapter
+
+```typescript
+import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+import { AuthServer, CredentialsAuthAdapter, InMemorySessionStore, InMemoryUserStore } from '@ndigo/auth-server';
+
+const passwordEncoder = new ScryptPasswordEncoder();
+const userStore = new InMemoryUserStore([
+    {
+        id: 'usr_demo',
+        username: 'demo',
+        passwordHash: passwordEncoder.encode('demo'), // hash once; never store plaintext
+        roles: ['admin'],
+    },
+]);
+const sessionStore = new InMemorySessionStore();
+const credentials = new CredentialsAuthAdapter({
+    userStore,
+    passwordEncoder,
+    sessionStore,
+    sessionTtlMs: 30 * 60 * 1000,
+});
+const authServer = new AuthServer().register(credentials);
+```
+
+`encode` is synchronous, so the store is constructed after the hashes exist.
+`AuthAutoConfiguration` can register equivalent in-memory entries; the explicit
+form keeps the moving parts visible.
+
+#### 2. The three routes
+
+```typescript
+import '@tsmetadata/polyfill';
+import { authenticated, authorized } from '@ndigo/auth-core';
+import { AUTH_SERVER, AuthServer, InvalidCredentialsError } from '@ndigo/auth-server';
+import { AsApplicationContextAware } from '@ndigo/context';
+import { ApplicationError } from '@ndigo/core';
+import {
+    cookieValue,
+    getMapping,
+    parameters,
+    postMapping,
+    requestMapping,
+    routeValue,
+    validatedBody,
+} from '@ndigo/dispatcher';
+import { SESSION_COOKIE, clearSessionCookie, setSessionCookie } from '@ndigo/platform-node';
+import type { Route } from '@ndigo/router';
+import { z } from 'zod';
+import { authServer, credentials } from './auth'; // step 1
+
+const loginSchema = z.object({
+    username: z.string().trim().min(1),
+    password: z.string().min(1),
+});
+
+const unauthorized = () =>
+    new ApplicationError('Unauthorized', {
+        disposition: 'client',
+        problemStatus: { code: 401, text: 'Unauthorized' },
+        problemType: 'urn:ndigo:auth:unauthorized',
+    });
+
+@requestMapping('/auth')
+export class AuthController extends AsApplicationContextAware(class {}) {
+    get authServer(): AuthServer {
+        return this.applicationContext!.getValue(AUTH_SERVER);
+    }
+
+    @postMapping('/login')
+    @parameters({ body: validatedBody(loginSchema), route: routeValue() })
+    async login(body: z.infer<typeof loginSchema>, route: Route) {
+        let result;
+        try {
+            result = await credentials.authenticate(body);
+        } catch (error) {
+            // One generic denial: never reveal whether the user exists.
+            if (error instanceof InvalidCredentialsError) throw unauthorized();
+            throw error;
+        }
+        if (!result.principal || !result.token) throw unauthorized();
+        setSessionCookie(route, result.token);
+        return { id: result.principal.id, name: result.principal.name, roles: result.principal.roles };
+    }
+
+    @postMapping('/logout')
+    @parameters({ token: cookieValue(SESSION_COOKIE), route: routeValue() })
+    async logout(token: string | undefined, route: Route) {
+        if (token) await credentials.logout(token);
+        clearSessionCookie(route);
+        return { loggedOut: true };
+    }
+
+    @getMapping('/me')
+    @parameters({ token: cookieValue(SESSION_COOKIE) })
+    async me(token?: string) {
+        if (!token) throw unauthorized();
+        const principal = await authServer.validate('credentials', token);
+        if (!principal) throw unauthorized();
+        return { id: principal.id, name: principal.name, roles: principal.roles };
+    }
+}
+```
+
+Protect any handler with the decorators: `@authenticated` requires a valid
+session; `@authorized('admin')` also requires that exact role. The guard returns
+`401` for a missing/invalid session and `403` for a signed-in principal without
+the role.
+
+```typescript
+@authenticated
+@getMapping('/admin')
+admin() {
+    return { ok: true };
+}
+```
+
+#### 3. Install the interceptors
+
+`NodeSessionInterceptor` restores the principal from the cookie into the
+request session; `AuthRouteGuard` enforces the decorators. Register the session
+interceptor first.
+
+```typescript
+import type { ApplicationContext } from '@ndigo/context';
+import { HANDLER_MAPPING } from '@ndigo/dispatcher';
+import { AuthRouteGuard } from '@ndigo/auth-server';
+import { getNodeRequest, NodeSessionInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
+import type { Route } from '@ndigo/router';
+import { authServer, sessionStore } from './auth'; // step 1
+
+export function installAuthInterceptors(context: ApplicationContext): void {
+    const mapping = context.getValue(HANDLER_MAPPING);
+    mapping.interceptors.push(new NodeSessionInterceptor(sessionStore));
+
+    // Fail closed: a missing cookie is `null`, not `undefined`.
+    const sessionToken = (route: Route): string | null => getNodeRequest(route)?.cookies?.[SESSION_COOKIE] ?? null;
+    mapping.interceptors.push(new AuthRouteGuard(authServer, sessionToken, 'credentials'));
+}
+```
+
+Call it before the server accepts requests:
+
+```typescript
+const app = await createNodeApplication([AppConfiguration], {
+    beforeStart: async (context) => {
+        installAuthInterceptors(context);
+    },
+});
+```
+
+`bootNodeApp` does **not** run `beforeStart`. A test that boots the context must
+call `installAuthInterceptors(context)` in `beforeAll` (or a fixture) before
+dispatching requests; otherwise decorated handlers are unprotected.
+
+#### 4. Plain-HTTP development
+
+The default `__Host-ndigo-session` cookie is `Secure` and cannot be set over
+plain HTTP. For localhost only, choose an unprefixed name and read the same name
+back:
+
+```typescript
+setSessionCookie(route, token, { name: 'ndigo-session', secure: false });
+// ...and in the extractor / `me`:
+const token = getNodeRequest(route)?.cookies?.['ndigo-session'];
+```
+
+Never disable `Secure` outside local development.
+
 ### Revoking every credential of a user
 
 `CredentialsAuthAdapter.logoutAll(userId)` deletes all of the account's

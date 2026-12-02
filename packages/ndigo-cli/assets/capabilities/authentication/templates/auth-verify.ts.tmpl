@@ -1,0 +1,60 @@
+/**
+ * Behavioral smoke for the authentication capability.
+ *
+ * Boots the application's real composition root (the capability is mounted
+ * through `assemblies.json`), then proves login, me, logout, and the generic
+ * 401 over HTTP.
+ */
+import assert from 'node:assert/strict';
+import { {{application}} } from './{{applicationFile}}.js';
+
+const app = await {{application}}({ port: 0 });
+const base = `http://127.0.0.1:${app.port}`;
+
+/**
+ * @param path - Request path.
+ * @param init - Fetch options.
+ * @returns The response and parsed body.
+ */
+async function request(path: string, init: RequestInit = {}): Promise<{ response: Response; body: unknown }> {
+    const response = await fetch(`${base}${path}`, init);
+    const text = await response.text();
+    let body: unknown = text;
+    try {
+        body = JSON.parse(text);
+    } catch {
+        // keep text
+    }
+    return { response, body };
+}
+
+try {
+    const bad = await request('/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: 'admin', password: 'wrong' }),
+    });
+    assert.equal(bad.response.status, 401, 'bad credentials must be one generic 401');
+
+    const login = await request('/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: 'admin', password: 'demo' }),
+    });
+    assert.equal(login.response.status, 200, 'login must succeed');
+    const cookie = login.response.headers.get('set-cookie')?.split(';')[0];
+    assert.ok(cookie !== undefined, 'login must set the session cookie');
+    assert.match(login.response.headers.get('set-cookie') ?? '', /HttpOnly/i);
+
+    const me = await request('/auth/me', { headers: { cookie } });
+    assert.equal(me.response.status, 200, 'me must accept the session');
+
+    const logout = await request('/auth/logout', { method: 'POST', headers: { cookie } });
+    assert.equal(logout.response.status, 200, 'logout must succeed');
+    const after = await request('/auth/me', { headers: { cookie } });
+    assert.equal(after.response.status, 401, 'logout must revoke the session');
+
+    process.stdout.write('auth:verify: ok\n');
+} finally {
+    await app.close();
+}

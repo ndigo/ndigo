@@ -48,11 +48,12 @@ user-goal-level thing an application gains, implemented by one or more packages
 or subpaths, plus its wiring, files, emitted surfaces, checks, and the skill
 that teaches it.
 
-| Example capability | Implemented by                                   | What installing it does                                  |
-| :----------------- | :----------------------------------------------- | :------------------------------------------------------- |
-| `agent-surface`    | `@ndigo/mcp` + a controller                      | Serves the app's handlers over stdio and Streamable HTTP |
-| `agent-model`      | `@ndigo/ai`, `@ndigo/ai-sdk`, a provider package | Adds a bounded tool-calling loop with streaming          |
-| `shared-cache`     | `@ndigo/cache`, `@ndigo/redis`                   | Swaps the in-process cache for a shared store            |
+| Example capability | Implemented by                                   | What installing it does                                   |
+| :----------------- | :----------------------------------------------- | :-------------------------------------------------------- |
+| `agent-surface`    | `@ndigo/mcp` + a controller                      | Serves the app's handlers over stdio and Streamable HTTP  |
+| `agent-model`      | `@ndigo/ai`, `@ndigo/ai-sdk`, a provider package | Adds a bounded tool-calling loop with streaming           |
+| `authentication`   | `@ndigo/auth-core`, `@ndigo/auth-server`         | Adds cookie-session login/logout/me and the session guard |
+| `shared-cache`     | `@ndigo/cache`, `@ndigo/redis`                   | Swaps the in-process cache for a shared store             |
 
 Three separations keep the word useful:
 

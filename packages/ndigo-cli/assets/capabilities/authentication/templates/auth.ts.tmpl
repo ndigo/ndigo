@@ -1,0 +1,77 @@
+/**
+ * Cookie-session authentication components and interceptor installation.
+ *
+ * The stores, encoder, adapter, and server are owned by the application
+ * context through `AUTH_COMPONENTS`; no module-level singleton is created.
+ */
+import '@tsmetadata/polyfill';
+import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+import {
+    AuthRouteGuard,
+    AuthServer,
+    CredentialsAuthAdapter,
+    InMemorySessionStore,
+    InMemoryUserStore,
+} from '@ndigo/auth-server';
+import { ContextToken, type ApplicationContext } from '@ndigo/context';
+import { HANDLER_MAPPING } from '@ndigo/dispatcher';
+import { getNodeRequest, NodeSessionInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
+import type { Route } from '@ndigo/router';
+
+/** The built auth collaborators, shared through the application context. */
+export interface AuthComponents {
+    readonly passwordEncoder: ScryptPasswordEncoder;
+    readonly userStore: InMemoryUserStore;
+    readonly sessionStore: InMemorySessionStore;
+    readonly adapter: CredentialsAuthAdapter;
+    readonly authServer: AuthServer;
+}
+
+/** Typed context handle for the auth components. */
+export const AUTH_COMPONENTS = new ContextToken<AuthComponents>('authComponents');
+
+/** Seeded accounts for the local demo; replace with a durable user store. */
+export const DEMO_USERS = [{ username: 'admin', password: 'demo', roles: ['admin'] }] as const;
+
+/** Session lifetime for opaque tokens. */
+export const SESSION_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * Builds the in-memory auth stack and registers the credentials adapter.
+ *
+ * @returns The auth components.
+ */
+export function buildAuthComponents(): AuthComponents {
+    const passwordEncoder = new ScryptPasswordEncoder();
+    const userStore = new InMemoryUserStore(
+        DEMO_USERS.map((user) => ({
+            id: `usr_${user.username}`,
+            username: user.username,
+            passwordHash: passwordEncoder.encode(user.password),
+            roles: [...user.roles],
+        })),
+    );
+    const sessionStore = new InMemorySessionStore();
+    const adapter = new CredentialsAuthAdapter({
+        userStore,
+        passwordEncoder,
+        sessionStore,
+        sessionTtlMs: SESSION_TTL_MS,
+    });
+    const authServer = new AuthServer().register(adapter);
+    return { passwordEncoder, userStore, sessionStore, adapter, authServer };
+}
+
+/**
+ * Installs the session-cookie pipeline: restore the principal, then enforce
+ * the `@authenticated`/`@authorized` metadata.
+ *
+ * @param context - The application context.
+ */
+export function installAuthInterceptors(context: ApplicationContext): void {
+    const components = context.getValue(AUTH_COMPONENTS);
+    const mapping = context.getValue(HANDLER_MAPPING);
+    mapping.interceptors.push(new NodeSessionInterceptor(components.sessionStore));
+    const sessionToken = (route: Route): string | null => getNodeRequest(route)?.cookies?.[SESSION_COOKIE] ?? null;
+    mapping.interceptors.push(new AuthRouteGuard(components.authServer, sessionToken, 'credentials'));
+}

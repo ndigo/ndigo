@@ -1,0 +1,23 @@
+/**
+ * Registers the auth collaborators and the login controller.
+ */
+import '@tsmetadata/polyfill';
+import { configuration, entry } from '@ndigo/context';
+import { AUTH_COMPONENTS, buildAuthComponents, type AuthComponents } from './auth.js';
+import { AuthController } from './auth-controller.js';
+
+/** The authentication assembly contribution. */
+@configuration
+export default class AuthConfiguration {
+    /** The shared auth collaborators. */
+    @entry(AUTH_COMPONENTS)
+    authComponents(): AuthComponents {
+        return buildAuthComponents();
+    }
+
+    /** The login/logout/me controller. */
+    @entry()
+    authController(): AuthController {
+        return new AuthController();
+    }
+}

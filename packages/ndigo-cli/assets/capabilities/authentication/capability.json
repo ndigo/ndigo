@@ -1,0 +1,65 @@
+{
+  "id": "authentication",
+  "kind": "capability",
+  "summary": "Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter.",
+  "packages": ["@ndigo/auth-core", "@ndigo/auth-server"],
+  "guide": "authentication-and-sessions",
+  "variables": [
+    {
+      "name": "application",
+      "description": "Factory exported by the app's composition root; it accepts { port } and returns the started application."
+    },
+    {
+      "name": "applicationFile",
+      "description": "Module (without extension) that exports the application factory."
+    }
+  ],
+  "ops": [
+    {
+      "op": "addDependency",
+      "packages": ["@ndigo/auth-core", "@ndigo/auth-server"]
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/auth.ts.tmpl",
+      "path": "src/auth.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/auth-controller.ts.tmpl",
+      "path": "src/auth-controller.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/auth-configuration.ts.tmpl",
+      "path": "src/auth-configuration.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/auth-verify.ts.tmpl",
+      "path": "src/auth-verify.ts"
+    },
+    {
+      "op": "editJson",
+      "path": "src/assemblies.json",
+      "pointer": "/configurations/auth",
+      "value": "./auth-configuration.js"
+    },
+    {
+      "op": "editJson",
+      "path": "src/assemblies.json",
+      "pointer": "/beforeStart/auth",
+      "value": {
+        "module": "./auth.js",
+        "export": "installAuthInterceptors"
+      }
+    },
+    {
+      "op": "editJson",
+      "path": "package.json",
+      "pointer": "/scripts/auth:verify",
+      "value": "tsx src/auth-verify.ts"
+    }
+  ],
+  "checks": ["app-boot", "typecheck", "script:auth:verify"]
+}

@@ -166,6 +166,37 @@ describe('plan and apply', () => {
         });
     });
 
+    it('applies authentication and mounts it through assemblies.json', async () => {
+        const dir = createApp({ '@ndigo/auth-core': 'x', '@ndigo/auth-server': 'x' });
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        writeFileSync(join(dir, 'src', 'assemblies.json'), '{"configurations":{},"beforeStart":{}}\n');
+        const auth = catalog.capabilities.find((capability) => capability.id === 'authentication');
+        if (auth === undefined) throw new Error('missing authentication capability');
+        const execution = planCapability(auth, {
+            dir,
+            mode: 'apply',
+            variables: { appName: 'app', application: 'createApp', applicationFile: 'application' },
+        });
+        const applied = await applyCapability(execution, { dir, skipInstall: true });
+        expect(applied.written).toEqual([
+            'src/auth.ts',
+            'src/auth-controller.ts',
+            'src/auth-configuration.ts',
+            'src/auth-verify.ts',
+        ]);
+        expect(applied.edited).toEqual([
+            'src/assemblies.json#/configurations/auth',
+            'src/assemblies.json#/beforeStart/auth',
+            'package.json#/scripts/auth:verify',
+        ]);
+        const assemblies = JSON.parse(readFileSync(join(dir, 'src', 'assemblies.json'), 'utf8')) as {
+            configurations: Record<string, string>;
+            beforeStart: Record<string, { module: string; export: string }>;
+        };
+        expect(assemblies.configurations.auth).toBe('./auth-configuration.js');
+        expect(assemblies.beforeStart.auth).toEqual({ module: './auth.js', export: 'installAuthInterceptors' });
+    });
+
     it('plans missing dependencies without installing when asked to skip', async () => {
         const dir = createApp();
         const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });

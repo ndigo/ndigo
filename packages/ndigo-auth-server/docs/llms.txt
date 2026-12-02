@@ -7,6 +7,10 @@ Version-matched export index for the installed package. Read `README.md`
 for usage; the workspace guide index ships with `@ndigo/cli` as
 `assets/agent/docs-index.md`.
 
+## Capabilities
+
+- `authentication` — Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter. Packages: `@ndigo/auth-core`, `@ndigo/auth-server`. Guide: `authentication-and-sessions`.
+
 ## Public exports
 
 - `AuthServer` — Server-side authentication coordinator.

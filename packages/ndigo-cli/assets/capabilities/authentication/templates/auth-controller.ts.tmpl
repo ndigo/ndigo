@@ -1,0 +1,104 @@
+/**
+ * Login, logout, and current-principal routes for the credential adapter.
+ */
+import '@tsmetadata/polyfill';
+import { InvalidCredentialsError } from '@ndigo/auth-server';
+import { AsApplicationContextAware } from '@ndigo/context';
+import { ApplicationError } from '@ndigo/core';
+import {
+    cookieValue,
+    getMapping,
+    parameters,
+    postMapping,
+    requestMapping,
+    routeValue,
+    validatedBody,
+} from '@ndigo/dispatcher';
+import { SESSION_COOKIE, clearSessionCookie, setSessionCookie } from '@ndigo/platform-node';
+import type { Route } from '@ndigo/router';
+import { z } from 'zod';
+import { AUTH_COMPONENTS } from './auth.js';
+
+/** `{ username, password }` login body. */
+const loginSchema = z.object({
+    username: z.string().trim().min(1),
+    password: z.string().min(1),
+});
+
+/** A serializable principal view. */
+interface PrincipalView {
+    id: string;
+    name: string;
+    roles: string[];
+}
+
+/** One generic denial for every credential failure mode. */
+function unauthorized(): ApplicationError {
+    return new ApplicationError('Unauthorized', {
+        disposition: 'client',
+        problemStatus: { code: 401, text: 'Unauthorized' },
+        problemType: 'urn:ndigo:auth:unauthorized',
+    });
+}
+
+/** Cookie-session login/logout/me. */
+@requestMapping('/auth')
+export class AuthController extends AsApplicationContextAware(class {}) {
+    /** The context-owned auth collaborators. */
+    get components() {
+        return this.applicationContext!.getValue(AUTH_COMPONENTS);
+    }
+
+    /**
+     * Authenticate and issue the session cookie.
+     *
+     * @param body - The validated credentials.
+     * @param route - The current route (for the response cookie).
+     * @returns The principal.
+     */
+    @postMapping('/login')
+    @parameters({ body: validatedBody(loginSchema), route: routeValue() })
+    async login(body: z.infer<typeof loginSchema>, route: Route): Promise<PrincipalView> {
+        let result;
+        try {
+            result = await this.components.adapter.authenticate(body);
+        } catch (error) {
+            if (error instanceof InvalidCredentialsError) throw unauthorized();
+            throw error;
+        }
+        const principal = result.principal;
+        if (principal === null || result.token === null) throw unauthorized();
+        setSessionCookie(route, result.token);
+        return { id: principal.id, name: principal.name, roles: [...principal.roles] };
+    }
+
+    /**
+     * Revoke the presented session and clear the cookie.
+     *
+     * @param token - The session cookie value.
+     * @param route - The current route.
+     * @returns The logout confirmation.
+     */
+    @postMapping('/logout')
+    @parameters({ token: cookieValue(SESSION_COOKIE), route: routeValue() })
+    async logout(token: string | undefined, route: Route): Promise<{ loggedOut: true }> {
+        if (token !== undefined) await this.components.adapter.logout(token);
+        clearSessionCookie(route);
+        return { loggedOut: true };
+    }
+
+    /**
+     * Return the current principal.
+     *
+     * @param token - The session cookie value.
+     * @returns The principal, or a 401.
+     */
+    @getMapping('/me')
+    @parameters({ token: cookieValue(SESSION_COOKIE) })
+    async me(token?: string): Promise<PrincipalView> {
+        if (token === undefined) throw unauthorized();
+        const principal = await this.components.authServer.validate('credentials', token);
+        if (principal === null) throw unauthorized();
+        return { id: principal.id, name: principal.name, roles: [...principal.roles] };
+    }
+}

@@ -13,7 +13,7 @@
  * ```
  */
 export { getEnv, isDevMode } from './env.js';
-export { getErrorMessage, isError, toError } from './error.js';
+export { getErrorChain, getErrorMessage, isError, toError } from './error.js';
 export { delay } from './timing.js';
 export { randomHex, randomToken } from './crypto/index.js';
 export { is, like } from './type/index.js';

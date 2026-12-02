@@ -53,6 +53,43 @@ export function getErrorMessage(error: unknown): string {
 }
 
 /**
+ * Joins an error and its `cause` chain into one readable line.
+ *
+ * Boot and startup wrappers preserve the underlying failure as `cause`; logging
+ * only {@link getErrorMessage} hides it. This walks the chain (including
+ * non-`Error` causes) and joins the messages with `: `, stopping on a cycle so
+ * a self-referential cause can never hang a catch block.
+ *
+ * @param error - The unknown thrown value.
+ * @returns The chain messages, outermost first.
+ *
+ * @example
+ * ```ts
+ * try {
+ *     await start();
+ * } catch (error) {
+ *     logger.error(`failed to start: ${getErrorChain(error)}`);
+ * }
+ * ```
+ */
+export function getErrorChain(error: unknown): string {
+    const messages: string[] = [];
+    const seen = new Set<unknown>();
+    let current: unknown = error;
+
+    do {
+        if (seen.has(current)) {
+            break;
+        }
+        seen.add(current);
+        messages.push(getErrorMessage(current));
+        current = isError(current) ? current.cause : undefined;
+    } while (current !== undefined && current !== null);
+
+    return messages.join(': ');
+}
+
+/**
  * Normalizes an unknown thrown value into an `Error` instance.
  *
  * `Error` instances (and subclasses) are returned unchanged; every other

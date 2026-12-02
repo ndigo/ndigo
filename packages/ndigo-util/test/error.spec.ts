@@ -2,7 +2,36 @@
  */
 import { describe, test, expect } from 'vitest';
 import { runInNewContext } from 'node:vm';
-import { getErrorMessage, isError, toError } from '@ndigo/util';
+import { getErrorChain, getErrorMessage, isError, toError } from '@ndigo/util';
+
+describe('getErrorChain', function () {
+    test('returns a single error message unchanged', function () {
+        expect(getErrorChain(new Error('boom'))).toBe('boom');
+    });
+
+    test('joins nested causes outermost first', function () {
+        const error = new Error('outer', {
+            cause: new Error('inner', { cause: new Error('root') }),
+        });
+        expect(getErrorChain(error)).toBe('outer: inner: root');
+    });
+
+    test('includes a non-Error cause', function () {
+        expect(getErrorChain(new Error('outer', { cause: 'inner' }))).toBe('outer: inner');
+    });
+
+    test('stops on a self-referential cause', function () {
+        const error = new Error('loop');
+        error.cause = error;
+        expect(getErrorChain(error)).toBe('loop');
+    });
+
+    test('keeps the single-value behavior of getErrorMessage', function () {
+        expect(getErrorChain(undefined)).toBe('undefined');
+        expect(getErrorChain(null)).toBe('null');
+        expect(getErrorChain('plain')).toBe('plain');
+    });
+});
 
 describe('getErrorMessage', function () {
     test('returns the message of an Error instance', function () {

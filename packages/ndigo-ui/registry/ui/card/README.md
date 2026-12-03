@@ -27,6 +27,25 @@ media handling; the contents and heading level stay yours.
 Parts are optional; use only the ones the content needs. Put media first for a
 flush cover image.
 
+### Element form
+
+`<nd-card>` is the same surface as the class, for surfaces composed at runtime
+(agent output, projections): the element applies `.nd-card` itself, so children
+only need the part classes when they use them.
+
+```html
+<nd-card>
+    <div class="nd-card__header">
+        <nd-text variant="h3">Quarterly report</nd-text>
+    </div>
+    <div class="nd-card__content">
+        <nd-text>Revenue and retention for Q3.</nd-text>
+    </div>
+</nd-card>
+```
+
+The A2UI component map renders the A2UI `Card` component as `nd-card`.
+
 ## Parts
 
 | Class                   | Purpose                         |

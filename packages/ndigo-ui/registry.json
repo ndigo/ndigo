@@ -657,6 +657,11 @@
           "path": "registry/ui/card/nd-card.css",
           "type": "registry:file",
           "target": "@ui/nd-card/nd-card.css"
+        },
+        {
+          "path": "registry/ui/card/nd-card.ts",
+          "type": "registry:ui",
+          "target": "@ui/nd-card/nd-card.ts"
         }
       ],
       "docs": "Compose `.nd-card` with optional `.nd-card__media`/`__header`/`__content`/`__footer`; keep a real link or button inside."
@@ -772,6 +777,27 @@
         }
       ],
       "docs": "Compose `.nd-item` parts inside a list; use `--bordered`/`data-selected` for row states."
+    },
+    {
+      "name": "text",
+      "type": "registry:ui",
+      "title": "Text",
+      "description": "One styled text run with a variant size step.",
+      "author": "Ndigo <https://ndigo.dev>",
+      "categories": ["ui", "content"],
+      "files": [
+        {
+          "path": "registry/ui/text/nd-text.css",
+          "type": "registry:file",
+          "target": "@ui/nd-text/nd-text.css"
+        },
+        {
+          "path": "registry/ui/text/nd-text.ts",
+          "type": "registry:ui",
+          "target": "@ui/nd-text/nd-text.ts"
+        }
+      ],
+      "docs": "Set `variant` to `h1`\u2013`h4`, `caption`, or omit it for the default run; the A2UI component map renders the A2UI `Text` component here."
     },
     {
       "name": "typography",

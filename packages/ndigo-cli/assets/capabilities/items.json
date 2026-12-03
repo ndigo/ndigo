@@ -421,6 +421,17 @@
     },
     {
       "kind": "item",
+      "id": "text",
+      "type": "registry:ui",
+      "title": "Text",
+      "summary": "One styled text run with a variant size step.",
+      "categories": [
+        "content",
+        "ui"
+      ]
+    },
+    {
+      "kind": "item",
       "id": "theme",
       "type": "registry:theme",
       "title": "Ndigo theme",

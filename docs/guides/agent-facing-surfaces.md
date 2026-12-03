@@ -281,6 +281,11 @@ sets `data-error` and emits `nd-a2ui-error` instead of rendering. Tell the
 agent what it may use with `ndigo ui catalog --json` or the `get_catalog` MCP
 tool on `ndigo ui mcp`.
 
+Display components render alongside the interactive ones: the A2UI `Text`
+component maps to `nd-text` (heading and body runs through `variant`) and
+`Card` maps to `nd-card`, so an agent surface can compose real content, not
+just controls.
+
 ## 7. WebMCP
 
 A browser view exposes a handler as a WebMCP tool with the same metadata an

@@ -189,9 +189,15 @@ export function parseBody(contentType: string | undefined, raw: Buffer): BodyPar
         // (which would replace the record's prototype with an array).
         const value: Record<string, unknown> = Object.create(null);
         for (const [key, val] of params) {
+            // Same O(k) growth as the query/upgrade codecs — repeated keys
+            // push into one array instead of re-copying it.
             if (Object.hasOwn(value, key)) {
                 const existing = value[key];
-                value[key] = Array.isArray(existing) ? [...existing, val] : [existing, val];
+                if (Array.isArray(existing)) {
+                    existing.push(val);
+                } else {
+                    value[key] = [existing, val];
+                }
             } else {
                 value[key] = val;
             }

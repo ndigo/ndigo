@@ -137,6 +137,43 @@ describe('Node WebSocket pipeline', () => {
         ws.close(1000, 'done');
     });
 
+    test('a consumed upgrade leaves no request-capturing close listener on the socket (PERF-04)', async () => {
+        // The upgrade path arms a socket-close reaper while the handshake is
+        // pending; once `connection` consumes the entry the reaper must be
+        // removed, or every long-lived socket retains the request object
+        // (headers/cookies) through the listener closure. The reaper is the
+        // only close listener whose source closes over the upgrade map, so
+        // listener-source inspection is the precise observable (ws installs
+        // its own `socketOnClose`, which must not be affected).
+        const rawServer = adapter.server as unknown as import('node:http').Server;
+        const sockets: import('node:net').Socket[] = [];
+        const onConnection = (socket: import('node:net').Socket): void => {
+            sockets.push(socket);
+        };
+        rawServer.on('connection', onConnection);
+
+        const ws = new WebSocket(`${wsUrl}/echo`);
+        await new Promise<void>((resolve, reject) => {
+            ws.on('open', () => resolve());
+            ws.on('error', reject);
+        });
+        await new Promise((resolve) => setImmediate(resolve));
+
+        const upgradeSocket = sockets[sockets.length - 1];
+        expect(upgradeSocket).toBeDefined();
+        const reaperSources = upgradeSocket
+            .listeners('close')
+            .map((listener) => listener.toString())
+            .filter((source) => source.includes('pendingUpgrades'));
+        expect(reaperSources).toEqual([]);
+
+        rawServer.off('connection', onConnection);
+        await new Promise<void>((resolve) => {
+            ws.addEventListener('close', () => resolve(), { once: true });
+            ws.close(1000, 'done');
+        });
+    });
+
     test('unknown socket path refuses the handshake', async () => {
         const ws = new WebSocket(`${wsUrl}/nope`);
         let failed = false;

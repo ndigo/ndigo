@@ -42,7 +42,8 @@ export function createWebSocketServer(host: NodeUpgradeHost, server: Server): We
      * `shouldHandle` can never misattribute its path or sources to a later
      * connection.
      */
-    const pendingUpgrades: Map<IncomingMessage, { path: string; sources: SocketRequestSources }> = new Map();
+    const pendingUpgrades: Map<IncomingMessage, { path: string; sources: SocketRequestSources; reap: () => void }> =
+        new Map();
 
     // WebSocket upgrades (RFC 6455 via `ws`): attach an `upgrade`
     // listener to this http.Server; `shouldHandle` gates by path so
@@ -104,7 +105,7 @@ export function createWebSocketServer(host: NodeUpgradeHost, server: Server): We
                           // `connection` event that would consume it
                           // never fires. Keyed by the request, so
                           // only this upgrade's entry is dropped.
-                          pendingUpgrades.delete(info.req);
+                          pendingUpgrades.get(info.req)?.reap();
                       }
                       callback(allowed, 403, 'WebSocket origin not allowed');
                   },
@@ -134,9 +135,15 @@ export function createWebSocketServer(host: NodeUpgradeHost, server: Server): We
         const query: Record<string, string | string[]> = Object.create(null);
         if (queryString) {
             for (const [key, value] of new URLSearchParams(queryString)) {
+                // Same O(k) growth as the HTTP path — see the repeated-key
+                // note there — same O(k) growth rule.
                 if (Object.hasOwn(query, key)) {
                     const existing = query[key];
-                    query[key] = Array.isArray(existing) ? [...existing, value] : [existing, value];
+                    if (Array.isArray(existing)) {
+                        existing.push(value);
+                    } else {
+                        query[key] = [existing, value];
+                    }
                 } else {
                     query[key] = value;
                 }
@@ -156,16 +163,26 @@ export function createWebSocketServer(host: NodeUpgradeHost, server: Server): We
         // the 101 write, protocol/extensions parse failures, server
         // closing) never fire `connection` — reap the entry when the
         // underlying socket closes so aborted upgrades cannot grow
-        // the map (each holds the request's headers/cookies).
+        // the map (each holds the request's headers/cookies). The reaper
+        // travels with the entry so `connection` can remove it: a consumed
+        // handshake becomes a long-lived WebSocket, and a socket-scoped
+        // listener capturing `req` would retain the request's state for the
+        // connection's whole lifetime.
         if (accepts) {
-            pendingUpgrades.set(req, { path, sources });
-            req.socket.once('close', () => pendingUpgrades.delete(req));
+            const reap = (): void => {
+                pendingUpgrades.delete(req);
+                req.socket.off('close', reap);
+            };
+            pendingUpgrades.set(req, { path, sources, reap });
+            req.socket.once('close', reap);
         }
         return accepts;
     };
     websocket.on('connection', (ws: unknown, req: IncomingMessage) => {
         const pending = pendingUpgrades.get(req);
-        pendingUpgrades.delete(req);
+        // Consumed handshake: drop the entry AND the socket-close reaper, so
+        // the live connection holds no reference to the request object.
+        pending?.reap();
         host.dispatchSocket(ws, pending?.path ?? '', pending?.sources ?? { query: {}, headers: {}, cookies: {} });
     });
     return websocket;

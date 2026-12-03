@@ -21,6 +21,7 @@ import {
 } from './node-request.js';
 import type { TrustedProxySet } from './trusted-proxy.js';
 import { resolveClientAddress } from './trusted-proxy.js';
+import { isStaticRoutePattern } from './_node-http-server-socket-routes.js';
 import type { ResolvedHTTPRequestLimits } from './http-request-limits.js';
 import { parseBodyRecord } from './http-request-limits.js';
 import { parseMultipart } from './parse-multipart.js';
@@ -115,10 +116,17 @@ export class NodeHTTPRequestPipeline {
             const { segments, cleanedPath } = this.#parseMatrixParams(urlObj.pathname);
             urlObj.searchParams.forEach((value, key) => {
                 // Preserve repeated query parameters using the multi-value
-                // contract (`data[key]` becomes an array on repeats).
+                // contract (`data[key]` becomes an array on repeats). The
+                // array is created once and grown by push — spreading the
+                // accumulated array per repeat is O(k²) copies on
+                // attacker-controlled keys.
                 if (Object.hasOwn(data, key)) {
                     const existing = data[key];
-                    data[key] = Array.isArray(existing) ? [...existing, value] : [existing, value];
+                    if (Array.isArray(existing)) {
+                        existing.push(value);
+                    } else {
+                        data[key] = [existing, value];
+                    }
                 } else {
                     data[key] = value;
                 }
@@ -150,10 +158,12 @@ export class NodeHTTPRequestPipeline {
             const chain = this.#host.dispatcher.getHandler(route);
             const noHandler = !chain?.handler || Object.keys(chain.handler).length === 0;
 
-            // `route.params` is non-null exactly when the matched mapping is
-            // parameterized (the radix mapping writes the captured segments),
-            // so those probes stay out of the path-keyed memo (PL-8).
-            if (!noHandler && this.#host.hasSocketHandler(route.path, route.params !== null)) {
+            // Memoize the probe only when the matched mapping's pattern is
+            // verifiably static: a bare `**` fallback also matches with
+            // `route.params === null`, so parameterization alone is not the
+            // boundedness criterion (PL-8; hardening carried forward by the
+            // 2026-12 comprehensive review).
+            if (!noHandler && this.#host.hasSocketHandler(route.path, isStaticRoutePattern(route.pattern))) {
                 // A WebSocket-only endpoint (socketMapped) reached through a
                 // plain HTTP request: the method exists but only for upgraded
                 // sockets. Respond 404 — this path is not served over HTTP.
@@ -311,13 +321,16 @@ export class NodeHTTPRequestPipeline {
         const segments: RouteSegment[] = [];
         const pathParts = pathname.split('/').filter((part) => part !== '');
 
-        let cleanedPath = '';
+        // Assemble once at the end: per-segment string concatenation copies
+        // the accumulated path on every segment — O(segments × length) on
+        // attacker-controlled URLs.
+        const cleanedSegments: string[] = [];
         const pathPartsLength = pathParts.length;
         for (let index = 0; index < pathPartsLength; index++) {
             const part = pathParts[index];
             const [segmentValue, ...matrixParams] = part.split(';');
 
-            cleanedPath = index === 0 ? segmentValue : `${cleanedPath}/${segmentValue}`;
+            cleanedSegments.push(segmentValue);
 
             const data: Record<string, string> = {};
             for (const param of matrixParams) {
@@ -328,6 +341,7 @@ export class NodeHTTPRequestPipeline {
             segments.push({ name: segmentValue, raw: part, data });
         }
 
-        return { cleanedPath: cleanedPath ? `/${cleanedPath}` : '/', segments };
+        const cleanedPath = cleanedSegments.length > 0 ? `/${cleanedSegments.join('/')}` : '/';
+        return { cleanedPath, segments };
     }
 }

@@ -332,6 +332,32 @@ describe('plan and apply', () => {
         );
     });
 
+    it('applies scheduled-jobs and mounts the task configuration', async () => {
+        const dir = createApp({ '@ndigo/scheduler': 'x' });
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        writeFileSync(join(dir, 'src', 'assemblies.json'), '{"configurations":{},"beforeStart":{}}\n');
+        const scheduled = catalog.capabilities.find((capability) => capability.id === 'scheduled-jobs');
+        if (scheduled === undefined) throw new Error('missing scheduled-jobs capability');
+        const execution = planCapability(scheduled, {
+            dir,
+            mode: 'apply',
+            variables: { appName: 'app', application: 'createApp', applicationFile: 'application' },
+        });
+        const applied = await applyCapability(execution, { dir, skipInstall: true });
+        expect(applied.written).toEqual([
+            'src/scheduled-task.ts',
+            'src/scheduled-configuration.ts',
+            'src/scheduled-verify.ts',
+        ]);
+        expect(applied.edited).toEqual([
+            'src/assemblies.json#/configurations/scheduled-jobs',
+            'package.json#/scripts/scheduled-jobs:verify',
+        ]);
+        expect(
+            JSON.parse(readFileSync(join(dir, 'src', 'assemblies.json'), 'utf8')).configurations['scheduled-jobs']
+        ).toBe('./scheduled-configuration.js');
+    });
+
     it('plans missing dependencies without installing when asked to skip', async () => {
         const dir = createApp();
         const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });

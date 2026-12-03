@@ -108,6 +108,14 @@
         "redis-connection",
         "shared-cache"
       ]
+    },
+    {
+      "name": "@ndigo/scheduler",
+      "description": "Cron scheduling for Node.js — @scheduled tasks and the task registry",
+      "capabilities": [
+        "scheduled-jobs"
+      ],
+      "surfaces": []
     }
   ]
 }

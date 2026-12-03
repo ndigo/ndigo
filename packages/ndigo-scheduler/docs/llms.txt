@@ -7,6 +7,10 @@ Version-matched export index for the installed package. Read `README.md`
 for usage; the workspace guide index ships with `@ndigo/cli` as
 `assets/agent/docs-index.md`.
 
+## Capabilities
+
+- `scheduled-jobs` — Run recurring work with a zero-wiring @scheduled method and a deterministic fixed-clock tick for tests. Packages: `@ndigo/scheduler`. Guide: `scheduling`.
+
 ## Public exports
 
 - `TASK_SCHEDULER` — Token for the node platform's TaskScheduler entry. The node auto-configuration registers the `taskScheduler()` entry; consumers resolve it with `context.getVal…

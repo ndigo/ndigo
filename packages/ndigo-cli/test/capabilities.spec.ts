@@ -88,6 +88,7 @@ describe('shipped catalog', () => {
             'background-jobs',
             'http-api',
             'persistence',
+            'scheduled-jobs',
             'shared-cache',
             'sse-stream',
         ]);
@@ -110,6 +111,7 @@ describe('shipped catalog', () => {
         expect(facts.get('@ndigo/orm-drizzle')?.capabilities).toEqual(['persistence']);
         expect(facts.get('@ndigo/dispatcher')?.capabilities).toEqual(['http-api']);
         expect(facts.get('@ndigo/platform-node')?.capabilities).toEqual(['http-api', 'sse-stream']);
+        expect(facts.get('@ndigo/scheduler')?.capabilities).toEqual(['scheduled-jobs']);
     });
 });
 
@@ -267,7 +269,7 @@ describe('ndigo capabilities', () => {
         expect(result.code).toBe(0);
         expect(JSON.parse(result.out)).toEqual({
             valid: true,
-            capabilities: 9,
+            capabilities: 10,
             items: expect.any(Number),
             errors: [],
         });

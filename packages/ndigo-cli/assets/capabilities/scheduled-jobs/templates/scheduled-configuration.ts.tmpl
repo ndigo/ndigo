@@ -1,0 +1,20 @@
+/**
+ * Registers the sample scheduled task. `NodeAutoConfiguration` already
+ * provides the scheduler and its discovery registry — an entry is all it
+ * takes for zero-wiring `@scheduled` methods.
+ */
+import '@tsmetadata/polyfill';
+import { configuration, entry } from '@ndigo/context';
+import { SCHEDULED_TASK, ScheduledTask } from './scheduled-task.js';
+
+/** The scheduled-jobs assembly contribution. */
+@configuration
+export default class ScheduledConfiguration {
+    /**
+     * @returns The sample task instance the verifier reads.
+     */
+    @entry(SCHEDULED_TASK)
+    scheduledTask(): ScheduledTask {
+        return new ScheduledTask();
+    }
+}

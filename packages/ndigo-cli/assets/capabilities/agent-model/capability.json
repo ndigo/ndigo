@@ -5,6 +5,7 @@
   "packages": ["@ndigo/ai", "@ndigo/ai-sdk"],
   "guide": "ai-agents",
   "entry": ["AIAgent", "aiSdkModel"],
+  "status": "verified",
   "ops": [
     {
       "op": "addDependency",
@@ -14,7 +15,18 @@
       "op": "writeFile",
       "template": "templates/ai-config.ts.tmpl",
       "path": "src/ai-config.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/ai-verify.ts.tmpl",
+      "path": "src/ai-verify.ts"
+    },
+    {
+      "op": "editJson",
+      "path": "package.json",
+      "pointer": "/scripts/agent-model:verify",
+      "value": "tsx src/ai-verify.ts"
     }
   ],
-  "checks": ["app-boot", "typecheck"]
+  "checks": ["app-boot", "typecheck", "script:agent-model:verify"]
 }

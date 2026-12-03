@@ -156,9 +156,9 @@ is a 503. Reject mutations before the model is called.
 
 Acceptance: a scripted-model test passes with byte-stable output; an invalid
 model answer is rejected; a mutation request is denied without a model call;
-`pnpm test`, typecheck, lint, doctor, and inspect pass. `ndigo verify
---capability agent-model` covers boot only — a behavioral verifier is a known
-gap.
+`pnpm test`, typecheck, lint, doctor, and inspect pass; `ndigo verify
+--capability agent-model` runs the shipped smoke (bound `ai.*` config, the
+bounded loop, and schema-validated output).
 ```
 
 ### Add the live surface

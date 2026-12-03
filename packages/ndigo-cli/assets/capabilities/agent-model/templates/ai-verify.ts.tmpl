@@ -1,0 +1,110 @@
+/**
+ * Behavioral smoke for the agent-model capability: the shipped `ai.*`
+ * configuration binds its defaults, a scripted model drives one tool call
+ * through the bounded loop, and structured output is schema-validated.
+ * No provider or network is required.
+ */
+import assert from 'node:assert/strict';
+import {
+    AIAgent,
+    type AIModel,
+    type AIModelInfo,
+    type AIObjectRequest,
+    type AIObjectResult,
+    type AIStepRequest,
+    type AIStepResult,
+    type AIStepStream,
+    type AIToolSource,
+} from '@ndigo/ai';
+import { resolveConfigurationProperties } from '@ndigo/boot';
+import { createNodeContext, NodeAutoConfiguration } from '@ndigo/platform-node';
+import { z } from 'zod';
+import { AiConfig } from './ai-config.js';
+
+/**
+ * The deterministic model the smoke drives: it requests `rounds` tool calls,
+ * then answers. `rounds` above the agent's `maxSteps` proves the bound.
+ */
+class ScriptedModel implements AIModel {
+    readonly info: AIModelInfo = { provider: 'smoke', model: 'scripted' };
+    readonly #rounds: number;
+    #used = 0;
+
+    constructor(rounds = 1) {
+        this.#rounds = rounds;
+    }
+
+    async generateStep(): Promise<AIStepResult> {
+        if (this.#used < this.#rounds) {
+            this.#used += 1;
+            return {
+                text: '',
+                toolCalls: [{ id: `call-${this.#used}`, name: 'lookup', input: { id: String(this.#used) } }],
+                finishReason: 'tool-calls',
+                usage: {},
+            };
+        }
+        return { text: 'done', toolCalls: [], finishReason: 'stop', usage: {} };
+    }
+
+    streamStep(): AIStepStream {
+        throw new Error('this smoke drives the non-streaming step only');
+    }
+
+    async generateObject<T>(request: AIObjectRequest<T>): Promise<AIObjectResult<T>> {
+        return { object: request.schema.parse({ ok: true }), finishReason: 'stop', usage: {} };
+    }
+}
+
+/** The tool source the model calls, recording invocations. */
+const calls: string[] = [];
+const tools: AIToolSource = {
+    async listTools() {
+        return [
+            {
+                name: 'lookup',
+                description: 'Read one row.',
+                inputSchema: { type: 'object', properties: { id: { type: 'string' } } },
+            },
+        ];
+    },
+    async call(name) {
+        calls.push(name);
+        return { id: name };
+    },
+};
+
+const context = await createNodeContext([NodeAutoConfiguration]);
+try {
+    const { instance: config } = resolveConfigurationProperties(AiConfig, context);
+    assert.equal(typeof config.model, 'string', 'ai.model must bind a string');
+    assert.ok(config.model.length > 0, 'ai.model must bind a default');
+    assert.ok(
+        Number.isInteger(config.maxSteps) && config.maxSteps >= 1,
+        `ai.maxSteps must bind a positive integer — got ${String(config.maxSteps)}`
+    );
+
+    // One tool round: the loop executes the call and settles on the answer.
+    const agent = new AIAgent({ model: new ScriptedModel(), tools, maxSteps: config.maxSteps });
+    const result = await agent.run({ messages: [{ role: 'user', content: 'look up one row' }] });
+    assert.equal(result.finishReason, 'stop', 'the loop must settle on the model answer');
+    assert.equal(result.toolCalls.length, 1, 'the model tool call must be recorded');
+    assert.equal(result.toolResults.length, 1, 'the tool must be executed once');
+    assert.deepEqual(calls, ['lookup'], 'the tool source must be invoked once');
+
+    // The loop is bounded: a model that never stops is cut off at maxSteps.
+    const bounded = new AIAgent({ model: new ScriptedModel(10), tools, maxSteps: 2 });
+    const limited = await bounded.run({ messages: [{ role: 'user', content: 'never stop' }] });
+    assert.equal(limited.finishReason, 'max-steps', 'the loop must stop at maxSteps');
+    assert.equal(limited.steps, 2, 'the loop must stop after maxSteps model calls');
+
+    // Structured output is schema-validated by the model adapter.
+    const object = await agent.object({
+        schema: z.object({ ok: z.boolean() }),
+        messages: [{ role: 'user', content: 'give me the object' }],
+    });
+    assert.deepEqual(object.object, { ok: true }, 'the schema-validated object must round-trip');
+    process.stdout.write('agent-model:verify: ok\n');
+} finally {
+    context.close();
+}

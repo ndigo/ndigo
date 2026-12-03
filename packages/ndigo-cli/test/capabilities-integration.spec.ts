@@ -5,6 +5,7 @@
  */
 import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +94,13 @@ beforeAll(() => {
     dependencies['@tsmetadata/polyfill'] = `link:${polyfill}`;
     linkPackage('@tsmetadata/polyfill', polyfill);
 
+    // A scaffolded app ships zod; the agent-model verifier validates with it.
+    // Resolved through the package that declares it, so the pnpm layout stays
+    // out of the fixture.
+    const zod = dirname(createRequire(join(ROOT, 'packages', 'ndigo-ai', 'package.json')).resolve('zod'));
+    dependencies['zod'] = `link:${zod}`;
+    linkPackage('zod', zod);
+
     writeFileSync(
         join(app, 'package.json'),
         `${JSON.stringify(
@@ -167,6 +175,11 @@ describe('capability apply (fixture app)', () => {
         expect(model.code).toBe(0);
         expect((JSON.parse(model.out) as { applied: boolean }).applied).toBe(true);
         expect(readFileSync(join(app, 'src', 'ai-config.ts'), 'utf8')).toContain('class AiConfig');
+
+        // The capability's own verifier: bound config, bounded loop, object.
+        const aiVerify = await runTsx('src/ai-verify.ts');
+        expect(aiVerify.code).toBe(0);
+        expect(aiVerify.out).toContain('agent-model:verify: ok');
 
         const again = await runCli([
             'add',

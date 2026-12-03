@@ -47,6 +47,21 @@ tier), so a push carries its own proof and CI is the backstop, not the first
 run. `git push --no-verify` skips the hook; `PREFLIGHT=fast git push` runs the
 fast gates only.
 
+CI runs on **pull requests only** (the policy and its history live in the
+`ci.yml` header):
+
+- Draft PRs are skipped; `ready_for_review` starts the full lane the moment a
+  draft is promoted, so nothing is merged unproven.
+- There is no post-merge push run: a squash merge re-tests the exact tree the
+  PR already validated. A weekly `main` sweep (Mondays 06:00 UTC) plus
+  `workflow_dispatch` keep the safety net.
+- Docs-only PRs take the light `docs.yml` lane (format + links); the full lane
+  runs only when at least one non-doc file changed.
+
+The practical contract: a green PR run plus a local `pnpm preflight` is the
+full proof. A PR merged while its run is still queued (or with CI not yet
+started) is covered by the pre-push lane, not by the hosted run.
+
 Every gate individually:
 
 ```bash

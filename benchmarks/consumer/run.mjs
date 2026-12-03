@@ -20,8 +20,8 @@
  *   pnpm consumer:mission ... --self-check   # grader must reject the prepared repo
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -40,13 +40,19 @@ if (has('--help') || has('-h')) {
     process.exit(0);
 }
 
+// Summary mode reads existing artifacts and needs no repo, issue, or mirror.
+const summaryDir = flag('--summary');
+if (summaryDir !== undefined) {
+    process.exit(printSummary(resolve(summaryDir), has('--json')));
+}
+
 const repo = flag('--repo');
 const issue = flag('--issue');
 const issueRepo = flag('--issue-repo');
 const ref = flag('--ref') ?? 'main';
 const mirror = flag('--mirror');
 const grader = flag('--grader');
-const workdir = flag('--workdir');
+const workdirFlag = flag('--workdir');
 const context = flag('--context') ?? 'agents+skills';
 const model = flag('--model') ?? 'opencode-go/deepseek-v4.1-flash';
 const opencode = flag('--opencode') ?? 'opencode';
@@ -57,88 +63,236 @@ const selfCheck = !has('--no-self-check');
 const knownGoodDir = flag('--known-good-dir');
 const checkOnly = has('--check-only');
 const force = has('--force');
+const runs = Number(flag('--runs') ?? 1);
 
-for (const [name, value] of Object.entries({ repo, issue, issueRepo, mirror, grader, workdir })) {
+for (const [name, value] of Object.entries({ repo, issue, issueRepo, mirror, grader, workdir: workdirFlag })) {
     if (value === undefined) fail(`--${name} is required\n\n${usage()}`);
 }
 if (!CONTEXTS.includes(context)) fail(`--context must be one of ${CONTEXTS.join(', ')}`);
+if (!Number.isInteger(runs) || runs < 1 || runs > 50) fail('--runs must be an integer between 1 and 50');
+if (runs > 1 && checkOnly) fail('--runs cannot be combined with --check-only');
 if (!existsSync(join(mirror, 'overrides.yaml'))) fail(`no overrides.yaml in ${mirror} — run pnpm mirror:pack first`);
 if (!existsSync(grader)) fail(`grader not found: ${grader}`);
 if (knownGoodDir !== undefined && !existsSync(knownGoodDir)) fail(`known-good dir not found: ${knownGoodDir}`);
 if (checkOnly && knownGoodDir === undefined) fail('--check-only requires --known-good-dir');
-const repoDir = join(resolve(workdir), 'repo');
-if (existsSync(repoDir) && !force) fail(`workdir already has a repo: ${repoDir} (pass --force to replace it)`);
-if (force && existsSync(workdir)) rmSync(workdir, { recursive: true, force: true });
 
-const startedAt = new Date().toISOString();
-const artifact = {
-    task: { issue: Number(issue), issueRepo, title: undefined, sourceRepo: resolve(repo), ref },
-    run: { workdir: resolve(workdir), context, model, opencode, startedAt, finishedAt: undefined, timeoutMs },
-    git: {},
-    contextFiles: { variant: context, hidden: [] },
-    install: { ok: false, durationMs: 0 },
-    selfCheck: { ran: selfCheck, pass: undefined, knownGood: undefined },
-    agent: {
-        exitCode: undefined,
-        timedOut: false,
-        wallSeconds: 0,
-        steps: 0,
-        inputTokens: 0,
-        outputTokens: 0,
-        toolCalls: 0,
-        docsReads: 0,
-        firstWriteStep: null,
-    },
-    isolation: { ok: true, violations: [] },
-    diff: { files: 0, path: join(resolve(workdir), 'diff.patch') },
-    grader: { exitCode: undefined, pass: false, checks: [] },
-    failureClass: undefined,
-    reason: undefined,
-};
+// Per-run state. `runMission` reassigns these before the helpers below read
+// them, so one process can run the same mission `--runs` times.
+let artifact;
+let workdir;
+let repoDir;
+let home;
+let transcriptPath;
+let stderrPath;
 
-mkdirSync(workdir, { recursive: true });
-const home = join(workdir, 'home');
-mkdirSync(home, { recursive: true });
-const transcriptPath = join(workdir, 'transcript.jsonl');
-const stderrPath = join(workdir, 'stderr.log');
+const baseWorkdir = resolve(workdirFlag);
+const summaries = [];
+for (let index = 1; index <= runs; index += 1) {
+    summaries.push(runMission(runs === 1 ? baseWorkdir : join(baseWorkdir, `run-${index}`)));
+}
 
-try {
-    prepare();
-    runKnownGood();
-    runSelfCheck();
-    if (checkOnly) {
-        artifact.grader.pass =
-            artifact.selfCheck.knownGood?.pass === true && (!selfCheck || artifact.selfCheck.pass === false);
-        artifact.checkOnly = {
-            ok: artifact.grader.pass,
-            knownGood: artifact.selfCheck.knownGood?.pass === true,
-            rejectsPreparedRepo: !selfCheck || artifact.selfCheck.pass === false,
-        };
-    } else {
-        runAgent();
-        collectDiff();
-        auditIsolation();
-        runGrader();
-    }
-} catch (error) {
-    if (!artifact.install.ok) artifact.failureClass = 'install';
-    else if (artifact.selfCheck.pass === true) artifact.failureClass = 'grader-invalid';
-    else artifact.failureClass = 'harness';
-    artifact.reason = error instanceof Error ? error.message : String(error);
-} finally {
-    artifact.run.finishedAt = new Date().toISOString();
-    if (artifact.failureClass === undefined) artifact.failureClass = classify();
-    writeFileSync(join(workdir, 'artifact.json'), `${JSON.stringify(artifact, null, 2)}\n`);
+if (runs > 1) {
+    const matrix = {
+        runs: summaries,
+        pass: summaries.filter((run) => run.pass).length,
+        total: summaries.length,
+        classes: histogram(summaries),
+    };
+    writeFileSync(join(baseWorkdir, 'matrix.json'), `${JSON.stringify(matrix, null, 2)}\n`);
     process.stdout.write(
-        `[consumer] ${artifact.task.title ?? `issue ${issue}`} context=${context} ` +
-            `pass=${artifact.grader.pass} class=${artifact.failureClass} ` +
-            `steps=${artifact.agent.steps} in=${artifact.agent.inputTokens} out=${artifact.agent.outputTokens} ` +
-            `wall=${artifact.agent.wallSeconds}s\n` +
-            `artifact: ${join(workdir, 'artifact.json')}\n`
+        `[consumer] matrix: ${matrix.pass}/${matrix.total} passed — ` +
+            `classes: ${formatClasses(matrix.classes)}\n` +
+            `matrix: ${join(baseWorkdir, 'matrix.json')}\n`
     );
 }
 
-process.exit(artifact.failureClass === 'pass' ? 0 : 1);
+process.exit(summaries.every((run) => run.failureClass === 'pass') ? 0 : 1);
+
+/**
+ * Runs one mission in its own workdir and returns its result summary.
+ *
+ * @param runDir - The workdir for this run.
+ * @returns The run's pass flag, failure class, counters, and artifact path.
+ */
+function runMission(runDir) {
+    workdir = runDir;
+    repoDir = join(workdir, 'repo');
+    if (existsSync(runDir) && !force) fail(`workdir already has a repo: ${repoDir} (pass --force to replace it)`);
+    if (force && existsSync(runDir)) rmSync(runDir, { recursive: true, force: true });
+
+    const startedAt = new Date().toISOString();
+    artifact = {
+        task: { issue: Number(issue), issueRepo, title: undefined, sourceRepo: resolve(repo), ref },
+        run: { workdir: resolve(runDir), context, model, opencode, startedAt, finishedAt: undefined, timeoutMs },
+        git: {},
+        contextFiles: { variant: context, hidden: [] },
+        install: { ok: false, durationMs: 0 },
+        selfCheck: { ran: selfCheck, pass: undefined, knownGood: undefined },
+        agent: {
+            exitCode: undefined,
+            timedOut: false,
+            wallSeconds: 0,
+            steps: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            toolCalls: 0,
+            docsReads: 0,
+            firstWriteStep: null,
+        },
+        isolation: { ok: true, violations: [] },
+        diff: { files: 0, path: join(resolve(runDir), 'diff.patch') },
+        grader: { exitCode: undefined, pass: false, checks: [] },
+        failureClass: undefined,
+        reason: undefined,
+    };
+
+    mkdirSync(workdir, { recursive: true });
+    home = join(workdir, 'home');
+    mkdirSync(home, { recursive: true });
+    transcriptPath = join(workdir, 'transcript.jsonl');
+    stderrPath = join(workdir, 'stderr.log');
+
+    try {
+        prepare();
+        runKnownGood();
+        runSelfCheck();
+        if (checkOnly) {
+            artifact.grader.pass =
+                artifact.selfCheck.knownGood?.pass === true && (!selfCheck || artifact.selfCheck.pass === false);
+            artifact.checkOnly = {
+                ok: artifact.grader.pass,
+                knownGood: artifact.selfCheck.knownGood?.pass === true,
+                rejectsPreparedRepo: !selfCheck || artifact.selfCheck.pass === false,
+            };
+        } else {
+            runAgent();
+            collectDiff();
+            auditIsolation();
+            runGrader();
+        }
+    } catch (error) {
+        if (!artifact.install.ok) artifact.failureClass = 'install';
+        else if (artifact.selfCheck.pass === true) artifact.failureClass = 'grader-invalid';
+        else artifact.failureClass = 'harness';
+        artifact.reason = error instanceof Error ? error.message : String(error);
+    } finally {
+        artifact.run.finishedAt = new Date().toISOString();
+        if (artifact.failureClass === undefined) artifact.failureClass = classify();
+        writeFileSync(join(workdir, 'artifact.json'), `${JSON.stringify(artifact, null, 2)}\n`);
+        process.stdout.write(
+            `[consumer] ${artifact.task.title ?? `issue ${issue}`} context=${context} ` +
+                `pass=${artifact.grader.pass} class=${artifact.failureClass} ` +
+                `steps=${artifact.agent.steps} in=${artifact.agent.inputTokens} out=${artifact.agent.outputTokens} ` +
+                `wall=${artifact.agent.wallSeconds}s\n` +
+                `artifact: ${join(workdir, 'artifact.json')}\n`
+        );
+    }
+    const label = relative(baseWorkdir, workdir);
+    return {
+        workdir: label === '' ? '.' : label,
+        task: artifact.task.title ?? `issue ${issue}`,
+        context,
+        pass: artifact.grader.pass,
+        failureClass: artifact.failureClass,
+        steps: artifact.agent.steps,
+        inputTokens: artifact.agent.inputTokens,
+        outputTokens: artifact.agent.outputTokens,
+        wallSeconds: artifact.agent.wallSeconds,
+        artifact: join(workdir, 'artifact.json'),
+    };
+}
+
+/**
+ * Counts runs per failure class, sorted by class name.
+ *
+ * @param list - Run summaries carrying `failureClass`.
+ * @returns Class name to count.
+ */
+function histogram(list) {
+    const counts = {};
+    for (const run of list) counts[run.failureClass] = (counts[run.failureClass] ?? 0) + 1;
+    return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
+}
+
+/** Render a token count: raw under 1000, rounded thousands above. */
+function formatTokens(value) {
+    return value >= 1000 ? `${Math.round(value / 1000)}k` : String(value);
+}
+
+/** Render a class histogram as `name=count` pairs. */
+function formatClasses(classes) {
+    return Object.entries(classes)
+        .map(([name, count]) => `${name}=${count}`)
+        .join(', ');
+}
+
+/**
+ * Prints a matrix over every `artifact.json` under a directory.
+ *
+ * @param dir - The directory to walk.
+ * @param json - Emit machine-readable JSON instead of a table.
+ * @returns The exit code (0 when every found artifact passed).
+ */
+function printSummary(dir, json) {
+    if (!existsSync(dir)) fail(`--summary directory not found: ${dir}`);
+    const files = [];
+    const walk = (current) => {
+        for (const entry of readdirSync(current, { withFileTypes: true })) {
+            if (entry.name === 'node_modules') continue;
+            const full = join(current, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.name === 'artifact.json') files.push(full);
+        }
+    };
+    walk(dir);
+    const entries = files
+        .sort((left, right) => left.localeCompare(right))
+        .map((file) => {
+            const value = JSON.parse(readFileSync(file, 'utf8'));
+            return {
+                dir: relative(dir, dirname(file)) || '.',
+                task: value.task?.title ?? `issue ${value.task?.issue ?? '?'}`,
+                context: value.run?.context ?? '?',
+                pass: value.grader?.pass === true,
+                failureClass: value.failureClass ?? '?',
+                steps: value.agent?.steps ?? 0,
+                inputTokens: value.agent?.inputTokens ?? 0,
+                outputTokens: value.agent?.outputTokens ?? 0,
+                wallSeconds: value.agent?.wallSeconds ?? 0,
+            };
+        });
+    const passed = entries.filter((run) => run.pass).length;
+    if (json) {
+        process.stdout.write(
+            `${JSON.stringify({ runs: entries, pass: passed, total: entries.length, classes: histogram(entries) }, null, 2)}\n`
+        );
+        return entries.length > 0 && passed === entries.length ? 0 : 1;
+    }
+    if (entries.length === 0) {
+        process.stdout.write(`[consumer] summary: no artifacts under ${dir}\n`);
+        return 1;
+    }
+    const rows = [['run', 'context', 'pass', 'class', 'steps', 'tokens in/out', 'wall']];
+    for (const run of entries) {
+        rows.push([
+            run.dir,
+            run.context,
+            run.pass ? 'yes' : 'no',
+            run.failureClass,
+            String(run.steps),
+            `${formatTokens(run.inputTokens)}/${formatTokens(run.outputTokens)}`,
+            `${run.wallSeconds}s`,
+        ]);
+    }
+    const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)));
+    process.stdout.write(
+        `${rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column])).join('  ')).join('\n')}\n`
+    );
+    process.stdout.write(
+        `[consumer] summary: ${passed}/${entries.length} passed — classes: ${formatClasses(histogram(entries))}\n`
+    );
+    return passed === entries.length ? 0 : 1;
+}
 
 function prepare() {
     git(['clone', '--quiet', resolve(repo), repoDir], ROOT);
@@ -392,5 +546,7 @@ function usage() {
     return `usage: consumer:mission --repo <path> --issue <n> --issue-repo <owner/name> \\
   --mirror <dir> --grader <path> --workdir <dir> [--ref main] [--context ${CONTEXTS.join('|')}] \\
   [--model <id>] [--opencode <path>] [--timeout <ms>] [--self-check|--no-self-check] [--force] \\
-  [--prompt <extra>] [--agent <name>] [--known-good-dir <dir>] [--check-only] [--help]\n`;
+  [--prompt <extra>] [--agent <name>] [--known-good-dir <dir>] [--check-only] [--runs <n>] [--help]
+
+       consumer:mission --summary <dir> [--json]   # table over existing artifacts\n`;
 }

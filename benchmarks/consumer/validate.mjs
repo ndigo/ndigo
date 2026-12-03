@@ -34,6 +34,8 @@ void test('the runner documents the required flags', () => {
         assert.ok(source.includes(flag), `run.mjs does not mention ${flag}`);
     }
     assert.ok(source.includes('--self-check'), 'run.mjs does not mention --self-check');
+    assert.ok(source.includes('--runs'), 'run.mjs does not mention --runs');
+    assert.ok(source.includes('--summary'), 'run.mjs does not mention --summary');
 });
 
 void test('the harness ships at least one external grader', () => {
@@ -50,4 +52,6 @@ void test('the README points at the mirror command', () => {
     const source = readFileSync(README, 'utf8');
     assert.ok(source.includes('pnpm mirror:pack'), 'README does not build the mirror');
     assert.ok(source.includes('pnpm consumer:mission'), 'README does not show the run command');
+    assert.ok(source.includes('--runs'), 'README does not document repeated runs');
+    assert.ok(source.includes('--summary'), 'README does not document the matrix summary');
 });

@@ -26,24 +26,26 @@ Rectangle/Square LSP example, and the pattern catalog — lives in
 [Design Principles](./docs/architecture/design-principles.md). For the
 industry baseline, see [SOLID][solid] and [DRY][dry].
 
-## The Eight Layers
+## The Layer Model
 
-The framework is organized into eight layers with a single dependency
-direction and platform-aware boundaries:
+The framework's dependency direction is a single, mechanically enforced order
+(`src/oxlint/_layers.ts`, rank 0–9) with platform-aware boundaries. The
+conceptual responsibilities group as follows:
 
-| Layer                      | Responsibility                                                                                                           | Representative packages                                             |
-| :------------------------- | :----------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| **7: Bootstrap**           | Application bootstrap, startup orchestration, context assembly                                                           | `@ndigo/boot`                                                       |
-| **6: Application**         | Business services, platform adapters, auth, API docs, MCP projection, clustering, micro-frontend shell, telemetry wiring | `@ndigo/service`, `@ndigo/platform-node`, `@ndigo/platform-web`     |
-| **5: Request Processing**  | Front controller, handler execution, view resolution and rendering adapters                                              | `@ndigo/dispatcher`, `@ndigo/view`, `@ndigo/view-webcomponent`      |
-| **4: Web & Runtime Infra** | HTTP vocabulary, routing primitives, telemetry, sockets, scheduling, jobs, locks, distributed backends, agent loop       | `@ndigo/http`, `@ndigo/router`, `@ndigo/telemetry`, `@ndigo/socket` |
-| **3: Application Context** | Application context, environment, events, configuration metadata                                                         | `@ndigo/context`                                                    |
-| **2: Infrastructure**      | IoC container internals, i18n and theming, caching, persistence, advice, resilience, feature flags, rate limiting        | `@ndigo/factory`, `@ndigo/orm`, `@ndigo/advice`, `@ndigo/cache`     |
-| **1: Foundation**          | Core primitives, kernel containers, path matching, reactive state, logging core                                          | `@ndigo/core`, `@ndigo/signals`, `@ndigo/log`                       |
-| **0: Integration**         | Zero-dependency leaf toolkit, plus stable wrappers around encapsulated third-party libraries                             | `@ndigo/util`, `@ndigo/ai-sdk`, `@ndigo/view-toon`                  |
+| Concern                 | Responsibility                                                                                                    | Representative packages                                             |
+| :---------------------- | :---------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| **Bootstrap**           | Application bootstrap, startup orchestration, context assembly                                                    | `@ndigo/boot`                                                       |
+| **Application**         | Business services, platform adapters, auth, API docs, MCP projection, micro-frontend shell                        | `@ndigo/service`, `@ndigo/platform-node`, `@ndigo/platform-web`     |
+| **Request Processing**  | Front controller, handler execution, view resolution and rendering adapters                                       | `@ndigo/dispatcher`, `@ndigo/view`, `@ndigo/view-webcomponent`      |
+| **Web & Runtime Infra** | HTTP vocabulary, routing primitives, telemetry, sockets, scheduling, jobs, distributed backends, agent loop       | `@ndigo/http`, `@ndigo/router`, `@ndigo/telemetry`, `@ndigo/socket` |
+| **Application Context** | Application context, environment, events, configuration metadata                                                  | `@ndigo/context`                                                    |
+| **Infrastructure**      | IoC container internals, i18n and theming, caching, persistence, advice, resilience, feature flags, rate limiting | `@ndigo/factory`, `@ndigo/orm`, `@ndigo/advice`, `@ndigo/cache`     |
+| **Foundation**          | Core primitives, kernel containers, path matching, reactive state, logging core                                   | `@ndigo/core`, `@ndigo/signals`, `@ndigo/log`                       |
+| **Integration toolkit** | Zero-dependency leaf toolkit, plus stable wrappers around encapsulated third-party libraries                      | `@ndigo/util`, `@ndigo/ai-sdk`, `@ndigo/view-toon`                  |
 
-The full inventory — purpose, platform, and runtime dependencies for every
-publishable package — is in [Reference → Packages](https://ndigo.dev/reference/packages/).
+The per-package numbers are the enforced derived ranks — see
+[Layer Dependencies](#layer-dependencies) and the
+[package map](./docs/architecture/package-map.md).
 
 ### Capabilities at a Glance
 
@@ -81,21 +83,33 @@ This supports three deployment topologies:
 
 ### Layer Dependencies
 
+The enforced dependency order is **derived from the runtime dependency graph**,
+not hand-picked: `rank(p) = 1 + max(rank(deps))` with leaf packages at rank 0
+(`src/oxlint/_layers.ts`, mechanically checked against the manifests by the
+layers spec, and enforced on imports by `internal/no-upward-layer-imports`).
+The derived ranks reach 9 for the platform-composition packages:
+
 ```mermaid
 graph TD
-    L7["7 · Bootstrap<br/>boot"] --> L6["6 · Application<br/>service · platform-node · platform-web"]
-    L6 --> L5["5 · Request Processing<br/>dispatcher · views"]
-    L5 --> L4["4 · Web and Runtime<br/>http · router · telemetry · socket · jobs"]
-    L4 --> L3["3 · Application Context<br/>context"]
-    L3 --> L2["2 · Infrastructure<br/>factory · orm · cache · advice"]
-    L2 --> L1["1 · Foundation<br/>core · signals · log"]
-    L1 --> L0["0 · Integration<br/>util · third-party facades"]
+    L9["9 · Application services<br/>management · mcp · telemetry-node · telemetry-web · ui-web"]
+    L8["8 · Platform composition<br/>platform-node · platform-web"]
+    L7["7 · Platform<br/>auth-server · inspect · openapi · telemetry · view-webcomponent"]
+    L6["6 · Integration<br/>dispatcher · orm-drizzle · redis · view-ejs · view-toon"]
+    L5["5 · Runtime composition<br/>ai-sdk · boot · cache · host · jobs · scheduler · service · view"]
+    L4["4 · Runtime<br/>ai · auth-client · content-i18next · context · flags-openfeature · orm · resilience · router"]
+    L3["3 · Building blocks<br/>advice · content · flags · http · locks · rate-limit · socket"]
+    L2["2 · Kernel<br/>auth-core · cluster · collections · factory · signals"]
+    L1["1 · Primitives<br/>core"]
+    L0["0 · Foundations<br/>log · ui · util"]
+    L9 --> L8 --> L7 --> L6 --> L5 --> L4 --> L3 --> L2 --> L1 --> L0
 ```
 
-Higher layers depend on lower layers, never the reverse. Cross-layer
-dependencies inside adjacent tiers are intentional for integration and
-orchestration. The stack is acyclic — `pnpm build` fails on any cycle in the
-Nx task graph.
+(`tooling` packages — `cli`, `test`, `oxlint-plugin` — sit outside the layer
+system.) Higher ranks depend on lower ranks, never the reverse; the
+`package-map.md` layer column is generated from the same ranks. The stack is
+acyclic — `pnpm audit:cycles` (`fallow architecture --cycles`) fails on any
+import, re-export, or package cycle; `pnpm build` orders the Nx task graph but
+is not a general ESM cycle detector.
 
 ## Core Building Blocks
 

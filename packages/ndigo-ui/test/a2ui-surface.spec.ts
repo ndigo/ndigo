@@ -12,6 +12,8 @@ import '../registry/ui/slider/nd-slider';
 import '../registry/ui/date-picker/nd-date-picker';
 import '../registry/ui/file-upload/nd-file-upload';
 import '../registry/ui/tags-input/nd-tags-input';
+import '../registry/ui/text/nd-text';
+import '../registry/ui/card/nd-card';
 import { NdA2UISurface } from '../registry/ui/a2ui-surface/nd-a2ui-surface';
 
 const AXE_OPTIONS = {
@@ -41,6 +43,42 @@ afterEach(() => {
 describe('<nd-a2ui-surface>', () => {
     it('pins the A2UI 1.0 protocol', () => {
         expect(SpecVersion.V1_0).toBe('1.0');
+    });
+
+    it('renders a Text root as element content with its variant', async () => {
+        const surface = mount();
+        surface.messages = [
+            { version: '1.0', createSurface: { surfaceId: 's1', catalogId: 'ndigo-ui' } },
+            {
+                version: '1.0',
+                updateComponents: {
+                    surfaceId: 's1',
+                    components: [{ id: 'root', component: 'Text', text: 'Release 0.0.1', variant: 'h3' }],
+                },
+            },
+        ];
+        await flush();
+
+        const text = document.querySelector('nd-text');
+        expect(text?.textContent).toBe('Release 0.0.1');
+        expect(text?.getAttribute('variant')).toBe('h3');
+    });
+
+    it('renders a Card root with the surface class', async () => {
+        const surface = mount();
+        surface.messages = [
+            { version: '1.0', createSurface: { surfaceId: 's1', catalogId: 'ndigo-ui' } },
+            {
+                version: '1.0',
+                updateComponents: {
+                    surfaceId: 's1',
+                    components: [{ id: 'root', component: 'Card' }],
+                },
+            },
+        ];
+        await flush();
+
+        expect(document.querySelector('nd-card')?.classList.contains('nd-card')).toBe(true);
     });
 
     it('renders an installed component with its props', async () => {

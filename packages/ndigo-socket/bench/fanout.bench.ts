@@ -8,7 +8,7 @@
  */
 import { test } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
-import { InMemoryQueueMessageStore, STOMPBroker, type SocketSession } from '../src/index';
+import { InMemoryQueueMessageStore, STOMPBroker } from '../src/index';
 import { connect, FakeSession } from '../test/_stomp-broker-harness';
 import { assertEquivalent, benchName, sink } from '../../../benchmarks/lib/verify';
 
@@ -36,6 +36,10 @@ class CountingSession extends FakeSession {
 
 const broker = new STOMPBroker({ queueStore: new InMemoryQueueMessageStore({ maxMessagesPerDestination: 10 }) });
 const sessions = Array.from({ length: SESSIONS }, () => new CountingSession());
+const publisher = sessions[0];
+if (publisher === undefined) {
+    throw new Error('the fan-out fixture requires at least one session');
+}
 
 /** Connected subscribers with a settled subscription count. */
 let subscribed = false;
@@ -47,6 +51,7 @@ async function ensureSubscribed(): Promise<void> {
         session.push('SUBSCRIBE', { destination: DESTINATION, id: 's' });
     }
     while (broker.subscriptions < SESSIONS) {
+        // oxlint-disable-next-line no-await-in-loop -- polling wait for the broker's async subscription pass
         await delay(10);
     }
     subscribed = true;
@@ -54,15 +59,16 @@ async function ensureSubscribed(): Promise<void> {
 
 async function deliveredToAll(count: number): Promise<void> {
     while (!sessions.every((session) => session.messageCount >= count)) {
+        // oxlint-disable-next-line no-await-in-loop -- polling wait for async fan-out delivery
         await delay(2);
     }
 }
 
 test('fan-out parity', async () => {
     await ensureSubscribed();
-    const start = sessions[0]!.messageCount;
+    const start = publisher.messageCount;
     for (let index = 0; index < 5; index++) {
-        sessions[0]!.push('SEND', { destination: DESTINATION }, `parity-${index}`);
+        publisher.push('SEND', { destination: DESTINATION }, `parity-${index}`);
     }
     await deliveredToAll(start + 5);
     for (const session of sessions) {
@@ -77,14 +83,15 @@ test('fan-out parity', async () => {
 
 test('publish → local delivery to 8 subscribers', async ({ bench }) => {
     await ensureSubscribed();
-    let mark = sessions[0]!.messageCount;
+    let mark = publisher.messageCount;
     await bench(benchName(`publish → ${SESSIONS} local deliveries`, OPS), async () => {
         mark += 1;
-        sessions[0]!.push('SEND', { destination: DESTINATION }, `bench-${mark}`);
+        publisher.push('SEND', { destination: DESTINATION }, `bench-${mark}`);
         await deliveredToAll(mark);
     }).run();
-    console.log('bench end mark:', mark);
 });
 
-// Keep the broker reference alive past the bench: sessions are bound to it.
-sink(broker as never as SocketSession);
+// The broker and sessions are module-level on purpose: subscriptions settle
+// once per file, and the bench rows publish against the same wired fixture.
+sink(broker);
+sink(sessions);

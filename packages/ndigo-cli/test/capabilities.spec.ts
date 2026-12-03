@@ -71,6 +71,7 @@ const AGENT_SURFACE = {
     summary: 'Fixture capability.',
     packages: ['@ndigo/mcp'],
     guide: 'agent-facing-surfaces',
+    entry: ['MCPToolRegistry.from'],
     ops: [{ op: 'addDependency' as const, packages: ['@ndigo/mcp'] }],
     checks: ['mcp-stdio:tools/list'],
 };

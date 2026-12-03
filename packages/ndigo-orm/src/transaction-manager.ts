@@ -1,7 +1,7 @@
 /**
  * Transaction contracts and the in-memory snapshot manager.
  */
-import { IllegalStateError } from '@ndigo/core';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { InMemoryDataSource } from './data-source';
 
 /**
@@ -36,8 +36,10 @@ import { InMemoryDataSource } from './data-source';
  * ```
  *
  * A transactional method that calls another one joins the open boundary rather
- * than opening a second, because both implementations reject an
- * already-active transaction.
+ * than opening a second: a `run()` from inside the boundary's own async
+ * context executes in the same transaction, and a `run()` from a different
+ * context queues until the boundary settles. Both implementations honor the
+ * same contract.
  */
 export interface TransactionManager {
     /**
@@ -54,6 +56,12 @@ export interface TransactionManager {
      */
     isActive(): boolean;
 }
+
+/**
+ * The open-boundary marker for the in-memory manager: a nested `run()` from
+ * the boundary's own async context joins instead of taking a second snapshot.
+ */
+const inTransaction = new AsyncLocalStorage<boolean>();
 
 /**
  * An in-memory implementation of {@link TransactionManager} with snapshot
@@ -105,6 +113,7 @@ export class InMemoryTransactionManager implements TransactionManager {
         return 'InMemoryTransactionManager';
     }
 
+    #tail: Promise<unknown> = Promise.resolve();
     #active = false;
     #dataSource: InMemoryDataSource;
 
@@ -127,24 +136,38 @@ export class InMemoryTransactionManager implements TransactionManager {
     }
 
     /**
-     * Runs `fn` in a transaction, rolling the snapshot back on failure.
+     * Runs `fn` in a transaction, rolling the snapshot back on failure; from
+     * inside the boundary's own async context the call joins it instead of
+     * taking a second snapshot.
      *
      * @param fn - The work to run.
      * @returns The work's result.
      */
-    async run<T>(fn: () => T | Promise<T>): Promise<T> {
-        if (this.#active) {
-            throw new IllegalStateError('InMemoryTransactionManager: a transaction is already active');
+    run<T>(fn: () => T | Promise<T>): Promise<T> {
+        if (inTransaction.getStore() === true) {
+            // Joined: the outermost boundary owns commit and rollback.
+            return Promise.resolve().then(() => fn());
         }
 
-        // Set the latch synchronously (no await in between) so a concurrent
-        // run() started before this one's first await observes it.
+        const task = this.#tail.then(
+            () => this.#execute(fn),
+            () => this.#execute(fn)
+        );
+        // The tail must never reject: the next boundary waits on settlement,
+        // not on success.
+        this.#tail = task.then(
+            () => undefined,
+            () => undefined
+        );
+        return task;
+    }
+
+    /** Takes the snapshot, runs the body, and commits or restores. */
+    async #execute<T>(fn: () => T | Promise<T>): Promise<T> {
         this.#active = true;
         const snapshot = this.#dataSource.snapshot();
         try {
-            const result = await fn();
-            // Commit: keep the writes (the snapshot is simply discarded).
-            return result;
+            return await inTransaction.run(true, async () => fn());
         } catch (error) {
             // Rollback: rewind the data source to the pre-transaction state.
             this.#dataSource.restore(snapshot);

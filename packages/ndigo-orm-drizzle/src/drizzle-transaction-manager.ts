@@ -2,8 +2,7 @@
  * LibSQL/Drizzle-backed transaction manager ( completion).
  */
 import { TransactionManager } from '@ndigo/orm';
-import { IllegalStateError } from '@ndigo/core';
-import { runInTransaction } from './_transaction-scope';
+import { currentTransaction, runInTransaction } from './_transaction-scope';
 import { DrizzleDataSource } from './drizzle-data-source';
 
 /**
@@ -22,8 +21,14 @@ import { DrizzleDataSource } from './drizzle-data-source';
  * write, which is the mode libSQL's own clients default to and what keeps a
  * concurrent writer from failing the upgrade mid-transaction.
  *
- * Nested calls throw: `@transactional` already serializes the boundary
- *, and a transaction owns one connection for its lifetime.
+ * A `run()` from inside an open boundary's own async context **joins** it —
+ * the body executes in the same transaction and the outermost boundary owns
+ * commit and rollback. A `run()` from a different async context **queues**:
+ * each boundary waits for the previous one to commit or roll back before it
+ * opens its own transaction, so an HTTP server can wrap every mutation
+ * without serializing its callers by hand. Do not await work that itself
+ * calls `run()` from a queued boundary: the boundary ahead of you cannot
+ * commit while you hold the queue.
  *
  * @example
  * ```ts
@@ -52,6 +57,7 @@ export class DrizzleTransactionManager implements TransactionManager {
     }
 
     readonly #dataSource: DrizzleDataSource;
+    #tail: Promise<unknown> = Promise.resolve();
     #active = false;
 
     /**
@@ -67,26 +73,42 @@ export class DrizzleTransactionManager implements TransactionManager {
     /**
      * Whether a transaction is currently active.
      *
-     * @returns Whether a run is in progress.
+     * @returns Whether a run is in progress (queued runs are not yet active).
      */
     isActive(): boolean {
         return this.#active;
     }
 
     /**
-     * Runs `fn` inside an interactive libSQL transaction.
+     * Runs `fn` inside an interactive libSQL transaction, after every earlier
+     * boundary settled; from inside the boundary's own async context the call
+     * joins it instead of opening a second transaction.
      *
      * @param fn - The work to run.
      * @returns The work's result.
      */
-    async run<T>(fn: () => T | Promise<T>): Promise<T> {
-        if (this.#active) {
-            throw new IllegalStateError('DrizzleTransactionManager: a transaction is already active');
+    run<T>(fn: () => T | Promise<T>): Promise<T> {
+        if (currentTransaction() !== undefined) {
+            // Joined: the outermost boundary owns commit and rollback; a
+            // throw here propagates to it and rolls everything back.
+            return Promise.resolve().then(() => fn());
         }
 
-        // Claim the boundary synchronously (no await in between) so a
-        // concurrent run() cannot slip another transaction past the latch
-        // while this one is acquiring its connection.
+        const task = this.#tail.then(
+            () => this.#execute(fn),
+            () => this.#execute(fn)
+        );
+        // The tail must never reject: the next boundary waits on settlement,
+        // not on success.
+        this.#tail = task.then(
+            () => undefined,
+            () => undefined
+        );
+        return task;
+    }
+
+    /** Opens the transaction, runs the body, and commits or rolls back. */
+    async #execute<T>(fn: () => T | Promise<T>): Promise<T> {
         this.#active = true;
         try {
             const transaction = await this.#dataSource.client.transaction('write');

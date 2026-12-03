@@ -31,7 +31,10 @@ export interface AuthComponents {
 export const AUTH_COMPONENTS = new ContextToken<AuthComponents>('authComponents');
 
 /** Seeded accounts for the local demo; replace with a durable user store. */
-export const DEMO_USERS = [{ username: 'admin', password: 'demo', roles: ['admin'] }] as const;
+export const DEMO_USERS = [
+    { username: 'admin', password: 'demo', roles: ['admin'] },
+    { username: 'viewer', password: 'demo', roles: ['viewer'] },
+] as const;
 
 /** Session lifetime for opaque tokens. */
 export const SESSION_TTL_MS = 30 * 60 * 1000;

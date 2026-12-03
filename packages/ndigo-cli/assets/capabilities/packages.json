@@ -26,7 +26,8 @@
       "name": "@ndigo/auth-core",
       "description": "Core authentication types, interfaces, and passive decorators for Ndigo",
       "capabilities": [
-        "authentication"
+        "authentication",
+        "authorization"
       ],
       "surfaces": []
     },

@@ -1,0 +1,39 @@
+/**
+ * Behavioral smoke for authorization: anonymous 401, viewer 200/403, admin 200.
+ */
+import assert from 'node:assert/strict';
+import { {{application}} } from './{{applicationFile}}.js';
+
+const app = await {{application}}({ port: 0 });
+const base = `http://127.0.0.1:${app.port}`;
+
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
+    return fetch(`${base}${path}`, init);
+}
+
+async function login(username: string): Promise<string> {
+    const response = await request('/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username, password: 'demo' }),
+    });
+    assert.equal(response.status, 200, `${username} must log in`);
+    const cookie = response.headers.get('set-cookie')?.split(';')[0];
+    assert.ok(cookie !== undefined, `${username} must receive a cookie`);
+    return cookie;
+}
+
+try {
+    assert.equal((await request('/protected/session')).status, 401, 'anonymous must be denied');
+    assert.equal((await request('/protected/admin')).status, 401, 'anonymous admin must be denied');
+
+    const viewer = await login('viewer');
+    assert.equal((await request('/protected/session', { headers: { cookie: viewer } })).status, 200, 'viewer session must pass');
+    assert.equal((await request('/protected/admin', { headers: { cookie: viewer } })).status, 403, 'viewer admin must be forbidden');
+
+    const admin = await login('admin');
+    assert.equal((await request('/protected/admin', { headers: { cookie: admin } })).status, 200, 'admin must pass');
+    process.stdout.write('authorization:verify: ok\n');
+} finally {
+    await app.close();
+}

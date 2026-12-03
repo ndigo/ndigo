@@ -43,7 +43,8 @@
   ],
   "ndigo": {
     "capabilities": [
-      "authentication"
+      "authentication",
+      "authorization"
     ]
   }
 }

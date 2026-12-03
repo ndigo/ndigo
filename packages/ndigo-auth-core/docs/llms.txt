@@ -14,6 +14,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Capabilities
 
 - `authentication` — Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter. Packages: `@ndigo/auth-core`, `@ndigo/auth-server`. Guide: `authentication-and-sessions`.
+- `authorization` — Protect routes with the framework session and role decorators, backed by the authentication guard. Packages: `@ndigo/auth-core`. Guide: `authentication-and-sessions`.
 
 ## Public exports
 

@@ -26,6 +26,7 @@ generated table.
 
 | Capability                                                 | Outcome                                                                                                                                 | Primary entry                                        | Install / verify                                                          | Status       |
 | :--------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------- | :------------------------------------------------------------------------ | :----------- |
+| [A2UI](../guides/agent-facing-surfaces.md)                 | Serve A2UI 1.0 message arrays from handlers through content negotiation — JSON by default, application/a2ui+json on request.            | `A2UIView`, `a2uiViewResolver`                       | `ndigo add a2ui` / `ndigo verify --capability a2ui`                       | **Verified** |
 | [Agent model](../guides/ai-agents.md)                      | Add a bounded, provider-neutral tool-calling loop with streaming, structured output, and telemetry.                                     | `AIAgent`, `aiSdkModel`                              | `ndigo add agent-model` / `ndigo verify --capability agent-model`         | **Verified** |
 | [Agent surface](../guides/agent-facing-surfaces.md)        | Expose an application's dispatch handlers as MCP tools over a stdio server.                                                             | `MCPToolRegistry.from`, `startStdioServer`           | `ndigo add agent-surface` / `ndigo verify --capability agent-surface`     | **Verified** |
 | [Authentication](../guides/authentication-and-sessions.md) | Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter.                              | `CredentialsAuthAdapter`, `setSessionCookie`         | `ndigo add authentication` / `ndigo verify --capability authentication`   | **Verified** |
@@ -51,13 +52,12 @@ are application-composition patterns — the reusable primitive lives in the
 guide, not in one package — so they stay documented patterns until an owner
 and a verifier exist for them.
 
-| Behavior              | Outcome                               | Entry point                                     | Where                                                               | Status                                     |
-| :-------------------- | :------------------------------------ | :---------------------------------------------- | :------------------------------------------------------------------ | :----------------------------------------- |
-| **Live view**         | Browser page consuming the stream     | Producer view + `EventSource`                   | [Getting Started with an Agent](../guides/agent-getting-started.md) | Proven pattern                             |
-| **Public read model** | Unauthenticated status projection     | Projection + escaped HTML view                  | [Getting Started with an Agent](../guides/agent-getting-started.md) | Proven pattern                             |
-| **Schema upgrade**    | Add a field without breaking old rows | `ndigo db generate`, `migrateOnBoot`            | [ORM & Migrations](../guides/orm-and-migrations.md)                 | Proven pattern                             |
-| **A2UI surface**      | Agent-rendered UI                     | `a2uiViewResolver`, `ndigo ui add a2ui-surface` | [Agent-Facing Surfaces](../guides/agent-facing-surfaces.md)         | Gap: the catalog has no display primitives |
-| **UI items**          | Components and behaviors              | `ndigo ui add <item>`                           | `ndigo capabilities --json`                                         | Cataloged                                  |
+| Behavior              | Outcome                               | Entry point                          | Where                                                               | Status         |
+| :-------------------- | :------------------------------------ | :----------------------------------- | :------------------------------------------------------------------ | :------------- |
+| **Live view**         | Browser page consuming the stream     | Producer view + `EventSource`        | [Getting Started with an Agent](../guides/agent-getting-started.md) | Proven pattern |
+| **Public read model** | Unauthenticated status projection     | Projection + escaped HTML view       | [Getting Started with an Agent](../guides/agent-getting-started.md) | Proven pattern |
+| **Schema upgrade**    | Add a field without breaking old rows | `ndigo db generate`, `migrateOnBoot` | [ORM & Migrations](../guides/orm-and-migrations.md)                 | Proven pattern |
+| **UI items**          | Components and behaviors              | `ndigo ui add <item>`                | `ndigo capabilities --json`                                         | Cataloged      |
 
 ## What a capability entry needs
 

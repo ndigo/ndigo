@@ -1,0 +1,52 @@
+/**
+ * Registers the A2UI report and makes the `a2ui-report` view negotiable:
+ * JSON stays first, so an unopinionated Accept header keeps the JSON
+ * default, and `application/a2ui+json` switches to the A2UI envelope.
+ */
+import '@tsmetadata/polyfill';
+import { configuration, entry } from '@ndigo/context';
+import { MediaTypes } from '@ndigo/core';
+import {
+    a2uiViewResolver,
+    ContentNegotiationManager,
+    ContentNegotiationViewResolver,
+    JSONView,
+    PathExtensionContentNegotiationStrategy,
+    type ViewResolver,
+} from '@ndigo/view';
+import { A2UIReportController } from './a2ui-report-controller.js';
+
+/** The A2UI assembly contribution. */
+@configuration
+export default class A2UIConfiguration {
+    readonly #reports = new A2UIReportController();
+
+    /**
+     * @returns The report controller.
+     */
+    @entry()
+    reportController(): A2UIReportController {
+        return this.#reports;
+    }
+
+    /**
+     * @returns The resolver that negotiates JSON and A2UI representations.
+     */
+    @entry()
+    viewResolver(): ContentNegotiationViewResolver {
+        const manager = new ContentNegotiationManager([
+            new PathExtensionContentNegotiationStrategy(
+                new Map([
+                    ['json', MediaTypes.APPLICATION_JSON],
+                    ['a2ui', MediaTypes.APPLICATION_A2UI_JSON],
+                ])
+            ),
+        ]);
+        const resolver = new ContentNegotiationViewResolver(manager);
+        const jsonReport: ViewResolver = {
+            resolveViewName: async (name: string) => (name === 'a2ui-report' ? new JSONView() : null),
+        };
+        resolver.viewResolvers = [jsonReport, a2uiViewResolver('a2ui-report')];
+        return resolver;
+    }
+}

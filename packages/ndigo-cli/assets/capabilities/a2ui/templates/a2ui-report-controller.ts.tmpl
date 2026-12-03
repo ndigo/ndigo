@@ -1,0 +1,38 @@
+/**
+ * A sample report with two representations: the message array as plain JSON
+ * by default, A2UI 1.0 messages when the client asks for
+ * `application/a2ui+json`. The client renders the messages with
+ * `<nd-a2ui-surface>` from the `@ndigo/ui` registry.
+ */
+import '@tsmetadata/polyfill';
+import { ModelAndView, getMapping, requestMapping } from '@ndigo/dispatcher';
+
+/** The A2UI messages: a Card composed from Text runs, ready for a surface. */
+export function a2uiReportMessages(): readonly unknown[] {
+    return [
+        { version: '1.0', createSurface: { surfaceId: 'release-report', catalogId: 'ndigo-ui' } },
+        {
+            version: '1.0',
+            updateComponents: {
+                surfaceId: 'release-report',
+                components: [
+                    { id: 'root', component: 'Card', children: ['title', 'body'] },
+                    { id: 'title', component: 'Text', text: 'Release report', variant: 'h3' },
+                    { id: 'body', component: 'Text', text: 'All checks green.' },
+                ],
+            },
+        },
+    ];
+}
+
+/** Serves the report under the negotiable `a2ui-report` view name. */
+@requestMapping('/reports')
+export class A2UIReportController {
+    /**
+     * @returns The report payload under the `a2ui-report` view.
+     */
+    @getMapping('/release')
+    release(): ModelAndView {
+        return new ModelAndView('a2ui-report', a2uiReportMessages());
+    }
+}

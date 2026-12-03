@@ -1,0 +1,53 @@
+{
+  "id": "a2ui",
+  "kind": "capability",
+  "summary": "Serve A2UI 1.0 message arrays from handlers through content negotiation — JSON by default, application/a2ui+json on request.",
+  "packages": ["@ndigo/view"],
+  "guide": "agent-facing-surfaces",
+  "entry": ["A2UIView", "a2uiViewResolver"],
+  "status": "verified",
+  "variables": [
+    {
+      "name": "application",
+      "description": "Factory exported by the app's composition root; it accepts { port } and returns the started application."
+    },
+    {
+      "name": "applicationFile",
+      "description": "Module (without extension) that exports the application factory."
+    }
+  ],
+  "ops": [
+    {
+      "op": "addDependency",
+      "packages": ["@ndigo/view"]
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/a2ui-report-controller.ts.tmpl",
+      "path": "src/a2ui-report-controller.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/a2ui-configuration.ts.tmpl",
+      "path": "src/a2ui-configuration.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/a2ui-verify.ts.tmpl",
+      "path": "src/a2ui-verify.ts"
+    },
+    {
+      "op": "editJson",
+      "path": "src/assemblies.json",
+      "pointer": "/configurations/a2ui",
+      "value": "./a2ui-configuration.js"
+    },
+    {
+      "op": "editJson",
+      "path": "package.json",
+      "pointer": "/scripts/a2ui:verify",
+      "value": "tsx src/a2ui-verify.ts"
+    }
+  ],
+  "checks": ["app-boot", "typecheck", "script:a2ui:verify"]
+}

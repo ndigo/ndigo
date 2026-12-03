@@ -212,7 +212,9 @@ export const ordersUi = createUiResource({
 ## 6. A2UI
 
 A2UI is a representation, not a runtime dependency: the handler returns an
-array of A2UI 1.0 messages and content negotiation picks it.
+array of A2UI 1.0 messages and content negotiation picks it. The `a2ui`
+capability (`ndigo add a2ui`, verified by `ndigo verify --capability a2ui`)
+wires the sample report and resolver below into an app.
 
 ```ts
 export function orderSurfaceMessages(): readonly unknown[] {

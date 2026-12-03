@@ -116,6 +116,14 @@
         "scheduled-jobs"
       ],
       "surfaces": []
+    },
+    {
+      "name": "@ndigo/view",
+      "description": "Views, view targets, and content negotiation for Ndigo",
+      "capabilities": [
+        "a2ui"
+      ],
+      "surfaces": []
     }
   ]
 }

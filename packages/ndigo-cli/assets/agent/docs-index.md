@@ -66,6 +66,7 @@ matches the task; do not guess APIs from memory.
 
 ## Capabilities
 
+- `a2ui` — Serve A2UI 1.0 message arrays from handlers through content negotiation — JSON by default, application/a2ui+json on request. Packages: `@ndigo/view`. Guide: `agent-facing-surfaces`.
 - `agent-model` — Add a bounded, provider-neutral tool-calling loop with streaming, structured output, and telemetry. Packages: `@ndigo/ai`, `@ndigo/ai-sdk`. Guide: `ai-agents`.
 - `agent-surface` — Expose an application's dispatch handlers as MCP tools over a stdio server. Packages: `@ndigo/mcp`. Guide: `agent-facing-surfaces`.
 - `authentication` — Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter. Packages: `@ndigo/auth-core`, `@ndigo/auth-server`. Guide: `authentication-and-sessions`.

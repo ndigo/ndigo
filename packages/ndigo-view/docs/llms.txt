@@ -7,6 +7,10 @@ Version-matched export index for the installed package. Read `README.md`
 for usage; the workspace guide index ships with `@ndigo/cli` as
 `assets/agent/docs-index.md`.
 
+## Capabilities
+
+- `a2ui` — Serve A2UI 1.0 message arrays from handlers through content negotiation — JSON by default, application/a2ui+json on request. Packages: `@ndigo/view`. Guide: `agent-facing-surfaces`.
+
 ## Public exports
 
 - `View` *(type)* — View for a web interaction. Implementations are responsible for rendering content, and exposing the model. A single view exposes multiple model attributes.

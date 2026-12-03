@@ -441,10 +441,30 @@ export async function applyCapability(
         return { written: [...execution.files.keys()], edited: editedPointers(execution.edits), installed, skipped };
     } catch (error) {
         transaction.rollback();
-        throw new CapabilityApplyError(error instanceof Error ? error.message : String(error), failedStep, {
+        const cause = error instanceof Error ? error.message : String(error);
+        throw new CapabilityApplyError(installHint(cause, failedStep, execution.plan.dependencies), failedStep, {
             cause: error,
         });
     }
+}
+
+/**
+ * Appends the pre-1.0 resolution hint when an install of `@ndigo/*` packages
+ * failed. Post-publish the install succeeds and this never renders.
+ *
+ * @param message - The package manager's failure message.
+ * @param step - The phase that failed.
+ * @param dependencies - The packages the plan was installing.
+ * @returns The message, with the hint when it applies.
+ */
+function installHint(message: string, step: CapabilityApplyError['step'], dependencies: readonly string[]): string {
+    if (step !== 'install' || !dependencies.some((name) => name.startsWith('@ndigo/'))) return message;
+    return (
+        `${message}\n` +
+        'If the @ndigo/* packages do not resolve from your registry, point pnpm at the consumer mirror ' +
+        '(`pnpm mirror:pack`, then its overrides in pnpm-workspace.yaml) or re-run with `--skipInstall` ' +
+        'and install them yourself.'
+    );
 }
 
 /** Flattens a document's applied pointers into `path#pointer` rows. */

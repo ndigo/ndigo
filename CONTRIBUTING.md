@@ -53,6 +53,8 @@ Every gate individually:
 pnpm build               # all library packages (tsc -b per package)
 pnpm test                # unit + integration suites (per package)
 pnpm typecheck           # per-project tsc -b + the spec lane (tsconfig.spec.json checks src AND test files, TST-A)
+pnpm test                # the full unit/integration lane (Nx, PRs run affected)
+pnpm coverage            # scoped v8 coverage (core + auth) with ratchet thresholds
 pnpm lint                # Oxlint — must report ZERO warnings
 pnpm format:check        # oxfmt over maintained files only
 pnpm docs:links          # relative-link integrity (docs + package/app READMEs)

@@ -267,6 +267,14 @@ jobs:
             pnpm test
           fi
 
+      - name: Security-critical coverage (ratchet)
+        # The scoped coverage lane (vitest.coverage.config.ts): core + the
+        # auth packages under v8 with ratchet thresholds — floors set just
+        # under the measured baseline, so a regression fails the lane while
+        # deliberate work raises them. Runs after the main test lane so the
+        # heavy suites are not duplicated cold.
+        run: pnpm coverage
+
       - name: API docs (TypeDoc, zero warnings)
         # treatWarningsAsErrors is on: dead links, missing params, or
         # unresolved symbols fail the lane.

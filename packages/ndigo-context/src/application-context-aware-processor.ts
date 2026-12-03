@@ -2,11 +2,8 @@
  * Aware-processor mixin that injects the application context.
  */
 import { likeContentSourceAware, likeMessageSourceAware } from '@ndigo/content';
-import { likeLockDriverAware, LOCK_DRIVER } from '@ndigo/locks';
-import { likeRateLimiterAware, RATE_LIMITER } from '@ndigo/rate-limit';
-import { likeHTTPAware, HTTP_CLIENT } from '@ndigo/http';
 import { likeApplicationEventEmitterAware } from './event-emitter';
-import { InitializationAwareProcessor, likeAware } from '@ndigo/factory';
+import { InitializationAwareProcessor, likeAware, awareInjectionSpec } from '@ndigo/factory';
 import { likeEnvironmentAware } from './environment';
 import { likeResourceLoaderAware } from './resource';
 import { ApplicationContext, likeApplicationContextAware, likeLoggerAware } from './context-interfaces';
@@ -105,15 +102,18 @@ export class ApplicationContextAwareProcessor implements InitializationAwareProc
             // eslint-disable-next-line no-unused-expressions -- guarded dispatch: inject only into values implementing the contract
             likeLoggerAware(value) && value.setLogger(applicationContext.getLogger());
 
-            if (likeLockDriverAware(value) && applicationContext.hasValue(LOCK_DRIVER)) {
-                value.setLockDriver(applicationContext.getValue(LOCK_DRIVER));
+            // Declared bindings: owning packages carry the token and
+            // setter on their mixin, so the dispatch here stays generic and
+            // the foundation stops naming higher-level packages. The gate and
+            // the injected value match the previous hard-coded blocks.
+            const binding = awareInjectionSpec.of(value);
+            if (binding !== undefined && applicationContext.hasValue(binding.token)) {
+                const setter = (value as Record<string, unknown>)[binding.setter];
+                if (typeof setter === 'function') {
+                    (setter as (injected: unknown) => void).call(value, applicationContext.getValue(binding.token));
+                }
             }
-            if (likeRateLimiterAware(value) && applicationContext.hasValue(RATE_LIMITER)) {
-                value.setRateLimiter(applicationContext.getValue(RATE_LIMITER));
-            }
-            if (likeHTTPAware(value) && applicationContext.hasValue(HTTP_CLIENT)) {
-                value.setHttp(applicationContext.getValue(HTTP_CLIENT));
-            }
+
             const dataSourceAware = value as { setDataSource?: (dataSource: unknown) => void };
             // oxlint-disable-next-line @ndigo/no-string-token-lookup -- data source token lives in @ndigo/orm
             if (typeof dataSourceAware.setDataSource === 'function' && applicationContext.hasValue('dataSource')) {

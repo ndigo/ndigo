@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/locks",
   "version": "0.0.1",
-  "description": "Distributed locks with fencing tokens for Node.js — the single-executor primitive behind multi-node @scheduled and cluster work",
+  "description": "Distributed locks with fencing tokens for Node.js \u2014 the single-executor primitive behind multi-node @scheduled and cluster work",
   "type": "module",
   "keywords": [
     "ndigo",
@@ -34,5 +34,8 @@
     "@ndigo/factory": "~0.0.1",
     "@ndigo/util": "~0.0.1"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "devDependencies": {
+    "@ndigo/context": "~0.0.1"
+  }
 }

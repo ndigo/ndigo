@@ -14,7 +14,8 @@
 // TypeScript 6.0 declaration generation fix
 import type { Fetch, HTTPConfig, HTTPInit, HTTPInterceptor } from './http-types';
 import { Constructable } from '@ndigo/core';
-import { Aware, AsAware, likeAwareAnd } from '@ndigo/factory';
+import { Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
+import { HTTP_CLIENT } from './context-tokens';
 import { like } from '@ndigo/util/types';
 import { assign, defaults, freeze } from './http-shared';
 import { TransformInterceptor } from './interceptors/transform-interceptor';
@@ -473,8 +474,11 @@ export interface HTTPAware extends Aware {
  * @param superclass - Base class to extend.
  * @returns A subclass that can receive an HTTP client.
  */
-export const AsHTTPAware = <T extends Constructable>(superclass: T): Constructable<HTTPAware> & T =>
-    class extends AsAware(superclass) implements HTTPAware {
+export const AsHTTPAware = <T extends Constructable>(superclass: T): Constructable<HTTPAware> & T => {
+    // The declared binding rides the mixin the contract documents;
+    // the marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: HTTP_CLIENT, setter: 'setHttp' })
+    class HTTPAwareMixin extends AsAware(superclass) implements HTTPAware {
         http: HTTP | null = null;
         setHttp(http: HTTP): void {
             Reflect.defineProperty(this, 'http', {
@@ -484,7 +488,9 @@ export const AsHTTPAware = <T extends Constructable>(superclass: T): Constructab
                 writable: false,
             });
         }
-    };
+    }
+    return HTTPAwareMixin;
+};
 
 /**
  * Tests whether a value looks like HTTP-client-aware state.

@@ -11,7 +11,8 @@
  */
 import { Constructable } from '@ndigo/core';
 import { like } from '@ndigo/util/types';
-import { Aware, AsAware, likeAwareAnd } from '@ndigo/factory';
+import { Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
+import { RATE_LIMITER } from './context-tokens';
 
 /**
  * A route's rate-limit policy: at most `limit` requests per `windowMs`
@@ -129,8 +130,11 @@ export interface RateLimiterAware extends Aware {
  * service.setRateLimiter(limiter);
  * ```
  */
-export const AsRateLimiterAware = <T extends Constructable>(superclass: T): Constructable<RateLimiterAware> & T =>
-    class extends AsAware(superclass) implements RateLimiterAware {
+export const AsRateLimiterAware = <T extends Constructable>(superclass: T): Constructable<RateLimiterAware> & T => {
+    // The declared binding rides the mixin the contract documents;
+    // the marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: RATE_LIMITER, setter: 'setRateLimiter' })
+    class RateLimiterAwareMixin extends AsAware(superclass) implements RateLimiterAware {
         rateLimiter: RateLimiter | null = null;
 
         /**
@@ -146,7 +150,9 @@ export const AsRateLimiterAware = <T extends Constructable>(superclass: T): Cons
                 writable: false,
             });
         }
-    };
+    }
+    return RateLimiterAwareMixin;
+};
 
 /**
  * Tests whether a value looks like rate-limiter-aware state.

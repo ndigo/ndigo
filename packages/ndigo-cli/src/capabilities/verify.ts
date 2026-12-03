@@ -7,7 +7,7 @@ import { performance } from 'node:perf_hooks';
 import { readAppManifest, captureAppOnce } from '../helpers/app-scripts.js';
 import type { CapturedRun } from '../helpers/app-scripts.js';
 import { collectDiagnostics } from '../commands/_diagnostics.js';
-import { probeMcpTools } from './_mcp-probe.js';
+import { probeMcpTools, type MCPProbeResult } from './_mcp-probe.js';
 import { openApiProblems } from './_openapi-parity.js';
 import type { CapabilityEntry } from './catalog.js';
 import type { VerifyCheckResult, VerifyOptions, VerifyReport, VerifyStatus } from './report.js';
@@ -32,6 +32,8 @@ interface RunContext {
     manifestOnce: () => Record<string, unknown> | null;
     /** One `tools/list` probe per run, shared by the mcp-stdio and route-parity checks. */
     probeOnce: () => Promise<string[]>;
+    /** One `tools/list` + `tools/call` probe per run, for the cold-start check. */
+    callOnce: () => Promise<MCPProbeResult>;
     /** One captured `inspect` boot, shared by the app-boot and route-parity checks. */
     inspectOnce: () => Promise<CapturedRun>;
 }
@@ -41,17 +43,22 @@ interface RunContext {
  * too, so every check that needs it reports the same deterministic failure
  * instead of re-booting the app.
  */
-function createRunContext(options: VerifyOptions): RunContext {
+function createRunContext(options: VerifyOptions, callFirst: boolean): RunContext {
     let manifest: Record<string, unknown> | null | undefined;
-    let probe: Promise<string[]> | undefined;
+    let probe: Promise<MCPProbeResult> | undefined;
     let inspect: Promise<CapturedRun> | undefined;
+    // One spawn serves both mcp-stdio checks: a run that asks for `tools/call`
+    // gets a call-capable probe, and `tools/list` reads the same result.
+    const probeOnce = (): Promise<MCPProbeResult> =>
+        (probe ??= probeMcpTools(options.dir, callFirst ? { callFirst: true } : {}));
     return {
         options,
         manifestOnce: () => {
             if (manifest === undefined) manifest = readAppManifest(options.dir);
             return manifest;
         },
-        probeOnce: () => (probe ??= probeMcpTools(options.dir)),
+        probeOnce: () => probeOnce().then((result) => [...result.tools]),
+        callOnce: probeOnce,
         inspectOnce: () => (inspect ??= captureAppOnce(options.dir, 'inspect', INSPECT_HINT)),
     };
 }
@@ -91,8 +98,9 @@ export function selectChecks(
  */
 export async function runVerification(options: VerifyOptions): Promise<VerifyReport> {
     const checks: VerifyCheckResult[] = [];
-    const context = createRunContext(options);
-    for (const check of selectChecks(options.capability, options.catalog, options.full === true)) {
+    const selected = selectChecks(options.capability, options.catalog, options.full === true);
+    const context = createRunContext(options, selected.includes('mcp-stdio:tools/call'));
+    for (const check of selected) {
         // Sequential by design: each check may spawn an app process, and stable
         // ordering keeps the report diffable.
         // oxlint-disable-next-line no-await-in-loop -- bounded process spawning, stable order
@@ -194,11 +202,35 @@ async function runAppBoot(context: RunContext): Promise<CheckOutcome> {
 }
 
 async function runMcpCheck(target: string | undefined, context: RunContext): Promise<CheckOutcome> {
-    if (target !== undefined && target !== 'tools/list') {
-        return { status: 'fail', message: `unsupported mcp-stdio target '${target}' — only tools/list is defined` };
+    if (target !== undefined && target !== 'tools/list' && target !== 'tools/call') {
+        return {
+            status: 'fail',
+            message: `unsupported mcp-stdio target '${target}' — known targets: tools/list, tools/call`,
+        };
     }
     if (!hasScript(context, 'mcp')) return missingScript('mcp', context.options.capability !== undefined);
     try {
+        if (target === 'tools/call') {
+            const probe = await context.callOnce();
+            if (probe.callError !== undefined) return { status: 'fail', message: probe.callError };
+            if (probe.noCandidates === true) {
+                return {
+                    status: 'fail',
+                    message:
+                        'the "mcp" script publishes no read-only tool — mark a read tool with ' +
+                        'readOnlyHint (`@toolMapping({ readOnly: true })`) so the cold-start call is checkable',
+                };
+            }
+            if (probe.called === undefined) {
+                const tries = probe.attempts === undefined ? '' : ` (tried ${probe.attempts})`;
+                const detail = probe.callMessage === undefined ? '' : `: ${probe.callMessage}`;
+                return {
+                    status: 'fail',
+                    message: `no read-only tool answered an empty call${tries}${detail}`,
+                };
+            }
+            return { status: 'pass', message: `${probe.tools.length} tools; called ${probe.called}` };
+        }
         const tools = await context.probeOnce();
         return { status: 'pass', message: `${tools.length} tools` };
     } catch (error) {

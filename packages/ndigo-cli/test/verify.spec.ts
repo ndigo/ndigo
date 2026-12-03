@@ -26,6 +26,12 @@ interface FixtureOptions {
     readonly test?: boolean;
     readonly exitsAfterInitialize?: boolean;
     readonly floodsStdout?: boolean;
+    readonly callIsError?: boolean;
+    readonly callError?: boolean;
+    /** Publish the tool without the read-only annotation. */
+    readonly noReadOnlyTool?: boolean;
+    /** Publish a read-only no-input tool after one that takes input. */
+    readonly readOnlySecond?: boolean;
 }
 
 /** The manifest the fixture's inspect script prints. */
@@ -49,6 +55,12 @@ function createApp(options: FixtureOptions = {}): string {
     const dir = mkdtempSync(join(tmpdir(), 'ndigo-verify-'));
     dirs.push(dir);
     const tool = options.tool ?? 'lookup_order';
+    const tools =
+        options.readOnlySecond === true
+            ? `[{ name: 'lookup_order', inputSchema: { type: 'object', properties: { id: { type: 'string' } } }, annotations: { readOnlyHint: true } }, { name: 'list_orders', inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } }]`
+            : options.noReadOnlyTool === true
+              ? `[{ name: ${JSON.stringify(tool)}, inputSchema: { type: 'object' } }]`
+              : `[{ name: ${JSON.stringify(tool)}, inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } }]`;
     const scripts: Record<string, string> = {
         inspect: 'node inspect.mjs',
         typecheck: 'node ok.mjs',
@@ -60,16 +72,33 @@ function createApp(options: FixtureOptions = {}): string {
         join(dir, 'package.json'),
         `${JSON.stringify({ name: 'verify-fixture', private: true, type: 'module', scripts }, null, 2)}\n`
     );
-    writeFileSync(
-        join(dir, 'inspect.mjs'),
-        `process.stdout.write(${JSON.stringify(JSON.stringify(FIXTURE_MANIFEST))});\n`
-    );
-    writeFileSync(
-        join(dir, 'openapi.mjs'),
-        `process.stdout.write(${JSON.stringify(
-            JSON.stringify({ openapi: '3.1.0', paths: { '/orders/{id}': { get: { operationId: 'getOrder' } } } })
-        )});\n`
-    );
+    const manifest =
+        options.readOnlySecond === true
+            ? {
+                  ...FIXTURE_MANIFEST,
+                  mappings: [
+                      ...FIXTURE_MANIFEST.mappings,
+                      {
+                          pattern: '/orders',
+                          httpMethods: ['GET'],
+                          tool: 'list_orders',
+                          handler: { class: 'OrdersController', method: 'list' },
+                      },
+                  ],
+              }
+            : FIXTURE_MANIFEST;
+    writeFileSync(join(dir, 'inspect.mjs'), `process.stdout.write(${JSON.stringify(JSON.stringify(manifest))});\n`);
+    const openapi =
+        options.readOnlySecond === true
+            ? {
+                  openapi: '3.1.0',
+                  paths: {
+                      '/orders/{id}': { get: { operationId: 'getOrder' } },
+                      '/orders': { get: { operationId: 'listOrders' } },
+                  },
+              }
+            : { openapi: '3.1.0', paths: { '/orders/{id}': { get: { operationId: 'getOrder' } } } };
+    writeFileSync(join(dir, 'openapi.mjs'), `process.stdout.write(${JSON.stringify(JSON.stringify(openapi))});\n`);
     writeFileSync(
         join(dir, 'mcp.mjs'),
         `
@@ -81,7 +110,11 @@ rl.on('line', (line) => {
     if (message.method === 'initialize') {
         send({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: '2024-11-05', capabilities: {}, serverInfo: { name: 'fixture', version: '1' } } });
     } else if (message.method === 'tools/list') {
-        send({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: ${JSON.stringify(tool)}, inputSchema: { type: 'object' } }] } });
+        send({ jsonrpc: '2.0', id: message.id, result: { tools: ${tools} } });
+    } else if (message.method === 'tools/call' && ${String(options.callError === true)}) {
+        send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'handler exploded' } });
+    } else if (message.method === 'tools/call') {
+        send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text: '${options.callIsError === true ? 'handler exploded' : 'ok'}' }], isError: ${String(options.callIsError === true)} } });
     }
 });
 `
@@ -155,8 +188,63 @@ describe('ndigo verify', () => {
         const report = JSON.parse(result.out) as Document;
         expect(report.ok).toBe(true);
         expect(report.capability).toBe('agent-surface');
-        expect(report.checks.map((check) => check.id)).toEqual(['doctor', 'route-parity:*', 'mcp-stdio:tools/list']);
-        expect(report.summary).toEqual({ pass: 3, fail: 0, skip: 0 });
+        expect(report.checks.map((check) => check.id)).toEqual([
+            'doctor',
+            'route-parity:*',
+            'mcp-stdio:tools/list',
+            'mcp-stdio:tools/call',
+        ]);
+        expect(report.checks.find((check) => check.id === 'mcp-stdio:tools/call')).toMatchObject({
+            status: 'pass',
+            message: expect.stringContaining('called lookup_order'),
+        });
+        expect(report.summary).toEqual({ pass: 4, fail: 0, skip: 0 });
+    });
+
+    it('picks the read-only no-input tool for the cold-start call', async () => {
+        const dir = createApp({ readOnlySecond: true });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(0);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'mcp-stdio:tools/call')).toMatchObject({
+            status: 'pass',
+            message: expect.stringContaining('called list_orders'),
+        });
+    });
+
+    it('tries every read-only tool before failing the cold-start call', async () => {
+        // Both tools answer with a tool error: the check reports how many it
+        // tried and the first error text.
+        const dir = createApp({ readOnlySecond: true, callIsError: true });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(1);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'mcp-stdio:tools/call')).toMatchObject({
+            status: 'fail',
+            message: expect.stringContaining('no read-only tool answered an empty call (tried 2): handler exploded'),
+        });
+    });
+
+    it('fails the cold-start call when no read-only tool is published', async () => {
+        const dir = createApp({ noReadOnlyTool: true });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(1);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'mcp-stdio:tools/call')).toMatchObject({
+            status: 'fail',
+            message: expect.stringContaining('publishes no read-only tool'),
+        });
+    });
+
+    it('fails the call check when the handler returns a JSON-RPC error', async () => {
+        const dir = createApp({ callError: true });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(1);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'mcp-stdio:tools/call')).toMatchObject({
+            status: 'fail',
+            message: expect.stringContaining('tools/call failed: handler exploded'),
+        });
     });
 
     it('fails parity when tools/list and the manifest disagree', async () => {
@@ -258,7 +346,7 @@ describe('ndigo verify', () => {
         );
         writeFileSync(
             join(dir, 'mcp.mjs'),
-            `import { appendFileSync } from 'node:fs';\nimport { createInterface } from 'node:readline';\nconst rl = createInterface({ input: process.stdin });\nconst send = (value) => process.stdout.write(JSON.stringify(value) + '\\n');\nlet counted = false;\nrl.on('line', (line) => {\n    if (!counted) {\n        counted = true;\n        appendFileSync('mcp.count', 'x');\n    }\n    const message = JSON.parse(line);\n    if (message.method === 'initialize') {\n        send({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: '2024-11-05', capabilities: {}, serverInfo: { name: 'fixture', version: '1' } } });\n    } else if (message.method === 'tools/list') {\n        send({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: 'lookup_order', inputSchema: { type: 'object' } }] } });\n    }\n});\n`
+            `import { appendFileSync } from 'node:fs';\nimport { createInterface } from 'node:readline';\nconst rl = createInterface({ input: process.stdin });\nconst send = (value) => process.stdout.write(JSON.stringify(value) + '\\n');\nlet counted = false;\nrl.on('line', (line) => {\n    if (!counted) {\n        counted = true;\n        appendFileSync('mcp.count', 'x');\n    }\n    const message = JSON.parse(line);\n    if (message.method === 'initialize') {\n        send({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: '2024-11-05', capabilities: {}, serverInfo: { name: 'fixture', version: '1' } } });\n    } else if (message.method === 'tools/list') {\n        send({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: 'lookup_order', inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } }] } });\n    } else if (message.method === 'tools/call') {\n        send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text: 'ok' }] } });\n    }\n});\n`
         );
         const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
         expect(result.code).toBe(0);

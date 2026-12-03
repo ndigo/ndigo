@@ -153,7 +153,7 @@ describe('reference integrity', () => {
             references()
         );
         expect(problems).toContain(
-            'capability "agent-surface" check "mcp-stdio:resources/list" has an unsupported target — known targets: tools/list'
+            'capability "agent-surface" check "mcp-stdio:resources/list" has an unsupported target — known targets: tools/list, tools/call'
         );
     });
 

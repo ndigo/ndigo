@@ -38,5 +38,5 @@
       "value": "tsx src/mcp.ts"
     }
   ],
-  "checks": ["route-parity:*", "mcp-stdio:tools/list"]
+  "checks": ["route-parity:*", "mcp-stdio:tools/list", "mcp-stdio:tools/call"]
 }

@@ -202,7 +202,7 @@ describe('capability apply (fixture app)', () => {
         await client.connect(transport);
         try {
             const tools = (await client.listTools()).tools.map((tool) => tool.name);
-            expect(tools).toContain('lookup_order');
+            expect(tools).toEqual(['lookup_order', 'list_orders']);
 
             const result = CallToolResultSchema.parse(
                 await client.callTool({ name: 'lookup_order', arguments: { id: 'a-1' } }, CallToolResultSchema)
@@ -224,6 +224,12 @@ describe('capability apply (fixture app)', () => {
         expect(report.ok).toBe(true);
         expect(report.checks.find((check) => check.id === 'mcp-stdio:tools/list')?.status).toBe('pass');
         expect(report.checks.find((check) => check.id === 'route-parity:*')?.status).toBe('pass');
+        // The cold-start call picks the read-only no-input tool and requires a
+        // non-error answer.
+        expect(report.checks.find((check) => check.id === 'mcp-stdio:tools/call')).toMatchObject({
+            status: 'pass',
+            message: expect.stringContaining('called list_orders'),
+        });
     });
 
     it('verifies the wave capabilities against the running app', async () => {

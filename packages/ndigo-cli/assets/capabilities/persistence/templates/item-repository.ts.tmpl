@@ -38,4 +38,17 @@ export class ItemRepository extends AsApplicationContextAware(class {}) {
     findAll(): Promise<Item[]> {
         return this.#delegate().findAll();
     }
+
+    /**
+     * @param limit - The maximum number of items.
+     * @returns The newest items, ordered by `createdAt` in SQL.
+     */
+    async recent(limit: number): Promise<Item[]> {
+        const page = await this.#delegate().findPage({
+            page: 1,
+            size: limit,
+            sort: [{ property: 'createdAt', direction: 'desc' }],
+        });
+        return page.content;
+    }
 }

@@ -14,6 +14,7 @@ Decorator entities are the single schema source; `ndigo db generate` renders mig
 
 - Declare entities with decorators.
 - Use repositories, relations, paging, and the unit of work.
+- Keep ordering and limits in SQL instead of sorting in JavaScript.
 - Generate and commit a migration snapshot.
 - Run, inspect, and boot-apply migrations.
 - Know the fidelity ceiling that stays hand-written.
@@ -169,7 +170,62 @@ key (operator contract, not a lock).
 | `ndigo db migrate [dir]`    | the app's `scripts.db:migrate` (journaled apply) | app (data source + dir)     |
 | `ndigo db status [dir]`     | the app's `scripts.db:status` (journal readback) | app (data source + dir)     |
 
-## 5. Reference consumer
+## 5. Repositories, ordering, and pages
+
+Repositories are the data-access boundary: `DrizzleRepository<Incident, number>`
+wraps one entity class over the Drizzle entity manager, and the persistence
+capability wires one per aggregate. `findById`, `save`, and `findAll` cover
+single-row access and small tables.
+
+Ordering belongs in SQL. `findAll()` returns rows in an unspecified order, and
+sorting its result in application code loads the whole table into memory before
+every list response. `findPage` pushes `ORDER BY` and `LIMIT` into the query
+and returns the totals:
+
+```ts
+import type { Incident } from './incident';
+import type { DrizzleRepository } from '@ndigo/orm-drizzle';
+
+/** Lists the newest incidents, ordered and limited in SQL. */
+async function newest(repository: DrizzleRepository<Incident, number>, limit: number): Promise<Incident[]> {
+    const page = await repository.findPage({
+        page: 1,
+        size: limit,
+        sort: [
+            { property: 'startedAt', direction: 'desc' },
+            { property: 'id', direction: 'desc' },
+        ],
+    });
+    return page.content;
+}
+```
+
+- `sort` names declared entity fields (`@column`/`@primaryColumn`); unknown
+  properties fail before any SQL runs and directions are validated, so a
+  request can never inject SQL through them.
+- The returned `Page` carries `totalElements` and `totalPages`; a bounded list
+  endpoint is `findPage` with `page: 1` and the limit as `size`.
+- Filtered, ordered reads use a **derived query**: declare the method on a
+  `DrizzleDerivedQueryRepository` subclass and delegate the parsed name — the
+  grammar covers `findBy<Property>`, `…And<Property>`,
+  `OrderBy<Property>[Asc|Desc]`, and a trailing `First`/`Top<N>` limit.
+
+```ts
+import type { Incident } from './incident';
+import { DrizzleDerivedQueryRepository } from '@ndigo/orm-drizzle';
+
+class IncidentRepository extends DrizzleDerivedQueryRepository<Incident, number> {
+    findByStatusOrderByStartedAtDesc(status: string): Promise<Incident[]> {
+        return this.derive('findByStatusOrderByStartedAtDesc', [status]);
+    }
+}
+```
+
+Anti-pattern: `const rows = await repository.findAll(); rows.sort(…)`. It
+works in development and then scans the table on every request — reach for
+`findPage` (or a derived query) the first time ordering is needed.
+
+## 6. Reference consumer
 
 [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) is the working example: `db/migrations/0001-…ts` and
 `db/schema.json` are committed, `ndigo db generate` at HEAD is a no-op (and
@@ -182,7 +238,7 @@ The data source's parent directory is created on demand
 (`ensureDbDir` — libSQL fails CANTOPEN when it is missing); the store itself
 (`apps/*/data/`) is gitignored.
 
-## 6. Seeding and fixtures
+## 7. Seeding and fixtures
 
 Seed data is application code, not a framework feature. Use the same Drizzle
 client the app and migrations use, and keep seeds idempotent:

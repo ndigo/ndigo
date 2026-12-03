@@ -1,7 +1,7 @@
 /**
  * Behavioral smoke for the persistence capability: boot the app's composition
  * root (the capability is mounted through `assemblies.json`), migrate a fresh
- * database, round-trip an item, and close.
+ * database, round-trip items — including an SQL-ordered read — and close.
  */
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -17,12 +17,22 @@ process.env.ITEM_DATABASE_URL = `file:${join(dir, 'items.db')}`;
 const app = await {{application}}({ port: 0 });
 try {
     const repository = app.context.getValue(ITEM_REPOSITORY);
-    const saved = await repository.save(new Item({ title: 'Persistence smoke' }));
+    const saved = await repository.save(
+        new Item({ title: 'Persistence smoke', createdAt: '2026-03-01T00:00:00.000Z' })
+    );
     assert.ok(saved.id !== undefined, 'save must assign an id');
     const found = await repository.findById(saved.id);
     assert.equal(found?.title, 'Persistence smoke');
+    await repository.save(new Item({ title: 'Older', createdAt: '2026-01-01T00:00:00.000Z' }));
+    await repository.save(new Item({ title: 'Newer', createdAt: '2026-02-01T00:00:00.000Z' }));
     const all = await repository.findAll();
-    assert.equal(all.length, 1);
+    assert.equal(all.length, 3);
+    const recent = await repository.recent(2);
+    assert.deepEqual(
+        recent.map((item) => item.title),
+        ['Persistence smoke', 'Newer'],
+        'recent() must order by createdAt in SQL'
+    );
     process.stdout.write('persistence:verify: ok\n');
 } finally {
     await app.close();

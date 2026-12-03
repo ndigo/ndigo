@@ -295,6 +295,17 @@ describe('plan and apply', () => {
         expect(readFileSync(join(dir, 'src', 'jobs-verify.ts'), 'utf8')).toContain('jobs.verify.probe');
     });
 
+    it('applies agent-model with its behavioral verifier', async () => {
+        const dir = createApp({ '@ndigo/ai': 'x', '@ndigo/ai-sdk': 'x' });
+        const model = catalog.capabilities.find((capability) => capability.id === 'agent-model');
+        if (model === undefined) throw new Error('missing agent-model capability');
+        const execution = planCapability(model, { dir, mode: 'apply' });
+        const applied = await applyCapability(execution, { dir, skipInstall: true });
+        expect(applied.written).toEqual(['src/ai-config.ts', 'src/ai-verify.ts']);
+        expect(applied.edited).toEqual(['package.json#/scripts/agent-model:verify']);
+        expect(readFileSync(join(dir, 'src', 'ai-verify.ts'), 'utf8')).toContain('max-steps');
+    });
+
     it('plans missing dependencies without installing when asked to skip', async () => {
         const dir = createApp();
         const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });

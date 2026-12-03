@@ -236,7 +236,13 @@ describe('ndigo capabilities', () => {
             kind: 'capability',
             packages: ['@ndigo/ai', '@ndigo/ai-sdk'],
             guide: 'ai-agents',
-            ops: [{ op: 'addDependency', packages: ['@ndigo/ai', '@ndigo/ai-sdk'] }, { op: 'writeFile' }],
+            status: 'verified',
+            ops: [
+                { op: 'addDependency', packages: ['@ndigo/ai', '@ndigo/ai-sdk'] },
+                { op: 'writeFile', path: 'src/ai-config.ts' },
+                { op: 'writeFile', path: 'src/ai-verify.ts' },
+                { op: 'editJson', pointer: '/scripts/agent-model:verify' },
+            ],
         });
     });
 

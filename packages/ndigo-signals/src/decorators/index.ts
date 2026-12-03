@@ -548,7 +548,7 @@ export function reactive<T extends new (...args: unknown[]) => object>(
             // A construction abort (a throwing first @effect run) invokes the
             // same teardown before rethrowing, so the abandoned instance holds
             // no live subscriptions.
-            cleanupMap.set(instance, runCleanup);
+            cleanupMap.set(instance, (): void => runCleanup(instance));
 
             installLifecycleMethod(instance, 'destroy');
             installLifecycleMethod(instance, 'dispose');

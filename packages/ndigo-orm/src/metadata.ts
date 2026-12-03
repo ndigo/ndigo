@@ -2,7 +2,7 @@
  * Entity metadata recorded by the ORM decorators.
  */
 import type { z } from 'zod';
-import { Constructable } from '@ndigo/core';
+import { Constructable, FrameworkError } from '@ndigo/core';
 import {
     columnsSpec,
     entityHooksSpec,
@@ -161,6 +161,42 @@ export function isEntity(target: Constructable): boolean {
 }
 
 /**
+ * The shape a SQL identifier (entity table name or column name) may take:
+ * letters, digits, and underscores, starting with a letter or underscore.
+ *
+ * Identifiers are interpolated into quoted SQL by the persistence backends
+ * (`"name"`), so a name carrying a quote, semicolon, or NUL must never reach
+ * SQL generation — a malformed `@entity('users"; …')` is a developer error
+ * that must fail loud at metadata resolution, not produce corrupt SQL later.
+ */
+const sqlIdentifierPattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/**
+ * Validates one SQL identifier resolved from entity metadata.
+ *
+ * @param name - The identifier as authored in the decorator.
+ * @param label - What the identifier is (entity/table, column, …) for the error.
+ * @param owner - The entity or field the identifier came from, for the error.
+ * @throws When the identifier is empty or carries characters outside the
+ *   SQL-identifier alphabet.
+ *
+ * @example
+ * ```ts
+ * assertSqlIdentifier('petclinic_vets', 'entity table', 'Vets');
+ * ```
+ */
+function assertSqlIdentifier(name: string, label: string, owner: string): void {
+    if (sqlIdentifierPattern.test(name)) {
+        return;
+    }
+    throw new FrameworkError(
+        `Entity '${owner}': ${label} "${name}" is not a valid SQL identifier ` +
+            '(letters, digits, and underscores starting with a letter or underscore) — ' +
+            'identifiers are interpolated into quoted SQL and must never carry quotes or other syntax'
+    );
+}
+
+/**
  * Derived metadata per entity class. A class's metadata is fixed once its
  * decorators have run, so the object is built once and shared; callers must
  * treat the returned value (including its arrays) as immutable. A subclass is
@@ -188,10 +224,22 @@ export function getEntityMetadata(target: Constructable): EntityMetadata {
         return cached;
     }
 
+    const entityName = entitySpec.of(target)?.name ?? target.name;
+    assertSqlIdentifier(entityName, 'entity table name', target.name);
+
+    const columns = columnsSpec.of(target) ?? [];
+    const primaryColumn = primarySpec.of(target) ?? '';
+    for (const column of columns) {
+        assertSqlIdentifier(column.columnName, `column name for field '${column.fieldName}'`, target.name);
+    }
+    if (primaryColumn !== '') {
+        assertSqlIdentifier(primaryColumn, 'primary-key column name', target.name);
+    }
+
     const entityMetadata: EntityMetadata = {
-        entityName: entitySpec.of(target)?.name ?? target.name,
-        columns: columnsSpec.of(target) ?? [],
-        primaryColumn: primarySpec.of(target) ?? '',
+        entityName,
+        columns,
+        primaryColumn,
         generatedColumns: generatedColumnsSpec.of(target) ?? [],
         relations: relationsSpec.of(target) ?? [],
         entityHooks: entityHooksSpec.of(target) ?? [],

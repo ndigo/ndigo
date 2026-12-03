@@ -101,14 +101,38 @@ describe('DrizzleTransactionManager', () => {
         expect(tx.isActive()).toBe(false);
     });
 
-    test('rejects nested transactions', async () => {
+    test('a nested run joins the open boundary instead of opening a second', async () => {
+        const manager = new DrizzleEntityManager(dataSource);
         const tx = new DrizzleTransactionManager(dataSource);
-        await tx.run(() => {
-            return expect(tx.run(() => Promise.resolve())).rejects.toThrow('already active');
+
+        await tx.run(async () => {
+            await tx.run(async () => {
+                const note = new Note();
+                note.title = 'joined';
+                await manager.persist(note);
+            });
         });
+        expect(await manager.findAll(Note)).toHaveLength(1);
+
+        // The outer boundary owns rollback: a joined write must not commit
+        // independently when the outer body throws.
+        await expect(
+            tx.run(async () => {
+                await tx.run(async () => {
+                    const note = new Note();
+                    note.title = 'rolled-back-join';
+                    await manager.persist(note);
+                });
+                throw new Error('outer boom');
+            })
+        ).rejects.toThrow('outer boom');
+        expect(await manager.findAll(Note)).toHaveLength(1);
+
+        expect(tx.isActive()).toBe(false);
     });
 
-    test('a concurrent run fails loud instead of racing a second BEGIN (DAT-F9)', async () => {
+    test('a concurrent run queues behind the active boundary (DAT-F9)', async () => {
+        const manager = new DrizzleEntityManager(dataSource);
         const tx = new DrizzleTransactionManager(dataSource);
         let release: () => void = () => {};
         const gate = new Promise<void>((resolve) => {
@@ -116,16 +140,19 @@ describe('DrizzleTransactionManager', () => {
         });
 
         const first = tx.run(async () => {
+            const note = new Note();
+            note.title = 'first-committed';
+            await manager.persist(note);
             await gate;
             return 'first';
         });
-
-        // The latch must be claimed before BEGIN is awaited, so the concurrent
-        // call is rejected cleanly rather than opening a nested transaction.
-        await expect(tx.run(() => 'second')).rejects.toThrow('already active');
+        // The second boundary must wait for the first to commit, so it sees
+        // the row and never races a second BEGIN.
+        const second = tx.run(async () => (await manager.findAll(Note)).length);
 
         release();
         await expect(first).resolves.toBe('first');
+        await expect(second).resolves.toBe(1);
         expect(tx.isActive()).toBe(false);
     });
 

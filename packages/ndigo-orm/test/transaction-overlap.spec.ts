@@ -4,8 +4,8 @@ import { describe, test, expect } from 'vitest';
 import { InMemoryDataSource } from '../src/data-source';
 import { InMemoryTransactionManager } from '../src/transaction-manager';
 
-describe('InMemoryTransactionManager overlap guard (DAT-F2)', () => {
-    test('a second concurrent run rejects instead of racing the first', async () => {
+describe('InMemoryTransactionManager boundary contract (DAT-F2)', () => {
+    test('a concurrent run queues behind the first instead of racing its snapshot', async () => {
         const dataSource = new InMemoryDataSource();
         dataSource.init();
         const transactionManager = new InMemoryTransactionManager(dataSource);
@@ -15,18 +15,41 @@ describe('InMemoryTransactionManager overlap guard (DAT-F2)', () => {
             release = resolve;
         });
 
+        let observed = -1;
         const first = transactionManager.run(async () => {
             await gate;
             return 'first';
         });
-
-        // The first run holds the snapshot; the second must fail loud rather
-        // than take a second snapshot whose rollback would discard the first's
-        // commits.
-        await expect(transactionManager.run(() => 'second')).rejects.toThrow('already active');
+        // The second run waits for the first to settle, so its snapshot is
+        // taken after the first's writes and its rollback cannot discard them.
+        const second = transactionManager.run(async () => {
+            observed = 1;
+            return 'second';
+        });
 
         release();
         await expect(first).resolves.toBe('first');
+        await expect(second).resolves.toBe('second');
+        expect(observed).toBe(1);
+        expect(transactionManager.isActive()).toBe(false);
+        dataSource.destroy();
+    });
+
+    test('a nested run joins the open boundary instead of taking a second snapshot', async () => {
+        const dataSource = new InMemoryDataSource();
+        dataSource.init();
+        const transactionManager = new InMemoryTransactionManager(dataSource);
+
+        await transactionManager.run(async () => {
+            await transactionManager.run(() => 'joined');
+        });
+
+        await expect(
+            transactionManager.run(async () => {
+                await transactionManager.run(() => 'joined');
+                throw new Error('outer boom');
+            })
+        ).rejects.toThrow('outer boom');
         expect(transactionManager.isActive()).toBe(false);
         dataSource.destroy();
     });

@@ -183,8 +183,8 @@ describe('@transactional nesting', () => {
 
         const service = advise(new ComposedService(ds, em));
 
-        // Joining (not nesting) is what makes this work at all: both managers
-        // reject an already-active transaction.
+        // Joining (not nesting) is what makes this work at all: the manager
+        // runs a call from the same async context inside the open boundary.
         await expect(service.outer('joined')).resolves.toBeUndefined();
         expect(em.find(Account, 'joined')).toMatchObject({ id: 'joined' });
 

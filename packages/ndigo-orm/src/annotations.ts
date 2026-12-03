@@ -97,12 +97,10 @@ export class TransactionalInterceptor implements MethodInterceptor {
         return 'TransactionalInterceptor';
     }
 
-    /** Open-boundary depth per manager, so nesting joins instead of throwing. */
-    readonly #depth = new WeakMap<TransactionManager, number>();
-
     /**
-     * Opens a transaction around the call, or joins the one already open on
-     * the instance's manager.
+     * Opens a transaction around the call. The manager owns the nesting rules:
+     * a call from inside the boundary's own async context joins it, and a call
+     * from another context queues behind it — no per-interceptor depth state.
      *
      * An instance without a `transactionManager` degrades to a plain call —
      * useful in unit tests that do not need real boundaries.
@@ -116,23 +114,6 @@ export class TransactionalInterceptor implements MethodInterceptor {
         if (manager === undefined) {
             return next();
         }
-
-        const open = this.#depth.get(manager) ?? 0;
-        if (open > 0) {
-            // Joined: the outermost boundary decides commit or rollback.
-            this.#depth.set(manager, open + 1);
-            try {
-                return await next();
-            } finally {
-                this.#depth.set(manager, open);
-            }
-        }
-
-        this.#depth.set(manager, 1);
-        try {
-            return await manager.run(() => next());
-        } finally {
-            this.#depth.set(manager, 0);
-        }
+        return manager.run(() => next());
     }
 }

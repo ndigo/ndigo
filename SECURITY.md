@@ -164,6 +164,97 @@ We prefer Coordinated Disclosure (CVD): reporters get advance notice of the
 fix, and details are published a reasonable window after the patch ships.
 Credit is given in the advisory unless anonymity is requested.
 
+## Appendix: MCP and CLI tool threat model
+
+The agent-facing surfaces above state the invariants; this appendix models the
+`ndigo mcp` tool server and the `@ndigo/mcp` registry surface by transport,
+resource, and default. It is maintained with the code: a tool that changes its
+bounds changes this table in the same PR.
+
+### Trust boundaries
+
+- **stdio (`ndigo mcp`, the framework stdio servers)** — local, same-user: the
+  server runs with the developer's privileges, so the boundary is the model,
+  not the network. `--readOnly` omits every mutating tool for semi-trusted
+  clients; the default profile assumes a trusted local client.
+- **HTTP (`MCPHTTPEndpoint`)** — untrusted remote: the endpoint is an ordinary
+  dispatcher route, so bearer validation, role/scope checks, rate limiting,
+  CSRF, and feature gates run at the transport before any tool executes.
+- **`--live` delegation** hands stdio to the application's own `scripts.mcp`;
+  the application owns that server's policy entirely.
+
+### File writes
+
+| Surface                      | Guarantee                                                                                                                                                                                                                                          | Caveat                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `record_rule`                | slug reduced to `[a-z0-9-]` (no traversal); overwrite refused without `replace: true`; writes confined to `<dir>/.ndigo/rules/`                                                                                                                    | writes follow symlinks (Node default); the app directory is developer-owned |
+| `apply_capability`, `ui add` | catalog paths re-validated by `isSafeRelativePath` (no absolute, `..`, or backslash segments) at plan time; differing files refuse without `--force`/`force: true`; the apply is transactional and rolls back every written file and manifest edit | installs only catalog-declared package specs                                |
+| remote registries            | untrusted input: scheme/host validation and fetch bounds (see Local tooling)                                                                                                                                                                       | content of a remote item is trusted once the operator opts in               |
+
+### File reads
+
+- `get_logs` — the path override is realpath-contained inside the application
+  directory on both sides: traversal and a symlink planted under `logs/`
+  pointing outside both refuse; the tail reads at most 64 KiB. The
+  operator-facing `ndigo logs --file` stays uncontained by design (the
+  operator holds full privileges).
+- `get_manifest` / `get_routes` / `get_config_keys` — derived from the
+  application's `scripts.inspect` output; configuration values never leave the
+  application (keys report presence, not values).
+- `get_best_practices` — reads only `STYLE_GUIDE.md`/`ARCHITECTURE.md` from
+  the workspace (env override `NDIGO_DOCS_DIR`).
+- `get_capability` / `list_capabilities` — the shipped, version-matched
+  catalog; no application data.
+
+### Spawned commands
+
+- **No shell.** Every spawn is an argv array (`spawn(argv[0], argv.slice(1))`);
+  an app script that contains shell operators fails loud, so a crafted
+  `package.json` cannot interpolate through a shell.
+- **Environment.** Spawned app scripts inherit the invoking environment
+  (deliberate — configuration must flow through); an MCP-triggered run
+  therefore sees the server's secrets. Run servers under a reduced
+  environment when that matters.
+- **Capture bounds.** Piped tool output clips at 1 MiB (backpressure drops the
+  excess); diagnostics probes bound at 1.5 s; the MCP stdio probe bounds by
+  `PROBE_TIMEOUT_MS`.
+- **Deadline.** Captured runs and package installs default to a 10-minute
+  deadline that escalates SIGTERM → SIGKILL after a 5 s grace; a
+  deadline-exceeded captured run reports exit 124. `--live` delegation and
+  `serve`/`dev` are long-lived by design and carry no deadline.
+
+### Tool authorization defaults
+
+- The CLI's static server has **no per-call policy**; `--readOnly` is the only
+  gate, applied at registration (mutating tools are omitted, not refused).
+- The framework registry is fail-closed by construction: read-only omits
+  mutating tools from `tools/list` and rejects them on call; `@whenFeature`
+  tools stay hidden without an evaluator; a `confirm` policy without an
+  `authorize` refuses the call (`Needs a person: …`).
+- **Route guards do not run for tool calls.** The registry invokes the handler
+  method directly, so `@authenticated`/`@authorized`/`@authorizedScopes` on a
+  tool handler would not apply; projecting a guarded handler into a registry
+  without an `authorize` policy fails at construction. Gate the surface with
+  an `authorize` policy, or keep the guarded handler HTTP-only.
+- Tool results are untrusted data: declared `secret: [...]` fields redact with
+  the shared `<redacted>` sentinel, and per-call spans (`execute_tool`) record
+  denials as attributes, not faults.
+
+### Per-tool contract (`ndigo mcp` static profile)
+
+| Tool                                                  | Mutates | Guarantee                                                                             | Caveat                                             |
+| ----------------------------------------------------- | ------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `get_manifest`, `get_routes`, `get_config_keys`       | no      | runs `scripts.inspect` argv-array, no shell; config presence only                     | the inspect script runs with inherited env         |
+| `get_commands`, `list_capabilities`, `get_capability` | no      | static CLI index and shipped catalog                                                  | —                                                  |
+| `get_best_practices`                                  | no      | reads only the workspace style/architecture docs                                      | —                                                  |
+| `run_doctor`                                          | no      | bounded diagnostic probes (1.5 s)                                                     | —                                                  |
+| `get_logs`                                            | no      | contained override, 64 KiB tail                                                       | reads any file inside the app directory            |
+| `plan_capability`                                     | no      | plans without writing                                                                 | —                                                  |
+| `apply_capability`                                    | yes     | contained catalog paths, conflict abort, transactional rollback, install deadline     | writes catalog content into the app                |
+| `run_verify`                                          | yes     | spawns bounded app probes                                                             | `full` runs the app's typecheck/test/lint lanes    |
+| `run_target`                                          | yes     | only the app's own `build`/`test`/`lint` scripts; argv-array; 1 MiB capture; deadline | runs developer-authored scripts with inherited env |
+| `record_rule`                                         | yes     | slug whitelist, `replace` overwrite guard                                             | symlink-following write inside `.ndigo/rules/`     |
+
 ## See also
 
 - [Security Hardening](docs/guides/security-hardening.md)

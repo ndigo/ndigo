@@ -89,6 +89,13 @@ and projects every `@toolMapping` handler:
   path/query/header/body values.
 - `@whenFeature('flag')` hides the tool unless `isFeatureEnabled(flag)` returns
   true. Without an evaluator, gated tools stay hidden (fail closed).
+- **Route guards do not run for tool calls.** Tool invocation runs the handler
+  directly, so the interceptor chain above applies to the transport route
+  only — `@authenticated`/`@authorized`/`@authorizedScopes` on a tool handler
+  would silently not apply. Projecting a guarded handler into a registry
+  without an `authorize` policy fails at construction; pass an `authorize`
+  policy (the application then owns each call) or keep the guarded handler
+  HTTP-only.
 - The HTTP endpoint is an ordinary dispatcher route, so the interceptor chain
   (auth, rate limit, CSRF, feature gates) runs before the transport sees the
   request.

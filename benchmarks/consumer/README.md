@@ -36,6 +36,36 @@ committed with the mirror overrides before the agent starts. The prepared
 commit, hidden context files, and agent changes are separate, so the artifact
 can distinguish them.
 
+## Repeated runs
+
+`--runs N` repeats the same mission N times in one invocation. Each run gets
+its own `run-<i>/` directory under `--workdir` (artifact, transcript, diff),
+and the base directory gains `matrix.json` plus a printed summary line:
+
+```bash
+pnpm consumer:mission ... --runs 3 --workdir ~/Workspace/ndigo-runs/variance
+```
+
+```text
+[consumer] matrix: 2/3 passed — classes: app=1, pass=2
+```
+
+The process exits `0` only when **every** run passed, so a variance run is a
+gate, not a report. `--runs` cannot be combined with `--check-only`.
+
+## Matrix summary
+
+`--summary <dir>` walks any directory tree for `artifact.json` files (however
+they were produced) and prints one row per run:
+
+```bash
+pnpm consumer:mission --summary ~/Workspace/ndigo-runs            # table
+pnpm consumer:mission --summary ~/Workspace/ndigo-runs --json     # machine-readable
+```
+
+It exits `0` when every found artifact passed. Use it to compare contexts
+(the D4b A/B) or to review a repeated-run matrix after the fact.
+
 ## Context variants
 
 - `none` — hide `AGENTS.md` and the skill tree.
@@ -94,6 +124,12 @@ node grade.mjs --dir <repo> --transcript <jsonl>
 It prints `{ "pass": boolean, "checks": [...] }` and exits `0`/`1`. The harness
 runs it **before** the agent when `--self-check` is on (the default) and
 refuses to trust a grader that accepts the untouched repository.
+
+Declare every class **before** the first top-level `await`, or wrap the grader
+body in `main()`. A class declared after an `await` has no initialized binding
+when the resumed code reaches it (temporal dead zone), so the grader crashes
+with `ReferenceError` and the run is invalid (R6). `--known-good-dir` catches
+that class of failure; the hoisting rule prevents it.
 
 ## Validation
 

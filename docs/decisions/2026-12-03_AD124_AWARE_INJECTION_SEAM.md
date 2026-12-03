@@ -1,7 +1,7 @@
 # AD-124: aware-injection seam — declared bindings instead of a cross-package locator
 
 **Date:** 2026-12-03
-**Status:** Proposed (this record carries the seam contract and migration order; the mechanical move is tracked in #941)
+**Status:** Accepted (the seam contract landed with migration wave 1 — locks, rate-limit, http; the wave-2 string-binding move is tracked in #941)
 **See also:** AD-45 (architectural lint rules — the `no-string-token-lookup` suppressions this removes), AD-118 (annotation declaration primitives — the marker declares through `classAnnotation`), AD-119 (annotation key space)
 **Refs:** #941, #934, #926
 

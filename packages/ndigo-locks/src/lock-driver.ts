@@ -12,7 +12,8 @@
  */
 import { like } from '@ndigo/util/types';
 import { Constructable } from '@ndigo/core';
-import { Aware, AsAware, likeAwareAnd } from '@ndigo/factory';
+import { Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
+import { LOCK_DRIVER } from './context-tokens';
 
 import type { AsyncDestroyable } from '@ndigo/factory';
 
@@ -175,8 +176,11 @@ export interface LockDriverAware extends Aware {
  * service.setLockDriver(driver);
  * ```
  */
-export const AsLockDriverAware = <T extends Constructable>(superclass: T): Constructable<LockDriverAware> & T =>
-    class extends AsAware(superclass) implements LockDriverAware {
+export const AsLockDriverAware = <T extends Constructable>(superclass: T): Constructable<LockDriverAware> & T => {
+    // The declared binding rides the mixin the contract documents;
+    // the marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: LOCK_DRIVER, setter: 'setLockDriver' })
+    class LockDriverAwareMixin extends AsAware(superclass) implements LockDriverAware {
         lockDriver: LockDriver | null = null;
         setLockDriver(lockDriver: LockDriver): void {
             Reflect.defineProperty(this, 'lockDriver', {
@@ -186,7 +190,9 @@ export const AsLockDriverAware = <T extends Constructable>(superclass: T): Const
                 writable: false,
             });
         }
-    };
+    }
+    return LockDriverAwareMixin;
+};
 
 /**
  * Tests whether a value looks like lock-driver-aware state.

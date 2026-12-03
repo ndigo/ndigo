@@ -47,6 +47,13 @@ const LABEL_PART_COMPONENTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * A2UI components whose `text` prop is the element's content, not a host
+ * attribute: the generic attribute mapping would leave a display element
+ * (`nd-text`) visually empty.
+ */
+const TEXT_CONTENT_COMPONENTS: ReadonlySet<string> = new Set(['Text']);
+
+/**
  * The A2UI surface element.
  */
 export class NdA2UISurface extends NdElement {
@@ -256,6 +263,13 @@ export class NdA2UISurface extends NdElement {
                 continue;
             }
             if (value === undefined || value === null || typeof value === 'object') continue;
+            // Display components carry their run in `text`; it is the
+            // element's content, so the generic attribute mapping would
+            // render an empty element.
+            if (key === 'text' && TEXT_CONTENT_COMPONENTS.has(node.type)) {
+                element.textContent = typeof value === 'string' ? value : String(value);
+                continue;
+            }
             // The accessible-name contract: label-carrying form
             // components get a real `[data-part="label"]` the machine can
             // wire, not a host attribute their render pass ignores.

@@ -4,6 +4,7 @@
   "summary": "Share the cache across processes: a Redis-backed CacheManager replaces the per-process memory default.",
   "packages": ["@ndigo/redis"],
   "guide": "persistence-and-shared-stores",
+  "entry": ["CacheManager", "RedisCacheManager"],
   "variables": [
     {
       "name": "namespace",

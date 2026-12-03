@@ -45,6 +45,7 @@
     "guides:check": "node scripts/check-guides.mjs",
     "check:commands": "node scripts/check-agent-commands.mjs --docs",
     "docs:links": "node scripts/check-doc-links.mjs",
+    "docs:capabilities": "node scripts/generate-capabilities-doc.mjs",
     "audit:dead": "knip",
     "audit:cycles": "fallow architecture --cycles --quiet",
     "db:schema:check": "node scripts/check-migration-schema.mjs",

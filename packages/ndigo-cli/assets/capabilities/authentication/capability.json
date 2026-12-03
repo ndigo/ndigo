@@ -4,6 +4,8 @@
   "summary": "Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter.",
   "packages": ["@ndigo/auth-core", "@ndigo/auth-server"],
   "guide": "authentication-and-sessions",
+  "entry": ["CredentialsAuthAdapter", "setSessionCookie"],
+  "status": "verified",
   "variables": [
     {
       "name": "application",

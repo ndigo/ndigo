@@ -14,6 +14,7 @@ const OPTIONS: CapabilityGeneratorSchema = {
     summary: 'Deliver the wave test wiring.',
     packages: ['@ndigo/socket'],
     guide: 'websockets',
+    entry: ['SocketHub'],
 };
 
 describe('capability generator', () => {
@@ -35,6 +36,7 @@ describe('capability generator', () => {
             summary: 'Deliver the wave test wiring.',
             packages: ['@ndigo/socket'],
             guide: 'websockets',
+            entry: ['SocketHub'],
             ops: [{ op: 'addDependency', packages: ['@ndigo/socket'] }],
             checks: ['app-boot', 'typecheck'],
         });
@@ -52,6 +54,7 @@ describe('capability generator', () => {
             /@ndigo\/\* package name/u
         );
         await expect(capabilityGenerator(tree, { ...OPTIONS, summary: '' })).rejects.toThrow(/1-160 characters/u);
+        await expect(capabilityGenerator(tree, { ...OPTIONS, entry: [] })).rejects.toThrow(/1-3 public entry/u);
 
         await capabilityGenerator(tree, OPTIONS);
         await expect(capabilityGenerator(tree, OPTIONS)).rejects.toThrow(/already exists/u);

@@ -26,10 +26,18 @@
       "type": "string",
       "description": "Guide slug the capability links to (e.g., '21-persistence-and-shared-stores')"
     },
+    "entry": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Public entry symbols a reader calls (1-3), e.g. JOB_RUNNER or @authorized",
+      "x-prompt": "Public entry symbols (comma-separated)?"
+    },
     "catalog": {
       "type": "string",
       "description": "Capability catalog root (default: packages/ndigo-cli/assets/capabilities)"
     }
   },
-  "required": ["id", "summary", "packages", "guide"]
+  "required": ["id", "summary", "packages", "guide", "entry"]
 }

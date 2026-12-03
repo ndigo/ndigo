@@ -31,9 +31,16 @@ const packagePattern = /^@ndigo\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 /** A check reference: `id` or `id:target` (`route-parity:*`, `mcp-stdio:tools/list`). */
 const checkPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?::\S+)?$/u;
 
+/** Public symbols a reader calls: `JOB_RUNNER`, `MCPToolRegistry.from`, `@authorized`. */
+const entryPattern = /^@?[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/u;
+
 const kebab = z.string().regex(kebabPattern, 'expected kebab-case');
 const guideSlug = z.string().regex(guidePattern, 'expected a guide slug');
 const packageName = z.string().regex(packagePattern, 'expected @ndigo/<kebab-case>');
+const entrySymbol = z.string().regex(entryPattern, 'expected a public symbol');
+
+/** Evidence a capability carries in the generated site index. */
+export const capabilityStatusSchema = z.enum(['verified', 'cataloged']);
 
 const addDependencyOp = z.strictObject({
     op: z.literal('addDependency'),
@@ -71,6 +78,8 @@ export const capabilitySchema = z.strictObject({
     packages: z.array(packageName).min(1),
     guide: guideSlug,
     skill: kebab.optional(),
+    entry: z.array(entrySymbol).min(1).max(3),
+    status: capabilityStatusSchema.optional(),
     variables: z.array(capabilityVariableSchema).optional(),
     ops: z.array(capabilityOpSchema).min(1),
     checks: z.array(z.string().regex(checkPattern, 'expected id or id:target')),
@@ -116,6 +125,15 @@ const checksFileSchema = z.strictObject({
  * ```
  */
 export type CapabilityOp = z.infer<typeof capabilityOpSchema>;
+
+/** The evidence level a capability declares for the generated site index.
+ *
+ * @example
+ * ```ts
+ * type _Alias = CapabilityStatus;
+ * ```
+ */
+export type CapabilityStatus = z.infer<typeof capabilityStatusSchema>;
 
 /** One authored capability entry.
  *

@@ -4,6 +4,8 @@
   "summary": "Add a Server-Sent Events feed with monotonic ids, bounded replay, and per-client backpressure.",
   "packages": ["@ndigo/platform-node"],
   "guide": "typed-service-clients-and-sse",
+  "entry": ["ServerSentEventView"],
+  "status": "verified",
   "variables": [
     {
       "name": "application",

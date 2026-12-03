@@ -155,11 +155,13 @@ pnpm dev     # browser apps (Vite)
 pnpm start   # Node apps (tsx)
 ```
 
-All 22 apps — reading order, ports, what each demonstrates — are indexed in
+All <!-- apps-index:count:start -->22<!-- apps-index:count:end --> apps — reading order, ports, what each demonstrates — are indexed in
 [apps/README.md](apps/README.md); `pnpm apps:smoke` boots and probes every Node
 demo.
 
 ## Applications
+
+<!-- apps-index:table:start -->
 
 | App                                                              | What it demonstrates                                                |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
@@ -185,6 +187,8 @@ demo.
 | [ndigo-ui-lab](apps/20-ndigo-ui-lab/README.md)                   | Owned design system — full 42-item registry, tokens, and blocks     |
 | [ndigo-agent-lab](apps/21-ndigo-agent-lab/README.md)             | Local-model tool loop — MCP tools, MCP App, A2UI, SSE + GenAI trace |
 | [ndigo-ui-storybook](apps/22-ndigo-ui-storybook/README.md)       | Storybook — owned design system catalog (42-item registry)          |
+
+<!-- apps-index:table:end -->
 
 The [apps/README](apps/README.md) documents the progression from simple to
 complex. App directories are numbered in reading order (`apps/01-ndigo-hello` …);

@@ -32,6 +32,7 @@
     "packages/ndigo-util/src/crypto/random-hex.ts": ["duplicates"],
     "packages/ndigo-util/src/crypto/random-token.ts": ["duplicates"],
     "packages/ndigo-util/src/type/like.ts": ["types"],
+    "packages/ndigo-ui/registry/**": ["exports", "types"],
     "packages/ndigo-platform-web/src/cookies.ts": ["duplicates"],
     "tools/agent-content/_skills.mjs": ["exports"]
   },

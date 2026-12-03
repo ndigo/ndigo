@@ -81,6 +81,7 @@ describe('shipped catalog', () => {
         const catalog = loadCatalog();
         expect(catalog.errors).toEqual([]);
         expect(catalog.capabilities.map((capability) => capability.id)).toEqual([
+            'a2ui',
             'agent-model',
             'agent-surface',
             'authentication',
@@ -207,7 +208,8 @@ describe('ndigo capabilities', () => {
         expect(result.code).toBe(0);
         const rows = result.out.trim().split('\n');
         expect(rows).toHaveLength(listCatalog().length);
-        expect(rows[0]?.startsWith('a2ui-surface\titem\tndigo ui add a2ui-surface')).toBe(true);
+        expect(rows[0]?.startsWith('a2ui\tcapability\t@ndigo/view')).toBe(true);
+        expect(rows[1]?.startsWith('a2ui-surface\titem\tndigo ui add a2ui-surface')).toBe(true);
         expect(rows).toContain('agent-surface\tcapability\t@ndigo/mcp');
     });
 
@@ -269,7 +271,7 @@ describe('ndigo capabilities', () => {
         expect(result.code).toBe(0);
         expect(JSON.parse(result.out)).toEqual({
             valid: true,
-            capabilities: 10,
+            capabilities: 11,
             items: expect.any(Number),
             errors: [],
         });

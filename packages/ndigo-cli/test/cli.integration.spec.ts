@@ -799,7 +799,7 @@ describe('ndigo script fronts, env, and passthrough (issue #152)', () => {
         const { code, err } = await runCli(['add', 'evil-pkg', frontsAppDir]);
         expect(code).toBe(2);
         expect(err).toContain("unknown capability 'evil-pkg'");
-        expect(err).toContain('known capabilities: agent-model, agent-surface');
+        expect(err).toContain('known capabilities: a2ui, agent-model, agent-surface');
     });
 
     test('add explains a package no capability composes', async () => {

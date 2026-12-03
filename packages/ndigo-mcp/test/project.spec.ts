@@ -55,6 +55,29 @@ describe('projectTools', () => {
         expect(tools[0]?.descriptor._meta).toEqual({ ui: { resourceUri: 'ui://orders' } });
     });
 
+    it('marks path variables required even when the extractor is optional', () => {
+        // `pathVariable()` defaults `required: false` because the HTTP router
+        // guarantees the value; a tool caller does not, so the schema must say
+        // the argument is mandatory.
+        class OrdersController {
+            @toolMapping({ name: 'get_order', readOnly: true })
+            @parameters({ id: pathValue() })
+            getOrder(_args: unknown): unknown {
+                return { ok: true };
+            }
+        }
+        const method = handlerMethod(new OrdersController(), 'getOrder', [
+            new MethodParameter(MethodParameterType.PATH, 'id', false, null, undefined, null, undefined, 'id'),
+        ]);
+        const tools = projectTools(table([{ mapping: mapping('/orders/:id'), handlerMethod: method }]));
+
+        expect(tools[0]?.descriptor.inputSchema).toEqual({
+            type: 'object',
+            properties: { id: { type: 'string' } },
+            required: ['id'],
+        });
+    });
+
     it('maps the consequential hint to destructiveHint', () => {
         class OrdersController {
             @toolMapping({ name: 'delete_order', consequential: true })

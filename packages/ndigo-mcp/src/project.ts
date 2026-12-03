@@ -6,6 +6,7 @@
 import {
     defaultToolName,
     getToolMapping,
+    MethodParameterType,
     type HandlerMethodArgumentResolver,
     type RouteHandlerMethod,
     type RouteMappingInfo,
@@ -228,7 +229,11 @@ function inputSchemaOf(handlerMethod: RouteHandlerMethod): JSONSchema {
         const key = parameter.parameterName.length > 0 ? parameter.parameterName : parameter.name;
         if (key.length === 0) continue;
         properties[key] = parameter.schema === undefined ? fallbackSchema(parameter) : zodSchema(parameter.schema);
-        if (parameter.required) required.push(key);
+        // A path variable is always part of the route the tool caller invokes,
+        // even though the extractor itself is optional by default (it never
+        // reports a missing-parameter error). The tool contract must say so, or
+        // a host believes the id may be omitted.
+        if (parameter.required || MethodParameterType.PATH.equals(parameter.type)) required.push(key);
     }
     return {
         type: 'object',

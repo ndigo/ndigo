@@ -1,0 +1,41 @@
+/**
+ * Repository for the durable `Item` aggregate.
+ */
+import { AsApplicationContextAware, ContextToken } from '@ndigo/context';
+import { IllegalStateError } from '@ndigo/core';
+import { DATA_SOURCE } from '@ndigo/orm';
+import { DrizzleDataSource, DrizzleEntityManager, DrizzleRepository } from '@ndigo/orm-drizzle';
+import { Item } from '../entities/item.js';
+
+/** Typed context handle for the item repository. */
+export const ITEM_REPOSITORY = new ContextToken<ItemRepository>('itemRepository');
+
+/** Item persistence boundary. */
+export class ItemRepository extends AsApplicationContextAware(class {}) {
+    #repository?: DrizzleRepository<Item, number>;
+
+    #delegate(): DrizzleRepository<Item, number> {
+        if (this.#repository !== undefined) return this.#repository;
+        const context = this.applicationContext;
+        if (context === null || context === undefined) {
+            throw new IllegalStateError('ItemRepository requires an application context');
+        }
+        this.#repository = new DrizzleRepository(Item, new DrizzleEntityManager(context.getValue(DATA_SOURCE) as unknown as DrizzleDataSource));
+        return this.#repository;
+    }
+
+    /** @param item - The item to persist. @returns The saved item. */
+    save(item: Item): Promise<Item> {
+        return this.#delegate().save(item);
+    }
+
+    /** @param id - The generated id. @returns The item or `undefined`. */
+    findById(id: number): Promise<Item | undefined> {
+        return this.#delegate().findById(id);
+    }
+
+    /** @returns Every item. */
+    findAll(): Promise<Item[]> {
+        return this.#delegate().findAll();
+    }
+}

@@ -1,0 +1,77 @@
+{
+  "id": "persistence",
+  "kind": "capability",
+  "summary": "Add a durable entity, a committed migration, and a repository mounted through the application composition root.",
+  "packages": ["@ndigo/orm", "@ndigo/orm-drizzle"],
+  "guide": "persistence-and-shared-stores",
+  "variables": [
+    {
+      "name": "application",
+      "description": "Factory exported by the app's composition root; it accepts { port } and returns the started application."
+    },
+    {
+      "name": "applicationFile",
+      "description": "Module (without extension) that exports the application factory."
+    }
+  ],
+  "ops": [
+    {
+      "op": "addDependency",
+      "packages": ["@ndigo/orm", "@ndigo/orm-drizzle"]
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/item.ts.tmpl",
+      "path": "src/entities/item.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/item-datasource.ts.tmpl",
+      "path": "src/persistence/item-datasource.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/item-repository.ts.tmpl",
+      "path": "src/persistence/item-repository.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/item-configuration.ts.tmpl",
+      "path": "src/persistence/item-configuration.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/item-bootstrap.ts.tmpl",
+      "path": "src/persistence/item-bootstrap.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/0001-create-items.ts.tmpl",
+      "path": "src/persistence/migrations/0001-create-items.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/item-verify.ts.tmpl",
+      "path": "src/persistence/item-verify.ts"
+    },
+    {
+      "op": "editJson",
+      "path": "src/assemblies.json",
+      "pointer": "/configurations/persistence",
+      "value": "./persistence/item-configuration.js"
+    },
+    {
+      "op": "editJson",
+      "path": "src/assemblies.json",
+      "pointer": "/beforeStart/persistence",
+      "value": { "module": "./persistence/item-bootstrap.js", "export": "migrateItemSchema" }
+    },
+    {
+      "op": "editJson",
+      "path": "package.json",
+      "pointer": "/scripts/persistence:verify",
+      "value": "tsx src/persistence/item-verify.ts"
+    }
+  ],
+  "checks": ["app-boot", "typecheck", "script:persistence:verify"]
+}

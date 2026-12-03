@@ -1,0 +1,35 @@
+/**
+ * The item data source and its committed migrations.
+ */
+import { mkdirSync } from 'node:fs';
+import { dirname, isAbsolute, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DrizzleDataSource, migrateOnBoot, type MigrationStatus } from '@ndigo/orm-drizzle';
+
+/** The committed migration directory. */
+export const ITEM_MIGRATIONS_DIR = fileURLToPath(new URL('./migrations', import.meta.url));
+
+/**
+ * The item database URL. Override with `ITEM_DATABASE_URL` in deployments and
+ * tests.
+ *
+ * @returns The libSQL URL.
+ */
+export function itemDatabaseUrl(): string {
+    return process.env.ITEM_DATABASE_URL ?? 'file:./data/items.db';
+}
+
+/** @param url - The libSQL URL. @returns The open data source. */
+export function createItemDataSource(url: string = itemDatabaseUrl()): DrizzleDataSource {
+    if (url.startsWith('file:')) {
+        const rest = url.slice('file:'.length).replace(/^\/+/, '');
+        const path = isAbsolute(rest) ? rest : resolve(process.cwd(), rest);
+        mkdirSync(dirname(path), { recursive: true });
+    }
+    return new DrizzleDataSource({ url });
+}
+
+/** @param dataSource - The open data source. @returns The applied migrations. */
+export async function migrateItems(dataSource: DrizzleDataSource): Promise<MigrationStatus[]> {
+    return migrateOnBoot({ dataSource, dir: ITEM_MIGRATIONS_DIR });
+}

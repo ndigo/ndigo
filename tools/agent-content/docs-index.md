@@ -70,6 +70,7 @@ matches the task; do not guess APIs from memory.
 - `agent-surface` — Expose an application's dispatch handlers as MCP tools over a stdio server. Packages: `@ndigo/mcp`. Guide: `agent-facing-surfaces`.
 - `authentication` — Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter. Packages: `@ndigo/auth-core`, `@ndigo/auth-server`. Guide: `authentication-and-sessions`.
 - `background-jobs` — Deliver background work: a sample worker plus the queue and runner — swap drivers from in-process to durable without touching handlers. Packages: `@ndigo/jobs`. Guide: `jobs-and-outbox`.
+- `persistence` — Add a durable entity, a committed migration, and a repository mounted through the application composition root. Packages: `@ndigo/orm`, `@ndigo/orm-drizzle`. Guide: `persistence-and-shared-stores`.
 - `shared-cache` — Share the cache across processes: a Redis-backed CacheManager replaces the per-process memory default. Packages: `@ndigo/redis`. Guide: `persistence-and-shared-stores`.
 
 ## Packages

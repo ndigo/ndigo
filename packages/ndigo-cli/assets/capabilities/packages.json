@@ -62,6 +62,22 @@
       ]
     },
     {
+      "name": "@ndigo/orm",
+      "description": "Ndigo ORM - Repository and Data Mapper persistence abstractions",
+      "capabilities": [
+        "persistence"
+      ],
+      "surfaces": []
+    },
+    {
+      "name": "@ndigo/orm-drizzle",
+      "description": "Ndigo ORM Drizzle – Drizzle ORM adapter for @ndigo/orm",
+      "capabilities": [
+        "persistence"
+      ],
+      "surfaces": []
+    },
+    {
       "name": "@ndigo/redis",
       "description": "Node-only Redis connections, namespaced shared cache adapters, WebSocket pub/sub fan-out, distributed-lock/job drivers, and the shared-store rate limiter for Ndigo",
       "capabilities": [

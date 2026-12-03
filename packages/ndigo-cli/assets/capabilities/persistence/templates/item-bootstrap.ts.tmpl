@@ -1,0 +1,12 @@
+/**
+ * Applies the item schema during application boot.
+ */
+import type { ConfigurableApplicationContext } from '@ndigo/context';
+import { DATA_SOURCE } from '@ndigo/orm';
+import type { DrizzleDataSource } from '@ndigo/orm-drizzle';
+import { migrateItems } from './item-datasource.js';
+
+/** @param context - The refreshed application context. */
+export async function migrateItemSchema(context: ConfigurableApplicationContext): Promise<void> {
+    await migrateItems(context.getValue(DATA_SOURCE) as unknown as DrizzleDataSource);
+}

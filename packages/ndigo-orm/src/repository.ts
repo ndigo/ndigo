@@ -4,6 +4,7 @@
 import { Constructable } from '@ndigo/core';
 import { EntityManager } from './entity-manager';
 import { getEntityMetadata } from './metadata';
+import { runEntityHooks } from './entity-hooks';
 import { parseDerivedQuery } from './derived-query-repository';
 import { Page, PageRequest, pageFromAll, sortComparator } from './page';
 
@@ -239,7 +240,11 @@ export abstract class AbstractRepository<T extends object, ID> implements Reposi
      */
     findById(id: ID, options: RelationFetchOptions = {}): T | undefined {
         const entity = this.#entityManager.find(this.#entityClass, id);
-        return entity === undefined ? undefined : this.#fetchRelations(entity, options);
+        if (entity === undefined) {
+            return undefined;
+        }
+        const loaded = this.#fetchRelationsBatched([entity], options);
+        return loaded[0];
     }
 
     /**
@@ -248,7 +253,8 @@ export abstract class AbstractRepository<T extends object, ID> implements Reposi
      * @returns All entities of the managed type.
      */
     findAll(options: RelationFetchOptions = {}): T[] {
-        return this.#entityManager.findAll(this.#entityClass).map((entity) => this.#fetchRelations(entity, options));
+        const entities = this.#entityManager.findAll(this.#entityClass);
+        return this.#fetchRelationsBatched(entities, options);
     }
 
     /**
@@ -264,6 +270,93 @@ export abstract class AbstractRepository<T extends object, ID> implements Reposi
         return value;
     }
 
+    /**
+     * Loads the requested relations onto a batch of entities.
+     *
+     * Inverse (one-to-many) relations are batched: one grouped pass over the
+     * target store replaces the per-parent scan `fetchRelation` performs, so
+     * loading N parents costs one full-store walk instead of N. For a batch,
+     * that turns the O(parents × children) scan into O(children). Singular
+     * (many-to-one) relations fall back to `fetchRelation` per entity — each
+     * is already a single primary-key lookup, so batching cannot improve them.
+     *
+     * @param entities - The entities to populate.
+     * @param options - The relation names to load.
+     * @returns The populated entities.
+     */
+    #fetchRelationsBatched(entities: T[], options: RelationFetchOptions): T[] {
+        const relationNames = options.relations ?? [];
+        if (relationNames.length === 0 || entities.length === 0) {
+            for (const entity of entities) this.#fetchRelations(entity, options);
+            return entities;
+        }
+
+        const metadata = getEntityMetadata(this.#entityClass);
+        for (const relationName of relationNames) {
+            const relation = metadata.relations.find((candidate) => candidate.fieldName === relationName);
+            const batchable =
+                relation !== undefined && relation.kind === 'one-to-many' && relation.inverseJoinColumn !== undefined;
+            if (!batchable) {
+                for (const entity of entities) {
+                    (entity as Record<string, unknown>)[relationName] = this.#entityManager.fetchRelation(
+                        entity,
+                        relationName
+                    );
+                }
+                continue;
+            }
+
+            // Batched inverse load: group children by FK once, then assign per
+            // parent. The relation was validated at declaration time — a
+            // batched load refuses an undeclared column by construction (the
+            // target metadata is resolved through the same relation
+            // declaration), so this walk is safe over a store `fetchRelation`
+            // would also have walked.
+            const inverseJoinColumn = relation.inverseJoinColumn as string;
+            const targetClass = relation.targetEntity();
+            const targetMetadata = getEntityMetadata(targetClass);
+            if (!this.#entityManager.hasStoreFor(targetMetadata.entityName)) {
+                for (const entity of entities) {
+                    (entity as Record<string, unknown>)[relationName] = [];
+                }
+                continue;
+            }
+
+            const primaryColumn = metadata.primaryColumn;
+            const grouped = new Map<string, object[]>();
+            for (const row of this.#entityManager.storeRows(targetMetadata.entityName)) {
+                const foreignKey = (row as Record<string, unknown>)[inverseJoinColumn];
+                if (foreignKey === undefined || foreignKey === null) {
+                    continue;
+                }
+                const bucket = grouped.get(String(foreignKey));
+                if (bucket === undefined) {
+                    grouped.set(String(foreignKey), [row]);
+                } else {
+                    bucket.push(row);
+                }
+            }
+
+            for (const entity of entities) {
+                const pk = (entity as Record<string, unknown>)[primaryColumn];
+                const children = pk === undefined || pk === null ? [] : (grouped.get(String(pk)) ?? []);
+                for (const child of children) {
+                    runEntityHooks(child, 'postLoad');
+                }
+                (entity as Record<string, unknown>)[relationName] = children;
+            }
+        }
+        return entities;
+    }
+
+    /**
+     * Loads the requested relations onto one entity (per-entity path; kept for
+     * single-row loads where batching cannot help).
+     *
+     * @param entity - The entity to populate.
+     * @param options - The relation names to load.
+     * @returns The populated entity.
+     */
     #fetchRelations(entity: T, options: RelationFetchOptions): T {
         for (const relationName of options.relations ?? []) {
             (entity as Record<string, unknown>)[relationName] = this.#entityManager.fetchRelation(entity, relationName);

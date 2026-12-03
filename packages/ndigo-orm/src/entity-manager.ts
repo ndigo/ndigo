@@ -56,6 +56,19 @@ export interface EntityManager {
      */
     fetchRelation(entity: object, relationName: string): unknown;
     /**
+     * Whether a store exists for the entity name.
+     * @param entityName - The entity name.
+     * @returns `true` when the store exists.
+     */
+    hasStoreFor(entityName: string): boolean;
+    /**
+     * The rows of a store, for batched reads (relation loading). The rows are
+     * the live store values — callers must not mutate them.
+     * @param entityName - The entity name.
+     * @returns The store's rows, or an empty array when the store is absent.
+     */
+    storeRows<T extends object>(entityName: string): T[];
+    /**
      * Flushes any pending changes to the data source.
      */
     flush(): void;
@@ -287,6 +300,29 @@ export class InMemoryEntityManager implements EntityManager {
      * Flushes any pending changes to the data source. No operation for `InMemoryEntityManager`.
      */
     flush(): void {}
+
+    /**
+     * Whether a store exists for the entity name.
+     * @param entityName - The entity name.
+     * @returns `true` when the store exists.
+     */
+    hasStoreFor(entityName: string): boolean {
+        return this.#dataSource.hasStore(entityName);
+    }
+
+    /**
+     * The rows of a store, for batched relation reads. The rows are the live
+     * store values — callers must not mutate them.
+     *
+     * @param entityName - The entity name.
+     * @returns The store's rows, or an empty array when the store is absent.
+     */
+    storeRows<T extends object>(entityName: string): T[] {
+        if (!this.#dataSource.hasStore(entityName)) {
+            return [];
+        }
+        return Array.from(this.#dataSource.getStore<T>(entityName).values());
+    }
 
     /**
      * Clears all managed entities and resets identity counters in the in-memory store.

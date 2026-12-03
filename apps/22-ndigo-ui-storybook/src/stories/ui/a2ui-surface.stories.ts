@@ -83,6 +83,46 @@ export const MultipleSurfaces: Story = {
 };
 
 /**
+ * A named select surface: the A2UI `label` prop becomes a real label part the
+ * select's machine wires with `aria-labelledby`, so the rendered control has
+ * an accessible name (the name/role contract the axe gate verifies).
+ */
+export const NamedSelectSurface: Story = {
+    args: {
+        messages: [
+            { version: '1.0', createSurface: { surfaceId: 'named', catalogId: 'ndigo-ui' } },
+            {
+                version: '1.0',
+                updateComponents: {
+                    surfaceId: 'named',
+                    components: [{ id: 'root', component: 'Select', label: 'Priority' }],
+                },
+            },
+        ],
+    },
+};
+
+/**
+ * A named switch surface: `Switch` keeps its own `label` attribute contract
+ * (the host attribute names the control), so the rendered toggle has an
+ * accessible name and a live role.
+ */
+export const NamedSwitchSurface: Story = {
+    args: {
+        messages: [
+            { version: '1.0', createSurface: { surfaceId: 'switch-named', catalogId: 'ndigo-ui' } },
+            {
+                version: '1.0',
+                updateComponents: {
+                    surfaceId: 'switch-named',
+                    components: [{ id: 'root', component: 'Switch', checked: true, label: 'Email notifications' }],
+                },
+            },
+        ],
+    },
+};
+
+/**
  * An unknown component name: nothing renders, the host carries `data-error`,
  * and `nd-a2ui-error` reports the reason.
  */

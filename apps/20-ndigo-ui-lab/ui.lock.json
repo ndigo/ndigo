@@ -18,7 +18,7 @@
           "sha256": "6a298af62b01122adea3a480b6c04c2711035b5bd558c8187ee2e51572beb1d3"
         }
       ],
-      "installedAt": "2026-12-03T14:52:24.647Z"
+      "installedAt": "2026-12-03T15:37:24.906Z"
     },
     "dialog": {
       "registry": "../../registry.json",
@@ -194,10 +194,10 @@
         },
         {
           "target": "src/ui/nd-switch/nd-switch.ts",
-          "sha256": "000c7ef201ac23a9ede95f07959cb724c866e21f37e4423261e8686c866bcc91"
+          "sha256": "0601a60c71834088170494d2127e9bef78a9ed63cf572c73901768c206aa57ad"
         }
       ],
-      "installedAt": "2026-12-02T21:23:42.177Z"
+      "installedAt": "2026-12-03T15:37:24.906Z"
     },
     "slider": {
       "registry": "../../registry.json",
@@ -581,7 +581,7 @@
           "sha256": "32bc64ed39eec02b56e7c683cd83d825321ff6cf150a461790234d2e95188f09"
         }
       ],
-      "installedAt": "2026-12-03T14:52:24.647Z"
+      "installedAt": "2026-12-03T15:37:24.906Z"
     },
     "text": {
       "registry": "../../registry.json",

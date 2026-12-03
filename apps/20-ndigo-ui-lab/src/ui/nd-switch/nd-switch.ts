@@ -75,6 +75,12 @@ export class NdSwitch extends NdElement {
 
             const input = this.ownerDocument.createElement('input');
             input.dataset.part = 'hidden-input';
+            // The authored `checked` attribute is the reset default: native
+            // form.reset() restores checkedness from defaultChecked, which is
+            // only seeded here (the machine owns checkedness afterward). This
+            // mirrors the FACE contract the view-webcomponent mixin uses —
+            // the value attribute records the reset default.
+            input.defaultChecked = this.hasAttribute('checked');
 
             const control = this.ownerDocument.createElement('span');
             control.dataset.part = 'control';
@@ -96,9 +102,15 @@ export class NdSwitch extends NdElement {
             if (node !== root) root.append(node);
         }
 
-        if (!ownPart<HTMLElement>(root, 'hidden-input')) {
+        const existingInput = ownPart<HTMLInputElement>(root, 'hidden-input');
+        if (existingInput) {
+            // Late-authored default: keep the reset default in sync when the
+            // input was created before the checked attribute landed.
+            existingInput.defaultChecked ||= this.hasAttribute('checked');
+        } else {
             const input = this.ownerDocument.createElement('input');
             input.dataset.part = 'hidden-input';
+            input.defaultChecked = this.hasAttribute('checked');
             root.prepend(input);
         }
     }

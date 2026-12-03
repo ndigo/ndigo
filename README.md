@@ -60,8 +60,10 @@ Applications are pnpm workspaces over `@ndigo/*` packages; the
 [`ndigo` CLI](packages/ndigo-cli/README.md) fronts the application
 lifecycle (`ndigo serve`/`ndigo dev`, `ndigo new`/`ndigo generate`,
 `ndigo db`) plus the build/test/lint/format/typecheck fronts and the
-maintenance/DX tools ([The ndigo CLI](docs/guides/ndigo-cli.md)). Pick a
-path below: each lists the packages to start with, then the demo apps to follow.
+maintenance/DX tools ([The ndigo CLI](docs/guides/ndigo-cli.md)). The shipped
+capability catalog — what `ndigo add` can install and what `ndigo verify`
+proves — is on [Application Capabilities](docs/architecture/capabilities.md).
+Pick a path below: each lists the packages to start with, then the demo apps to follow.
 
 > **Pre-1.0:** the packages are not published yet — build from this repository
 > and use the demo ladder as your starting point.

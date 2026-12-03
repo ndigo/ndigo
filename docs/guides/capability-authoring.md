@@ -151,8 +151,10 @@ A capability ships only when all of these are green:
    a template referencing a removed API fails here, which is the designed catch.
 3. `pnpm agent-content:build && pnpm agent-content:check` — the derived facts,
    the agent docs index, and the per-package `llms.txt` files.
-4. `pnpm docs:links`, `pnpm docs:capabilities --check`, `pnpm format:check`,
-   `pnpm lint` — the standard lanes.
+4. `pnpm docs:links`, `pnpm docs:capabilities --check`, `pnpm check:commands`,
+   `pnpm format:check`, `pnpm lint` — the standard lanes. `check:commands`
+   resolves every `ndigo` verb and every `ndigo add` / `verify --capability`
+   id in the docs and skills against the built CLI and the shipped catalog.
 
 ## 6. Keeping current
 

@@ -216,6 +216,13 @@ jobs:
         # when the published page was not regenerated.
         run: pnpm docs:capabilities --check
 
+      - name: App index freshness
+        # Regenerates the app indexes in both READMEs from apps/manifest.json
+        # (scripts/generate-app-index.mjs) and fails on any drift, including
+        # an app directory with no manifest entry or a port that no config
+        # source binds.
+        run: pnpm apps:index:check
+
       - name: Migration schema freshness
         # Regenerates the reference app's committed db/schema.json through
         # its own db:generate script and fails on any drift under db/

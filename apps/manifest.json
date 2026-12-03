@@ -1,0 +1,175 @@
+{
+  "apps": [
+    {
+      "dir": "01-ndigo-hello",
+      "runtime": "Browser (Vite)",
+      "port": 3001,
+      "demonstrates": "Browser — the minimal SPA: context, route, and a handler-built view (decentralized placement)",
+      "blurb": "Minimal browser SPA — context + route + Web Component",
+      "portNote": "Vite"
+    },
+    {
+      "dir": "02-ndigo-hello-node",
+      "runtime": "Node (`tsx`)",
+      "port": 3010,
+      "demonstrates": "Node — `HTTPServer` + `NodeDispatcher` + `@getMapping`, JSON responses, WebSocket echo",
+      "blurb": "Minimal Node HTTP server"
+    },
+    {
+      "dir": "03-ndigo-todo-web",
+      "runtime": "Browser (Vite)",
+      "port": 3003,
+      "demonstrates": "Browser — TodoMVC + micro frontend shell (`@ndigo/host` one-call registration, relay gateway)",
+      "blurb": "TodoMVC + micro frontend shell",
+      "portNote": "Vite dev; e2e preview uses 4173"
+    },
+    {
+      "dir": "04-ndigo-todo-api",
+      "runtime": "Node (`tsx`)",
+      "port": 3030,
+      "demonstrates": "Node — the Todo-Backend REST spec (CRUD + CORS/HEAD/OPTIONS/status contract), verified against the public runner's checklist",
+      "blurb": "Todo-Backend REST spec implementation"
+    },
+    {
+      "dir": "05-ndigo-api",
+      "runtime": "Node (`tsx`)",
+      "port": 3000,
+      "demonstrates": "Node — controllers, opaque session-token auth, ORM (+Drizzle), content negotiation, problem+json errors, **management `/health`/`/metrics`**, **Accept-Language i18n**, config bindings",
+      "blurb": "Node API server — auth, ORM, negotiation, problem+json",
+      "portNote": "the flagship Node app owns the 3000 default"
+    },
+    {
+      "dir": "06-ndigo-host-demo",
+      "runtime": "Browser (Vite)",
+      "port": 3100,
+      "demonstrates": "Browser — micro frontend host: `@ndigo/host` `HostManager` + 3 lazy-loaded feature chunks, shared-dependency validation",
+      "blurb": "Micro frontend host with lazy feature chunks",
+      "portNote": "Vite"
+    },
+    {
+      "dir": "07-ndigo-island",
+      "runtime": "Node + built client",
+      "port": 3200,
+      "demonstrates": "Node SSR — EJS shell + island hydration, SSE push → `@ndigo/signals`, typed service stream, registry-installed ndigo-ui controls",
+      "blurb": "Node SSR — EJS shell + island hydration + SSE",
+      "portNote": "dev / e2e",
+      "extraPort": 3280
+    },
+    {
+      "dir": "08-ndigo-views",
+      "runtime": "Browser (Vite)",
+      "port": 3005,
+      "demonstrates": "Browser — view-resolution composite (three view locations) + centralized view targeting (named regions), i18n (`@ndigo/content`), HTTP client with cache + offline queueing",
+      "blurb": "View-resolution composite and negotiation",
+      "portNote": "Vite"
+    },
+    {
+      "dir": "09-ndigo-httpbin",
+      "runtime": "Node (`tsx`)",
+      "port": 3020,
+      "demonstrates": "Node — HTTP semantics playground: cross-source binding, redirects/status/cookies/auth challenges, compression, rate limiting, matrix params (modelled on httpbin)",
+      "blurb": "HTTP semantics playground (binding, redirects, compression, limits)"
+    },
+    {
+      "dir": "10-ndigo-conduit-web",
+      "runtime": "Browser (Vite)",
+      "port": 3400,
+      "demonstrates": "Browser — RealWorld frontend: hash routes, auth guard + 401 session drop, forms with error-envelope mapping, optimistic favorite/follow with rollback, markdown (escape-by-default), pagination (proxies `/api` → the Conduit API)",
+      "blurb": "RealWorld frontend (routes, guards, optimistic UI)",
+      "portNote": "Vite dev; proxies `/api` → 3040"
+    },
+    {
+      "dir": "11-ndigo-conduit-api",
+      "runtime": "Node (`tsx`)",
+      "port": 3040,
+      "demonstrates": "Node — RealWorld (Conduit) API conformance: JWT auth, articles/comments/tags/favorites/follows, pagination + filters, spec-exact error envelope",
+      "blurb": "RealWorld (Conduit) API — JWT auth, CRUD, filters"
+    },
+    {
+      "dir": "12-ndigo-petclinic",
+      "runtime": "Node (`tsx`)",
+      "port": 3050,
+      "demonstrates": "Node SSR — EJS forms + validation re-render, i18n (en/fr), paginated owner/pet/visit/vet flows, JSON negotiation, static assets (spring-petclinic port)",
+      "blurb": "Server-rendered CRUD vertical (forms, i18n, JSON)"
+    },
+    {
+      "dir": "13-ndigo-chat",
+      "runtime": "Node + built client",
+      "port": 3060,
+      "demonstrates": "Real-time rooms: history replay, presence, typing, reconnect — plus STOMP interop with a third-party client (`@stomp/stompjs`)",
+      "blurb": "Real-time rooms: presence, history, STOMP interop",
+      "portNote": "serves its built client"
+    },
+    {
+      "dir": "14-ndigo-kanban",
+      "runtime": "Node + built client",
+      "port": 3070,
+      "demonstrates": "Collaborative board: versioned cards, 409 conflict on stale writes, optimistic UI with rollback, live multi-client updates (snapshot-then-events on reconnect)",
+      "blurb": "Collaborative board: versioned writes, optimistic UI",
+      "portNote": "serves its built client"
+    },
+    {
+      "dir": "15-ndigo-resilience-lab",
+      "runtime": "Node (`tsx`)",
+      "port": 3080,
+      "demonstrates": "Node — `@retry`/`@circuitBreaker` lab: controllable flaky upstream, breaker state machine + health indicator, counters, deterministic clock",
+      "blurb": "Retry + circuit breaker lab (`@ndigo/resilience`)"
+    },
+    {
+      "dir": "16-ndigo-redis-fanout",
+      "runtime": "Node (`tsx`)",
+      "port": 3160,
+      "demonstrates": "Node — shared cache + cross-node socket fan-out via `@ndigo/redis` when `NDIGO_REDIS_URL` is set; clean single-node fallback without Redis",
+      "blurb": "Multi-node cache + socket fan-out (`@ndigo/redis`)",
+      "extraPort": 3161,
+      "portNote": "two instances for the fan-out demo"
+    },
+    {
+      "dir": "17-ndigo-telemetry-lab",
+      "runtime": "Node + built client",
+      "port": 3090,
+      "demonstrates": "Node — end-to-end observability: browser→server trace continuation, scheduled-task spans, socket metrics, sampling, console/OTLP exporters",
+      "blurb": "End-to-end observability — traces, metrics, sampling",
+      "portNote": "server + built client"
+    },
+    {
+      "dir": "18-ndigo-auth-playground",
+      "runtime": "Node + built client",
+      "port": 3110,
+      "demonstrates": "Node — auth matrix: secure cookies + session rotation, JWT expiry/refresh, role guards on HTTP and sockets, rate-limited login, durable LibSQL sessions, embedded OIDC issuer (code + PKCE S256)",
+      "blurb": "Auth matrix — cookies, JWT, roles, OIDC + PKCE",
+      "portNote": "client dev server 3440"
+    },
+    {
+      "dir": "19-ndigo-hn",
+      "runtime": "Browser (Vite)",
+      "port": 3450,
+      "demonstrates": "Browser — Hacker News reader: cached/offline HTTP client, incremental long-list rendering, deep links, comment tree bounded to depth 3",
+      "blurb": "Hacker News reader — cached/offline HTTP client, long lists",
+      "portNote": "Vite"
+    },
+    {
+      "dir": "20-ndigo-ui-lab",
+      "runtime": "Browser (Vite)",
+      "port": 3460,
+      "demonstrates": "Browser — owned design system: full 42-item registry (tokens, native-first primitives, Zag.js behaviour, five blocks), typed token catalog, axe-clean",
+      "blurb": "Owned design system — full 42-item registry, tokens, and blocks",
+      "portNote": "Vite"
+    },
+    {
+      "dir": "21-ndigo-agent-lab",
+      "runtime": "Node (`tsx`)",
+      "port": 3210,
+      "demonstrates": "Node — local-model tool loop over MCP tools: MCP App (`ui://orders`), A2UI report, Streamable HTTP, SSE + one GenAI trace",
+      "blurb": "Local-model tool loop — MCP tools, MCP App, A2UI, SSE + GenAI trace"
+    },
+    {
+      "dir": "22-ndigo-ui-storybook",
+      "runtime": "Node (Storybook)",
+      "port": 6007,
+      "demonstrates": "Storybook — owned design system catalog: interactive showcase of the 42-item @ndigo/ui registry (tokens, primitives, Zag.js behaviours, blocks)",
+      "blurb": "Storybook — owned design system catalog (42-item registry)",
+      "portNote": "Storybook"
+    }
+  ]
+}

@@ -38,8 +38,11 @@ apps/NN-ndigo-<slug>
 - The package is always `private: true`; apps are not published.
 
 New apps append at the next free number. `ndigo new <slug> --kind node|browser`
-allocates both the number and the dev port );
-add the row to [apps/README.md](../../apps/README.md) by hand.
+scaffolds the skeleton and allocates both the number and the dev port
+([The ndigo CLI](ndigo-cli.md)); then add the app's entry to
+[apps/manifest.json](../../apps/manifest.json) and run `pnpm apps:index` — the
+app indexes in both READMEs regenerate from it, and `pnpm apps:index:check`
+fails CI when an app directory has no manifest entry.
 
 ### Renumbering or renaming an app
 
@@ -50,10 +53,11 @@ sweep:
 2. Update `name` in the app's `package.json` only if the **slug** changed.
 3. Run `pnpm install` to regenerate the workspace importers in
    `pnpm-lock.yaml`.
-4. Sweep live references: `apps/README.md`, the root `README.md`, CI workflow
-   paths/filters, `scripts/apps-smoke.mjs`, `scripts/check-migration-schema.mjs`
-   (for the API's `db/`), package README links, current `docs/guides/**`, and
-   source comments that cite an app path.
+4. Sweep live references: `apps/manifest.json`, CI workflow paths/filters,
+   `scripts/apps-smoke.mjs`, `scripts/check-migration-schema.mjs` (for the
+   API's `db/`), package README links, current `docs/guides/**`, and source
+   comments that cite an app path. Then run `pnpm apps:index` to regenerate
+   the app indexes in both READMEs.
 5. Validate with `pnpm typecheck`, the affected app tests, `pnpm lint`,
    `pnpm manifest:check`, `pnpm docs:links`, and `pnpm format`.
 6. Refresh the graph with `graft build`.

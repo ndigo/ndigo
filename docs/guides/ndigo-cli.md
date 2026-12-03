@@ -262,8 +262,9 @@ ndigo new todo-widget --kind node --port 3190 --dryRun
   end take `-web` / `-api` and sit next to each other in the ladder
   ([Application Conventions](application-conventions.md)).
 - `--dryRun` previews the file plan without writing anything. After
-  generating, add the app's row to `apps/README.md` and the root README
-  table by hand — index tables are not generated.
+  generating, add the app's entry to `apps/manifest.json` and run
+  `pnpm apps:index` — the app indexes in both READMEs regenerate from the
+  manifest ([Application Conventions](application-conventions.md)).
 
 `ndigo generate app` is deliberately not a kind: it fails with a pointer at
 `ndigo new` so there is one canonical path per artifact.

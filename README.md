@@ -118,7 +118,10 @@ the Ndigo MCP server when run with `--mcp`. `ndigo ai:check` exits `1` when the
 context is stale; `ndigo ai:update` refreshes it after a framework upgrade.
 Scaffolded apps already point their `AGENTS.md` at `ndigo ai:init`, and every
 `@ndigo/*` package ships a version-matched export index at
-`node_modules/@ndigo/<pkg>/docs/llms.txt`. See [The ndigo
+`node_modules/@ndigo/<pkg>/docs/llms.txt`. [Getting Started with an
+Agent](docs/guides/agent-getting-started.md) carries the copy-paste prompts
+for starting a new app, adding persistence, auth, jobs, MCP, a copilot, and
+live updates — each with the acceptance the agent must prove. See [The ndigo
 CLI](docs/guides/ndigo-cli.md#agent-context).
 
 ### Scaffold a new app

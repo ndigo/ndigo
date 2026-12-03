@@ -54,7 +54,9 @@ all of them.
 | Start a new app          | Bootstrap            |
 | Add durable data         | Persistence          |
 | Add login and roles      | Authentication       |
+| Add background work      | Background job       |
 | Expose tools to an agent | MCP surface          |
+| Add a read-only copilot  | Copilot              |
 | Add live updates         | Stream and live page |
 | Diagnose or upgrade      | Diagnose / upgrade   |
 
@@ -107,6 +109,24 @@ principal or 401; anonymous mutations are 401 and the wrong role is 403;
 tests cover the matrix; `pnpm test`, typecheck, lint, doctor, and inspect pass.
 ```
 
+### Add a background job
+
+```text
+Add a background job that <does X> to this Ndigo app.
+
+Use `ndigo add background-jobs` (or the @ndigo/jobs queue, registry, and
+runner directly): define the payload with a schema, a @jobHandler worker that
+is idempotent (at-least-once delivery) with maxAttempts and timeoutMs, and a
+service that enqueues through the context's JOB_QUEUE. Arm the runner from
+the entry point with startJobs, never from a request handler; leave API-only
+processes without workers.
+
+Acceptance: an enqueued job is delivered by the running worker; a poisoned
+payload does not kill the runner; attempts are observable; `pnpm test`,
+typecheck, lint, doctor, and inspect pass. `ndigo verify --capability
+background-jobs` covers boot only — a behavioral verifier is a known gap.
+```
+
 ### Expose the agent surface
 
 ```text
@@ -120,6 +140,24 @@ call both work on a fresh database.
 
 Acceptance: tools/list has only the read tools; a fresh-database call succeeds;
 no mutating tool is listed; `ndigo verify --capability agent-surface` passes.
+```
+
+### Add a read-only copilot
+
+```text
+Add a read-only copilot to this Ndigo app.
+
+Use `ndigo add agent-model` (or `AIAgent` over `aiSdkModel`). Expose only the
+read tools (a read-only `MCPToolRegistry`), bound the loop with maxSteps from
+the bound `ai.*` configuration, and validate the final answer against a Zod
+schema before returning it; a failed validation is a 502, a provider failure
+is a 503. Reject mutations before the model is called.
+
+Acceptance: a scripted-model test passes with byte-stable output; an invalid
+model answer is rejected; a mutation request is denied without a model call;
+`pnpm test`, typecheck, lint, doctor, and inspect pass. `ndigo verify
+--capability agent-model` covers boot only — a behavioral verifier is a known
+gap.
 ```
 
 ### Add the live surface

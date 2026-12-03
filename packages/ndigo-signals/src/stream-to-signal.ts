@@ -54,7 +54,14 @@ export function streamToSignal<T>(source: AsyncIterable<T>, target: Signal<T>): 
 
     void run();
 
+    // Idempotent: a custom iterator's return() may carry side-effecting
+    // cleanup, so a second stop() must not invoke it again.
+    let stopped = false;
     return () => {
+        if (stopped) {
+            return;
+        }
+        stopped = true;
         cancelled = true;
         try {
             void iterator.return?.().catch(() => undefined);

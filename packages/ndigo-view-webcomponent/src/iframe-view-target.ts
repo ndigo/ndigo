@@ -50,6 +50,12 @@ export class IframeViewTarget implements DOMViewTarget, Destroyable {
     #applicationContext: EventEmitter | null;
     #inner: DOMElementViewTarget | null;
     #loadPromise: Promise<void> | null;
+    /** The resolvers backing `#loadPromise`, held so `#settleLoad` can settle it. */
+    #pendingLoad: { promise: Promise<void>; resolve: () => void; reject: (error: unknown) => void } | null;
+    /** The `load` handler, held so `destroy()` can remove it. */
+    readonly #onLoad: () => void;
+    /** The `error` handler, held so `destroy()` can remove it. */
+    readonly #onError: () => void;
     #destroyed: boolean;
 
     /**
@@ -57,18 +63,52 @@ export class IframeViewTarget implements DOMViewTarget, Destroyable {
      *
      * @param iframe - The iframe whose document will host rendered content.
      * @param options - Event mapping used to bridge DOM events to the application context.
-     * @throws When `iframe` is null/undefined.
+     * @throws When `iframe` is null/undefined or is not an `<iframe>` element —
+     *   a non-iframe host has no `contentDocument` and would never fire `load`,
+     *   so the render pipeline would hang forever instead of failing fast.
      */
     constructor(iframe: HTMLIFrameElement | null, options: { eventMap?: Record<string, string> } = {}) {
         if (!iframe) {
             throw new TypeError('IframeViewTarget requires an iframe element.');
+        }
+        if (typeof HTMLIFrameElement !== 'undefined' && !(iframe instanceof HTMLIFrameElement)) {
+            const shape =
+                typeof iframe === 'object' && iframe !== null
+                    ? ((iframe as { localName?: string }).localName ?? 'unknown')
+                    : typeof iframe;
+            throw new TypeError(
+                `IframeViewTarget requires an <iframe> element, received a <${shape}> — ` +
+                    'a non-iframe host has no contentDocument and would hang the render pipeline waiting for a load event that never fires'
+            );
         }
         this.#iframe = iframe;
         this.#eventMap = options.eventMap ?? {};
         this.#applicationContext = null;
         this.#inner = null;
         this.#loadPromise = null;
+        this.#pendingLoad = null;
         this.#destroyed = false;
+        this.#onLoad = (): void => this.#settleLoad(true);
+        this.#onError = (): void => this.#settleLoad(false);
+    }
+
+    /**
+     * Settles the in-flight load promise and removes both listeners, whichever
+     * event wins.
+     *
+     * @param loaded - Whether the iframe loaded (vs. errored).
+     */
+    #settleLoad(loaded: boolean): void {
+        this.#iframe.removeEventListener('load', this.#onLoad);
+        this.#iframe.removeEventListener('error', this.#onError);
+        this.#loadPromise = null;
+        const pending = this.#pendingLoad;
+        this.#pendingLoad = null;
+        if (loaded) {
+            pending?.resolve();
+        } else {
+            pending?.reject(new IllegalStateError('IframeViewTarget: iframe failed to load.'));
+        }
     }
 
     /** The host node that receives rendered content (the iframe, until loaded). */
@@ -85,29 +125,34 @@ export class IframeViewTarget implements DOMViewTarget, Destroyable {
     /**
      * Ensures the iframe's document is available, waiting for `load` if needed.
      *
-     * @throws When the iframe is cross-origin (no accessible document).
+     * A rejected load does not poison the target: the promise is cleared, so a
+     * later render can wait for a fresh load (the iframe may recover).
+     *
+     * @throws When the iframe is cross-origin (no accessible document) or the
+     *   load errored.
      */
     async #ensureLoaded(): Promise<void> {
         if (this.#iframe.contentDocument) {
             return;
         }
         if (!this.#loadPromise) {
-            this.#loadPromise = new Promise<void>((resolve, reject) => {
-                const onLoad = () => {
-                    this.#iframe.removeEventListener('load', onLoad);
-                    this.#iframe.removeEventListener('error', onError);
-                    resolve();
-                };
-                const onError = () => {
-                    this.#iframe.removeEventListener('load', onLoad);
-                    this.#iframe.removeEventListener('error', onError);
-                    reject(new IllegalStateError('IframeViewTarget: iframe failed to load.'));
-                };
-                this.#iframe.addEventListener('load', onLoad);
-                this.#iframe.addEventListener('error', onError);
+            let resolvePending: () => void = () => undefined;
+            let rejectPending: (error: unknown) => void = () => undefined;
+            const promise = new Promise<void>((resolve, reject) => {
+                resolvePending = resolve;
+                rejectPending = reject;
             });
+            this.#iframe.addEventListener('load', this.#onLoad);
+            this.#iframe.addEventListener('error', this.#onError);
+            this.#loadPromise = promise;
+            this.#pendingLoad = { promise, resolve: resolvePending, reject: rejectPending };
         }
-        await this.#loadPromise;
+        try {
+            await this.#loadPromise;
+        } catch (error) {
+            this.#loadPromise = null;
+            throw error;
+        }
         if (!this.#iframe.contentDocument) {
             throw new IllegalStateError('IframeViewTarget requires a same-origin iframe.');
         }
@@ -229,6 +274,11 @@ export class IframeViewTarget implements DOMViewTarget, Destroyable {
 
     /**
      * Destroys the target and releases the iframe document's listeners.
+     *
+     * A load still in flight is settled (removed listeners, resolved promise)
+     * so the destroyed target is not retained by the iframe's listener
+     * closures; a rejected load promise is cleared so a later render can
+     * retry instead of re-throwing the original failure forever.
      */
     destroy(): void {
         if (this.#destroyed) {
@@ -240,5 +290,14 @@ export class IframeViewTarget implements DOMViewTarget, Destroyable {
         }
         this.#applicationContext = null;
         this.#destroyed = true;
+        // Removing the listeners settles a pending load: neither callback can
+        // fire afterward, so the cached promise would otherwise stay pending
+        // forever (and retain the destroyed target through its closures).
+        this.#iframe.removeEventListener('load', this.#onLoad);
+        this.#iframe.removeEventListener('error', this.#onError);
+        this.#loadPromise = null;
+        const pending = this.#pendingLoad;
+        this.#pendingLoad = null;
+        pending?.resolve();
     }
 }

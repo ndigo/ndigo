@@ -58,7 +58,7 @@
     "packages/ndigo-router/docs/llms.txt": "92e889c4bad87abd5234ef91f376624ee8515ff7716a1648dd1f4cf41b00254c",
     "packages/ndigo-scheduler/docs/llms.txt": "e769d2c15a98ff1574a1e5dce5b1498f0122caf7cc798d5733531c452ccb547e",
     "packages/ndigo-service/docs/llms.txt": "19b928b70200aaa5b718e9ab9068d9d9aa37e49dcec68c3569711fbee84f1b2d",
-    "packages/ndigo-signals/docs/llms.txt": "e88d5bfd76a96b35eeb6423ae15907745780b3e9843fefc857d937bced0d7fc0",
+    "packages/ndigo-signals/docs/llms.txt": "bde8a213af7b4b55936addfa92da3e3dce6f88bba5a4d5d39e384d2d5d5cc540",
     "packages/ndigo-signals/skills/ndigo-reactive/SKILL.md": "5668ee5624734bab7b617a9a23cbefac0c570ec2d8dd6786de1402b49932d023",
     "packages/ndigo-socket/docs/llms.txt": "21084b913215767c7544caa5e58cfdf87ea5be715f3f0d5839178a65c2e58c36",
     "packages/ndigo-telemetry-node/docs/llms.txt": "22f64b12ee8d00eb49f2c6de0940788c85e29e5504e6384461b7b5f406fe3243",

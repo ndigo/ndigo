@@ -171,7 +171,18 @@ export class SelectorViewTargeter implements ViewTargeter, Destroyable {
             cached = this.#cache.get(key);
 
         if (cached) {
-            return cached;
+            // Revalidate the cached host: the documented contract declines a
+            // disconnected element, and the cache check must apply the same
+            // rule — an SPA re-render can detach the host and mount a fresh
+            // element matching the same selector, and rendering into the
+            // stale subtree would silently vanish.
+            const container = cached.container;
+            const connected = container instanceof Node && container.isConnected;
+            if (connected) {
+                return cached;
+            }
+            cached.destroy();
+            this.#cache.delete(key);
         }
 
         const target = this.#createTarget(selector);

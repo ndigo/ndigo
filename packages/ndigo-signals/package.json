@@ -40,6 +40,8 @@
     "@ndigo/log": "~0.0.1",
     "@preact/signals-core": "^1.14.5"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "@tsmetadata/polyfill": "catalog:"
+  },
   "sideEffects": false
 }

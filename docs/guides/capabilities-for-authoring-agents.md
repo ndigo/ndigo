@@ -144,7 +144,9 @@ are checked mechanically, router shape is a review check.
 ## 5. Where facts live
 
 The rule is one pipeline per fact, so a fact cannot exist twice. Every layer
-below ships today and is drift-checked by the same gates.
+below ships today and is drift-checked by the same gates. A capability also
+needs a package owner (`ndigo.capabilities` in its manifest) and a behavioral
+check; app-composition patterns without either stay in the guides.
 
 - **Package facts** derive from each manifest. A small `ndigo` block (surfaces,
   capabilities, optional skill) ships in the tarball, so a package and its

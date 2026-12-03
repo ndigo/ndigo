@@ -40,6 +40,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `JWTClaims` *(type)* — A verified JWT payload read structurally, so this package stays free of a `jose` dependency.
 - `readRoles` — Reads the `roles` claim: an array of strings, with non-string entries dropped.
 - `readScopes` — Reads the OAuth scope claims: - `scope`: space-delimited (RFC 6749) - `scp`: array or space-delimited (Azure AD) - `scopes`: array (custom IdPs)
+- `isLoopbackHost` — Reports whether `hostname` is a loopback address (localhost, 127.x, ::1, …).
+- `assertHttpsUrl` — Enforces HTTPS (loopback exempt) for a remote URL an adapter fetches credentials or keys from.
 - `authenticated` — Marks a class or method as requiring authentication.
 - `authorized` — Marks a class or method as requiring a specific role.
 - `authorizedScopes` — Marks a class or method as requiring specific OAuth scopes.

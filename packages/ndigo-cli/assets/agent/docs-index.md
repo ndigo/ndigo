@@ -71,6 +71,7 @@ matches the task; do not guess APIs from memory.
 - `authentication` — Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter. Packages: `@ndigo/auth-core`, `@ndigo/auth-server`. Guide: `authentication-and-sessions`.
 - `authorization` — Protect routes with the framework session and role decorators, backed by the authentication guard. Packages: `@ndigo/auth-core`. Guide: `authentication-and-sessions`.
 - `background-jobs` — Deliver background work: a sample worker plus the queue and runner — swap drivers from in-process to durable without touching handlers. Packages: `@ndigo/jobs`. Guide: `jobs-and-outbox`.
+- `http-api` — Routes with typed binding, Zod-validated bodies, and problem responses, mounted through the application composition root. Packages: `@ndigo/dispatcher`, `@ndigo/platform-node`. Guide: `building-a-node-api`.
 - `persistence` — Add a durable entity, a committed migration, and a repository mounted through the application composition root. Packages: `@ndigo/orm`, `@ndigo/orm-drizzle`. Guide: `persistence-and-shared-stores`.
 - `shared-cache` — Share the cache across processes: a Redis-backed CacheManager replaces the per-process memory default. Packages: `@ndigo/redis`. Guide: `persistence-and-shared-stores`.
 - `sse-stream` — Add a Server-Sent Events feed with monotonic ids, bounded replay, and per-client backpressure. Packages: `@ndigo/platform-node`. Guide: `typed-service-clients-and-sse`.

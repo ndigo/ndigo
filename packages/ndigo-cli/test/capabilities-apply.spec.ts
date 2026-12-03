@@ -306,6 +306,32 @@ describe('plan and apply', () => {
         expect(readFileSync(join(dir, 'src', 'ai-verify.ts'), 'utf8')).toContain('max-steps');
     });
 
+    it('applies http-api and mounts the sample controller', async () => {
+        const dir = createApp({ '@ndigo/dispatcher': 'x', '@ndigo/platform-node': 'x' });
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        writeFileSync(join(dir, 'src', 'assemblies.json'), '{"configurations":{},"beforeStart":{}}\n');
+        const httpApi = catalog.capabilities.find((capability) => capability.id === 'http-api');
+        if (httpApi === undefined) throw new Error('missing http-api capability');
+        const execution = planCapability(httpApi, {
+            dir,
+            mode: 'apply',
+            variables: { appName: 'app', application: 'createApp', applicationFile: 'application' },
+        });
+        const applied = await applyCapability(execution, { dir, skipInstall: true });
+        expect(applied.written).toEqual([
+            'src/notes-controller.ts',
+            'src/notes-configuration.ts',
+            'src/notes-verify.ts',
+        ]);
+        expect(applied.edited).toEqual([
+            'src/assemblies.json#/configurations/http-api',
+            'package.json#/scripts/http-api:verify',
+        ]);
+        expect(JSON.parse(readFileSync(join(dir, 'src', 'assemblies.json'), 'utf8')).configurations['http-api']).toBe(
+            './notes-configuration.js'
+        );
+    });
+
     it('plans missing dependencies without installing when asked to skip', async () => {
         const dir = createApp();
         const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });

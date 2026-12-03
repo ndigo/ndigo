@@ -7,6 +7,10 @@ Version-matched export index for the installed package. Read `README.md`
 for usage; the workspace guide index ships with `@ndigo/cli` as
 `assets/agent/docs-index.md`.
 
+## Capabilities
+
+- `http-api` — Routes with typed binding, Zod-validated bodies, and problem responses, mounted through the application composition root. Packages: `@ndigo/dispatcher`, `@ndigo/platform-node`. Guide: `building-a-node-api`.
+
 ## Public exports
 
 - `HandlerMethodArgumentResolver` *(type)* — Strategy interface for resolving method parameters into argument values in the context of a given route.

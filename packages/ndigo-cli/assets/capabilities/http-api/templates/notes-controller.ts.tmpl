@@ -1,0 +1,83 @@
+/**
+ * A sample resource that exercises the HTTP binding rules: a typed path
+ * variable, a schema-validated body, and problem responses. In-memory on
+ * purpose — pair it with the persistence capability for durable rows.
+ */
+import '@tsmetadata/polyfill';
+import {
+    asNumber,
+    getMapping,
+    parameters,
+    pathVariable,
+    postMapping,
+    queryValue,
+    requestMapping,
+    validatedBody,
+} from '@ndigo/dispatcher';
+import { ResponseEntity } from '@ndigo/platform-node';
+import { z } from 'zod';
+
+/** The fields accepted when creating a note. */
+export const noteCreateSchema = z.object({
+    title: z.string().trim().min(1).max(120),
+    body: z.string().trim().max(2000).default(''),
+});
+
+/** One stored note. */
+export interface Note {
+    readonly id: number;
+    readonly title: string;
+    readonly body: string;
+}
+
+/** The sample resource. */
+@requestMapping('/notes')
+export class NotesController {
+    readonly #notes = new Map<number, Note>();
+    #nextId = 1;
+
+    /**
+     * @returns Every note, newest first.
+     */
+    @getMapping('/')
+    list() {
+        return ResponseEntity.ok([...this.#notes.values()].reverse());
+    }
+
+    /**
+     * @param q - The required search text.
+     * @returns The matching notes.
+     */
+    @getMapping('/search')
+    @parameters({ q: queryValue('q', { required: true }) })
+    search(q: string) {
+        const needle = q.trim().toLowerCase();
+        return ResponseEntity.ok(
+            [...this.#notes.values()].filter((note) => note.title.toLowerCase().includes(needle))
+        );
+    }
+
+    /**
+     * @param id - The note id, converted from the path.
+     * @returns The note, or a 404 problem when it does not exist.
+     */
+    @getMapping('/:id')
+    @parameters({ id: asNumber(pathVariable('id')) })
+    read(id: number) {
+        const note = this.#notes.get(id);
+        return note === undefined ? ResponseEntity.notFound() : ResponseEntity.ok(note);
+    }
+
+    /**
+     * @param body - The schema-validated request body.
+     * @returns The created note.
+     */
+    @postMapping('/')
+    @parameters({ body: validatedBody(noteCreateSchema) })
+    create(body: z.infer<typeof noteCreateSchema>) {
+        const note: Note = { id: this.#nextId, title: body.title, body: body.body };
+        this.#nextId += 1;
+        this.#notes.set(note.id, note);
+        return ResponseEntity.created(note);
+    }
+}

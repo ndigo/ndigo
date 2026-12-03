@@ -13,6 +13,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Capabilities
 
+- `http-api` — Routes with typed binding, Zod-validated bodies, and problem responses, mounted through the application composition root. Packages: `@ndigo/dispatcher`, `@ndigo/platform-node`. Guide: `building-a-node-api`.
 - `sse-stream` — Add a Server-Sent Events feed with monotonic ids, bounded replay, and per-client backpressure. Packages: `@ndigo/platform-node`. Guide: `typed-service-clients-and-sse`.
 
 ## Public exports

@@ -47,5 +47,10 @@
     "@tsmetadata/polyfill": "catalog:",
     "zod": "catalog:"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "ndigo": {
+    "capabilities": [
+      "http-api"
+    ]
+  }
 }

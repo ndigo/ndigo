@@ -1,7 +1,7 @@
 # AD-124: aware-injection seam — declared bindings instead of a cross-package locator
 
 **Date:** 2026-12-03
-**Status:** Accepted (the seam contract landed with migration wave 1 — locks, rate-limit, http; the wave-2 string-binding move is tracked in #941)
+**Status:** Accepted (the seam contract landed with wave 1 — locks, rate-limit, http — and wave 2 completed the migration: platform-node, orm, cache, management, auth-server; the string bindings and their suppressions are gone)
 **See also:** AD-45 (architectural lint rules — the `no-string-token-lookup` suppressions this removes), AD-118 (annotation declaration primitives — the marker declares through `classAnnotation`), AD-119 (annotation key space)
 **Refs:** #941, #934, #926
 
@@ -155,11 +155,18 @@ Wave 2 — the ten string bindings (the suppressions die):
 8. `@ndigo/auth-server` — `AUTH_SERVER`, `PASSWORD_ENCODER`, `SESSION_STORE`,
    `USER_STORE`.
 
-Each step is independent and green: the processor dispatches both marked and
-(until that step's marker lands) hard-coded bindings, so the waves can land
-in separate PRs. The context-local group (environment, resource loader, event
-emitter, content/message source, application context, logger) stays built-in
-— those contracts are context's own and dispatch unconditionally.
+**Migration outcome (2026-12-03):** wave 2 found that three of the ten
+string bindings were **dead** — `conversionService`, `metricAggregator`, and
+`healthRegistry` had no implementation of their setters anywhere in the
+workspace (no mixin, no app, no test), so their processor blocks were deleted
+outright rather than migrated. The other seven carried markers on their
+existing mixins; the processor's string block is gone and all ten
+`no-string-token-lookup` suppressions with it. Each step is independent and
+green: the processor dispatches both marked and (until that step's marker
+lands) hard-coded bindings, so the waves can land in separate PRs. The
+context-local group (environment, resource loader, event emitter, content/
+message source, application context, logger) stays built-in — those contracts
+are context's own and dispatch unconditionally.
 
 ### D-6 — Verification per step
 

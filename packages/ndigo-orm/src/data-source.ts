@@ -3,7 +3,8 @@
  */
 import { IllegalStateError } from '@ndigo/core';
 import { Constructable } from '@ndigo/core';
-import { Destroyable, Initializable, Aware, AsAware, likeAwareAnd } from '@ndigo/factory';
+import { Destroyable, Initializable, Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
+import { DATA_SOURCE } from './context-tokens';
 import { like } from '@ndigo/util/types';
 
 /**
@@ -331,8 +332,11 @@ export interface DataSourceAware extends Aware {
  * @param superclass - Base class to extend.
  * @returns A subclass that can receive a data source.
  */
-export const AsDataSourceAware = <T extends Constructable>(superclass: T): Constructable<DataSourceAware> & T =>
-    class extends AsAware(superclass) implements DataSourceAware {
+export const AsDataSourceAware = <T extends Constructable>(superclass: T): Constructable<DataSourceAware> & T => {
+    // The declared binding rides the mixin the contract documents; the
+    // marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: DATA_SOURCE, setter: 'setDataSource' })
+    class DataSourceAwareMixin extends AsAware(superclass) implements DataSourceAware {
         dataSource: DataSource | null = null;
 
         /**
@@ -348,7 +352,9 @@ export const AsDataSourceAware = <T extends Constructable>(superclass: T): Const
                 writable: false,
             });
         }
-    };
+    }
+    return DataSourceAwareMixin;
+};
 
 /**
  * Tests whether a value looks like data-source-aware state.

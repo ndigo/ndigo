@@ -2,7 +2,8 @@
  * Aware mixins for `@ndigo/auth-server` entries.
  */
 import { Constructable } from '@ndigo/core';
-import { Aware, AsAware, likeAwareAnd } from '@ndigo/factory';
+import { Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
+import { AUTH_SERVER, PASSWORD_ENCODER, SESSION_STORE, USER_STORE } from './context-tokens';
 import { like } from '@ndigo/util/types';
 import type { AuthServer } from './server';
 import type { PasswordEncoder } from '@ndigo/auth-core';
@@ -32,8 +33,11 @@ export interface AuthServerAware extends Aware {
  * @param superclass - Base class to extend.
  * @returns A subclass that can receive an auth server.
  */
-export const AsAuthServerAware = <T extends Constructable>(superclass: T): Constructable<AuthServerAware> & T =>
-    class extends AsAware(superclass) implements AuthServerAware {
+export const AsAuthServerAware = <T extends Constructable>(superclass: T): Constructable<AuthServerAware> & T => {
+    // The declared binding rides the mixin the contract documents; the
+    // marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: AUTH_SERVER, setter: 'setAuthServer' })
+    class AuthServerAwareMixin extends AsAware(superclass) implements AuthServerAware {
         authServer: AuthServer | null = null;
 
         /**
@@ -49,7 +53,9 @@ export const AsAuthServerAware = <T extends Constructable>(superclass: T): Const
                 writable: false,
             });
         }
-    };
+    }
+    return AuthServerAwareMixin;
+};
 
 /**
  * Tests whether a value looks like auth-server-aware state.
@@ -86,8 +92,11 @@ export interface PasswordEncoderAware extends Aware {
  */
 export const AsPasswordEncoderAware = <T extends Constructable>(
     superclass: T
-): Constructable<PasswordEncoderAware> & T =>
-    class extends AsAware(superclass) implements PasswordEncoderAware {
+): Constructable<PasswordEncoderAware> & T => {
+    // The declared binding rides the mixin the contract documents; the
+    // marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: PASSWORD_ENCODER, setter: 'setPasswordEncoder' })
+    class PasswordEncoderAwareMixin extends AsAware(superclass) implements PasswordEncoderAware {
         passwordEncoder: PasswordEncoder | null = null;
 
         /**
@@ -103,7 +112,9 @@ export const AsPasswordEncoderAware = <T extends Constructable>(
                 writable: false,
             });
         }
-    };
+    }
+    return PasswordEncoderAwareMixin;
+};
 
 /**
  * Tests whether a value looks like password-encoder-aware state.
@@ -138,8 +149,11 @@ export interface SessionStoreAware extends Aware {
  * @param superclass - Base class to extend.
  * @returns A subclass that can receive a session store.
  */
-export const AsSessionStoreAware = <T extends Constructable>(superclass: T): Constructable<SessionStoreAware> & T =>
-    class extends AsAware(superclass) implements SessionStoreAware {
+export const AsSessionStoreAware = <T extends Constructable>(superclass: T): Constructable<SessionStoreAware> & T => {
+    // The declared binding rides the mixin the contract documents; the
+    // marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: SESSION_STORE, setter: 'setSessionStore' })
+    class SessionStoreAwareMixin extends AsAware(superclass) implements SessionStoreAware {
         sessionStore: SessionStore | null = null;
 
         /**
@@ -155,7 +169,9 @@ export const AsSessionStoreAware = <T extends Constructable>(superclass: T): Con
                 writable: false,
             });
         }
-    };
+    }
+    return SessionStoreAwareMixin;
+};
 
 /**
  * Tests whether a value looks like session-store-aware state.
@@ -190,8 +206,11 @@ export interface UserStoreAware extends Aware {
  * @param superclass - Base class to extend.
  * @returns A subclass that can receive a user store.
  */
-export const AsUserStoreAware = <T extends Constructable>(superclass: T): Constructable<UserStoreAware> & T =>
-    class extends AsAware(superclass) implements UserStoreAware {
+export const AsUserStoreAware = <T extends Constructable>(superclass: T): Constructable<UserStoreAware> & T => {
+    // The declared binding rides the mixin the contract documents; the
+    // marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: USER_STORE, setter: 'setUserStore' })
+    class UserStoreAwareMixin extends AsAware(superclass) implements UserStoreAware {
         userStore: UserStore | null = null;
 
         /**
@@ -207,7 +226,9 @@ export const AsUserStoreAware = <T extends Constructable>(superclass: T): Constr
                 writable: false,
             });
         }
-    };
+    }
+    return UserStoreAwareMixin;
+};
 
 /**
  * Tests whether a value looks like user-store-aware state.

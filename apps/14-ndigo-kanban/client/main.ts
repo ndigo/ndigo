@@ -1,6 +1,6 @@
 /**
  * Client entry: imports the stylesheet and the `kanban-board` element (whose
- * `@TagMapping` decorator registers it), upgrading the shell's inert markup.
+ * `@tagMapping` decorator registers it), upgrading the shell's inert markup.
  */
 import './styles.css';
 import { KanbanBoard } from './kanban-board';

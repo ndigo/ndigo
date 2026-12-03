@@ -7,7 +7,7 @@
  * omitted from the patch when left empty (`PUT /api/user` treats an absent
  * member as unchanged).
  */
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { ACTIONS } from '../app/conduit-events';
 import { create, textField } from '../lib/dom';
 import { formErrors, navFor, notFound, type ViewContext } from './shell';
@@ -19,7 +19,7 @@ const FIELD_KEYS = ['image', 'username', 'bio', 'email', 'password'] as const;
 /** The settings form's draft fields. */
 type DraftKey = (typeof FIELD_KEYS)[number];
 
-@TagMapping('conduit-settings')
+@tagMapping('conduit-settings')
 export default class SettingsView extends AbstractWebComponent {
     #model: SettingsModel | null = null;
     #seeded = false;

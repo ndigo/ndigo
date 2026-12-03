@@ -113,7 +113,7 @@ export class AppConfiguration {
 }
 ```
 
-Views are web components: `@TagMapping('app-view')` registers the
+Views are web components: `@tagMapping('app-view')` registers the
 element, and the resolver chain maps a view name (the tag name) to it, so
 a controller can return `new ModelAndView('app-view', model)`.
 

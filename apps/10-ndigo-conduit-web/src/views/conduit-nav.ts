@@ -6,7 +6,7 @@
  * the sign-out intent as a DOM event. It has no container access of its own,
  * so the event bubbles to the view target's bridge like any other view action.
  */
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { ACTIONS } from '../app/conduit-events';
 import { avatar, create, link } from '../lib/dom';
 import type { ConduitSessionModel } from '../services';
@@ -25,7 +25,7 @@ export interface ConduitNavElement extends HTMLElement {
     model: NavModel;
 }
 
-@TagMapping('conduit-nav')
+@tagMapping('conduit-nav')
 export default class ConduitNav extends AbstractWebComponent {
     #model: NavModel = { session: { isAuthenticated: false, user: null }, active: 'home' };
 

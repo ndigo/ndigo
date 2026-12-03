@@ -29,7 +29,7 @@ cd apps/08-ndigo-views && pnpm dev
 
 - Three view locations behind one ordered chain (first match wins):
     1. `WebComponentViewResolver` — eager component registry keyed by logical
-       name and mapped through `@TagMapping` metadata (`shell` →
+       name and mapped through `@tagMapping` metadata (`shell` →
        `ndigo-views-shell`, `clientDemo` → `ndigo-views-client`); the `viewNames`
        filter lets unmatched names fall through.
     2. `NameViewResolver` — a plain view entry registered in the context

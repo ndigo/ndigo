@@ -14,7 +14,7 @@
 import '@tsmetadata/polyfill';
 import { effect, signal } from '@ndigo/signals';
 import { WebSocketClient, type SocketStatus } from '@ndigo/socket';
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { z } from 'zod';
 
 /** One chat message as the server emits it. */
@@ -54,11 +54,11 @@ const RECONNECT = { baseMs: 500, maxMs: 10_000, jitter: 0.2 } as const;
 const TYPING_IDLE_MS = 1_200;
 
 /**
- * The chat room element. Registered by the `@TagMapping` decorator on import;
+ * The chat room element. Registered by the `@tagMapping` decorator on import;
  * the shell mounts an inert `<chat-room data-rooms=… >` that the browser
  * upgrades.
  */
-@TagMapping('chat-room')
+@tagMapping('chat-room')
 export class ChatRoom extends AbstractWebComponent {
     readonly #status = signal<SocketStatus>('closed');
     readonly #messages = signal<ChatMessage[]>([]);

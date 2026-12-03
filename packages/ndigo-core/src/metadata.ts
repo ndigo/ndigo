@@ -47,7 +47,7 @@ export function getSymbolMetadata(target: unknown): Record<string, any> {
  *
  * {@link getSymbolMetadata} returns a fresh empty object for an unadorned
  * class, so writing to it would silently discard the write. Imperative
- * writers — `ViewMapping.define` and its peers — use this instead.
+ * writers — `viewMapping.define` and its peers — use this instead.
  *
  * @param target - A class constructor or instance.
  * @returns The class's metadata record, created when absent.

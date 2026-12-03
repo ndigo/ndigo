@@ -24,11 +24,11 @@ const tagMappingOf = classAnnotation<string>('tag:mapping', { advised: false });
  *
  * @example
  * ```ts
- * @TagMapping('todo-item')
+ * @tagMapping('todo-item')
  * class TodoItemElement extends HTMLElement {}
  * ```
  */
-export const TagMapping = Object.assign(
+export const tagMapping = Object.assign(
     (tagName: string) =>
         <T extends Constructable<HTMLElement>>(target: T, context: ClassDecoratorContext): T => {
             tagMappingOf(tagName)(target, context);

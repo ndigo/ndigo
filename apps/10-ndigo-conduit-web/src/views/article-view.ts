@@ -8,7 +8,7 @@
  * way). The comment box renders the `422` envelope under the textarea; the
  * delete control appears only on the visitor's own comments.
  */
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { ACTIONS } from '../app/conduit-events';
 import { avatar, create, link, textField } from '../lib/dom';
 import { formatDate } from '../lib/format';
@@ -18,7 +18,7 @@ import { articleBody, byline } from './article-byline';
 import { formErrors, navFor, notFound, tagChips, type ViewContext } from './shell';
 import type { ArticleModel } from './models';
 
-@TagMapping('conduit-article')
+@tagMapping('conduit-article')
 export default class ArticleView extends AbstractWebComponent {
     #model: ArticleModel | null = null;
     #commentDraft = '';

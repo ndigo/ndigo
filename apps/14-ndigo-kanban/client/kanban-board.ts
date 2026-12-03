@@ -23,7 +23,7 @@
 import '@tsmetadata/polyfill';
 import { effect, signal } from '@ndigo/signals';
 import { WebSocketClient, type SocketStatus } from '@ndigo/socket';
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { z } from 'zod';
 
 /** A card as the server emits it. */
@@ -101,11 +101,11 @@ type Response =
     | { readonly ok: false; readonly status: number; readonly problem: Problem };
 
 /**
- * The kanban board element. Registered by the `@TagMapping` decorator on
+ * The kanban board element. Registered by the `@tagMapping` decorator on
  * import; the shell mounts an inert `<kanban-board data-board="…">` that the
  * browser upgrades.
  */
-@TagMapping('kanban-board')
+@tagMapping('kanban-board')
 export class KanbanBoard extends AbstractWebComponent {
     readonly #board = signal<Board | null>(null);
     readonly #status = signal<SocketStatus>('closed');

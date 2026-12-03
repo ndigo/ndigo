@@ -2,7 +2,7 @@
 import '@tsmetadata/polyfill';
 import { beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { ACTIONS } from '../src/app/conduit-events';
-// Side-effect imports: `@TagMapping` performs the `customElements.define` at
+// Side-effect imports: `@tagMapping` performs the `customElements.define` at
 // module load, so the module must be evaluated for `createElement` to upgrade
 // the tag into the component under test.
 import '../src/views/article-view';

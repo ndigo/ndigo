@@ -5,7 +5,7 @@
  */
 // @vitest-environment jsdom
 import { describe, test, expect, vi } from 'vitest';
-// Side-effect import: registers `todo-app` (`@TagMapping`) and its bootstrap.
+// Side-effect import: registers `todo-app` (`@tagMapping`) and its bootstrap.
 import '../client/main';
 
 type TodoModel = { items: { text: string; done: boolean }[]; filter: string };

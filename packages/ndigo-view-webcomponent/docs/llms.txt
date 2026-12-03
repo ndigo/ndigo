@@ -20,10 +20,10 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `IframeViewTarget` — A view target that renders into the document of a same-origin `<iframe>`.
 - `FormAssociatedElement` *(type)* — The form-participation surface produced by AsFormAssociated.
 - `AsFormAssociated` — Marks a custom element as form-associated (FACE) and bridges its value into native form submission through `ElementInternals`.
-- `TagMapping` — Registers a custom element name and stores it in decorator metadata.
+- `tagMapping` — Registers a custom element name and stores it in decorator metadata.
 - `ModelAwareElement` *(type)* — An HTMLElement that carries the view model used to render it.
 - `WebComponentView` — A view that renders a custom element into a view target.
-- `ViewMapping` — Registers a view name in decorator metadata for later lookup.
+- `viewMapping` — Registers a view name in decorator metadata for later lookup.
 - `WebComponentViewResolverOptions` *(type)* — Configuration for WebComponentViewResolver.
 - `WebComponentViewResolver` — Resolves view names to `WebComponentView` descriptors.
 - `ViewTargetSelector` *(type)* — Resolves a CSS selector for one render pass.

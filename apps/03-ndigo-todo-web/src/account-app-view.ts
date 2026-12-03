@@ -1,6 +1,6 @@
 /**
  */
-import { TagMapping } from '@ndigo/view-webcomponent';
+import { tagMapping } from '@ndigo/view-webcomponent';
 import { routes } from './shell-composition';
 import './shell-nav-view';
 
@@ -25,7 +25,7 @@ interface ShellNavElement extends HTMLElement {
     model: unknown;
 }
 
-@TagMapping('account-app')
+@tagMapping('account-app')
 class AccountApp extends HTMLElement {
     #section: 'overview' | 'settings';
     #title: string;

@@ -1,11 +1,11 @@
 /**
  */
 import { describe, expect, it } from 'vitest';
-import { TagMapping } from '../src/tag-mapping';
+import { tagMapping } from '../src/tag-mapping';
 import { WebComponentView } from '../src/view';
 import { WebComponentViewResolver } from '../src/web-component-view-resolver';
 
-@TagMapping('todo-app')
+@tagMapping('todo-app')
 class TodoApp extends HTMLElement {}
 
 class PlainElement extends HTMLElement {}
@@ -20,7 +20,7 @@ describe('WebComponentViewResolver', () => {
         expect((view as WebComponentView).tagName).toBe('todo-app');
     });
 
-    it('maps a logical name to the component tag via registry + TagMapping metadata', async () => {
+    it('maps a logical name to the component tag via registry + tagMapping metadata', async () => {
         const resolver = new WebComponentViewResolver({ registry: { todo: TodoApp } });
 
         const view = await resolver.resolveViewName('todo');
@@ -28,7 +28,7 @@ describe('WebComponentViewResolver', () => {
         expect((view as WebComponentView).tagName).toBe('todo-app');
     });
 
-    it('falls back to the view name when a registry class has no TagMapping', async () => {
+    it('falls back to the view name when a registry class has no tagMapping', async () => {
         const resolver = new WebComponentViewResolver({ registry: { plain: PlainElement } });
 
         const view = await resolver.resolveViewName('plain');

@@ -7,7 +7,7 @@ import '../styles/ndigo-tokens.css';
 import '../styles/ndigo-base.css';
 import buttonStyles from './ui/nd-button/nd-button.css?inline';
 import inputStyles from './ui/nd-input/nd-input.css?inline';
-import { AbstractWebComponent, hydrateIslands, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, hydrateIslands, tagMapping } from '@ndigo/view-webcomponent';
 import { service, getCall, serviceClient } from '@ndigo/service';
 import { HTTP } from '@ndigo/http';
 import { signal, streamToSignal, effect } from '@ndigo/signals';
@@ -105,7 +105,7 @@ function labelsFor(locale: string): IslandLabels {
     return locale.toLowerCase().startsWith('fr') ? ISLAND_LABELS.fr : ISLAND_LABELS.en;
 }
 
-@TagMapping('todo-app')
+@tagMapping('todo-app')
 class TodoIsland extends AbstractWebComponent {
     #model: TodoModel = { items: [], filter: 'all' };
     #locale = 'en';
@@ -363,7 +363,7 @@ class TodoIsland extends AbstractWebComponent {
     }
 }
 
-// The class is registered via @TagMapping side-effect.
+// The class is registered via @tagMapping side-effect.
 void TodoIsland;
 
 // Upgrade any server-rendered islands on the page.

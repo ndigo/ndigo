@@ -122,7 +122,7 @@ Rules:
   constant as a Function when its type has call signatures, no properties, and
   no construct signatures, so those pages move under `## Functions` with the
   normal `Function: name` rendering. Callable objects that carry members
-  (`TagMapping`, `ViewMapping`, `errorHandler`, `errorMapping`) stay Variables
+  (`tagMapping`, `viewMapping`, `errorHandler`, `errorMapping`) stay Variables
   so their member docs survive. No `@function` tag is used — that is not a
   TSDoc-standard tag and STYLE_GUIDE §5 rules it out.
 - **Build before generating:** TypeDoc resolves cross-package types through

@@ -6,14 +6,14 @@
  * tab is a real, linkable location; the loaded window is cached in
  * `ProfileService` under the username + tab + page key.
  */
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { ACTIONS } from '../app/conduit-events';
 import { avatar, create, link } from '../lib/dom';
 import { articleList, navFor, pagination, type ViewContext } from './shell';
 import { followButton } from './article-byline';
 import type { ProfileModel } from './models';
 
-@TagMapping('conduit-profile')
+@tagMapping('conduit-profile')
 export default class ProfileView extends AbstractWebComponent {
     #model: ProfileModel | null = null;
 

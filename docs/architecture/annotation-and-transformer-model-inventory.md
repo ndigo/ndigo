@@ -39,7 +39,7 @@ an enumerability initializer stays in the wrapper).
 | `@ndigo/cache`             | `@cached` (method)                                                                                                                                                                                                                                                                                                                                  | `methodAnnotation`                                         |
 | `@ndigo/telemetry`         | `@traced`, `@counted` (method)                                                                                                                                                                                                                                                                                                                      | `methodAnnotation`                                         |
 | `@ndigo/platform-node`     | `@rateLimit` (class or method)                                                                                                                                                                                                                                                                                                                      | `dualAnnotation`                                           |
-| `@ndigo/view-webcomponent` | `@ViewMapping`, `@TagMapping` (class; `@TagMapping` also defines the custom element — a definition-time side effect, not advice)                                                                                                                                                                                                                    | `classAnnotation`                                          |
+| `@ndigo/view-webcomponent` | `@viewMapping`, `@tagMapping` (class; `@tagMapping` also defines the custom element — a definition-time side effect, not advice)                                                                                                                                                                                                                    | `classAnnotation`                                          |
 
 ## Declaration + advice
 
@@ -114,7 +114,7 @@ defines the custom element).
 - **`@errorHandler`** is declaration-only but its decorator is also a utility
   object (`errorHandler.has(...)`). The metadata is the contract; the helper
   methods are convenience.
-- **`@ViewMapping` / `@TagMapping`** are PascalCase today, and STYLE_GUIDE
+- **`@viewMapping` / `@tagMapping`** are PascalCase today, and STYLE_GUIDE
   §3.17 records no exception for them. The JSDoc in the package already says
   `@tagMapping` in places. Tracked as a separate rename.
 - **Prefix keys** — none. `schedule:<method>` and `jobs:handler:<method>`

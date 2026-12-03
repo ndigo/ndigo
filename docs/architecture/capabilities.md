@@ -42,7 +42,14 @@ generated table.
 ## Proven patterns and gaps
 
 These behaviors passed the consumer rebuild's wire-level graders, or did not.
-They have no capability manifest yet, so this table is maintained by hand.
+They have no capability manifest, so this table is maintained by hand.
+
+A behavior becomes a capability when two things exist: a package whose
+`ndigo` manifest block owns the outcome, and a behavioral check (`script:*`,
+`mcp-stdio:*`, `route-parity:*`) that `ndigo verify` can run. The rows below
+are application-composition patterns — the reusable primitive lives in the
+guide, not in one package — so they stay documented patterns until an owner
+and a verifier exist for them.
 
 | Behavior              | Outcome                               | Entry point                                     | Where                                                               | Status                                     |
 | :-------------------- | :------------------------------------ | :---------------------------------------------- | :------------------------------------------------------------------ | :----------------------------------------- |

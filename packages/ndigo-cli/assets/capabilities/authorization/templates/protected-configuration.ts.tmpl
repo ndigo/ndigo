@@ -1,0 +1,16 @@
+/**
+ * Registers the protected sample controller.
+ */
+import '@tsmetadata/polyfill';
+import { configuration, entry } from '@ndigo/context';
+import { ProtectedController } from './protected-controller.js';
+
+/** The authorization assembly contribution. */
+@configuration
+export default class ProtectedConfiguration {
+    /** The guarded sample routes. */
+    @entry()
+    protectedController() {
+        return new ProtectedController();
+    }
+}

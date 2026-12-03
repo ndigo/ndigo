@@ -1,0 +1,24 @@
+/**
+ * A sample protected surface: one session-only route and one admin-only route.
+ */
+import '@tsmetadata/polyfill';
+import { authenticated, authorized } from '@ndigo/auth-core';
+import { getMapping, requestMapping } from '@ndigo/dispatcher';
+
+/** Routes guarded by the session and role decorators. */
+@requestMapping('/protected')
+export class ProtectedController {
+    /** Any signed-in principal. */
+    @authenticated
+    @getMapping('/session')
+    session() {
+        return { ok: true };
+    }
+
+    /** Only a principal holding the exact `admin` role. */
+    @authorized('admin')
+    @getMapping('/admin')
+    admin() {
+        return { ok: true };
+    }
+}

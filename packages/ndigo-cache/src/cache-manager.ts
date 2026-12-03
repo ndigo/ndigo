@@ -4,7 +4,8 @@
 import { Cache, CacheOptions, MemoryCache } from './cache';
 import { resolveCacheName } from './cache-name';
 import { Constructable } from '@ndigo/core';
-import { ContextToken, Aware, AsAware, likeAwareAnd } from '@ndigo/factory';
+import { ContextToken, Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
+import { CACHE_MANAGER } from './context-tokens';
 import { like } from '@ndigo/util/types';
 
 /**
@@ -200,8 +201,11 @@ export interface CacheManagerAware extends Aware {
  * @param superclass - Base class to extend.
  * @returns A subclass that can receive a cache manager.
  */
-export const AsCacheManagerAware = <T extends Constructable>(superclass: T): Constructable<CacheManagerAware> & T =>
-    class extends AsAware(superclass) implements CacheManagerAware {
+export const AsCacheManagerAware = <T extends Constructable>(superclass: T): Constructable<CacheManagerAware> & T => {
+    // The declared binding rides the mixin the contract documents; the
+    // marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: CACHE_MANAGER, setter: 'setCacheManager' })
+    class CacheManagerAwareMixin extends AsAware(superclass) implements CacheManagerAware {
         cacheManager: CacheManager | null = null;
         setCacheManager(cacheManager: CacheManager): void {
             Reflect.defineProperty(this, 'cacheManager', {
@@ -211,7 +215,9 @@ export const AsCacheManagerAware = <T extends Constructable>(superclass: T): Con
                 writable: false,
             });
         }
-    };
+    }
+    return CacheManagerAwareMixin;
+};
 
 /**
  * Tests whether a value looks like cache-manager-aware state.

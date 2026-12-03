@@ -4,7 +4,8 @@
  */
 import type { SocketSession } from './socket-session';
 import { Constructable } from '@ndigo/core';
-import { Aware, AsAware, likeAwareAnd } from '@ndigo/factory';
+import { Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
+import { SOCKET_SESSION_REGISTRY } from './context-tokens';
 import { like } from '@ndigo/util/types';
 
 /**
@@ -136,8 +137,11 @@ export interface SocketSessionRegistryAware extends Aware {
  */
 export const AsSocketSessionRegistryAware = <T extends Constructable>(
     superclass: T
-): Constructable<SocketSessionRegistryAware> & T =>
-    class extends AsAware(superclass) implements SocketSessionRegistryAware {
+): Constructable<SocketSessionRegistryAware> & T => {
+    // The declared binding rides the mixin the contract documents; the
+    // marker's typed token keeps the injection compile-checked here.
+    @awareInjection({ token: SOCKET_SESSION_REGISTRY, setter: 'setSocketSessionRegistry' })
+    class SocketSessionRegistryAwareMixin extends AsAware(superclass) implements SocketSessionRegistryAware {
         socketSessionRegistry: SocketSessionRegistry | null = null;
 
         /**
@@ -153,7 +157,9 @@ export const AsSocketSessionRegistryAware = <T extends Constructable>(
                 writable: false,
             });
         }
-    };
+    }
+    return SocketSessionRegistryAwareMixin;
+};
 
 /**
  * Tests whether a value looks like socket-session-registry-aware state.

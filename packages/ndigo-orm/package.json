@@ -31,7 +31,9 @@
   },
   "author": "Jeff Rose <jeff_rose@outlook.com>",
   "license": "ISC",
-  "devDependencies": {},
+  "devDependencies": {
+    "@ndigo/context": "~0.0.1"
+  },
   "dependencies": {
     "@ndigo/advice": "~0.0.1",
     "@ndigo/core": "~0.0.1",

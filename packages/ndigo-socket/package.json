@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/socket",
   "version": "0.0.1",
-  "description": "Ndigo Socket — isomorphic WebSocket domain: client contract + implementation and server-side session contracts",
+  "description": "Ndigo Socket \u2014 isomorphic WebSocket domain: client contract + implementation and server-side session contracts",
   "keywords": [
     "ndigo",
     "ndigo-js",
@@ -35,5 +35,7 @@
     "@ndigo/util": "~0.0.1"
   },
   "sideEffects": false,
-  "devDependencies": {}
+  "devDependencies": {
+    "@ndigo/context": "~0.0.1"
+  }
 }

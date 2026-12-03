@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/ndigo/ndigo-skills.git",
   "version": "0.1.0",
-  "commit": "c4433f46f6c017f52746db2e64776139d051feef",
+  "commit": "5038055220b9ddb06b5632db057d3252793716b0",
   "files": {
     "ndigo-agent/SKILL.md": "978912370f04c01bdd7911a470b6f178bc8d58848e71cf8d87c40f184524bfd8",
     "ndigo-app/SKILL.md": "b8841bc1cdec5f9e524c575d5c6b7fb5ad6bed7b64bc5984b43349a4bf27089f",

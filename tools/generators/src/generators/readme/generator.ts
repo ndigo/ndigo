@@ -32,9 +32,22 @@ export default async function readmeGenerator(tree: Tree, schema: ReadmeGenerato
 
     const projectRoot = schema.path ?? `packages/ndigo-${name}`;
 
+    // The runtime floor comes from the root manifest's `engines`, so the
+    // generated prerequisite line can never drift from the enforced floor
+    // (the template previously hard-coded an older Node version).
+    const rootManifest = JSON.parse((tree.read('package.json', 'utf-8') ?? '{}') as string) as {
+        engines?: { node?: string; pnpm?: string };
+    };
+    const floor = (raw: string | undefined, fallback: string): string =>
+        raw === undefined ? fallback : raw.replace(/^>=\s*/, '').replace(/\.0\.0$/, '');
+    const nodeFloor = floor(rootManifest.engines?.node, '26');
+    const pnpmFloor = floor(rootManifest.engines?.pnpm, '12');
+
     generateFiles(tree, join(__dirname, 'files'), projectRoot, {
         name,
         description: description || 'A Ndigo package',
+        nodeFloor,
+        pnpmFloor,
         // Marker Nx uses to rename template files (README.md.template -> README.md).
         tmpl: '',
     });

@@ -18,7 +18,7 @@ and the agent loop. No tool description is duplicated.
 - LM Studio (or any OpenAI-compatible server) listening on
   `http://127.0.0.1:1234/v1`.
 - A model that supports tool calling, e.g. `qwen/qwen3.8-27b`.
-- Node ≥24 and pnpm ≥12.
+- Node ≥26 and pnpm ≥12.
 
 ## Run
 

@@ -4,7 +4,6 @@
   "description": "Consumer-facing oxlint rules for Ndigo applications — paradigm, view, route, and logging guards",
   "keywords": [
     "ndigo",
-    "ndigo",
     "oxlint",
     "oxlint-plugin",
     "architecture"

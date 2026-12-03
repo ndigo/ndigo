@@ -389,6 +389,9 @@ for (const dir of readdirSync(PACKAGES)) {
     if (!Array.isArray(manifest.keywords) || manifest.keywords.length === 0) {
         fail(name, `keywords must be a non-empty array (docs standard)`);
     }
+    if (Array.isArray(manifest.keywords) && new Set(manifest.keywords).size !== manifest.keywords.length) {
+        fail(name, `keywords contain duplicates (docs standard)`);
+    }
     // Documentation standard (see docs/guides/package-documentation.md): every
     // publishable package ships its compiled lib/ and generated api/.
     if (!Array.isArray(manifest.files) || !manifest.files.includes('api') || !manifest.files.includes('lib')) {

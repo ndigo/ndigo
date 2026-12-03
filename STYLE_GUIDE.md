@@ -602,7 +602,7 @@ class MediaType extends Null implements Serializable {}
 ```typescript
 // ✅ Correct
 abstract class AbstractValueComparator implements Comparator<string> {}
-abstract class BaseController {}
+abstract class AbstractController {}
 ```
 
 **Interfaces:**
@@ -4683,8 +4683,7 @@ Here's a complete example demonstrating all conventions:
  * Media type parser and comparator.
  */
 
-// Imports: Always use single quotes
-import * as R from '@ndigo/util';
+// Imports: Always use single quotes; no `* as` re-export of internal surfaces
 import { AbstractValueComparator } from './_util'; // Internal import OK in same package
 
 // True constants: UPPER_SNAKE_CASE
@@ -4693,8 +4692,8 @@ const WILDCARD = '*';
 const QUALITY_PARAM = 'q';
 
 // Functional constants: camelCase
-const sortBySpecificity = R.sortBy(R.prop('specificity'));
-const compareQuality = R.descend(R.prop('quality'));
+const compareBySpecificity = (left: MediaType, right: MediaType): number => left.specificity - right.specificity;
+const compareByQuality = (left: MediaType, right: MediaType): number => right.quality - left.quality;
 
 // Type definitions
 type MediaTypeParams = {
@@ -4706,9 +4705,7 @@ type qualityValue = number; // Simple alias: camelCase
 // Interfaces: PascalCase
 interface Comparable<T> {
     compareTo(other: T): number;
-}
-
-// Classes: PascalCase
+} // Classes: PascalCase
 class MediaType implements Comparable<MediaType> {
     // Private fields: # prefix (modern)
     #type: string;
@@ -4764,12 +4761,10 @@ function isValidMediaType(value: string): boolean {
 
 // Duck typing function: like* prefix
 function likeComparable<T>(value: unknown): value is Comparable<T> {
-    return (
-        value != null &&
-        typeof value === 'object' &&
-        'compareTo' in value &&
-        typeof (value as any).compareTo === 'function'
-    );
+    if (value === null || typeof value !== 'object') return false;
+    // `in` narrows the shape; the call signature still needs one cast (§8.4).
+    const candidate = value as { compareTo?: unknown };
+    return typeof candidate.compareTo === 'function';
 }
 
 // Export: Only public API

@@ -4,7 +4,6 @@
   "description": "Isomorphic caching for Ndigo — memory cache manager, memoize, and the @cached decorator",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "ndigo-cache",
     "cache",

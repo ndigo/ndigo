@@ -4,7 +4,6 @@
   "description": "Fetch-based HTTP client, interceptors, and content parsing for Ndigo",
   "keywords": [
     "ndigo",
-    "ndigo",
     "ndigo-js",
     "ndigo-http",
     "http",

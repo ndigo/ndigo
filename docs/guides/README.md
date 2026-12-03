@@ -232,7 +232,9 @@ moving the file.
 ## Reference
 
 - [Package → guide coverage](coverage.md) — the documentation home for every package.
-- Glossary — the vocabulary used across the guides and API.
+- Glossary — the vocabulary used across the guides and API _(planned; tracked
+  with the documentation backlog — the index lists it so the slot is visible
+  until the page lands)_.
 
 ## Contributing
 
@@ -247,10 +249,9 @@ moving the file.
 
 ## Reading paths
 
-- **Node API:** follow the Foundations, Core application model, HTTP &
-  integration, Data, jobs & runtime, Security, and Operate & ship groups in
-  order.
-- **Browser app:** start with Building a Browser App, then the Browser & UI
+- **Node API:** follow the Fundamentals, Web and APIs, Data and async work,
+  Security, and Operations and quality groups in order.
+- **Browser app:** start with Building a Browser App, then the Browser and UI
   group, and the Security group.
 - **Full-stack / islands:** Building a Node API + Building a Browser App, then
   Views & Content Negotiation, Internationalization & Content, Forms
@@ -292,7 +293,9 @@ contracts belong in the next paragraph.
 
 Rules:
 
-- The H1 number matches the filename number.
+- Filenames are bare kebab-case slugs matching the `guides.json` manifest
+  title; historical "guide NN" numbers are retired and no longer part of the
+  contract.
 - The title is at most 30 characters, contains no module name (`@ndigo/...`),
   and no backticks. Use the user-facing capability, not the implementation.
 - The opening paragraph starts with the problem or outcome in user language —

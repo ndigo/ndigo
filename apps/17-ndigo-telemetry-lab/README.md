@@ -90,7 +90,7 @@ counters.
 
 The SDK is shut down on `SIGINT`/`SIGTERM` (`gracefulShutdown`), so the last
 batch — including the server's `HTTPServer.close` span and the metrics reader —
-is flushed instead of dropped (guide 32 §6).
+is flushed instead of dropped ([Telemetry](../../docs/guides/telemetry.md), shutdown section).
 
 ## What to look for
 
@@ -170,7 +170,7 @@ With a collector, both halves land in the **same trace**, one span from each
 ### Sampling (`NDIGO_TELEMETRY_SAMPLER`)
 
 `always` (default), `off`, or a ratio in `[0, 1]`; anything else fails at boot
-rather than silently meaning "always" (guide 32 §2). The sampler is
+rather than silently meaning "always" ([Telemetry](../../docs/guides/telemetry.md), sampler section). The sampler is
 parent-based, so **children follow the caller's decision** — with `off`, a root
 request exports nothing, while a request carrying a sampled `traceparent` is
 still traced end to end:

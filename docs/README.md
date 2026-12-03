@@ -16,12 +16,12 @@ markers, links.
 
 ### [Guides](./guides/README.md)
 
-How-to guides (numbered `NN-slug.md`, living documents — no dates). **00–53**
-are application guides: 00–02 start the ladder (concepts, Node, browser),
-03–09 cover the fundamentals, and the rest cover the web/API, data, security,
-browser, cross-cutting, and operations surfaces. **90–91** are contributor
-guides (package documentation and application conventions). See the
-[guide index](./guides/README.md).
+How-to guides (bare kebab-case slugs, living documents — no dates). Slugs are
+the stable identifiers; numbered paths and "guide NN" citations are historical
+and no longer resolve. The guides cover the ladder (concepts, Node, browser),
+the fundamentals, and the web/API, data, security, browser, cross-cutting, and
+operations surfaces, plus the contributor guides (package documentation and
+application conventions). See the [guide index](./guides/README.md).
 
 ### [Architecture](./architecture/)
 
@@ -51,7 +51,8 @@ rule, at the URL every diagnostic links to
   not cite record IDs.
 - **Generated API reference is single-sourced from JSDoc**
   (`pnpm doc:api` → `packages/<name>/api/`, indexed by `API.md`; generated on
-  demand, not committed). Package READMEs follow the guide-12 standard.
+  demand, not committed). Package READMEs follow the
+  [Package Documentation](guides/package-documentation.md) standard.
 - Formatting is enforced by oxfmt (`pnpm format:check`) across docs.
 
 ## See Also

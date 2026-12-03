@@ -39,8 +39,8 @@ contract; a queue/group item can compose it later.
 The host is `role="status"` with `aria-live="polite"` for informational toasts;
 `warning`/`error` switch to `role="alert"` and `aria-live="assertive"`. The
 content is atomic, so updates are announced as one message. Keep the text short
-and provide a close trigger; the timer pauses are out of scope for the single
-toast.
+and provide a close trigger; the auto-dismiss timer pauses while the reader is
+hovering or focused inside the toast (WCAG 2.2 SC 2.2.1).
 
 ## Styling
 

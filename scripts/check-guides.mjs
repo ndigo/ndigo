@@ -3,7 +3,7 @@
  * Guide contract check.
  *
  * Verifies the published guides under `docs/guides/` against the standard in
- * the guides README: numbered filename/H1 agreement, audience/prerequisites/
+ * the guides README: slug/manifest title agreement, audience/prerequisites/
  * reference block, "What you'll learn", "See also", index coverage, existing
  * reference paths, and parseable TypeScript fences. Redirect stubs marked
  * `<!-- guide-redirect -->` are excluded.

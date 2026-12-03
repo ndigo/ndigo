@@ -9,6 +9,16 @@
  * script, so two workers racing the same key cannot both hold the lease —
  * and a stale holder can never release or extend a successor's lease.
  *
+ * Physical key layout: the user key is hex-encoded into the physical lease
+ * key (`<prefix><hex(key)>`, counter `<prefix><hex(key)>:seq`). Hex never
+ * carries `:`, so no user key can alias another lock's counter (`key` vs
+ * `key:seq` would otherwise collide and break fencing-token monotonicity),
+ * and namespaces sharing one Redis cannot merge (`ns a` + key `b:c` vs
+ * `ns a:b` + key `c` produce different physical keys). The counter is
+ * created without a TTL and never swept — it outlives its epoch precisely
+ * so tokens stay monotonic; dynamic lock keys therefore cost one permanent
+ * counter key each (documented cardinality contract).
+ *
  * Contract parity with `InProcessLockDriver`: non-blocking acquire, leases
  * expire by TTL (no sweeper — an expired lease is simply gone), monotonic
  * fencing tokens starting at `1`, and `close()` seals the handle only. The
@@ -184,6 +194,18 @@ export class RedisLockDriver implements LockDriver {
     }
 
     /**
+     * The physical lease key for a user key: hex-encoded so the encoded part
+     * never carries `:` — a user key can never alias another lock's counter
+     * or merge across namespaces (see the module docs).
+     *
+     * @param key - The user lock key.
+     * @returns The physical lease key.
+     */
+    #leaseKey(key: string): string {
+        return this.#prefix + Buffer.from(key, 'utf8').toString('hex');
+    }
+
+    /**
      * Acquires a lease for `key`, returning `null` when it is already held.
      *
      * @param key - The lock key.
@@ -197,7 +219,7 @@ export class RedisLockDriver implements LockDriver {
             throw new FrameworkError('RedisLockDriver: lock key must be a non-empty space-free string');
         }
         const now = Date.now();
-        const lockKey = `${this.#prefix}${key}`;
+        const lockKey = this.#leaseKey(key);
         return this.#connection.run(async (client) => {
             const reply: unknown = await client.eval(ACQUIRE_SCRIPT, {
                 keys: [lockKey, `${lockKey}:seq`],

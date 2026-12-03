@@ -17,7 +17,12 @@
  */
 export { signal, computed, effect, batch, untracked, Signal } from '@preact/signals-core';
 
-export type { SignalOptions } from '@preact/signals-core';
+// The facade contract is the upstream API surface, re-exported as-is (the
+// integration-layer kind). `ReadonlySignal` is included because the package's
+// own contracts name it (computed results); `action`/`createModel` stay out
+// until a consumer needs them — an omission is a deliberate contract narrowing,
+// not an accidental one, and is recorded here.
+export type { SignalOptions, ReadonlySignal } from '@preact/signals-core';
 
 export { streamToSignal } from './stream-to-signal';
 export { eventsToSignal, signalToEvents } from './event-bridge';

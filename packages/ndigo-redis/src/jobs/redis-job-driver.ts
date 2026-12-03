@@ -18,6 +18,7 @@
  * manage the connection's lifecycle (`connect()`/`close()`), then the handle's.
  */
 import { FrameworkError } from '@ndigo/core';
+import { getErrorMessage } from '@ndigo/util';
 import {
     parseJobPayload,
     resolveJobRequest,
@@ -34,9 +35,10 @@ import type { RedisConnection } from '../connection';
  * Atomic claim: reclaim expired leases, then lease up to `limit` ready jobs.
  * Returns a flat `[id, attempts, id, attempts, …]` reply. Companion hashes
  * are swept for record-less ids so a missed `#discard` cannot leak
- * `attempts`/`errors` entries forever.
+ * `attempts`/`errors`/`runAts` entries forever.
  *
- * KEYS: ready ZSET, leases ZSET, records hash, attempts hash, errors hash.
+ * KEYS: ready ZSET, leases ZSET, records hash, attempts hash, errors hash,
+ * runAts hash.
  * ARGV: now (ms), limit, leaseMs.
  */
 const CLAIM_SCRIPT = `local ready = KEYS[1]
@@ -44,6 +46,7 @@ local leases = KEYS[2]
 local records = KEYS[3]
 local attempts = KEYS[4]
 local errors = KEYS[5]
+local runAts = KEYS[6]
 local now = tonumber(ARGV[1])
 local limit = tonumber(ARGV[2])
 local leaseMs = tonumber(ARGV[3])
@@ -55,9 +58,10 @@ for i = 1, #expired do
       redis.call('ZADD', ready, now, id)
     else
       -- The record is already gone (a partial/missed #discard): sweep the
-      -- companion hashes so attempts/errors cannot accumulate forever.
+      -- companion hashes so attempts/errors/runAts cannot accumulate forever.
       redis.call('HDEL', attempts, id)
       redis.call('HDEL', errors, id)
+      redis.call('HDEL', runAts, id)
     end
   end
 end
@@ -74,6 +78,7 @@ for i = 1, #readyIds do
     else
       redis.call('HDEL', attempts, id)
       redis.call('HDEL', errors, id)
+      redis.call('HDEL', runAts, id)
     end
   end
 end
@@ -102,28 +107,28 @@ return 0`;
  * round-trips (`hGet` + `multi`) exposed a resurrection window: a concurrent
  * `complete()`/`fail()` (`#discard`) between them could delete the record,
  * after which the retry's `hSet` re-created a terminal job as a zombie
- * (AD72-H2). One script makes the existence check + requeue atomic, and
- * refreshes the stored `runAt` so a reclaim reads the new schedule.
+ * (AD72-H2). One script makes the existence check + requeue atomic.
  *
- * KEYS: records hash, errors hash, ready ZSET, leases ZSET.
+ * The schedule lives in its own hash (`runAts`), so the retry writes one
+ * small field and never re-encodes the producer payload: Lua's `cjson`
+ * parses every number as a double, and re-encoding the record would
+ * permanently corrupt payload integers above 2^53 (and reorder keys).
+ *
+ * KEYS: records hash, runAts hash, errors hash, ready ZSET, leases ZSET.
  * ARGV: id, runAt (ms), lastError.
  */
 const RETRY_SCRIPT = `local records = KEYS[1]
-local errors = KEYS[2]
-local ready = KEYS[3]
-local leases = KEYS[4]
+local runAts = KEYS[2]
+local errors = KEYS[3]
+local ready = KEYS[4]
+local leases = KEYS[5]
 local id = ARGV[1]
 local runAt = tonumber(ARGV[2])
 local lastError = ARGV[3]
 if redis.call('HEXISTS', records, id) == 0 then
   return 0
 end
-local raw = redis.call('HGET', records, id)
-if type(raw) == 'string' then
-  local data = cjson.decode(raw)
-  data['runAt'] = runAt
-  redis.call('HSET', records, id, cjson.encode(data))
-end
+redis.call('HSET', runAts, id, tostring(runAt))
 redis.call('HSET', errors, id, lastError)
 redis.call('ZADD', ready, runAt, id)
 redis.call('ZREM', leases, id)
@@ -137,7 +142,6 @@ interface StoredJobData {
     type: string;
     payload: unknown;
     maxAttempts: number;
-    runAt: number;
     createdAt: number;
     timeoutMs?: number;
 }
@@ -252,7 +256,6 @@ export class RedisJobDriver implements JobDriver {
             type: record.type,
             payload: record.payload,
             maxAttempts: record.maxAttempts,
-            runAt: record.runAt,
             createdAt: record.createdAt,
             ...(record.timeoutMs !== undefined ? { timeoutMs: record.timeoutMs } : {}),
         };
@@ -261,6 +264,7 @@ export class RedisJobDriver implements JobDriver {
             await client
                 .multi()
                 .hSet(keys.records, record.id, JSON.stringify(data))
+                .hSet(keys.runAts, record.id, String(record.runAt))
                 .zAdd(keys.ready, { score: record.runAt, value: record.id })
                 .exec();
         });
@@ -280,7 +284,7 @@ export class RedisJobDriver implements JobDriver {
         const keys = this.#keys();
         return this.#connection.run(async (client) => {
             const reply = await client.eval(CLAIM_SCRIPT, {
-                keys: [keys.ready, keys.leases, keys.records, keys.attempts, keys.errors],
+                keys: [keys.ready, keys.leases, keys.records, keys.attempts, keys.errors, keys.runAts],
                 arguments: [String(now), String(options.limit), String(options.leaseMs)],
             });
             const pairs = toIdAttemptPairs(reply);
@@ -290,6 +294,7 @@ export class RedisJobDriver implements JobDriver {
             const ids = pairs.map((pair) => pair.id);
             const dataRows = await client.hmGet(keys.records, ids);
             const errorRows = await client.hmGet(keys.errors, ids);
+            const runAtRows = await client.hmGet(keys.runAts, ids);
             const claimed: JobRecord[] = [];
             const length = pairs.length;
             for (let index = 0; index < length; index += 1) {
@@ -301,7 +306,48 @@ export class RedisJobDriver implements JobDriver {
                 if (pair === undefined) {
                     continue;
                 }
-                const data = decodeStoredData(serialized, pair.id);
+                let data: StoredJobData;
+                try {
+                    data = decodeStoredData(serialized, pair.id);
+                } catch (error) {
+                    // A record that cannot be decoded (external write, an
+                    // encode bug) can never run — failing the whole claim
+                    // would wedge every job in the namespace behind it until
+                    // manual cleanup. Terminal-discard it: remove the record
+                    // (the lease was already taken), record the reason in the
+                    // errors hash, and let the next claim's phantom sweep
+                    // reclaim the companion hashes.
+                    const message = getErrorMessage(error);
+                    // oxlint-disable-next-line no-await-in-loop -- terminal discards are independent but ordered: each settles before the loop skips its record
+                    await client
+                        .multi()
+                        .hDel(keys.records, pair.id)
+                        .hSet(keys.errors, pair.id, `undecodable record: ${message}`)
+                        .exec();
+                    continue;
+                }
+                const rawRunAt = runAtRows[index];
+                if (typeof rawRunAt !== 'string') {
+                    // Records written before runAt had its own field cannot be
+                    // scheduled correctly — terminal-discard them the same way.
+                    // oxlint-disable-next-line no-await-in-loop -- terminal discards are independent but ordered: each settles before the loop skips its record
+                    await client
+                        .multi()
+                        .hDel(keys.records, pair.id)
+                        .hSet(keys.errors, pair.id, 'undecodable record: stored record is missing its schedule')
+                        .exec();
+                    continue;
+                }
+                const runAt = Number(rawRunAt);
+                if (!Number.isFinite(runAt)) {
+                    // oxlint-disable-next-line no-await-in-loop -- terminal discards are independent but ordered: each settles before the loop skips its record
+                    await client
+                        .multi()
+                        .hDel(keys.records, pair.id)
+                        .hSet(keys.errors, pair.id, 'undecodable record: stored schedule is not a number')
+                        .exec();
+                    continue;
+                }
                 const lastError = errorRows[index];
                 claimed.push({
                     id: pair.id,
@@ -309,7 +355,7 @@ export class RedisJobDriver implements JobDriver {
                     payload: data.payload,
                     attempts: pair.attempts,
                     maxAttempts: data.maxAttempts,
-                    runAt: data.runAt,
+                    runAt,
                     createdAt: data.createdAt,
                     ...(data.timeoutMs !== undefined ? { timeoutMs: data.timeoutMs } : {}),
                     ...(typeof lastError === 'string' && lastError.length > 0 ? { lastError } : {}),
@@ -346,7 +392,7 @@ export class RedisJobDriver implements JobDriver {
             // separated by a concurrent complete()/fail() #discard, so a
             // terminal job is never resurrected (AD72-H2).
             await client.eval(RETRY_SCRIPT, {
-                keys: [keys.records, keys.errors, keys.ready, keys.leases],
+                keys: [keys.records, keys.runAts, keys.errors, keys.ready, keys.leases],
                 arguments: [id, String(runAt), lastError],
             });
         });
@@ -421,19 +467,21 @@ export class RedisJobDriver implements JobDriver {
                 .hDel(keys.records, id)
                 .hDel(keys.attempts, id)
                 .hDel(keys.errors, id)
+                .hDel(keys.runAts, id)
                 .zRem(keys.leases, id)
                 .zRem(keys.ready, id)
                 .exec();
         });
     }
 
-    #keys(): { ready: string; leases: string; records: string; attempts: string; errors: string } {
+    #keys(): { ready: string; leases: string; records: string; attempts: string; errors: string; runAts: string } {
         return {
             ready: `${this.#prefix}ready`,
             leases: `${this.#prefix}leases`,
             records: `${this.#prefix}records`,
             attempts: `${this.#prefix}attempts`,
             errors: `${this.#prefix}errors`,
+            runAts: `${this.#prefix}runAts`,
         };
     }
 
@@ -470,6 +518,10 @@ function toIdAttemptPairs(reply: unknown): Array<{ id: string; attempts: number 
 /**
  * Decodes stored record JSON, failing loud on corruption.
  *
+ * The record no longer carries `runAt` — the schedule lives in its own hash
+ * (the retry path must never re-encode the payload through Lua's `cjson`,
+ * which parses every number as a double).
+ *
  * @param serialized - The stored JSON text.
  * @param id - The job id (error context).
  * @returns The stored data.
@@ -483,14 +535,13 @@ function decodeStoredData(serialized: string, id: string): StoredJobData {
     if (typeof data.type !== 'string' || typeof data.maxAttempts !== 'number') {
         throw new FrameworkError(`RedisJobDriver: stored record for '${id}' is missing type/maxAttempts`);
     }
-    if (typeof data.runAt !== 'number' || typeof data.createdAt !== 'number') {
-        throw new FrameworkError(`RedisJobDriver: stored record for '${id}' is missing runAt/createdAt`);
+    if (typeof data.createdAt !== 'number') {
+        throw new FrameworkError(`RedisJobDriver: stored record for '${id}' is missing createdAt`);
     }
     return {
         type: data.type,
         payload: data.payload,
         maxAttempts: data.maxAttempts,
-        runAt: data.runAt,
         createdAt: data.createdAt,
         ...(typeof data.timeoutMs === 'number' ? { timeoutMs: data.timeoutMs } : {}),
     };

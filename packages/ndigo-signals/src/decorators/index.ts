@@ -122,15 +122,29 @@ const REACTIVATION_HINT =
 /**
  * Runs `instance`'s registered teardown at most once. The map entry is deleted
  * *before* the teardown runs, so a throwing disposer cannot make a later
- * `destroy()`/`dispose()` re-run it (or a concurrent one double-run it).
+/**
+/**
+ * Runs the instance's teardown (effect disposal + registry removal) exactly
+ * once: `destroy()`/`dispose()` re-run it (or a concurrent one double-run it),
+ * and the construction-abort path (a throwing first effect run) invokes it
+ * directly — the entries are removed before the disposers fire, so a repeated
+ * call is a no-op.
  */
 function runCleanup(instance: object): void {
-    const cleanup = cleanupMap.get(instance);
-    if (cleanup === undefined) {
-        return;
+    const disposers = effectDisposers.get(instance);
+    if (disposers) {
+        for (const d of disposers) {
+            try {
+                d();
+            } catch {
+                /* ignore */
+            }
+        }
+        effectDisposers.delete(instance);
     }
+    signalMap.delete(instance);
+    computedMap.delete(instance);
     cleanupMap.delete(instance);
-    cleanup();
 }
 
 /**
@@ -496,15 +510,26 @@ export function reactive<T extends new (...args: unknown[]) => object>(
             // ── Process @effect methods ────────────────────────────────────────
             const effects = pending?.effects;
             if (effects) {
-                for (const fn of effects) {
-                    const dispose = _effect(() => fn());
+                // The engine's first effect run is synchronous, so a throwing
+                // body aborts THIS constructor. Teardown for the effects
+                // already registered above must run before the throw
+                // propagates, or the half-built instance stays subscribed to
+                // every signal its healthy siblings read — unreachable, and
+                // uncollectable through those subscriptions.
+                try {
+                    for (const fn of effects) {
+                        const dispose = _effect(() => fn());
 
-                    let disposers = effectDisposers.get(instance);
-                    if (!disposers) {
-                        disposers = [];
-                        effectDisposers.set(instance, disposers);
+                        let disposers = effectDisposers.get(instance);
+                        if (!disposers) {
+                            disposers = [];
+                            effectDisposers.set(instance, disposers);
+                        }
+                        disposers.push(dispose);
                     }
-                    disposers.push(dispose);
+                } catch (error) {
+                    runCleanup(instance);
+                    throw error;
                 }
             }
 
@@ -520,21 +545,10 @@ export function reactive<T extends new (...args: unknown[]) => object>(
             // Teardown lives in `cleanupMap` (not in the wrappers), so every
             // @reactive class in a hierarchy points at the same teardown and it
             // runs exactly once — even when a subclass re-installs the wrapper.
-            cleanupMap.set(instance, (): void => {
-                const disposers = effectDisposers.get(instance);
-                if (disposers) {
-                    for (const d of disposers) {
-                        try {
-                            d();
-                        } catch {
-                            /* ignore */
-                        }
-                    }
-                    effectDisposers.delete(instance);
-                }
-                signalMap.delete(instance);
-                computedMap.delete(instance);
-            });
+            // A construction abort (a throwing first @effect run) invokes the
+            // same teardown before rethrowing, so the abandoned instance holds
+            // no live subscriptions.
+            cleanupMap.set(instance, runCleanup);
 
             installLifecycleMethod(instance, 'destroy');
             installLifecycleMethod(instance, 'dispose');

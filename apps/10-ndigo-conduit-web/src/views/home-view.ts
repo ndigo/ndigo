@@ -7,13 +7,13 @@
  * the intents, so switching a tab is a service call that re-renders through the
  * route — not local view state.
  */
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { ACTIONS } from '../app/conduit-events';
 import { create } from '../lib/dom';
 import { articleList, navFor, pagination, tagSidebar, type ViewContext } from './shell';
 import type { HomeModel } from './models';
 
-@TagMapping('conduit-home')
+@tagMapping('conduit-home')
 export default class HomeView extends AbstractWebComponent {
     #model: HomeModel | null = null;
 

@@ -62,7 +62,7 @@ Unauthenticated access to a guarded route is refused at the router and lands on
   awaits the service that owns its data and returns one `ModelAndView`; no
   controller formats, filters, or pages — those live in the service (state) and
   the view (presentation).
-- **Web-component views with the view-event bridge.** Views are `@TagMapping`
+- **Web-component views with the view-event bridge.** Views are `@tagMapping`
   custom elements that render a model and `emit` intents; the
   `DOMElementViewTarget` maps a declared set of those DOM events onto application
   events (`conduit-events.ts`), and one wiring module dispatches them to services

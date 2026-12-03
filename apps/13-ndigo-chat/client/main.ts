@@ -1,6 +1,6 @@
 /**
  * Client entry: imports the stylesheet and the `chat-room` element (whose
- * `@TagMapping` decorator registers it), upgrading the shell's inert markup.
+ * `@tagMapping` decorator registers it), upgrading the shell's inert markup.
  */
 import './styles.css';
 import { ChatRoom } from './chat-room';

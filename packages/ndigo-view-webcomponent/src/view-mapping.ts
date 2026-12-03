@@ -11,7 +11,7 @@ import { classAnnotation, type Constructable } from '@ndigo/core';
 /**
  * `@viewMapping` annotation key: the view name declared for a class.
  */
-const viewMapping = classAnnotation<string>('view:mapping', { advised: false });
+const viewMappingOf = classAnnotation<string>('view:mapping', { advised: false });
 
 /**
  * Registers a view name in decorator metadata for later lookup.
@@ -21,14 +21,14 @@ const viewMapping = classAnnotation<string>('view:mapping', { advised: false });
  *
  * @example
  * ```ts
- * @ViewMapping('todo-list')
+ * @viewMapping('todo-list')
  * class TodoListView {}
  * ```
  */
-export const ViewMapping = Object.assign(
+export const viewMapping = Object.assign(
     (viewName: string) =>
         <T extends Constructable>(target: T, context: ClassDecoratorContext): T => {
-            viewMapping(viewName)(target, context);
+            viewMappingOf(viewName)(target, context);
             return target;
         },
     {
@@ -39,7 +39,7 @@ export const ViewMapping = Object.assign(
          * @param target - The decorated class or an instance of it.
          */
         define(value: string, target: unknown): void {
-            viewMapping.define(target, value);
+            viewMappingOf.define(target, value);
         },
 
         /**
@@ -48,7 +48,7 @@ export const ViewMapping = Object.assign(
          * @param target - The class or instance to clear.
          */
         delete(target: unknown): void {
-            viewMapping.delete(target);
+            viewMappingOf.delete(target);
         },
 
         /**
@@ -58,7 +58,7 @@ export const ViewMapping = Object.assign(
          * @returns The view name, or `undefined` when none has been recorded.
          */
         get(target: unknown): string | undefined {
-            return viewMapping.of(target);
+            return viewMappingOf.of(target);
         },
 
         /**
@@ -68,7 +68,7 @@ export const ViewMapping = Object.assign(
          * @returns `true` when a view mapping is present.
          */
         has(target: unknown): boolean {
-            return viewMapping.has(target);
+            return viewMappingOf.has(target);
         },
     }
 );

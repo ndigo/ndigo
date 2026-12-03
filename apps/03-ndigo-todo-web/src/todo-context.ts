@@ -12,7 +12,7 @@ import AccountController from './account-controller';
 import AuthController from './auth-controller';
 import IndexController from './index-controller';
 // Side-effect imports: loading these modules registers the components
-// (`@TagMapping` → `customElements.define`).
+// (`@tagMapping` → `customElements.define`).
 import './account-app-view';
 import './auth-app-view';
 import './todo-app-view';

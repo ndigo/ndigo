@@ -8,13 +8,13 @@
  * appear in place.
  */
 import { effect } from '@ndigo/signals';
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import type { HnFeedState } from '../services/hn-service';
 import type { HnService } from '../services/hn-service';
 import type { ListModel } from './models';
 import { connectionBanner, el, errorState, failedRow, page, skeletonList, skeletonRow, storyRow } from './chrome';
 
-@TagMapping('hn-list')
+@tagMapping('hn-list')
 export default class HnListView extends AbstractWebComponent {
     #model: ListModel | null = null;
     #stop: (() => void) | null = null;

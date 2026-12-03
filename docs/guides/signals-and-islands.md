@@ -154,9 +154,9 @@ chain.
 ### Client: hydration
 
 ```ts
-import { AbstractWebComponent, hydrateIslands, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, hydrateIslands, tagMapping } from '@ndigo/view-webcomponent';
 
-@TagMapping('todo-app') // customElements.define at module import
+@tagMapping('todo-app') // customElements.define at module import
 class TodoIsland extends AbstractWebComponent {
     set model(value: TodoModel) {
         this.#model = value;
@@ -237,6 +237,6 @@ signal, so the island renders only well-formed models.
 - [Micro Frontends](micro-frontends.md) — the
   hosted-feature shape.
 - Packages: `@ndigo/signals`, `@ndigo/view` (`IslandView`),
-  `@ndigo/view-webcomponent` (`hydrateIslands`, `@TagMapping`),
+  `@ndigo/view-webcomponent` (`hydrateIslands`, `@tagMapping`),
   `@ndigo/service` (`stream: true`), `@ndigo/platform-node`
   (`ServerSentEventView`).

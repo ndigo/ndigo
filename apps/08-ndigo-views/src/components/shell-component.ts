@@ -1,14 +1,14 @@
 /**
  */
-import { TagMapping } from '@ndigo/view-webcomponent';
+import { tagMapping } from '@ndigo/view-webcomponent';
 
 /**
  * The demo's component-module location: a self-registering web component.
  * Loading this module defines the `ndigo-views-shell` element (side effect);
- * the `@TagMapping` metadata lets the resolver map a logical name to the tag.
+ * the `@tagMapping` metadata lets the resolver map a logical name to the tag.
  */
 
-@TagMapping('ndigo-views-shell')
+@tagMapping('ndigo-views-shell')
 export class NdigoViewsShell extends HTMLElement {
     #message = '';
 
@@ -36,7 +36,7 @@ export class NdigoViewsShell extends HTMLElement {
         title.textContent = this.#message;
         this.append(title);
         const note = document.createElement('p');
-        note.textContent = '[resolved by WebComponentViewResolver via TagMapping metadata]';
+        note.textContent = '[resolved by WebComponentViewResolver via tagMapping metadata]';
         this.append(note);
     }
 }

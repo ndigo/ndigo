@@ -9,7 +9,7 @@ import type { ProducerView } from '@ndigo/view';
 import { IslandController } from '../src/island-controller';
 import { TodoModelStore } from '../src/todo-model-store';
 // Side-effect import: registers the demo's `todo-app` custom element
-// (`@TagMapping`) and runs the demo's own `hydrateIslands()` bootstrap.
+// (`@tagMapping`) and runs the demo's own `hydrateIslands()` bootstrap.
 import '../client/main';
 
 const viewsDir = resolve('views');

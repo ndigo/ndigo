@@ -56,7 +56,7 @@ const UNPARSEABLE = Symbol('unparseable model');
  * island exactly once (WC-B).
  *
  * Custom elements must already be defined (`customElements.define` via
- * `@TagMapping` at module import) for synchronous upgrade; otherwise the
+ * `@tagMapping` at module import) for synchronous upgrade; otherwise the
  * element stays an `HTMLUnknownElement` and is left untouched.
  *
  * @param root - The root element to scan; defaults to `document`.

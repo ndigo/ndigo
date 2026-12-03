@@ -18,7 +18,7 @@ import { ReportViewResolver } from './report-view-resolver';
  * three view locations behind one ordered composite:
  *
  *   1. WebComponentViewResolver — component module (eager registry:
- *      logical name `shell` → class → `@TagMapping` tag).
+ *      logical name `shell` → class → `@tagMapping` tag).
  *   2. NameViewResolver — a plain View entry registered in the context
  *      (`footer`).
  *   3. ReportViewResolver — a path-based resolver that imports a view module

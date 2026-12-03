@@ -11,7 +11,7 @@
  * the refresh that follows a failed submit (which re-renders the page from the
  * new model) does not clear what the visitor typed.
  */
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { ACTIONS } from '../app/conduit-events';
 import { create, link, textField } from '../lib/dom';
 import { formErrors, navFor, type ViewContext } from './shell';
@@ -29,7 +29,7 @@ const COPY = {
     register: { title: 'Sign up', action: 'Sign up', switch: 'Have an account?', href: '#/login', label: 'Sign in' },
 } as const;
 
-@TagMapping('conduit-auth')
+@tagMapping('conduit-auth')
 export default class AuthView extends AbstractWebComponent {
     #model: AuthModel | null = null;
     #page: AuthModel['page'] | null = null;

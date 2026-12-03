@@ -18,7 +18,7 @@ installSynchronousAnimationFrames();
  * resolution strategy):
  *
  *  1. `/`        → 'shell'  → component module → WebComponentViewResolver
- *                              (eager registry + @TagMapping metadata + viewNames filter)
+ *                              (eager registry + @tagMapping metadata + viewNames filter)
  *  2. `/widget`  → 'footer' → context entry     → NameViewResolver
  *  3. `/report`  → 'report' → module on disk   → ReportViewResolver (path import)
  *  4. `/nope`    → 'nope'   → no resolver      → chain fall-through → NoViewFound

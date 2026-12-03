@@ -2,83 +2,83 @@
  */
 import '@tsmetadata/polyfill';
 import { describe, expect, it } from 'vitest';
-import { ViewMapping } from '../src/view-mapping.js';
+import { viewMapping } from '../src/view-mapping.js';
 
 describe('@viewMapping decorator (TC39)', () => {
     describe('Basic functionality', () => {
         it('stores view name on class', () => {
-            @ViewMapping('user-profile')
+            @viewMapping('user-profile')
             class UserProfileView {}
 
-            expect(ViewMapping.get(UserProfileView)).toBe('user-profile');
+            expect(viewMapping.get(UserProfileView)).toBe('user-profile');
         });
 
         it('stores view name on instance', () => {
-            @ViewMapping('dashboard')
+            @viewMapping('dashboard')
             class DashboardView {}
 
             const instance = new DashboardView();
-            expect(ViewMapping.get(instance)).toBe('dashboard');
+            expect(viewMapping.get(instance)).toBe('dashboard');
         });
 
         it('handles different view names', () => {
-            @ViewMapping('login-form')
+            @viewMapping('login-form')
             class LoginView {}
 
-            @ViewMapping('signup-form')
+            @viewMapping('signup-form')
             class SignupView {}
 
-            expect(ViewMapping.get(LoginView)).toBe('login-form');
-            expect(ViewMapping.get(SignupView)).toBe('signup-form');
+            expect(viewMapping.get(LoginView)).toBe('login-form');
+            expect(viewMapping.get(SignupView)).toBe('signup-form');
         });
     });
 
     describe('Helper functions', () => {
-        it('ViewMapping.has() returns true when view mapping exists', () => {
-            @ViewMapping('home')
+        it('viewMapping.has() returns true when view mapping exists', () => {
+            @viewMapping('home')
             class HomeView {}
 
-            expect(ViewMapping.has(HomeView)).toBe(true);
+            expect(viewMapping.has(HomeView)).toBe(true);
         });
 
-        it('ViewMapping.has() returns false when view mapping does not exist', () => {
+        it('viewMapping.has() returns false when view mapping does not exist', () => {
             class PlainView {}
 
-            expect(ViewMapping.has(PlainView)).toBe(false);
+            expect(viewMapping.has(PlainView)).toBe(false);
         });
 
-        it('ViewMapping.define() manually sets view name', () => {
+        it('viewMapping.define() manually sets view name', () => {
             class ManualView {}
 
-            ViewMapping.define('manual-view', ManualView);
+            viewMapping.define('manual-view', ManualView);
 
-            expect(ViewMapping.get(ManualView)).toBe('manual-view');
-            expect(ViewMapping.has(ManualView)).toBe(true);
+            expect(viewMapping.get(ManualView)).toBe('manual-view');
+            expect(viewMapping.has(ManualView)).toBe(true);
         });
 
-        it('ViewMapping.delete() removes view mapping', () => {
-            @ViewMapping('temp-view')
+        it('viewMapping.delete() removes view mapping', () => {
+            @viewMapping('temp-view')
             class TempView {}
 
-            expect(ViewMapping.has(TempView)).toBe(true);
+            expect(viewMapping.has(TempView)).toBe(true);
 
-            ViewMapping.delete(TempView);
+            viewMapping.delete(TempView);
 
-            expect(ViewMapping.has(TempView)).toBe(false);
-            expect(ViewMapping.get(TempView)).toBeUndefined();
+            expect(viewMapping.has(TempView)).toBe(false);
+            expect(viewMapping.get(TempView)).toBeUndefined();
         });
     });
 
     describe('Edge cases', () => {
         it('handles empty string view name', () => {
-            @ViewMapping('')
+            @viewMapping('')
             class EmptyView {}
 
-            expect(ViewMapping.get(EmptyView)).toBe('');
+            expect(viewMapping.get(EmptyView)).toBe('');
         });
 
         it('preserves constructor and prototype', () => {
-            @ViewMapping('test-view')
+            @viewMapping('test-view')
             class TestView {
                 name = 'test';
                 greet() {
@@ -99,7 +99,7 @@ describe('@viewMapping decorator (TC39)', () => {
                 }
             }
 
-            @ViewMapping('extended-view')
+            @viewMapping('extended-view')
             class ExtendedView extends BaseView {
                 extendedMethod() {
                     return 'extended';
@@ -107,19 +107,19 @@ describe('@viewMapping decorator (TC39)', () => {
             }
 
             const instance = new ExtendedView();
-            expect(ViewMapping.get(ExtendedView)).toBe('extended-view');
+            expect(viewMapping.get(ExtendedView)).toBe('extended-view');
             expect(instance.baseMethod()).toBe('base');
             expect(instance.extendedMethod()).toBe('extended');
         });
 
         it('last decorator wins when multiple applied (bottom-up execution)', () => {
-            @ViewMapping('second')
-            @ViewMapping('first')
+            @viewMapping('second')
+            @viewMapping('first')
             class MultiView {}
 
             // TC39 decorators execute bottom-to-top, so 'first' is written first,
             // then 'second' overwrites it
-            expect(ViewMapping.get(MultiView)).toBe('second');
+            expect(viewMapping.get(MultiView)).toBe('second');
         });
     });
 });

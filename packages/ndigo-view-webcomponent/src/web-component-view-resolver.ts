@@ -3,7 +3,7 @@
  */
 import { AbstractPathBasedViewResolver, View } from '@ndigo/view';
 import { Constructable } from '@ndigo/core';
-import { TagMapping } from './tag-mapping';
+import { tagMapping } from './tag-mapping';
 import { WebComponentView } from './view';
 
 /** A component module: the class export may be the default or a plain export. */
@@ -35,14 +35,14 @@ export interface WebComponentViewResolverOptions {
 }
 
 /**
- * Builds a component class's tag name from its `@TagMapping` metadata.
+ * Builds a component class's tag name from its `@tagMapping` metadata.
  *
  * @param cls - The component class, or `undefined` when no class is known.
  * @param fallback - The tag used when the class carries no metadata.
  * @returns The tag name.
  */
 function tagFor(cls: unknown, fallback: string): string {
-    const tag = typeof cls === 'function' ? TagMapping.get(cls as object) : undefined;
+    const tag = typeof cls === 'function' ? tagMapping.get(cls as object) : undefined;
     return tag ?? fallback;
 }
 
@@ -50,7 +50,7 @@ function tagFor(cls: unknown, fallback: string): string {
  * Loads a component module and returns its component class, if any.
  *
  * The class may be the module's default export or a named export carrying
- * `@TagMapping` metadata. `undefined` when the module exposes neither (the
+ * `@tagMapping` metadata. `undefined` when the module exposes neither (the
  * module's side effect — `customElements.define` — is the registration; the
  * tag falls back to the view name).
  *
@@ -59,11 +59,11 @@ function tagFor(cls: unknown, fallback: string): string {
  */
 async function loadComponentClass(path: string): Promise<Constructable<HTMLElement> | undefined> {
     const module: ComponentModule = await import(/* @vite-ignore */ path);
-    if (typeof module.default === 'function' && TagMapping.has(module.default as object)) {
+    if (typeof module.default === 'function' && tagMapping.has(module.default as object)) {
         return module.default as Constructable<HTMLElement>;
     }
     for (const value of Object.values(module)) {
-        if (typeof value === 'function' && TagMapping.has(value as object)) {
+        if (typeof value === 'function' && tagMapping.has(value as object)) {
             return value as Constructable<HTMLElement>;
         }
     }
@@ -116,7 +116,7 @@ export class WebComponentViewResolver extends AbstractPathBasedViewResolver {
     /**
      * Loads the `WebComponentView` for a name.
      *
-     * With a registry entry the tag comes from the entry's `@TagMapping`
+     * With a registry entry the tag comes from the entry's `@tagMapping`
      * metadata (importing the module when the entry is a path); without an
      * entry the name is the tag.
      *

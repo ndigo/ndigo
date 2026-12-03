@@ -1,6 +1,6 @@
 /**
  */
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { toAccountShellRoute, toTodoShellRoute } from './shell-composition';
 import './shell-nav-view';
 
@@ -28,7 +28,7 @@ interface TodoItemElement extends HTMLElement {
     index: number;
 }
 
-@TagMapping('todo-app')
+@tagMapping('todo-app')
 export default class MyTodoApp extends AbstractWebComponent {
     #list: TodoItem[] = [];
     #filter: 'all' | 'active' | 'completed' = 'all';

@@ -4,50 +4,50 @@ import { describe, it, expect } from 'vitest';
 import { Route } from '@ndigo/router';
 import { WebComponentView } from '../src/view';
 import { DOMElementViewTarget, likeDOMViewTarget } from '../src/engine';
-import { TagMapping } from '../src/tag-mapping';
-import { ViewMapping } from '../src/view-mapping';
+import { tagMapping } from '../src/tag-mapping';
+import { viewMapping } from '../src/view-mapping';
 
 const mockRoute = { path: '/test' } as Route;
 
-// ── TagMapping Decorator ─────────────────────────────────────────
+// ── tagMapping Decorator ─────────────────────────────────────────
 
-describe('TagMapping', () => {
+describe('tagMapping', () => {
     it('stores tag name in constructor metadata', () => {
-        @TagMapping('my-element')
+        @tagMapping('my-element')
         class MyElement extends HTMLElement {}
 
-        expect(TagMapping.get(MyElement)).toBe('my-element');
-        expect(TagMapping.has(MyElement)).toBe(true);
+        expect(tagMapping.get(MyElement)).toBe('my-element');
+        expect(tagMapping.has(MyElement)).toBe(true);
     });
 
     it('deletes tag mapping from metadata', () => {
-        @TagMapping('temp-element')
+        @tagMapping('temp-element')
         class TempElement extends HTMLElement {}
 
-        TagMapping.delete(TempElement);
-        expect(TagMapping.get(TempElement)).toBeUndefined();
-        expect(TagMapping.has(TempElement)).toBe(false);
+        tagMapping.delete(TempElement);
+        expect(tagMapping.get(TempElement)).toBeUndefined();
+        expect(tagMapping.has(TempElement)).toBe(false);
     });
 
     it('returns undefined for classes without tag mapping', () => {
         class PlainElement extends HTMLElement {}
-        expect(TagMapping.get(PlainElement)).toBeUndefined();
-        expect(TagMapping.has(PlainElement)).toBe(false);
+        expect(tagMapping.get(PlainElement)).toBeUndefined();
+        expect(tagMapping.has(PlainElement)).toBe(false);
     });
 
-    it('TagMapping.has returns true for decorated class', () => {
-        @TagMapping('has-element')
+    it('tagMapping.has returns true for decorated class', () => {
+        @tagMapping('has-element')
         class HasElement extends HTMLElement {}
 
-        expect(TagMapping.has(HasElement)).toBe(true);
+        expect(tagMapping.has(HasElement)).toBe(true);
     });
 
     it('setting tag mapping via define stores on the constructor', () => {
         class DynamicElement extends HTMLElement {}
-        TagMapping.define('dynamic-element', DynamicElement);
-        expect(TagMapping.get(DynamicElement)).toBe('dynamic-element');
+        tagMapping.define('dynamic-element', DynamicElement);
+        expect(tagMapping.get(DynamicElement)).toBe('dynamic-element');
 
-        TagMapping.delete(DynamicElement);
+        tagMapping.delete(DynamicElement);
     });
 
     it('defines the custom element in the browser registry', () => {
@@ -57,38 +57,38 @@ describe('TagMapping', () => {
     });
 });
 
-// ── ViewMapping Decorator ─────────────────────────────────────────
+// ── viewMapping Decorator ─────────────────────────────────────────
 
-describe('ViewMapping', () => {
+describe('viewMapping', () => {
     it('stores view name in constructor metadata', () => {
-        @ViewMapping('myView')
+        @viewMapping('myView')
         class MyView {}
 
-        expect(ViewMapping.get(MyView)).toBe('myView');
-        expect(ViewMapping.has(MyView)).toBe(true);
+        expect(viewMapping.get(MyView)).toBe('myView');
+        expect(viewMapping.has(MyView)).toBe(true);
     });
 
     it('deletes view mapping from metadata', () => {
-        @ViewMapping('tempView')
+        @viewMapping('tempView')
         class TempView {}
 
-        ViewMapping.delete(TempView);
-        expect(ViewMapping.get(TempView)).toBeUndefined();
-        expect(ViewMapping.has(TempView)).toBe(false);
+        viewMapping.delete(TempView);
+        expect(viewMapping.get(TempView)).toBeUndefined();
+        expect(viewMapping.has(TempView)).toBe(false);
     });
 
     it('returns undefined for classes without view mapping', () => {
         class PlainClass {}
-        expect(ViewMapping.get(PlainClass)).toBeUndefined();
-        expect(ViewMapping.has(PlainClass)).toBe(false);
+        expect(viewMapping.get(PlainClass)).toBeUndefined();
+        expect(viewMapping.has(PlainClass)).toBe(false);
     });
 
     it('setting view mapping via define stores on the constructor', () => {
         class DynamicClass {}
-        ViewMapping.define('dynamicView', DynamicClass);
-        expect(ViewMapping.get(DynamicClass)).toBe('dynamicView');
+        viewMapping.define('dynamicView', DynamicClass);
+        expect(viewMapping.get(DynamicClass)).toBe('dynamicView');
 
-        ViewMapping.delete(DynamicClass);
+        viewMapping.delete(DynamicClass);
     });
 });
 

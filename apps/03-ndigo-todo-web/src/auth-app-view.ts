@@ -1,6 +1,6 @@
 /**
  */
-import { TagMapping } from '@ndigo/view-webcomponent';
+import { tagMapping } from '@ndigo/view-webcomponent';
 import { authClient, login } from './auth-store';
 
 type AuthPage = 'login' | 'profile' | 'admin' | 'forbidden';
@@ -43,7 +43,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
  * profile/admin before navigation reaches this view; login performs the demo
  * credential check and sends the user on to the profile page.
  */
-@TagMapping('auth-app')
+@tagMapping('auth-app')
 class AuthApp extends HTMLElement {
     #page: AuthPage = 'login';
 

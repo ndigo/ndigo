@@ -455,6 +455,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@ndigo/view-webcomponent`: the `@TagMapping` and `@ViewMapping` decorators
+  are renamed to `@tagMapping` and `@viewMapping`, matching the camelCase
+  decorator convention every other Ndigo decorator follows (the old exports
+  are removed — update imports and usages; the decorators' callable-object
+  helpers `define`/`delete`/`of` are unchanged). Pre-1.0 breaking rename; see
+  the [web components guide](docs/guides/building-a-browser-app.md).
 - `ndigo inspect` derives routes and handler mappings from the live
   application context instead of requiring a separately wired inspection
   source. Explicit `routes` / `mappings` inputs still win, and an explicit

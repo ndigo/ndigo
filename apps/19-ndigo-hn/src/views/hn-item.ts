@@ -6,7 +6,7 @@
  * snapshot and then revalidates over the network updates in place.
  */
 import { effect } from '@ndigo/signals';
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import type { HnItem } from '../hn-types';
 import { COMMENT_MAX_DEPTH, type HnItemState } from '../services/hn-service';
 import type { ItemModel } from './models';
@@ -23,7 +23,7 @@ import {
     textParagraphs,
 } from './chrome';
 
-@TagMapping('hn-item')
+@tagMapping('hn-item')
 export default class HnItemView extends AbstractWebComponent {
     #model: ItemModel | null = null;
     #stop: (() => void) | null = null;

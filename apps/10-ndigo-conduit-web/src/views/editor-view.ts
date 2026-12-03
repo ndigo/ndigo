@@ -9,7 +9,7 @@
  * (`parseTags`: trimmed, de-duplicated, empties dropped) before they reach the
  * API.
  */
-import { AbstractWebComponent, TagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
 import { ACTIONS } from '../app/conduit-events';
 import { create, textField } from '../lib/dom';
 import { parseTags } from '../lib/format';
@@ -22,7 +22,7 @@ const FIELD_KEYS = ['title', 'description', 'body', 'tagList'] as const;
 /** The editor form's draft fields. */
 type DraftKey = (typeof FIELD_KEYS)[number];
 
-@TagMapping('conduit-editor')
+@tagMapping('conduit-editor')
 export default class EditorView extends AbstractWebComponent {
     #model: EditorModel | null = null;
     #seededSlug: string | null | undefined;

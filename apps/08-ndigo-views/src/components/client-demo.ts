@@ -4,7 +4,7 @@ import { ROOT_CONTEXT, trace, type Span } from '@opentelemetry/api';
 import { CacheInterceptor, HTTP, TraceHeaderInterceptor } from '@ndigo/http';
 import { memoize } from '@ndigo/cache';
 import { RetryOnOfflineInterceptor } from '@ndigo/platform-web';
-import { TagMapping } from '@ndigo/view-webcomponent';
+import { tagMapping } from '@ndigo/view-webcomponent';
 import { getErrorMessage } from '@ndigo/util';
 
 /**
@@ -16,7 +16,7 @@ import { getErrorMessage } from '@ndigo/util';
  * (cross-user cache hits are a security bug) and the refresh reaches the
  * network again.
  *
- * Resolved like the shell: `@TagMapping` metadata + eager registry entry
+ * Resolved like the shell: `@tagMapping` metadata + eager registry entry
  * (`clientDemo` → this class) in ViewsAppConfiguration.
  *
  * Render contract: the view engine drives components by assigning `model`
@@ -54,7 +54,7 @@ const derivePayload = memoize(
     { ttl: 60_000 }
 );
 
-@TagMapping('ndigo-views-client')
+@tagMapping('ndigo-views-client')
 export class ClientDemoComponent extends HTMLElement {
     #started = false;
     #status = 'loading…';

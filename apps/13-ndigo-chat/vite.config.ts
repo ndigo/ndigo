@@ -7,7 +7,7 @@ import { defineConfig } from 'vite';
 import { lowerDecorators } from '../../scripts/vite-plugin-lower-decorators.mjs';
 
 export default defineConfig({
-    // TC39 decorators (`@TagMapping`) must be lowered for browsers; Vite 8's
+    // TC39 decorators (`@tagMapping`) must be lowered for browsers; Vite 8's
     // oxc transform passes them through unchanged.
     plugins: [lowerDecorators()],
     build: {

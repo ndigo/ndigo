@@ -288,7 +288,7 @@ describe('plan and apply', () => {
         const dir = createApp({ '@ndigo/jobs': 'x' });
         const jobs = catalog.capabilities.find((capability) => capability.id === 'background-jobs');
         if (jobs === undefined) throw new Error('missing background-jobs capability');
-        const execution = planCapability(jobs, { dir, mode: 'apply' });
+        const execution = planCapability(jobs, { dir, mode: 'apply', variables: {} });
         const applied = await applyCapability(execution, { dir, skipInstall: true });
         expect(applied.written).toEqual(['src/jobs.ts', 'src/jobs-verify.ts']);
         expect(applied.edited).toEqual(['package.json#/scripts/jobs:verify']);
@@ -299,7 +299,7 @@ describe('plan and apply', () => {
         const dir = createApp({ '@ndigo/ai': 'x', '@ndigo/ai-sdk': 'x' });
         const model = catalog.capabilities.find((capability) => capability.id === 'agent-model');
         if (model === undefined) throw new Error('missing agent-model capability');
-        const execution = planCapability(model, { dir, mode: 'apply' });
+        const execution = planCapability(model, { dir, mode: 'apply', variables: {} });
         const applied = await applyCapability(execution, { dir, skipInstall: true });
         expect(applied.written).toEqual(['src/ai-config.ts', 'src/ai-verify.ts']);
         expect(applied.edited).toEqual(['package.json#/scripts/agent-model:verify']);

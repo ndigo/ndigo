@@ -567,6 +567,8 @@ describe('transactional apply', () => {
                 name: 'CapabilityApplyError',
                 step: 'install',
                 rolledBack: true,
+                // The pre-1.0 resolution hint rides on @ndigo/* install failures.
+                message: expect.stringContaining('consumer mirror'),
             });
         } finally {
             process.env.PATH = savedPath;
@@ -653,6 +655,7 @@ describe('transactional apply', () => {
             expect(document.rolledBack).toBe(true);
             expect(document.failedStep).toBe('install');
             expect(document.error).toContain('npm install failed');
+            expect(document.error).toContain('consumer mirror');
         } finally {
             process.env.PATH = savedPath;
         }

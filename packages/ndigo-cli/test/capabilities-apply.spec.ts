@@ -284,6 +284,17 @@ describe('plan and apply', () => {
         );
     });
 
+    it('applies background-jobs with its behavioral verifier', async () => {
+        const dir = createApp({ '@ndigo/jobs': 'x' });
+        const jobs = catalog.capabilities.find((capability) => capability.id === 'background-jobs');
+        if (jobs === undefined) throw new Error('missing background-jobs capability');
+        const execution = planCapability(jobs, { dir, mode: 'apply' });
+        const applied = await applyCapability(execution, { dir, skipInstall: true });
+        expect(applied.written).toEqual(['src/jobs.ts', 'src/jobs-verify.ts']);
+        expect(applied.edited).toEqual(['package.json#/scripts/jobs:verify']);
+        expect(readFileSync(join(dir, 'src', 'jobs-verify.ts'), 'utf8')).toContain('jobs.verify.probe');
+    });
+
     it('plans missing dependencies without installing when asked to skip', async () => {
         const dir = createApp();
         const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });

@@ -182,7 +182,8 @@ The fixture is the freshness contract: it boots what the capability writes.
 the framework's memory default with the Redis-backed manager. The fixture boots
 the applied configuration, so `app-boot` exercises the constructor and the
 namespace validation. `background-jobs` ([Background Jobs](jobs-and-outbox.md)) follows the same shape with a
-sample `@jobHandler` worker and an explicit `startJobs` helper — see both
+sample `@jobHandler` worker, an explicit `startJobs` helper, and a
+`jobs:verify` round-trip that proves the runner delivered a probe job — see both
 directories for the reference implementations of every rule above.
 
 ## See also

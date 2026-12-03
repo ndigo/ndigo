@@ -1,0 +1,75 @@
+/**
+ * Behavioral smoke for the background-jobs capability: boot a context with the
+ * shipped `JobsConfiguration`, confirm the sample worker was discovered,
+ * round-trip one job through the queue and the explicitly started runner, and
+ * close.
+ */
+import assert from 'node:assert/strict';
+import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { configuration, entry } from '@ndigo/context';
+import { JOB_HANDLER_REGISTRY, JOB_QUEUE, jobHandler } from '@ndigo/jobs';
+import { createNodeContext, NodeAutoConfiguration } from '@ndigo/platform-node';
+import { JobsConfiguration, startJobs } from './jobs.js';
+
+/** The file the probe handler writes; its content proves delivery. */
+const OUT = join(tmpdir(), `ndigo-jobs-verify-${process.pid}.out`);
+
+/**
+ * The probe's own worker: unlike the shipped sample, it leaves an observable
+ * trace, so the check proves the runner executed the handler.
+ */
+class ProbeWorker {
+    /**
+     * Records the delivery.
+     */
+    @jobHandler('jobs.verify.probe', { maxAttempts: 1, timeoutMs: 5_000 })
+    async ping(): Promise<void> {
+        appendFileSync(OUT, 'ok');
+    }
+}
+
+/**
+ * The probe's wiring.
+ */
+@configuration
+class ProbeConfiguration {
+    /**
+     * @returns The probe worker.
+     */
+    @entry()
+    probeWorker(): ProbeWorker {
+        return new ProbeWorker();
+    }
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+const context = await createNodeContext([NodeAutoConfiguration, JobsConfiguration, ProbeConfiguration]);
+try {
+    const types = context.getValue(JOB_HANDLER_REGISTRY).handlers.map((handler) => handler.type);
+    assert.ok(
+        types.includes('email.send'),
+        `the shipped worker was not discovered — registered handlers: ${types.join(', ')}`
+    );
+
+    rmSync(OUT, { force: true });
+    await context.getValue(JOB_QUEUE).enqueue({ type: 'jobs.verify.probe', payload: {} });
+    startJobs(context);
+
+    // The runner polls on its own interval; wait for the probe's trace.
+    for (let waited = 0; waited < 10_000 && !existsSync(OUT); waited += 100) {
+        // oxlint-disable-next-line no-await-in-loop -- polling wait: each sleep must observe the previous interval's write
+        await sleep(100);
+    }
+    assert.equal(
+        existsSync(OUT) ? readFileSync(OUT, 'utf8') : '',
+        'ok',
+        'the runner did not deliver the probe job within 10 s'
+    );
+    process.stdout.write('jobs:verify: ok\n');
+} finally {
+    rmSync(OUT, { force: true });
+    context.close();
+}

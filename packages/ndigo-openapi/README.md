@@ -49,10 +49,15 @@ automatically:
 
 ```ts
 import { apiDocs } from '@ndigo/openapi';
+import { getMapping } from '@ndigo/dispatcher';
 
-@getMapping('/reports')
-@apiDocs({ summary: 'List reports', tags: ['reports'], operationId: 'listReports' })
-list() { … }
+class ReportsController {
+    @getMapping('/reports')
+    @apiDocs({ summary: 'List reports', tags: ['reports'], operationId: 'listReports' })
+    list() {
+        /* … */
+    }
+}
 ```
 
 `hidden: true` drops an operation from the spec; `summary`, `description`,

@@ -195,10 +195,15 @@ session; `@authorized('admin')` also requires that exact role. The guard returns
 the role.
 
 ```typescript
-@authenticated
-@getMapping('/admin')
-admin() {
-    return { ok: true };
+import { authenticated } from '@ndigo/auth-core';
+import { getMapping } from '@ndigo/dispatcher';
+
+class AdminController {
+    @authenticated
+    @getMapping('/admin')
+    admin() {
+        return { ok: true };
+    }
 }
 ```
 

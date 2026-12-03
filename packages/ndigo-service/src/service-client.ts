@@ -202,9 +202,10 @@ async function* streamCall(
 /**
  * Builds a runtime service client from `@service`/`@*Call` metadata.
  *
- * @param target - The `@service`-decorated class/interface constructor or object.
+ * @param target - The `@service`-decorated class constructor.
  * @param http - The `@ndigo/http` client to delegate calls through.
- * @returns A proxy implementing the declared service methods.
+ * @returns A proxy implementing the declared service methods — the instance
+ *   shape every `@ndigo/service` consumer sees.
  *
  * @example
  * ```ts
@@ -212,7 +213,10 @@ async function* streamCall(
  * const account = await accounts.getById(42);
  * ```
  */
-export function serviceClient<T extends object>(target: T, http?: HTTP): T {
+export function serviceClient<T extends abstract new (...args: never) => object>(
+    target: T,
+    http?: HTTP
+): InstanceType<T> {
     const config = getServiceConfig(target as object);
     if (!config) {
         throw new IllegalStateError(
@@ -290,5 +294,5 @@ export function serviceClient<T extends object>(target: T, http?: HTTP): T {
                 });
             };
         },
-    }) as T;
+    }) as InstanceType<T>;
 }

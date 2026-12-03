@@ -58,11 +58,19 @@ Targeters are ordered and the first non-`null` answer wins:
 
 ```ts
 import { FixedViewTargeter, ViewTargeterComposite, likeViewTarget } from '@ndigo/view';
+import { PathRoute } from '@ndigo/router';
 
+const home = { prepare: () => {}, commit: () => {}, clear: () => {} };
 const chain = new ViewTargeterComposite([
-    new FixedViewTargeter(captureTarget), // tests / single-surface apps
+    new FixedViewTargeter(home), // tests / single-surface apps
 ]);
-const target = await chain.resolveViewTarget({ route, viewName: 'home', view, model, language: 'en' });
+const target = await chain.resolveViewTarget({
+    route: new PathRoute('/'),
+    viewName: 'home',
+    view: null,
+    model: null,
+    language: 'en',
+});
 ```
 
 The dispatcher consults, in order: `ModelAndView.viewTarget`, a route

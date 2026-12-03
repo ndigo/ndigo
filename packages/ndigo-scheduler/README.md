@@ -18,7 +18,7 @@ pnpm add @ndigo/scheduler
 import { scheduled } from '@ndigo/scheduler';
 
 class Maintenance {
-    @scheduled(cron: '*/30 * * * * *') // croner: 5/6/7-field syntax, auto-detected
+    @scheduled('*/30 * * * * *') // croner: 5/6/7-field syntax, auto-detected
     purge() {
         // …
     }

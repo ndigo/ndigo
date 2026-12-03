@@ -38,7 +38,7 @@ import { AuthRegistry } from '@ndigo/auth-core';
 
 const adapter = AuthRegistry.getAdapter('oidc');
 if (adapter) {
-    const result = await adapter.authenticate({ username, password });
+    const result = await adapter.authenticate({ username: 'ada', password: 'correct horse battery staple' });
     console.log(result.principal);
 }
 ```
@@ -46,9 +46,9 @@ if (adapter) {
 ### Checking Roles
 
 ```typescript
-import { Principal } from '@ndigo/auth-core';
+import { DefaultPrincipal } from '@ndigo/auth-core';
 
-const principal: Principal = {/* ... */};
+const principal = new DefaultPrincipal('usr_42', 'Ada Lovelace', ['admin'], ['profile:read']);
 
 if (principal.hasRole('admin')) {
     // User is an admin

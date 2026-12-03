@@ -60,7 +60,7 @@ class PlainAPI {
 describe('resilient service client composition ( demo gate)', () => {
     test('retry intercepts validation failures through the service client', async () => {
         fetchMock.mockResolvedValue(invalidBody());
-        const api = interceptMethods(serviceClient(ResilientAPI, http) as unknown as ResilientAPI, [
+        const api = interceptMethods(serviceClient(ResilientAPI, http), [
             { when: hasAnnotation(retry), use: new RetryInterceptor() },
         ]);
 
@@ -70,7 +70,7 @@ describe('resilient service client composition ( demo gate)', () => {
 
     test('the circuit opens after the threshold and fails fast', async () => {
         fetchMock.mockResolvedValue(invalidBody());
-        const api = interceptMethods(serviceClient(ResilientAPI, http) as unknown as ResilientAPI, [
+        const api = interceptMethods(serviceClient(ResilientAPI, http), [
             { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
         ]);
 
@@ -84,7 +84,7 @@ describe('resilient service client composition ( demo gate)', () => {
     test('retry sits inside the circuit: one chain pass counts one failure', async () => {
         fetchMock.mockResolvedValue(invalidBody());
         // Equal order keeps registration order: the circuit wraps retry.
-        const api = interceptMethods(serviceClient(ResilientAPI, http) as unknown as ResilientAPI, [
+        const api = interceptMethods(serviceClient(ResilientAPI, http), [
             { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
             { when: hasAnnotation(retry), use: new RetryInterceptor() },
         ]);

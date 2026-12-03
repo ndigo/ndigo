@@ -1869,6 +1869,9 @@ importers:
         specifier: ^7.0.166
         version: 7.0.166(zod@4.6.7)
     devDependencies:
+      '@ai-sdk/openai-compatible':
+        specifier: ^2.0.38
+        version: 2.0.92(zod@4.6.7)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2099,6 +2102,10 @@ importers:
       i18next:
         specifier: ^26.7.1
         version: 26.7.1(typescript@7.0.2)
+    devDependencies:
+      i18next-http-backend:
+        specifier: ^4.1.2
+        version: 4.1.2
 
   packages/ndigo-context:
     dependencies:
@@ -7936,6 +7943,10 @@ packages:
 
   hyperid@4.0.0:
     resolution: {integrity: sha512-vjhh0CG44/iGjcNEjebL0BpRDR+C7d1KZ1Yqf92ralTOO5JjZiGHQT0bjDaKuNu1kk3jB+5jGFhNbxkT0wcQmA==}
+
+  i18next-http-backend@4.1.2:
+    resolution: {integrity: sha512-AwcMCsyzucO7puxbqlGARIkmV4DD4wjC6hOEBq6u8x1f+3CGT5kQGmXPIYsV/r48WCBAyWT+TK4gmCz0bx3lNg==}
+    engines: {node: '>=18'}
 
   i18next@26.7.1:
     resolution: {integrity: sha512-cX+3RRVczel/V2kCMTACckSGSpqgtWYEA6beXNYVms7dOQiHojdPYHD26lT4IKimNeoGWrLvtPgjftbRvmZJVw==}
@@ -15036,6 +15047,8 @@ snapshots:
   hyperid@4.0.0:
     dependencies:
       buffer: 6.0.3
+
+  i18next-http-backend@4.1.2: {}
 
   i18next@26.7.1(typescript@7.0.2):
     optionalDependencies:

@@ -129,14 +129,9 @@ export class ResilienceLab extends AsApplicationContextAware(Object) implements 
         super();
         this.#tracker = new BreakerStateTracker({ now: () => this.#clock.now(), observer: this });
         this.#transport = loopbackFetch(port);
-        // `serviceClient` is declared `(target: T) => T`, but a decorated class
-        // is passed by its constructor while the value it hands back is the
-        // *instance* — the shape every `@ndigo/service` consumer sees (see the
-        // package README). One named cast keeps `#client` on the instance type.
-        const target = UpstreamAPI as unknown as UpstreamAPI;
         this.#client = interceptMethods(
             serviceClient(
-                target,
+                UpstreamAPI,
                 HTTP.create({
                     baseURL: UPSTREAM_ORIGIN,
                     fetch: (input, init) => this.#transport(input, init),

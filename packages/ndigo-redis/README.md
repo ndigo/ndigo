@@ -58,9 +58,9 @@ await manager.connect();
 const users = manager.getCache<{ name: string }>('users'); // synchronous local lookup
 await users.set('42', { name: 'Ada' }, 30_000);
 const user = await users.get('42');
-if (user !== CacheMiss.INSTANCE) console.log(user.name);
+if (!(user instanceof CacheMiss)) console.log(user.name);
 await users.delete('42');
-await manager.close(); // stop producers first, then await drain and socket shutdown
+await manager.destroy(); // seals the manager, then destroys the connection
 ```
 
 Two managers with the same namespace/cache name observe the same backend

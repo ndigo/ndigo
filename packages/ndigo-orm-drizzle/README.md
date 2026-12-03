@@ -131,15 +131,16 @@ An `@entry` method receives no arguments. To consume the data source, extend
 construction, so do not read it in a field initializer or the constructor:
 
 ```ts
-import { AsApplicationContextAware, configuration, entry } from '@ndigo/context';
-import { DATA_SOURCE } from '@ndigo/orm';
+import { AsApplicationContextAware, configuration, ContextToken, entry } from '@ndigo/context';
 import { DrizzleDataSource } from '@ndigo/orm-drizzle';
+
+const DRIZZLE_DATA_SOURCE = new ContextToken<DrizzleDataSource>('drizzleDataSource');
 
 class IncidentRepository extends AsApplicationContextAware(class {}) {
     #dataSource?: DrizzleDataSource;
 
     get dataSource(): DrizzleDataSource {
-        return (this.#dataSource ??= this.applicationContext!.getValue(DATA_SOURCE) as DrizzleDataSource);
+        return (this.#dataSource ??= this.applicationContext!.getValue(DRIZZLE_DATA_SOURCE));
     }
 }
 
@@ -186,8 +187,8 @@ import { LibSQLSessionStore } from '@ndigo/orm-drizzle';
 const sessions = new LibSQLSessionStore({ url: 'file:./sessions.db', maxSessions: 512 });
 await sessions.initialize(); // explicit application provisioning/startup
 // Pass sessions to your credentials adapter and cookie-session interceptor.
-// Register sessions as a container value, or close it after draining consumers:
-sessions.close();
+// Register sessions as a container value, or dispose it after draining consumers:
+sessions.dispose();
 ```
 
 Construction performs no SQL. `initialize()` explicitly and idempotently

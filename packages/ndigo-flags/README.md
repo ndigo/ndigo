@@ -30,7 +30,9 @@ import { whenFeature } from '@ndigo/flags';
 class TodoController {
     @whenFeature('todo.dueDates')
     @routeMapping('/todo/due')
-    async dueDates() { … }
+    async dueDates() {
+        /* … */
+    }
 }
 ```
 
@@ -52,7 +54,9 @@ Programmatic checks (service methods, view logic):
 import { FLAG_EVALUATOR } from '@ndigo/flags';
 
 const evaluation = await evaluator.evaluate('todo.dueDates', false);
-if (evaluation.value) { … }
+if (evaluation.value) {
+    /* … */
+}
 ```
 
 ## The SPI

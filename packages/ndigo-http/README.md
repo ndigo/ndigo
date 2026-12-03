@@ -24,7 +24,7 @@ const api = HTTP.create({
     headers: { 'Content-Type': 'application/json' },
 });
 
-const res = await api.request('GET', '/users/42');
+const res = await api.request('/users/42', { method: 'GET' });
 ```
 
 ## Usage

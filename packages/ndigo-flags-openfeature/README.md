@@ -91,7 +91,7 @@ await OpenFeature.setProviderAndWait(
         betaUI: { variants: { on: true, off: false }, defaultVariant: 'off', disabled: false },
     })
 );
-await OpenFeature.setContext({ targetingKey: userId, plan }); // static context
+await OpenFeature.setContext({ targetingKey: 'usr_42', plan: 'pro' }); // static context
 
 const evaluator = new WebOpenFeatureFlagEvaluator();
 const { value } = await evaluator.evaluate('betaUI', false);

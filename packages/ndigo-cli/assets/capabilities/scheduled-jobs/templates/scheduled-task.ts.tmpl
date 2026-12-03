@@ -1,0 +1,23 @@
+/**
+ * A scheduled task: `@scheduled` methods on registered entries are discovered
+ * at refresh and run by the shared task scheduler. The run counter is
+ * observable so tests can drive the deterministic fixed-clock tick.
+ */
+import '@tsmetadata/polyfill';
+import { ContextToken } from '@ndigo/context';
+import { scheduled } from '@ndigo/scheduler';
+
+/** Typed handle for the sample task, so tests can read its counter. */
+export const SCHEDULED_TASK = new ContextToken<ScheduledTask>('scheduledTask');
+
+/** The sample task: one run every five seconds while the scheduler runs. */
+export class ScheduledTask {
+    /** How many times the task has run. */
+    runs = 0;
+
+    /** Replace the body with the real recurring work. */
+    @scheduled('*/5 * * * * *')
+    tick(): void {
+        this.runs += 1;
+    }
+}

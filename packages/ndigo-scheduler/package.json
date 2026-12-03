@@ -42,5 +42,10 @@
     "@opentelemetry/api": "catalog:",
     "@tsmetadata/polyfill": "catalog:",
     "croner": "^11.0.0"
+  },
+  "ndigo": {
+    "capabilities": [
+      "scheduled-jobs"
+    ]
   }
 }

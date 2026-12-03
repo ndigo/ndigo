@@ -1,0 +1,28 @@
+/**
+ * Behavioral smoke for the scheduled-jobs capability: boot the app's
+ * composition root (the capability is mounted through `assemblies.json`),
+ * stop the wall-clock loop so the tick is deterministic, advance the
+ * scheduler to a due instant, and assert the registered task ran.
+ */
+import assert from 'node:assert/strict';
+import { TASK_SCHEDULER } from '@ndigo/scheduler';
+import { {{application}} } from './{{applicationFile}}.js';
+import { SCHEDULED_TASK } from './scheduled-task.js';
+
+const app = await {{application}}({ port: 0 });
+try {
+    const scheduler = app.context.getValue(TASK_SCHEDULER);
+    // Deterministic: the explicit tick below is the only thing that runs.
+    scheduler.stop();
+
+    const task = app.context.getValue(SCHEDULED_TASK);
+    const before = task.runs;
+    const due = new Date(Date.now() + 10_000);
+    const fired = await scheduler.tick(due);
+
+    assert.ok(fired >= 1, 'the scheduler must report the due task on the tick');
+    assert.equal(task.runs, before + 1, 'the registered task must run exactly once on the tick');
+    process.stdout.write('scheduled-jobs:verify: ok\n');
+} finally {
+    await app.close();
+}

@@ -11,6 +11,10 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 - `@ndigo/platform-node/node-auto-configuration`
 
+## Capabilities
+
+- `sse-stream` — Add a Server-Sent Events feed with monotonic ids, bounded replay, and per-client backpressure. Packages: `@ndigo/platform-node`. Guide: `typed-service-clients-and-sse`.
+
 ## Public exports
 
 - `argumentValueConverters`

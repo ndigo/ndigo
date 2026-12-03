@@ -79,6 +79,14 @@
       "surfaces": []
     },
     {
+      "name": "@ndigo/platform-node",
+      "description": "Node.js platform adapter for Ndigo — HTTP server, auto-configuration, static files, multipart",
+      "capabilities": [
+        "sse-stream"
+      ],
+      "surfaces": []
+    },
+    {
       "name": "@ndigo/redis",
       "description": "Node-only Redis connections, namespaced shared cache adapters, WebSocket pub/sub fan-out, distributed-lock/job drivers, and the shared-store rate limiter for Ndigo",
       "capabilities": [

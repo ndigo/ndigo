@@ -1,0 +1,105 @@
+/**
+ * Behavioral smoke for the SSE capability: snapshot, live frame, exact replay.
+ */
+import assert from 'node:assert/strict';
+import { {{application}} } from '../{{applicationFile}}.js';
+
+interface Frame {
+    id?: string;
+    event?: string;
+    data?: unknown;
+}
+
+class Reader {
+    readonly #reader: ReadableStreamDefaultReader<Uint8Array>;
+    readonly #decoder = new TextDecoder();
+    #buffer = '';
+
+    constructor(response: Response) {
+        if (response.body === null) throw new Error('SSE response has no body');
+        this.#reader = response.body.getReader();
+    }
+
+    async next(timeoutMs = 10_000): Promise<Frame> {
+        const deadline = Date.now() + timeoutMs;
+        for (;;) {
+            const boundary = this.#buffer.indexOf('\n\n');
+            if (boundary !== -1) {
+                const raw = this.#buffer.slice(0, boundary);
+                this.#buffer = this.#buffer.slice(boundary + 2);
+                const frame = this.#parse(raw);
+                if (frame !== undefined) return frame;
+                continue;
+            }
+            const remaining = deadline - Date.now();
+            if (remaining <= 0) throw new Error('timed out waiting for an SSE frame');
+            const read = await Promise.race([
+                this.#reader.read(),
+                new Promise<{ timeout: true }>((resolve) => setTimeout(() => resolve({ timeout: true }), remaining)),
+            ]);
+            if ('timeout' in read) throw new Error('timed out waiting for an SSE frame');
+            if (read.done) throw new Error('SSE stream ended early');
+            this.#buffer += this.#decoder.decode(read.value, { stream: true }).replace(/\r\n/g, '\n');
+        }
+    }
+
+    #parse(raw: string): Frame | undefined {
+        let id: string | undefined;
+        let event: string | undefined;
+        const data: string[] = [];
+        for (const line of raw.split('\n')) {
+            if (line === '' || line.startsWith(':')) continue;
+            const colon = line.indexOf(':');
+            const field = colon === -1 ? line : line.slice(0, colon);
+            const value = (colon === -1 ? '' : line.slice(colon + 1)).replace(/^ /, '');
+            if (field === 'id') id = value;
+            else if (field === 'event') event = value;
+            else if (field === 'data') data.push(value);
+        }
+        if (id === undefined && event === undefined) return undefined;
+        return { id, event, data: data.length > 0 ? JSON.parse(data.join('\n')) : undefined };
+    }
+}
+
+const app = await {{application}}({ port: 0 });
+const base = `http://127.0.0.1:${app.port}`;
+
+async function open(lastEventId?: number): Promise<Reader> {
+    const headers: Record<string, string> = { accept: 'text/event-stream' };
+    if (lastEventId !== undefined) headers['last-event-id'] = String(lastEventId);
+    const response = await fetch(`${base}/feed/events`, { headers });
+    assert.equal(response.status, 200, 'the feed must answer 200');
+    return new Reader(response);
+}
+
+async function post(body: string): Promise<void> {
+    const response = await fetch(`${base}/feed/messages`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ body }),
+    });
+    assert.equal(response.status, 201, 'the append must answer 201');
+}
+
+try {
+    const first = await open();
+    const snapshot = await first.next();
+    assert.equal(snapshot.event, 'snapshot');
+    const cursor = Number(snapshot.id);
+
+    await post('first');
+    const live = await first.next();
+    assert.equal(live.event, 'feed');
+    assert.equal((live.data as { body?: string }).body, 'first');
+
+    await post('second');
+    await post('third');
+    const replay = await open(cursor + 1);
+    const one = await replay.next();
+    const two = await replay.next();
+    assert.equal((one.data as { body?: string }).body, 'second');
+    assert.equal((two.data as { body?: string }).body, 'third');
+    process.stdout.write('sse:verify: ok\n');
+} finally {
+    await app.close();
+}

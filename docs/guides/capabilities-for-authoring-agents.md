@@ -55,6 +55,7 @@ that teaches it.
 | `authentication`   | `@ndigo/auth-core`, `@ndigo/auth-server`         | Adds cookie-session login/logout/me and the session guard |
 | `authorization`    | `@ndigo/auth-core`                               | Protects routes with the session and role decorators      |
 | `persistence`      | `@ndigo/orm`, `@ndigo/orm-drizzle`               | Adds a durable entity, migration, and repository          |
+| `sse-stream`       | `@ndigo/platform-node`                           | Adds an SSE feed with replay and per-client backpressure  |
 | `shared-cache`     | `@ndigo/cache`, `@ndigo/redis`                   | Swaps the in-process cache for a shared store             |
 
 Three separations keep the word useful:

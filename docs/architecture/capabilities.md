@@ -5,7 +5,7 @@ goal, the primary API or entry point, the wiring `ndigo add` performs, and the
 check `ndigo verify` runs. This page is the reader-facing list; the manifests
 under the CLI's capability assets are the source of truth.
 
-The catalog currently ships seven application capabilities and the UI item
+The catalog currently ships eight application capabilities and the UI item
 catalog. The consumer rebuild proved several more app-level behaviors that are
 not yet declared as capabilities. Both are listed here, with their status.
 

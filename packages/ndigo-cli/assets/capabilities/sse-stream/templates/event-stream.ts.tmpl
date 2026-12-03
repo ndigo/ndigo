@@ -1,0 +1,143 @@
+/**
+ * In-memory feed stream: monotonic ids, bounded history, exact replay, and
+ * per-subscriber backpressure.
+ */
+import { ContextToken } from '@ndigo/context';
+
+/** One published feed entry. */
+export interface FeedEntry {
+    sequence: number;
+    at: string;
+    body: string;
+}
+
+/** One frame for the platform SSE view. */
+export interface FeedFrame {
+    id: number;
+    event: 'snapshot' | 'feed';
+    data: unknown;
+}
+
+/** Retained events per stream. */
+export const FEED_HISTORY_LIMIT = 200;
+/** Undelivered frames per subscriber before it is detached. */
+export const FEED_QUEUE_LIMIT = 64;
+
+interface Subscriber {
+    queue: FeedFrame[];
+    waiter: (() => void) | null;
+    closed: boolean;
+}
+
+/**
+ * One process-local feed stream. State resets on restart; the HTTP endpoints
+ * remain the source of truth for durable data.
+ */
+export class EventStream {
+    readonly #history: FeedEntry[] = [];
+    readonly #subscribers = new Set<Subscriber>();
+    #sequence = 0;
+
+    /** @param body - The entry body. @returns The published entry. */
+    publish(body: string): FeedEntry {
+        const entry: FeedEntry = { sequence: ++this.#sequence, at: new Date().toISOString(), body };
+        this.#history.push(entry);
+        if (this.#history.length > FEED_HISTORY_LIMIT) this.#history.shift();
+        const frame: FeedFrame = { id: entry.sequence, event: 'feed', data: entry };
+        for (const subscriber of [...this.#subscribers]) this.#enqueue(subscriber, frame);
+        return entry;
+    }
+
+    /**
+     * Opens a subscription before the response starts reading, so no event can
+     * fall between replay and live.
+     *
+     * @param lastEventId - The client's last received id, or `undefined`.
+     * @returns The frame stream.
+     */
+    subscribe(lastEventId?: number): AsyncIterable<FeedFrame> {
+        const subscriber: Subscriber = { queue: [], waiter: null, closed: false };
+        if (lastEventId === undefined || !this.#canReplay(lastEventId)) {
+            subscriber.queue.push({
+                id: this.#sequence,
+                event: 'snapshot',
+                data: { sequence: this.#sequence, entries: [...this.#history] },
+            });
+        } else {
+            for (const entry of this.#history) {
+                if (entry.sequence > lastEventId) {
+                    subscriber.queue.push({ id: entry.sequence, event: 'feed', data: entry });
+                }
+            }
+        }
+        this.#subscribers.add(subscriber);
+        return this.#frames(subscriber);
+    }
+
+    #canReplay(lastEventId: number): boolean {
+        if (this.#history.length === 0) return lastEventId === 0;
+        const oldest = this.#history[0].sequence;
+        return lastEventId >= oldest - 1 && lastEventId <= this.#sequence;
+    }
+
+    async *#frames(subscriber: Subscriber): AsyncGenerator<FeedFrame> {
+        try {
+            for (;;) {
+                const frame = subscriber.queue.shift();
+                if (frame !== undefined) {
+                    yield frame;
+                    continue;
+                }
+                if (subscriber.closed) return;
+                await new Promise<void>((resolve) => {
+                    subscriber.waiter = resolve;
+                });
+            }
+        } finally {
+            this.#detach(subscriber);
+        }
+    }
+
+    #enqueue(subscriber: Subscriber, frame: FeedFrame): void {
+        if (subscriber.closed) return;
+        if (subscriber.queue.length >= FEED_QUEUE_LIMIT) {
+            this.#detach(subscriber);
+            return;
+        }
+        subscriber.queue.push(frame);
+        this.#wake(subscriber);
+    }
+
+    #detach(subscriber: Subscriber): void {
+        if (subscriber.closed) return;
+        subscriber.closed = true;
+        subscriber.queue.length = 0;
+        this.#subscribers.delete(subscriber);
+        this.#wake(subscriber);
+    }
+
+    #wake(subscriber: Subscriber): void {
+        const waiter = subscriber.waiter;
+        subscriber.waiter = null;
+        waiter?.();
+    }
+}
+
+/** Typed context handle for the feed stream. */
+export const FEED_STREAM = new ContextToken<EventStream>('feedStream');
+
+/**
+ * Parses the `Last-Event-ID` header or `?lastEventId=` value.
+ *
+ * @param value - The raw value.
+ * @returns The sequence, or `undefined`.
+ */
+export function parseLastEventId(value: unknown): number | undefined {
+    const candidate = Array.isArray(value) ? value[value.length - 1] : value;
+    if (typeof candidate === 'number') return Number.isSafeInteger(candidate) && candidate >= 0 ? candidate : undefined;
+    if (typeof candidate !== 'string') return undefined;
+    const trimmed = candidate.trim();
+    if (!/^\d+$/.test(trimmed)) return undefined;
+    const parsed = Number(trimmed);
+    return Number.isSafeInteger(parsed) ? parsed : undefined;
+}

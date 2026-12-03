@@ -279,6 +279,14 @@ jobs:
             pnpm test
           fi
 
+      - name: Resource-leak budgets
+        # The leak-regression spec also runs inside the platform-node suite
+        # when that package is in a PR's affected scope; this dedicated gate
+        # runs the budget lane on every PR regardless of scope, so a listener
+        # or retained-state regression fails with its own name instead of
+        # being scoped out (issue #943).
+        run: pnpm vitest run packages/ndigo-platform-node/test/leak-regression.spec.ts
+
       - name: Security-critical coverage (ratchet)
         # The scoped coverage lane (vitest.coverage.config.ts): core + the
         # auth packages under v8 with ratchet thresholds — floors set just

@@ -20,6 +20,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `untracked`
 - `Signal`
 - `SignalOptions` *(type)*
+- `ReadonlySignal` *(type)*
 - `streamToSignal` — Bridges an async iterable into a `Signal`, updating it as values arrive.
 - `eventsToSignal` — Bridges one event type of an emitter-shaped source into a signal, writing each occurrence's payload (first argument; transform for other shapes) as the signal'…
 - `signalToEvents` — Bridges a signal's changes into occurrences on an emitter-shaped sink, emitting under the given event type.

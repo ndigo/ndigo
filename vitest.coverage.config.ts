@@ -10,12 +10,16 @@ import { ndigoAliases } from './vitest.aliases';
  * work raises them. The scoped include keeps the lane fast — the rest of the
  * monorepo remains on the plain `pnpm test` lane until its thresholds are
  * earned the same way.
+ *
+ * `environment: 'node'` covers every included package (all specs run under
+ * `@vitest-environment node`); jsdom-dependent packages stay out until their
+ * floors are earned.
  */
 const FLOORS = {
-    statements: 84.5,
-    branches: 76,
-    functions: 77.5,
-    lines: 84.5,
+    statements: 87,
+    branches: 82,
+    functions: 79.5,
+    lines: 87.3,
 };
 
 export default defineConfig({
@@ -26,6 +30,7 @@ export default defineConfig({
         setupFiles: [],
         include: [
             'packages/ndigo-core/test/**/*.spec.ts',
+            'packages/ndigo-platform-node/test/**/*.spec.ts',
             'packages/ndigo-auth-core/test/**/*.spec.ts',
             'packages/ndigo-auth-server/test/**/*.spec.ts',
             'packages/ndigo-auth-client/test/**/*.spec.ts',
@@ -35,6 +40,7 @@ export default defineConfig({
             provider: 'v8',
             include: [
                 'packages/ndigo-core/src/**',
+                'packages/ndigo-platform-node/src/**',
                 'packages/ndigo-auth-core/src/**',
                 'packages/ndigo-auth-server/src/**',
                 'packages/ndigo-auth-client/src/**',

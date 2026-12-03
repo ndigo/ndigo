@@ -123,8 +123,9 @@ processes without workers.
 
 Acceptance: an enqueued job is delivered by the running worker; a poisoned
 payload does not kill the runner; attempts are observable; `pnpm test`,
-typecheck, lint, doctor, and inspect pass. `ndigo verify --capability
-background-jobs` covers boot only — a behavioral verifier is a known gap.
+typecheck, lint, doctor, and inspect pass; `ndigo verify --capability
+background-jobs` runs the shipped round-trip (worker discovered, probe job
+delivered).
 ```
 
 ### Expose the agent surface

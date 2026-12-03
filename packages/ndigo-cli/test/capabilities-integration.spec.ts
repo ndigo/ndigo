@@ -137,6 +137,11 @@ describe('capability apply (fixture app)', () => {
         const smoke = await runTsx('src/jobs-smoke.ts');
         expect(smoke.code).toBe(0);
         expect(smoke.out).toContain('jobs-smoke: ok');
+
+        // The capability's own verifier: discovered worker, delivered probe.
+        const verify = await runTsx('src/jobs-verify.ts');
+        expect(verify.code).toBe(0);
+        expect(verify.out).toContain('jobs:verify: ok');
     });
 
     it('applies agent-surface and agent-model, then reports nothing to do', async () => {

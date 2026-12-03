@@ -72,6 +72,8 @@ a relay to the queue:
 ```ts
 import { LibSQLOutboxStore } from '@ndigo/orm-drizzle';
 import { JobOutboxPublisher, OutboxRelay, JOB_QUEUE } from '@ndigo/jobs';
+import { transactional } from '@ndigo/orm';
+import type { TransactionManager } from '@ndigo/orm';
 
 const outbox = new LibSQLOutboxStore({ client: dataSource.client });
 const relay = new OutboxRelay({
@@ -80,7 +82,16 @@ const relay = new OutboxRelay({
 });
 relay.start();
 
+declare class OrderRepository {
+    save(order: Order): Promise<void>;
+}
+
+interface Order {
+    readonly id: string;
+}
+
 class OrderService {
+    readonly #repo = new OrderRepository();
     transactionManager: TransactionManager;
 
     @transactional()

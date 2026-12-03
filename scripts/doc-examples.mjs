@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * TSDoc example checker.
+ * TSDoc and README example checker.
  *
  * Extracts fenced code blocks from `@example` tags in package source, then:
  *
@@ -14,18 +14,65 @@
  * Fragments (method-level examples that reference an enclosing context) stay
  * syntax-checked only: they are intentionally partial.
  *
- * Requires built declarations (`pnpm build`) for cross-package imports to
- * resolve, the same precondition as `pnpm doc:api`.
+ * Package READMEs get the same treatment for their ```ts fences, with three
+ * adjustments for how README examples are written:
+ *
+ * - A fence that quotes a relative specifier references the reader's own
+ *   files, and a fence whose diagnostics are only `Cannot find name` uses
+ *   ambient context (`context`, `dispatcher`, ...) — both are contextual
+ *   fragments, listed as warnings, never fatal.
+ * - A `Cannot find module` failure is fatal unless the specifier is real — a
+ *   workspace package (READMEs may illustrate composition with siblings the
+ *   package itself does not depend on) or an installed dependency.
+ * - Every named import from an `@ndigo/*` specifier is checked against the
+ *   target package's declaration surface (its `exports` d.ts, via the type
+ *   checker), so renamed exports are caught even when the fence cannot
+ *   resolve from the README's own package.
+ *
+ * Every `ndigo` command span in a package README resolves against the CLI's
+ * route map, and every capability id it names resolves against the shipped
+ * catalog — the same contract `check-agent-commands.mjs` enforces on agent
+ * content.
+ *
+ * Requires built declarations (`pnpm build`) for cross-package imports and the
+ * CLI route map to resolve, the same precondition as `pnpm doc:api`.
  */
 import { createRequire } from 'node:module';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import {
+    buildCommandTree,
+    collectCatalogReferences,
+    collectCommandReferences,
+    commandTokens,
+    parseCommandSegments,
+    resolveCommand,
+} from '../tools/agent-content/_commands.mjs';
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript-6');
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const PACKAGES = join(ROOT, 'packages');
+const CLI_ENTRY = join(PACKAGES, 'ndigo-cli', 'lib', 'index.js');
+const CAPABILITIES_DIR = join(PACKAGES, 'ndigo-cli', 'assets', 'capabilities');
+
+if (!existsSync(CLI_ENTRY)) {
+    console.error(`doc examples: ${CLI_ENTRY.replace(ROOT + '/', '')} is missing — run \`pnpm build\` first`);
+    process.exit(1);
+}
+const { buildCliApp } = await import(pathToFileURL(CLI_ENTRY).href);
+const commandTree = buildCommandTree(buildCliApp().root);
+/** `ndigo add` and `ndigo verify --capability` take capability ids. */
+const capabilityIds = new Set(
+    readdirSync(CAPABILITIES_DIR).filter((entry) => existsSync(join(CAPABILITIES_DIR, entry, 'capability.json')))
+);
+/** `ndigo capabilities get` resolves capabilities and UI items alike. */
+const itemIds = new Set(
+    JSON.parse(readFileSync(join(CAPABILITIES_DIR, 'items.json'), 'utf8')).items.map((item) => item.id)
+);
 
 function walk(dir, out = []) {
     for (const entry of readdirSync(dir)) {
@@ -53,6 +100,205 @@ function examplesOf(text) {
     let match;
     while ((match = exampleRe.exec(text)) !== null) blocks.push(uncomment(match[1]));
     return blocks;
+}
+
+/** A quoted relative specifier: the fence references the reader's own files. */
+const relativeSpecifier = /'(\.\.?\/[^']*)'/u;
+
+/** Workspace packages by name: `@ndigo/core` -> `ndigo-core`. */
+const workspacePackages = new Map();
+for (const dir of readdirSync(PACKAGES)) {
+    try {
+        const name = JSON.parse(readFileSync(join(PACKAGES, dir, 'package.json'), 'utf8')).name;
+        if (typeof name === 'string') workspacePackages.set(name, dir);
+    } catch {
+        // Not a package manifest — not a workspace package.
+    }
+}
+
+/**
+ * Whether an import specifier names something the workspace actually ships:
+ * an `@ndigo/*` package (with the requested exports subpath) or an installed
+ * dependency. READMEs may illustrate composition with packages their own
+ * package does not depend on, so realness — not local resolvability — is the
+ * bar.
+ *
+ * @param {string} specifier - the import specifier.
+ * @returns {boolean} true when the workspace ships the specifier.
+ */
+function isRealSpecifier(specifier) {
+    if (specifier.startsWith('@ndigo/')) {
+        const cut = specifier.indexOf('/', '@ndigo/'.length);
+        const name = cut === -1 ? specifier : specifier.slice(0, cut);
+        if (!workspacePackages.has(name)) return false;
+        const subpath = cut === -1 ? '.' : `.${specifier.slice(cut)}`;
+        const exportsMap =
+            JSON.parse(readFileSync(join(PACKAGES, workspacePackages.get(name), 'package.json'), 'utf8')).exports ?? {};
+        return exportsMap[subpath] !== undefined;
+    }
+    return isInstalled(specifier);
+}
+
+/** Memoized dependency lookups, so one miss costs one scan. */
+const installed = new Map();
+/**
+ * Whether a non-workspace specifier is installed in the workspace (root or
+ * any package's node_modules).
+ *
+ * @param {string} specifier - the import specifier.
+ * @returns {boolean} true when installed somewhere.
+ */
+function isInstalled(specifier) {
+    let known = installed.get(specifier);
+    if (known !== undefined) return known;
+    known = existsSync(join(ROOT, 'node_modules', specifier));
+    if (!known) {
+        for (const dir of readdirSync(PACKAGES)) {
+            if (existsSync(join(PACKAGES, dir, 'node_modules', specifier))) {
+                known = true;
+                break;
+            }
+        }
+    }
+    installed.set(specifier, known);
+    return known;
+}
+
+/** Memoized declaration surfaces for `@ndigo/*` specifiers. */
+const surfaces = new Map();
+
+/**
+ * The exported names of an `@ndigo/*` specifier's declaration surface, read
+ * through the type checker so `export *` chains resolve.
+ *
+ * @param {string} specifier - the import specifier.
+ * @returns {Set<string>|null} the exported names, or null when the specifier
+ *   names no workspace package, subpath, or declaration file.
+ */
+function exportSurface(specifier) {
+    let surface = surfaces.get(specifier);
+    if (surface !== undefined) return surface;
+    surface = null;
+    const cut = specifier.indexOf('/', '@ndigo/'.length);
+    const name = cut === -1 ? specifier : specifier.slice(0, cut);
+    const subpath = cut === -1 ? '.' : `.${specifier.slice(cut)}`;
+    const dir = workspacePackages.get(name);
+    if (dir !== undefined) {
+        const entry = (JSON.parse(readFileSync(join(PACKAGES, dir, 'package.json'), 'utf8')).exports ?? {})[subpath];
+        const dts = typeof entry === 'string' ? entry : entry?.types;
+        if (typeof dts === 'string') {
+            const path = join(PACKAGES, dir, dts);
+            const program = ts.createProgram([path], COMPILER_OPTIONS);
+            const source = program.getSourceFile(path);
+            const moduleSymbol =
+                source === undefined ? undefined : program.getTypeChecker().getSymbolAtLocation(source);
+            if (moduleSymbol !== undefined) {
+                surface = new Set(
+                    program
+                        .getTypeChecker()
+                        .getExportsOfModule(moduleSymbol)
+                        .map((member) => member.getName())
+                );
+            }
+        }
+    }
+    surfaces.set(specifier, surface);
+    return surface;
+}
+
+/**
+ * Checks every named import from an `@ndigo/*` specifier against its
+ * declaration surface.
+ *
+ * @param {{file: string}} readme - the README, for error messages.
+ * @param {number} line - the fence's first code line.
+ * @param {string} code - the fence content.
+ * @param {Set<string>|null} only - restrict the check to these specifiers,
+ *   or null for every `@ndigo/*` import in the fence.
+ */
+function checkImports(readme, line, code, only = null) {
+    const source = ts.createSourceFile(`${readme.file}.ts`, code, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+    for (const statement of source.statements) {
+        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+        const specifier = statement.moduleSpecifier.text;
+        if (!specifier.startsWith('@ndigo/') || (only !== null && !only.has(specifier))) continue;
+        const surface = exportSurface(specifier);
+        if (surface === null) {
+            errors++;
+            console.error(`${readme.file}:${line}: '${specifier}' names no workspace package or exports entry`);
+            continue;
+        }
+        const clause = statement.importClause;
+        if (clause === undefined) continue; // bare side-effect import
+        if (clause.name !== undefined && !surface.has('default')) {
+            errors++;
+            console.error(`${readme.file}:${line}: '${specifier}' has no default export`);
+        }
+        if (ts.isNamedImports(clause.namedBindings)) {
+            for (const element of clause.namedBindings.elements) {
+                const name = (element.propertyName ?? element.name).text;
+                if (!surface.has(name)) {
+                    errors++;
+                    console.error(`${readme.file}:${line}: '${specifier}' has no export '${name}'`);
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Every ```ts fence in a Markdown file, with the line of its first code line.
+ *
+ * Fence state is tracked for every language so a fence's content can never be
+ * mistaken for markers; only TypeScript fences are returned.
+ *
+ * @param {string} markdown - the README content.
+ * @returns {Array<{line: number, code: string[]}>} the TypeScript fences.
+ */
+function readmeTsFences(markdown) {
+    const fences = [];
+    let open = null;
+    for (const [index, line] of markdown.split('\n').entries()) {
+        if (!/^\s*```/u.test(line)) {
+            if (open !== null && open.code !== null) open.code.push(line);
+            continue;
+        }
+        if (open === null) {
+            const lang = /^\s*```(\w+)/u.exec(line)?.[1] ?? '';
+            open = ['ts', 'typescript'].includes(lang) ? { line: index + 2, code: [] } : { line: -1, code: null };
+        } else {
+            if (open.code !== null) fences.push(open);
+            open = null;
+        }
+    }
+    return fences;
+}
+
+/**
+ * Validates every `ndigo` command span in a README against the CLI route map,
+ * and every capability id it names against the shipped catalog.
+ *
+ * @param {{file: string, text: string}} readme - the README to scan.
+ */
+function scanCommands(readme) {
+    for (const reference of collectCommandReferences(readme.text)) {
+        for (const segment of parseCommandSegments(reference.text)) {
+            const resolution = resolveCommand(commandTree, commandTokens(segment));
+            if (!resolution.ok) {
+                errors++;
+                console.error(
+                    `${readme.file}:${reference.line}: \`ndigo\` command not found: ${resolution.token} (${segment})`
+                );
+            }
+            for (const { kind, id } of collectCatalogReferences(segment)) {
+                const known = kind === 'any' ? capabilityIds.has(id) || itemIds.has(id) : capabilityIds.has(id);
+                if (!known) {
+                    errors++;
+                    console.error(`${readme.file}:${reference.line}: unknown ${kind} id '${id}' (${segment})`);
+                }
+            }
+        }
+    }
 }
 
 const selfContainedExample = /^\s*import\s/m;
@@ -146,24 +392,95 @@ function typeCheck(pkgDir, snippets) {
         .map((diagnostic) => {
             const index = paths.indexOf(diagnostic.file.fileName);
             const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
-            return { example: snippets[index], message };
+            const position = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start ?? 0).line + 1;
+            return { example: snippets[index], message, position };
         });
+}
+
+/**
+ * Syntax-checks a fence and reports diagnostics with README line numbers.
+ *
+ * @param {string} file - the README path, for error messages.
+ * @param {number} line - the fence's first code line.
+ * @param {string} code - the fence content.
+ */
+function reportSyntax(file, line, code) {
+    const syntax =
+        ts.transpileModule(code, {
+            compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, noEmit: true },
+            reportDiagnostics: true,
+        }).diagnostics ?? [];
+    for (const diagnostic of syntax.filter((d) => d.category === ts.DiagnosticCategory.Error)) {
+        errors++;
+        const at =
+            typeof diagnostic.start === 'number' ? line + code.slice(0, diagnostic.start).split('\n').length - 1 : line;
+        console.error(`${file}:${at}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`);
+    }
+}
+
+/**
+ * Reports one type-check failure against a README fence, demoting the two
+ * failure kinds that README examples legitimately produce: ambient names
+ * (`context`, `dispatcher`, ...) mark the fence as a contextual fragment, and
+ * a module that is real but not this package's dependency is a cross-package
+ * illustration whose symbols the surface check covers instead.
+ *
+ * @param {{example: {file: string, line: number, code: string, unresolved: Set<string>}, message: string, position: number}} failure
+ *   the type-check failure.
+ */
+function reportReadmeFailure(failure) {
+    const at = `${failure.example.file}:${failure.example.line + failure.position - 1}`;
+    const moduleMatch = /^Cannot find module '([^']+)'/.exec(failure.message);
+    if (moduleMatch !== null) {
+        const specifier = moduleMatch[1];
+        failure.example.unresolved.add(specifier);
+        if (isRealSpecifier(specifier)) {
+            warning(
+                `${at}: '${specifier}' does not resolve from this package — cross-package illustration; symbols checked against its surface`
+            );
+            return;
+        }
+        errors++;
+        console.error(`${at}: ${failure.message}`);
+        return;
+    }
+    if (failure.message.startsWith('Cannot find name ')) {
+        warning(`${at}: ${failure.message.replace('Cannot find name ', 'ambient ')} — contextual fragment`);
+        return;
+    }
+    errors++;
+    console.error(`${at}: ${failure.message}`);
+}
+
+/**
+ * Records a non-fatal finding: visible in output and the summary, never a
+ * gate failure.
+ *
+ * @param {string} message - the finding.
+ */
+function warning(message) {
+    warnings++;
+    console.error(`⚠ ${message}`);
 }
 
 let files = 0;
 let blocks = 0;
 let checked = 0;
 let errors = 0;
+let readmeFiles = 0;
+let readmeFences = 0;
+let warnings = 0;
 const stubs = [];
 
 for (const pkg of readdirSync(PACKAGES)) {
     if (ONLY && !ONLY.has(pkg)) continue;
-    const src = join(PACKAGES, pkg, 'src');
+    const pkgDir = join(PACKAGES, pkg);
+    const src = join(pkgDir, 'src');
     let filesHere;
     try {
         filesHere = walk(src);
     } catch {
-        continue;
+        filesHere = [];
     }
     const selfContained = [];
     for (const file of filesHere) {
@@ -187,10 +504,35 @@ for (const pkg of readdirSync(PACKAGES)) {
             if (selfContainedExample.test(code)) selfContained.push(example);
         });
     }
-    checked += selfContained.length;
-    for (const failure of typeCheck(join(PACKAGES, pkg), selfContained)) {
-        errors++;
-        console.error(`${failure.example.file}: example #${failure.example.index}: ${failure.message}`);
+
+    const readmePath = join(pkgDir, 'README.md');
+    const readmeSnippets = [];
+    if (existsSync(readmePath)) {
+        readmeFiles++;
+        const readme = { file: `packages/${pkg}/README.md`, text: readFileSync(readmePath, 'utf8') };
+        scanCommands(readme);
+        for (const fence of readmeTsFences(readme.text)) {
+            readmeFences++;
+            const code = fence.code.join('\n');
+            if (selfContainedExample.test(code) && !relativeSpecifier.test(code)) {
+                readmeSnippets.push({ file: readme.file, index: 0, line: fence.line, code, unresolved: new Set() });
+                continue;
+            }
+            reportSyntax(readme.file, fence.line, code);
+            checkImports(readme, fence.line, code);
+        }
+    }
+    checked += selfContained.length + readmeSnippets.length;
+    for (const failure of typeCheck(pkgDir, [...selfContained, ...readmeSnippets])) {
+        if (failure.example.line === undefined) {
+            errors++;
+            console.error(`${failure.example.file}: example #${failure.example.index}: ${failure.message}`);
+            continue;
+        }
+        reportReadmeFailure(failure);
+    }
+    for (const snippet of readmeSnippets) {
+        if (snippet.unresolved.size > 0) checkImports(snippet, snippet.line, snippet.code, snippet.unresolved);
     }
 }
 
@@ -206,7 +548,7 @@ for (const stub of stubs) {
 }
 
 console.log(
-    `checked ${files} files, ${blocks} example blocks (${checked} self-contained, type-checked), ${errors} error(s)`
+    `checked ${files} src files and ${readmeFiles} package READMEs, ${blocks} @example blocks + ${readmeFences} README fences (${checked} self-contained, type-checked), ${errors} error(s), ${warnings} contextual-fragment warning(s)`
 );
 
 process.exit(errors ? 1 : 0);

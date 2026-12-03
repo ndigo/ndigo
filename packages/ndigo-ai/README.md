@@ -35,10 +35,12 @@ const result = await agent.run({
 Streaming yields the same events framed for SSE:
 
 ```ts
-import { toServerSentEvents } from '@ndigo/ai';
+import { AIAgent, toServerSentEvents } from '@ndigo/ai';
 import { ServerSentEventView } from '@ndigo/platform-node';
 
-return new ServerSentEventView(toServerSentEvents(agent.stream({ messages: [{ role: 'user', content: 'Hi' }] })));
+async function streamReply(agent: AIAgent) {
+    return new ServerSentEventView(toServerSentEvents(agent.stream({ messages: [{ role: 'user', content: 'Hi' }] })));
+}
 ```
 
 ## Usage

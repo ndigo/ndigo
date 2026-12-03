@@ -15,14 +15,15 @@ Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 ## Getting Started
 
 ```ts
-import { Router } from '@ndigo/router';
-import { QueryString } from '@ndigo/http';
+import { PathRoute, RouteDefinition } from '@ndigo/router';
+import { DefaultFactory } from '@ndigo/factory';
 
-const router = new Router();
-router.use('/users/:id', (route) => {
-    const id = route.resolveParam('id');
-    const query = QueryString.parse(route.queryString);
-});
+const definition = new RouteDefinition('/users/{id}', new DefaultFactory());
+const route = new PathRoute('/users/42');
+
+console.log(definition.url({ id: '42' })); // '/users/42'
+console.log(route.matches('/users/{id}')); // true
+console.log(route.params?.id); // '42'
 ```
 
 ## Usage

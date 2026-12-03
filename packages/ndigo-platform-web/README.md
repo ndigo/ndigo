@@ -94,8 +94,8 @@ configureBrowserArgumentResolvers(context, {
 class AccountController {
     @routeMapping('/summary')
     @parameters({
-        amount: cookieValue('amount', { convert: 'toInt' }),
-        txCount: historyStateValue('txCount', { convert: { optional: true, use: 'toInt' } }),
+        amount: cookieValue('amount', { convertType: { source: String, target: Number } }),
+        txCount: historyStateValue('txCount', { convertType: { source: String, target: Number } }),
     })
     summary(amount: number, txCount: number | null) {
         return { amount, txCount };
@@ -155,7 +155,7 @@ import { historyStateValue, routeMapping, parameters } from '@ndigo/dispatcher';
 class AccountController {
     @routeMapping('/summary')
     @parameters({
-        profileId: historyStateValue('profile.id', { convert: 'number' }),
+        profileId: historyStateValue('profile.id', { convertType: { source: String, target: Number } }),
     })
     summary(profileId: number) {
         return profileId;

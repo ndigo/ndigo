@@ -12,11 +12,13 @@
     "benchmarks/consumer/graders/**"
   ],
   "ignoreDependencies": [
-    "todomvc-app-css",
-    "@tsmetadata/polyfill",
+    "@ai-sdk/openai-compatible",
+    "@ndigo/platform-node",
     "@nx/devkit",
-    "typedoc-plugin-markdown",
-    "@ndigo/platform-node"
+    "@tsmetadata/polyfill",
+    "i18next-http-backend",
+    "todomvc-app-css",
+    "typedoc-plugin-markdown"
   ],
   "ignoreBinaries": ["graft", "ndigo", "openssl", "ss"],
   "exclude": ["optionalPeerDependencies"],

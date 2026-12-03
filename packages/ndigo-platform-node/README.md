@@ -17,13 +17,12 @@ pnpm add @ndigo/platform-node
 Register `NodeAutoConfiguration` alongside `NodeEnvironment` with your `ApplicationContext` to enable full server-side argument resolution:
 
 ```typescript
-import { GenericApplicationContext } from '@ndigo/context';
-import { NodeAutoConfiguration } from '@ndigo/platform-node';
-import { NodeEnvironment } from '@ndigo/platform-node';
+import { MetadataConfigApplicationContext } from '@ndigo/context';
+import { NodeAutoConfiguration, NodeEnvironment } from '@ndigo/platform-node';
 
-const context = new GenericApplicationContext('my-app');
-context.registerConfiguration(NodeAutoConfiguration);
-context.setValue('environment', new NodeEnvironment());
+const context = new MetadataConfigApplicationContext('my-app');
+context.setEnvironment(new NodeEnvironment()); // before register: gates parse against it
+context.register(NodeAutoConfiguration);
 ```
 
 ## Usage

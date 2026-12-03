@@ -18,7 +18,7 @@ Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 import { AbstractWebComponent } from '@ndigo/view-webcomponent';
 
 class TodoItemView extends AbstractWebComponent {
-    _render() {
+    render() {
         // build the element's DOM from its model
     }
 }
@@ -84,11 +84,13 @@ submission (`ElementInternals.setFormValue`), so the server sees standard
 ```ts
 import { AbstractWebComponent, AsFormAssociated } from '@ndigo/view-webcomponent';
 
-class RatingInput extends AsFormAssociated(AbstractWebComponent) {
+class RatingElement extends AbstractWebComponent {
     render(): void {
         /* draw the control; call `this.value = …` when the user picks a score */
     }
 }
+
+class RatingInput extends AsFormAssociated(RatingElement) {}
 customElements.define('rating-input', RatingInput);
 // <form><rating-input name="rating" value="5"></rating-input></form>
 ```
@@ -125,7 +127,13 @@ A browser view can expose a handler as a WebMCP tool with the same
 ```ts
 import { AbstractWebComponent, AsWebMCPElement, webMcpToolForHandler } from '@ndigo/view-webcomponent';
 
-class CatalogueView extends AsWebMCPElement(AbstractWebComponent) {
+class CatalogueElement extends AbstractWebComponent {
+    render(): void {
+        /* render the catalogue surface */
+    }
+}
+
+class CatalogueView extends AsWebMCPElement(CatalogueElement) {
     @parameters({ query: validatedBy(z.string().min(2), queryValue('query')) })
     search(query: string) {
         return catalogue.search(query);

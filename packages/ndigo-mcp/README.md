@@ -27,12 +27,18 @@ Mark a handler as a tool:
 ```ts
 import { getMapping, parameters, pathValue, toolMapping } from '@ndigo/dispatcher';
 
+declare class OrderStore {
+    find(id: string): unknown;
+}
+
 export class OrdersController {
+    readonly #orders = new OrderStore();
+
     @getMapping('/orders/:id')
     @parameters({ id: pathValue() })
     @toolMapping({ name: 'get_order', readOnly: true, description: 'Read one order.' })
     getOrder({ id }: { id: string }) {
-        return this.orders.find(id);
+        return this.#orders.find(id);
     }
 }
 ```
@@ -94,12 +100,20 @@ Mount one route; every HTTP method reaches the same endpoint:
 ```ts
 import { MCPHTTPEndpoint } from '@ndigo/mcp';
 import { requestMapping } from '@ndigo/dispatcher';
+import type { InspectManifest } from '@ndigo/inspect';
+import type { MCPToolRegistry } from '@ndigo/mcp';
+import type { Route } from '@ndigo/router';
 
-const endpoint = new MCPHTTPEndpoint(registry, { inspect: manifest });
+declare const registry: MCPToolRegistry;
+declare const manifest: InspectManifest;
 
-@requestMapping({ value: '/mcp' })
-async mcp(route: Route): Promise<void> {
-    await endpoint.handle(route);
+class McpController {
+    readonly #endpoint = new MCPHTTPEndpoint(registry, { inspect: manifest });
+
+    @requestMapping({ value: '/mcp' })
+    async mcp(route: Route): Promise<void> {
+        await this.#endpoint.handle(route);
+    }
 }
 ```
 
@@ -116,10 +130,18 @@ guard denies before the transport runs.
 Link a tool to an interactive view with `ui`:
 
 ```ts
-import { createUiResource } from '@ndigo/mcp';
+import { createMcpServer, createUiResource } from '@ndigo/mcp';
+import { toolMapping } from '@ndigo/dispatcher';
+import type { MCPToolRegistry } from '@ndigo/mcp';
 
-@toolMapping({ name: 'get_orders', readOnly: true, ui: 'ui://orders' })
-getOrders() { … }
+declare const registry: MCPToolRegistry;
+
+class OrdersTools {
+    @toolMapping({ name: 'get_orders', readOnly: true, ui: 'ui://orders' })
+    getOrders() {
+        /* … */
+    }
+}
 
 const orders = createUiResource({
     uri: 'ui://orders',

@@ -18,13 +18,17 @@ Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 ## Getting Started
 
 ```ts
-import { RadixTree } from '@ndigo/core';
+import { MediaType, RingBuffer, createConversionService } from '@ndigo/core';
 
-const tree = new RadixTree<string>();
-tree.insert('/users/:id', 'getUser');
+const conversions = createConversionService();
+const port = conversions.convert('8080', Number);
 
-const match = tree.lookup('/users/42');
-match?.params; // { id: '42' }
+const recent = new RingBuffer<string>(16);
+recent.put('accepted', 'rejected');
+
+console.log(port); // 8080
+console.log([...recent]); // ['accepted', 'rejected']
+console.log(MediaType.for('application/json')!.isJSON); // true
 ```
 
 ## Usage

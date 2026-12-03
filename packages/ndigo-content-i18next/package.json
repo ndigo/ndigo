@@ -32,6 +32,8 @@
     "@ndigo/content": "~0.0.1",
     "i18next": "^26.7.1"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "i18next-http-backend": "^4.1.2"
+  },
   "sideEffects": false
 }

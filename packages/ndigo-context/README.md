@@ -42,8 +42,8 @@ import { whenProfile } from '@ndigo/core';
 
 @configuration
 class AppConfiguration {
-    @entry
     @whenProfile('dev | (test & !ci)') // expressions, not just exact names
+    @entry()
     devTools() {
         return new DevToolsGate();
     }

@@ -80,18 +80,23 @@ The same package hosts the protocol layer: the frame codec plus the two sides of
 
 ```ts
 import { STOMPBroker } from '@ndigo/socket';
+import type { SocketSession } from '@ndigo/socket';
+import { parameters, socketSessionValue, stompMapping } from '@ndigo/dispatcher';
+import { scheduled } from '@ndigo/scheduler';
 
-const broker = new STOMPBroker();
+class ChatController {
+    readonly #broker = new STOMPBroker();
 
-@stompMapping('/chat')
-@parameters({ session: socketSessionValue('session') })
-async chat(session: SocketSession) {
-    await broker.handleSocket(session);
-}
+    @stompMapping('/chat')
+    @parameters({ session: socketSessionValue('session') })
+    async chat(session: SocketSession): Promise<void> {
+        await this.#broker.handleSocket(session);
+    }
 
-@scheduled('*/2 * * * * *')
-async tick() {
-    await broker.publish('/topic/chat', JSON.stringify({ at: Date.now() }));
+    @scheduled('*/2 * * * * *')
+    async tick(): Promise<void> {
+        await this.#broker.publish('/topic/chat', JSON.stringify({ at: Date.now() }));
+    }
 }
 ```
 

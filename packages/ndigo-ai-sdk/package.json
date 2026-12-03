@@ -42,6 +42,7 @@
     "ai": "^7.0.166"
   },
   "devDependencies": {
+    "@ai-sdk/openai-compatible": "^2.0.38",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"

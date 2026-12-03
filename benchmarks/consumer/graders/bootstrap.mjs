@@ -48,22 +48,23 @@ let bootStatus;
 const deadline = Date.now() + 90000;
 try {
     while (Date.now() < deadline) {
-        // oxlint-disable-next-line no-await-in-loop -- polling the boot is the loop
+        // oxlint-disable no-await-in-loop -- probing the boot is the loop's
+        // purpose: each poll (sleep + fetch) must settle before the next.
         await sleep(1000);
-        try {
-            const response = await fetch(`http://127.0.0.1:${port}/`);
-            booted = true;
-            bootStatus = response.status;
-            break;
-        } catch {
-            // not listening yet
-        }
+        const response = await fetch(`http://127.0.0.1:${port}/`);
+        booted = true;
+        bootStatus = response.status;
+        break;
     }
 } finally {
-    try {
-        process.kill(-server.pid, 'SIGTERM');
-    } catch {
-        // already gone
+    // The spawn is detached, so a negative pid targets the process group; the
+    // pid is always defined for a successfully spawned child.
+    if (server.pid !== undefined) {
+        try {
+            process.kill(-server.pid, 'SIGTERM');
+        } catch {
+            // already gone
+        }
     }
 }
 check('boot', booted, booted ? `HTTP ${String(bootStatus)} on /` : `no HTTP response on ${String(port)} within 90s`);

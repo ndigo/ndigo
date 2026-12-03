@@ -1,0 +1,19 @@
+/**
+ * Registers the sample HTTP routes. The composition root loads this class from
+ * `assemblies.json`, so no source edit is needed to adopt it.
+ */
+import '@tsmetadata/polyfill';
+import { configuration, entry } from '@ndigo/context';
+import { NotesController } from './notes-controller.js';
+
+/** The HTTP API assembly contribution. */
+@configuration
+export default class NotesConfiguration {
+    /**
+     * @returns The sample routes.
+     */
+    @entry()
+    notesController(): NotesController {
+        return new NotesController();
+    }
+}

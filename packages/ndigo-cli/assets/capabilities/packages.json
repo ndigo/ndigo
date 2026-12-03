@@ -40,6 +40,14 @@
       "surfaces": []
     },
     {
+      "name": "@ndigo/dispatcher",
+      "description": "Request dispatch, parameter binding, and radix handler mappings for Ndigo",
+      "capabilities": [
+        "http-api"
+      ],
+      "surfaces": []
+    },
+    {
       "name": "@ndigo/jobs",
       "description": "Durable job queues, worker execution, and the transactional outbox for Node.js",
       "capabilities": [
@@ -82,6 +90,7 @@
       "name": "@ndigo/platform-node",
       "description": "Node.js platform adapter for Ndigo — HTTP server, auto-configuration, static files, multipart",
       "capabilities": [
+        "http-api",
         "sse-stream"
       ],
       "surfaces": []

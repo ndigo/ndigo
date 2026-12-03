@@ -1,0 +1,53 @@
+{
+  "id": "http-api",
+  "kind": "capability",
+  "summary": "Routes with typed binding, Zod-validated bodies, and problem responses, mounted through the application composition root.",
+  "packages": ["@ndigo/dispatcher", "@ndigo/platform-node"],
+  "guide": "building-a-node-api",
+  "entry": ["@requestMapping", "validatedBody", "ResponseEntity"],
+  "status": "verified",
+  "variables": [
+    {
+      "name": "application",
+      "description": "Factory exported by the app's composition root; it accepts { port } and returns the started application."
+    },
+    {
+      "name": "applicationFile",
+      "description": "Module (without extension) that exports the application factory."
+    }
+  ],
+  "ops": [
+    {
+      "op": "addDependency",
+      "packages": ["@ndigo/dispatcher", "@ndigo/platform-node"]
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/notes-controller.ts.tmpl",
+      "path": "src/notes-controller.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/notes-configuration.ts.tmpl",
+      "path": "src/notes-configuration.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/notes-verify.ts.tmpl",
+      "path": "src/notes-verify.ts"
+    },
+    {
+      "op": "editJson",
+      "path": "src/assemblies.json",
+      "pointer": "/configurations/http-api",
+      "value": "./notes-configuration.js"
+    },
+    {
+      "op": "editJson",
+      "path": "package.json",
+      "pointer": "/scripts/http-api:verify",
+      "value": "tsx src/notes-verify.ts"
+    }
+  ],
+  "checks": ["app-boot", "typecheck", "script:http-api:verify"]
+}

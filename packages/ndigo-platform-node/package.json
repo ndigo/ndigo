@@ -70,7 +70,8 @@
   },
   "ndigo": {
     "capabilities": [
-      "sse-stream"
+      "sse-stream",
+      "http-api"
     ]
   }
 }

@@ -85,6 +85,7 @@ describe('shipped catalog', () => {
             'authentication',
             'authorization',
             'background-jobs',
+            'http-api',
             'persistence',
             'shared-cache',
             'sse-stream',
@@ -106,7 +107,8 @@ describe('shipped catalog', () => {
         expect(facts.get('@ndigo/auth-server')?.capabilities).toEqual(['authentication']);
         expect(facts.get('@ndigo/orm')?.capabilities).toEqual(['persistence']);
         expect(facts.get('@ndigo/orm-drizzle')?.capabilities).toEqual(['persistence']);
-        expect(facts.get('@ndigo/platform-node')?.capabilities).toEqual(['sse-stream']);
+        expect(facts.get('@ndigo/dispatcher')?.capabilities).toEqual(['http-api']);
+        expect(facts.get('@ndigo/platform-node')?.capabilities).toEqual(['http-api', 'sse-stream']);
     });
 });
 
@@ -264,7 +266,7 @@ describe('ndigo capabilities', () => {
         expect(result.code).toBe(0);
         expect(JSON.parse(result.out)).toEqual({
             valid: true,
-            capabilities: 8,
+            capabilities: 9,
             items: expect.any(Number),
             errors: [],
         });

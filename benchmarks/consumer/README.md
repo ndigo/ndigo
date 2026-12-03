@@ -79,7 +79,8 @@ under `contextFiles`. The application code is identical across variants.
 ## Artifact
 
 One `artifact.json` per run under `--workdir`, plus `transcript.jsonl`,
-`stderr.log`, and `diff.patch`:
+`stderr.log`, and `diff.patch` (the diff excludes `node_modules/`; a
+collection failure is recorded as `diff.error` and the run still grades):
 
 ```json
 {

@@ -471,14 +471,31 @@ function readMetrics(transcript) {
     }
 }
 
+/**
+ * Captures the agent's diff. `node_modules` is excluded: a bare base repo has
+ * no `.gitignore`, so `git add -N .` would otherwise sweep the whole install
+ * tree into the diff (one rerun hit `spawnSync git ENOBUFS` that way, which
+ * masked a plain timeout as a harness failure). A collection failure is
+ * recorded instead of thrown, so the run still grades.
+ */
 function collectDiff() {
-    git(['add', '-N', '.'], repoDir);
-    const diff = git(['diff', '--binary'], repoDir, 64 * 1024 * 1024);
-    writeFileSync(artifact.diff.path, diff);
-    artifact.diff.files = git(['status', '--porcelain'], repoDir)
-        .split('\n')
-        .filter((line) => line.trim() !== '').length;
-    git(['reset', '--quiet'], repoDir);
+    try {
+        git(['add', '-N', '--', '.', ':(exclude)node_modules'], repoDir);
+        const diff = git(['diff', '--binary', '--', '.', ':(exclude)node_modules'], repoDir, 256 * 1024 * 1024);
+        writeFileSync(artifact.diff.path, diff);
+        artifact.diff.files = git(['status', '--porcelain', '--', '.', ':(exclude)node_modules'], repoDir)
+            .split('\n')
+            .filter((line) => line.trim() !== '').length;
+    } catch (error) {
+        artifact.diff.error = error instanceof Error ? error.message : String(error);
+        artifact.diff.files = 0;
+    } finally {
+        try {
+            git(['reset', '--quiet'], repoDir);
+        } catch {
+            // best-effort index cleanup
+        }
+    }
 }
 
 function auditIsolation() {

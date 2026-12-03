@@ -234,6 +234,32 @@ describe('plan and apply', () => {
         });
     });
 
+    it('applies authorization and mounts the protected controller', async () => {
+        const dir = createApp({ '@ndigo/auth-core': 'x' });
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        writeFileSync(join(dir, 'src', 'assemblies.json'), '{"configurations":{},"beforeStart":{}}\n');
+        const authorization = catalog.capabilities.find((capability) => capability.id === 'authorization');
+        if (authorization === undefined) throw new Error('missing authorization capability');
+        const execution = planCapability(authorization, {
+            dir,
+            mode: 'apply',
+            variables: { appName: 'app', application: 'createApp', applicationFile: 'application' },
+        });
+        const applied = await applyCapability(execution, { dir, skipInstall: true });
+        expect(applied.written).toEqual([
+            'src/protected-controller.ts',
+            'src/protected-configuration.ts',
+            'src/authorization-verify.ts',
+        ]);
+        expect(applied.edited).toEqual([
+            'src/assemblies.json#/configurations/authorization',
+            'package.json#/scripts/authorization:verify',
+        ]);
+        expect(JSON.parse(readFileSync(join(dir, 'src', 'assemblies.json'), 'utf8')).configurations.authorization).toBe(
+            './protected-configuration.js'
+        );
+    });
+
     it('plans missing dependencies without installing when asked to skip', async () => {
         const dir = createApp();
         const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });

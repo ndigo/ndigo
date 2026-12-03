@@ -1,0 +1,24 @@
+/**
+ * Registers the item data source and repository.
+ */
+import '@tsmetadata/polyfill';
+import { configuration, entry } from '@ndigo/context';
+import { DATA_SOURCE } from '@ndigo/orm';
+import { createItemDataSource } from './item-datasource.js';
+import { ITEM_REPOSITORY, ItemRepository } from './item-repository.js';
+
+/** The persistence assembly contribution. */
+@configuration
+export default class ItemConfiguration {
+    /** The shared item data source. */
+    @entry(DATA_SOURCE)
+    dataSource() {
+        return createItemDataSource();
+    }
+
+    /** The item repository. */
+    @entry(ITEM_REPOSITORY)
+    repository() {
+        return new ItemRepository();
+    }
+}

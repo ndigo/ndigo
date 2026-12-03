@@ -53,6 +53,7 @@ that teaches it.
 | `agent-surface`    | `@ndigo/mcp` + a controller                      | Serves the app's handlers over stdio and Streamable HTTP  |
 | `agent-model`      | `@ndigo/ai`, `@ndigo/ai-sdk`, a provider package | Adds a bounded tool-calling loop with streaming           |
 | `authentication`   | `@ndigo/auth-core`, `@ndigo/auth-server`         | Adds cookie-session login/logout/me and the session guard |
+| `persistence`      | `@ndigo/orm`, `@ndigo/orm-drizzle`               | Adds a durable entity, migration, and repository          |
 | `shared-cache`     | `@ndigo/cache`, `@ndigo/redis`                   | Swaps the in-process cache for a shared store             |
 
 Three separations keep the word useful:

@@ -7,6 +7,10 @@ Version-matched export index for the installed package. Read `README.md`
 for usage; the workspace guide index ships with `@ndigo/cli` as
 `assets/agent/docs-index.md`.
 
+## Capabilities
+
+- `persistence` — Add a durable entity, a committed migration, and a repository mounted through the application composition root. Packages: `@ndigo/orm`, `@ndigo/orm-drizzle`. Guide: `persistence-and-shared-stores`.
+
 ## Public exports
 
 - `ColumnOptions` *(type)* — Options for defining a column in an entity.

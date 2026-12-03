@@ -197,6 +197,43 @@ describe('plan and apply', () => {
         expect(assemblies.beforeStart.auth).toEqual({ module: './auth.js', export: 'installAuthInterceptors' });
     });
 
+    it('applies persistence and mounts it through assemblies.json', async () => {
+        const dir = createApp({ '@ndigo/orm': 'x', '@ndigo/orm-drizzle': 'x' });
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        writeFileSync(join(dir, 'src', 'assemblies.json'), '{"configurations":{},"beforeStart":{}}\n');
+        const persistence = catalog.capabilities.find((capability) => capability.id === 'persistence');
+        if (persistence === undefined) throw new Error('missing persistence capability');
+        const execution = planCapability(persistence, {
+            dir,
+            mode: 'apply',
+            variables: { appName: 'app', application: 'createApp', applicationFile: 'application' },
+        });
+        const applied = await applyCapability(execution, { dir, skipInstall: true });
+        expect(applied.written).toEqual([
+            'src/entities/item.ts',
+            'src/persistence/item-datasource.ts',
+            'src/persistence/item-repository.ts',
+            'src/persistence/item-configuration.ts',
+            'src/persistence/item-bootstrap.ts',
+            'src/persistence/migrations/0001-create-items.ts',
+            'src/persistence/item-verify.ts',
+        ]);
+        expect(applied.edited).toEqual([
+            'src/assemblies.json#/configurations/persistence',
+            'src/assemblies.json#/beforeStart/persistence',
+            'package.json#/scripts/persistence:verify',
+        ]);
+        const assemblies = JSON.parse(readFileSync(join(dir, 'src', 'assemblies.json'), 'utf8')) as {
+            configurations: Record<string, string>;
+            beforeStart: Record<string, { module: string; export: string }>;
+        };
+        expect(assemblies.configurations.persistence).toBe('./persistence/item-configuration.js');
+        expect(assemblies.beforeStart.persistence).toEqual({
+            module: './persistence/item-bootstrap.js',
+            export: 'migrateItemSchema',
+        });
+    });
+
     it('plans missing dependencies without installing when asked to skip', async () => {
         const dir = createApp();
         const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });

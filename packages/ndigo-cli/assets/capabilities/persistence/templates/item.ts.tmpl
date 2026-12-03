@@ -1,0 +1,33 @@
+/**
+ * The durable `Item` entity.
+ */
+import '@tsmetadata/polyfill';
+import { column, entity, generatedColumn, primaryColumn } from '@ndigo/orm';
+
+/** Fields accepted when creating an item. */
+export interface ItemCreate {
+    title?: string;
+    createdAt?: string;
+}
+
+/** One stored item. */
+@entity('items')
+export class Item {
+    /** Generated primary key. */
+    @generatedColumn()
+    @primaryColumn()
+    id?: number;
+
+    /** Short title. */
+    @column()
+    title: string;
+
+    /** ISO-8601 creation time. */
+    @column()
+    createdAt: string;
+
+    constructor(init: ItemCreate = {}) {
+        this.title = init.title ?? '';
+        this.createdAt = init.createdAt ?? new Date().toISOString();
+    }
+}

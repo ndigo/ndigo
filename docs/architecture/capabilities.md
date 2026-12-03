@@ -5,7 +5,7 @@ goal, the primary API or entry point, the wiring `ndigo add` performs, and the
 check `ndigo verify` runs. This page is the reader-facing list; the manifests
 under the CLI's capability assets are the source of truth.
 
-The catalog currently ships five application capabilities and the UI item
+The catalog currently ships six application capabilities and the UI item
 catalog. The consumer rebuild proved several more app-level behaviors that are
 not yet declared as capabilities. Both are listed here, with their status.
 
@@ -27,7 +27,7 @@ not yet declared as capabilities. Both are listed here, with their status.
 | **Background jobs**         | Queue, handler, and runner                      | `@jobHandler`, `JOB_RUNNER`                       | `ndigo add background-jobs`                                               | Cataloged                                  |
 | **Shared cache**            | Cross-process cache                             | `CacheManager`, Redis driver                      | `ndigo add shared-cache`                                                  | Cataloged, unexercised                     |
 | **HTTP API**                | Routes, binding, validation, problem responses  | `createNodeApplication`, `@requestMapping`        | [Building a Node API](../guides/building-a-node-api.md)                   | Proven pattern                             |
-| **Persistence**             | Entity, committed migration, repository         | `ndigo db generate`, `DrizzleRepository`          | [Persistence & Shared Stores](../guides/persistence-and-shared-stores.md) | Proven pattern                             |
+| **Persistence**             | Entity, committed migration, repository         | `DrizzleDataSource`, `DrizzleRepository`          | `ndigo add persistence` / `ndigo verify --capability persistence`         | **Verified**                               |
 | **Authentication**          | Cookie session login/logout/me                  | `CredentialsAuthAdapter`, `setSessionCookie`      | `ndigo add authentication` / `ndigo verify --capability authentication`   | **Verified**                               |
 | **Authorization**           | Role-gated handlers                             | `@authenticated`, `@authorized`, `AuthRouteGuard` | [Authentication & Sessions](../guides/authentication-and-sessions.md)     | Proven pattern                             |
 | **SSE stream**              | Live events with replay and backpressure        | `ServerSentEventView` + an app-owned hub          | [Typed Service Clients & SSE](../guides/typed-service-clients-and-sse.md) | Proven pattern                             |

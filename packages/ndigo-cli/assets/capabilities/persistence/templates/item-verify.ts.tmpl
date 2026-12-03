@@ -1,0 +1,30 @@
+/**
+ * Behavioral smoke for the persistence capability: boot the app's composition
+ * root (the capability is mounted through `assemblies.json`), migrate a fresh
+ * database, round-trip an item, and close.
+ */
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Item } from '../entities/item.js';
+import { {{application}} } from '../{{applicationFile}}.js';
+import { ITEM_REPOSITORY } from './item-repository.js';
+
+const dir = await mkdtemp(join(tmpdir(), 'items-verify-'));
+process.env.ITEM_DATABASE_URL = `file:${join(dir, 'items.db')}`;
+
+const app = await {{application}}({ port: 0 });
+try {
+    const repository = app.context.getValue(ITEM_REPOSITORY);
+    const saved = await repository.save(new Item({ title: 'Persistence smoke' }));
+    assert.ok(saved.id !== undefined, 'save must assign an id');
+    const found = await repository.findById(saved.id);
+    assert.equal(found?.title, 'Persistence smoke');
+    const all = await repository.findAll();
+    assert.equal(all.length, 1);
+    process.stdout.write('persistence:verify: ok\n');
+} finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+}

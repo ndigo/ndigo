@@ -211,6 +211,7 @@ Run the repository gates that cover this layer:
 ```bash
 pnpm docs:links          # docs links and internal-reference gate
 pnpm guides:check        # guide contract: H1, audience block, fences, index
+pnpm check:commands      # every `ndigo` verb and capability id resolves
 pnpm agent-content:check # emitted facts match their inputs
 pnpm manifest:check      # manifests and README/files gates
 pnpm test:tooling        # agent-content and package-surface assertions

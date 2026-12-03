@@ -55,7 +55,9 @@ export function buildCommandTree(routeMap) {
  * Collects every code span and fenced-block line that could hold a command.
  *
  * Fenced blocks are read line by line so bootstrap snippets are checked too;
- * comment-only lines are skipped. Prose outside code is not scanned.
+ * comment-only lines are skipped. Prompt fences wrap commands in prose
+ * (`Use \`ndigo add <id>\` here`), so inline spans inside a fenced line are
+ * collected alongside the raw line. Prose outside code is not scanned.
  *
  * @param {string} markdown - File contents.
  * @returns {CommandReference[]} References in document order.
@@ -72,6 +74,9 @@ export function collectCommandReferences(markdown) {
         if (fenced) {
             const text = line.trim();
             if (text !== '' && !text.startsWith('#')) references.push({ line: index + 1, text });
+            for (const match of line.matchAll(/`([^`\n]+)`/gu)) {
+                references.push({ line: index + 1, text: match[1] });
+            }
             continue;
         }
         for (const match of line.matchAll(/`([^`\n]+)`/gu)) {
@@ -85,14 +90,18 @@ export function collectCommandReferences(markdown) {
  * Splits a code span or shell line into `ndigo` command segments.
  *
  * Chains break on `&&`, `||`, `;`, and `|`; the escaped `\|` used inside
- * markdown tables becomes a separator first. Segments that do not start with
- * `ndigo` are other programs and are ignored.
+ * markdown tables becomes a separator first. The `pnpm exec ndigo` invocation
+ * form used in prompts normalizes to a bare `ndigo` segment. Segments that do
+ * not start with `ndigo` are other programs and are ignored.
  *
  * @param {string} text - Inline code span or fenced-block line.
  * @returns {string[]} Trimmed segments that start with `ndigo`.
  */
 export function parseCommandSegments(text) {
-    const normalized = text.replace(/^\s*\$\s+/u, '').replace(/\\\|/gu, '|');
+    const normalized = text
+        .replace(/^\s*\$\s+/u, '')
+        .replace(/^pnpm exec\s+(?=ndigo(?:\s|$))/u, '')
+        .replace(/\\\|/gu, '|');
     return normalized
         .split(/&&|\|\||;|\|/u)
         .map((segment) => segment.trim())
@@ -143,6 +152,32 @@ export function resolveCommand(tree, tokens) {
         return { ok: false, path, token };
     }
     return { ok: true, path };
+}
+
+/**
+ * Collects the catalog ids a command segment refers to, so the checker can
+ * resolve them against the shipped catalog: `ndigo add <id>`,
+ * `ndigo verify --capability <id>`, and `ndigo capabilities get <id>`.
+ * Placeholders (`<id>`) are prose, not references, and are skipped.
+ *
+ * @param {string} segment - A segment from {@link parseCommandSegments}.
+ * @returns {{ kind: 'capability' | 'any', id: string }[]} Referenced ids.
+ */
+export function collectCatalogReferences(segment) {
+    const tokens = commandTokens(segment);
+    const references = [];
+    if (tokens[0] === 'add' && tokens[1] !== undefined) {
+        references.push({ kind: 'capability', id: tokens[1] });
+    }
+    if (tokens[0] === 'verify') {
+        const match = /--capability(?:[=\s]+)(\S+)/u.exec(segment);
+        const id = match?.[1]?.replace(/^['"`]+|['"`]+$/gu, '');
+        if (id !== undefined && !isPlaceholder(id)) references.push({ kind: 'capability', id });
+    }
+    if (tokens[0] === 'capabilities' && tokens[1] === 'get' && tokens[2] !== undefined) {
+        references.push({ kind: 'any', id: tokens[2] });
+    }
+    return references;
 }
 
 /**

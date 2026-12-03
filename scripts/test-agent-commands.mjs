@@ -13,6 +13,7 @@ import { test } from 'node:test';
 
 import {
     buildCommandTree,
+    collectCatalogReferences,
     collectCommandReferences,
     commandTokens,
     parseCommandSegments,
@@ -106,6 +107,36 @@ void test('a prompt marker and leading spaces are ignored', () => {
     assert.deepEqual(parseCommandSegments('  $ ndigo doctor --json'), ['ndigo doctor --json']);
 });
 
+void test('the pnpm exec invocation form normalizes to a bare segment', () => {
+    assert.deepEqual(parseCommandSegments('pnpm exec ndigo verify --capability agent-surface'), [
+        'ndigo verify --capability agent-surface',
+    ]);
+    assert.deepEqual(parseCommandSegments('  $ pnpm exec ndigo doctor --json'), ['ndigo doctor --json']);
+});
+
+void test('catalog id references are collected from add, verify, and get', () => {
+    assert.deepEqual(collectCatalogReferences('ndigo add agent-surface --apply'), [
+        { kind: 'capability', id: 'agent-surface' },
+    ]);
+    assert.deepEqual(collectCatalogReferences('ndigo verify --capability agent-model'), [
+        { kind: 'capability', id: 'agent-model' },
+    ]);
+    assert.deepEqual(collectCatalogReferences('ndigo verify --capability=agent-model --json'), [
+        { kind: 'capability', id: 'agent-model' },
+    ]);
+    assert.deepEqual(collectCatalogReferences('ndigo capabilities get background-jobs --json'), [
+        { kind: 'any', id: 'background-jobs' },
+    ]);
+});
+
+void test('placeholders and flag-only forms are not catalog references', () => {
+    assert.deepEqual(collectCatalogReferences('ndigo verify --capability <id>'), []);
+    assert.deepEqual(collectCatalogReferences('ndigo add'), []);
+    assert.deepEqual(collectCatalogReferences('ndigo add <capability> --apply'), []);
+    assert.deepEqual(collectCatalogReferences('ndigo capabilities get'), []);
+    assert.deepEqual(collectCatalogReferences('ndigo doctor --json'), []);
+});
+
 void test('non-ndigo programs are ignored', () => {
     assert.deepEqual(parseCommandSegments('pnpm lint'), []);
 });
@@ -134,5 +165,13 @@ void test('inline and fenced references keep their line numbers', () => {
         { line: 3, text: 'ndigo ai:init' },
         { line: 6, text: 'ndigo test' },
         { line: 8, text: 'ndigo serve' },
+    ]);
+});
+
+void test('inline spans inside fenced prompt prose are collected too', () => {
+    const markdown = ['```text', 'Use `ndigo add agent-surface` here.', '```'].join('\n');
+    assert.deepEqual(collectCommandReferences(markdown), [
+        { line: 2, text: 'Use `ndigo add agent-surface` here.' },
+        { line: 2, text: 'ndigo add agent-surface' },
     ]);
 });

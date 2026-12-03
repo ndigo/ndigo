@@ -28,6 +28,41 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
 const CONTEXTS = ['none', 'agents', 'agents+skills'];
 
+/**
+ * Build-script decisions every Ndigo app needs before its first install.
+ * The mirror tree pulls `@scarf/scarf` (swagger-ui-dist telemetry) and
+ * `esbuild`/`tsx` (bundlers) with postinstall scripts; pnpm's strict mode
+ * fails a fresh install until each is decided. The historical D0
+ * environment seeded these same entries — they are environment prep, not
+ * part of what a mission proves.
+ *
+ * Declared before the top-level run block: the per-run helpers below read it
+ * long before this file's later declarations execute (the R6 TDZ rule).
+ */
+const ALLOW_BUILDS = [
+    { name: '@scarf/scarf', value: 'false' },
+    { name: 'esbuild', value: 'true' },
+    { name: 'tsx', value: 'true' },
+];
+
+/**
+ * Ensures the prepared workspace carries the shared `allowBuilds` decisions.
+ *
+ * @param {string} workspace - The workspace file text after the overrides merge.
+ * @returns {string} The text with every missing decision present.
+ */
+function seedAllowBuilds(workspace) {
+    const line = ({ name, value }) => `  ${name.includes('/') ? `'${name}'` : name}: ${value}`;
+    const missing = ALLOW_BUILDS.filter(
+        ({ name }) => !new RegExp(`^\\s{2}"?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"?\\s*:`, 'm').test(workspace)
+    );
+    if (missing.length === 0) return workspace;
+    if (/^allowBuilds:\s*$/m.test(workspace)) {
+        return workspace.replace(/^allowBuilds:\s*$/m, (match) => `${match}\n${missing.map(line).join('\n')}`);
+    }
+    return `allowBuilds:\n${ALLOW_BUILDS.map(line).join('\n')}\n${workspace}`;
+}
+
 const args = process.argv.slice(2);
 const flag = (name) => {
     const index = args.indexOf(name);
@@ -300,9 +335,7 @@ function prepare() {
     artifact.git.base = git(['rev-parse', 'HEAD'], repoDir).trim();
 
     const workspacePath = join(repoDir, 'pnpm-workspace.yaml');
-    const workspace = existsSync(workspacePath)
-        ? readFileSync(workspacePath, 'utf8')
-        : 'allowBuilds:\n  esbuild: true\n';
+    const workspace = existsSync(workspacePath) ? readFileSync(workspacePath, 'utf8') : '';
     const mirrorLines = readFileSync(join(mirror, 'overrides.yaml'), 'utf8')
         .split('\n')
         .filter((line) => line.startsWith('  '));
@@ -311,11 +344,14 @@ function prepare() {
         const match = /^\s{2}"(@ndigo\/[^"]+)":/.exec(line);
         return match === null || !existing.has(match[1]);
     });
-    const separator = workspace.endsWith('\n') ? '' : '\n';
-    const withOverrides = workspace.includes('overrides:')
-        ? `${workspace}${separator}${additions.join('\n')}\n`
-        : `${workspace}${separator}overrides:\n${additions.join('\n')}\n`;
-    writeFileSync(workspacePath, withOverrides);
+    const separator = workspace === '' || workspace.endsWith('\n') ? '' : '\n';
+    const withOverrides =
+        workspace === ''
+            ? `overrides:\n${additions.join('\n')}\n`
+            : workspace.includes('overrides:')
+              ? `${workspace}${separator}${additions.join('\n')}\n`
+              : `${workspace}${separator}overrides:\n${additions.join('\n')}\n`;
+    writeFileSync(workspacePath, seedAllowBuilds(withOverrides));
 
     const installStarted = Date.now();
     const installed = spawnSync('pnpm', ['install', '--prefer-offline'], {

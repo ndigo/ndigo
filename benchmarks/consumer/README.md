@@ -32,9 +32,10 @@ pnpm consumer:mission \
 ```
 
 The mission body is read from the GitHub issue, written to `MISSION.md`, and
-committed with the mirror overrides before the agent starts. The prepared
-commit, hidden context files, and agent changes are separate, so the artifact
-can distinguish them.
+committed with the mirror overrides and the shared `allowBuilds` decisions
+(`@scarf/scarf: false`, `esbuild: true`, `tsx: true`) before the agent starts.
+The prepared commit, hidden context files, and agent changes are separate, so
+the artifact can distinguish them.
 
 ## Repeated runs
 

@@ -212,6 +212,13 @@ export class NdA2UISurface extends NdElement {
                 properties: {
                     component: { const: name },
                     id: { type: 'string' },
+                    // Child references. The names are the contract: the
+                    // protocol resolver maps them to the spec's `Child` /
+                    // `ChildList` schemas, whose marks make the binder
+                    // resolve the ids into live component nodes. Undeclared,
+                    // the props render as host attributes instead.
+                    child: { $ref: '#/$defs/Child' },
+                    children: { $ref: '#/$defs/ChildList' },
                 },
                 required: ['component', 'id'],
                 additionalProperties: true,

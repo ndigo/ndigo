@@ -18,7 +18,7 @@
           "sha256": "6a298af62b01122adea3a480b6c04c2711035b5bd558c8187ee2e51572beb1d3"
         }
       ],
-      "installedAt": "2026-12-03T14:44:04.860Z"
+      "installedAt": "2026-12-03T14:52:24.647Z"
     },
     "dialog": {
       "registry": "../../registry.json",
@@ -578,10 +578,10 @@
         },
         {
           "target": "src/ui/nd-a2ui-surface/nd-a2ui-surface.ts",
-          "sha256": "9708079dc7033b91765eefd75e6dad5130a15e76b995e381d8b5cbaa9d4f8822"
+          "sha256": "32bc64ed39eec02b56e7c683cd83d825321ff6cf150a461790234d2e95188f09"
         }
       ],
-      "installedAt": "2026-12-03T14:44:04.860Z"
+      "installedAt": "2026-12-03T14:52:24.647Z"
     },
     "text": {
       "registry": "../../registry.json",

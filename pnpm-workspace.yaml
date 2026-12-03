@@ -98,8 +98,6 @@ overrides:
   react-router: '>=7.18.2'
   smol-toml: '>=1.8.1' # GHSA-r4xh-jqrq-34v2 — quadratic-time parse() key rescan (nx · @nx/devkit chain)
   source-map-js: '>=1.2.2' # GHSA-68fv-2mgg-jv7q — ReDoS in source-map parsing (sibling todomvc Vue build chain)
-  '@a2ui/web_core>zod': '>=4.6.6' # GHSA-mrhx-c7xc-m3w5 — web_core pins zod ^3; the workspace v4 line is API-compatible on the surface path
-  'zod-to-json-schema>zod': '>=4.6.6' # same advisory — the schema helper must not carry the vulnerable copy
   'serialize-javascript': '>=7.1.3' # GHSA-5c6j-r48x-rmvq (RCE via RegExp.flags/Date.toISOString) + follow-ons (todomvc webpack chain)
   'webpack-dev-middleware': '>=7.4.5' # GHSA-g84c-rxfj-3j2c — path traversal via non-slash-terminated publicPath
   'vite': '>=8.2.4' # GHSA-587h-7wmj-h5pm (launch-editor fs.existsSync bypass) + follow-ons (todomvc vue build chain)
@@ -129,6 +127,7 @@ minimumReleaseAgeExclude:
 auditConfig:
   ignoreGhsas:
     - GHSA-g3hv-75wg-m249 # dev-only TypeDoc 0.28 toolchain: its minimatch pin (<11) is API-required; lifted when typedoc moves to the patched line
+    - GHSA-mrhx-c7xc-m3w5 # @a2ui/web_core pins zod ^3 (every version through 0.17.0) and classifies schemas by zod-3 `_def.typeName` internals; the advisory describes zod 4's `$ZodArray` parser and the EOL 3.x line has no fix. Forcing v4 (the removed override) made web_core treat every typed prop (child refs, actions, dynamic bindings) as a raw attribute — ndigo#970
 patchedDependencies:
   cross-spawn@8.0.0: patches/cross-spawn@8.0.0.patch
 

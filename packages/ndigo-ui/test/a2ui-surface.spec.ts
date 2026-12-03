@@ -64,6 +64,56 @@ describe('<nd-a2ui-surface>', () => {
         expect(text?.getAttribute('variant')).toBe('h3');
     });
 
+    it('resolves a children list into nested elements', async () => {
+        const surface = mount();
+        surface.messages = [
+            { version: '1.0', createSurface: { surfaceId: 's1', catalogId: 'ndigo-ui' } },
+            {
+                version: '1.0',
+                updateComponents: {
+                    surfaceId: 's1',
+                    components: [
+                        { id: 'root', component: 'Card', children: ['title', 'control'] },
+                        { id: 'title', component: 'Text', text: 'Notifications', variant: 'h3' },
+                        { id: 'control', component: 'Switch', checked: true, label: 'Alerts' },
+                    ],
+                },
+            },
+        ];
+        await flush();
+
+        const card = document.querySelector('nd-card');
+        expect(card).not.toBeNull();
+        expect(card?.classList.contains('nd-card')).toBe(true);
+        const title = card?.querySelector('nd-text');
+        expect(title?.textContent).toBe('Notifications');
+        expect(title?.getAttribute('variant')).toBe('h3');
+        const control = card?.querySelector('nd-switch');
+        expect(control).not.toBeNull();
+        expect(control?.getAttribute('label')).toBe('Alerts');
+    });
+
+    it('resolves a single child reference', async () => {
+        const surface = mount();
+        surface.messages = [
+            { version: '1.0', createSurface: { surfaceId: 's1', catalogId: 'ndigo-ui' } },
+            {
+                version: '1.0',
+                updateComponents: {
+                    surfaceId: 's1',
+                    components: [
+                        { id: 'root', component: 'Card', child: 'title' },
+                        { id: 'title', component: 'Text', text: 'Release notes' },
+                    ],
+                },
+            },
+        ];
+        await flush();
+
+        const card = document.querySelector('nd-card');
+        expect(card?.querySelector('nd-text')?.textContent).toBe('Release notes');
+    });
+
     it('renders a Card root with the surface class', async () => {
         const surface = mount();
         surface.messages = [

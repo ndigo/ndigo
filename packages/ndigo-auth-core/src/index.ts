@@ -29,6 +29,7 @@ export * from './scrypt-password-encoder';
 export * from './user-store';
 export * from './session-store';
 export * from './jwt-claims';
+export * from './trusted-url';
 export {
     authenticated,
     authorized,

@@ -195,6 +195,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `WildcardExp` — A regular expression compiled from a wildcard pattern.
 - `getPath` — Reads the value at `tokens` in `obj`, returning `undefined` when the path is absent or leaves the object graph.
 - `setPath` — Sets `value` at `tokens` in `obj`, preserving class-instance prototypes (mutating in place) and using immutable spread for plain and null-prototype objects. Re…
+- `isSafeKeypath` — Returns whether every token in `tokens` is safe to write: no segment may name `__proto__`, `prototype`, or `constructor` (string form), and numeric tokens must…
+- `mergeOwnProperties` — Copies the source's own enumerable properties onto `target`, skipping keys that could mutate the target's prototype chain.
 - `KeypathConverter` — Parses a dotted and bracketed property-access expression into an ordered array of path tokens.
 - `WildcardConverter` — Parses a wildcard pattern into a bounded regular-expression source string.
 - `KeypathToken` *(type)* — A token in a parsed keypath — either a string property name or a numeric array index. *

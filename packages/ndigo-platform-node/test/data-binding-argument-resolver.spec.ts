@@ -218,5 +218,48 @@ describe('NodeDataBindingMethodArgumentResolver', () => {
             expect(value).toBeInstanceOf(RawForm);
             expect(value).toEqual({ name: 'Jeff', age: '30' });
         });
+
+        test('constructor.prototype / __proto__ keypaths are refused without a 500 or prototype swap (SEC-01)', () => {
+            class ProfileForm {
+                email = '';
+            }
+            const param = new MethodParameter(
+                MethodParameterType.data('body'),
+                'body',
+                false,
+                null,
+                undefined,
+                null,
+                undefined,
+                undefined,
+                ProfileForm
+            );
+
+            // `constructor.prototype.x` previously threw inside setPath (HTTP
+            // 500); it must now be refused with the instance returned intact.
+            const ctorRoute = makeRoute({ body: { 'constructor.prototype.polluted': 'PWNED' } });
+            const ctorValue = resolver.resolveArgument(param, ctorRoute, {}) as ProfileForm;
+            expect(ctorValue).toBeInstanceOf(ProfileForm);
+            expect((ctorValue as unknown as Record<string, unknown>).polluted).toBeUndefined();
+            expect((new ProfileForm() as unknown as Record<string, unknown>).polluted).toBeUndefined();
+
+            // `__proto__.x` previously swapped the DTO prototype (breaking
+            // `instanceof`); it must now be refused the same way.
+            const protoRoute = makeRoute({ body: { '__proto__.isAdmin': 'true', email: 'a@b.co' } });
+            const protoValue = resolver.resolveArgument(param, protoRoute, {}) as ProfileForm;
+            expect(protoValue).toBeInstanceOf(ProfileForm);
+            expect(protoValue.email).toBe('a@b.co');
+            expect((protoValue as unknown as Record<string, unknown>).isAdmin).toBeUndefined();
+            expect(Object.getPrototypeOf(protoValue)).toBe(ProfileForm.prototype);
+        });
+
+        test('prototype-chain keypaths on a plain-object target are refused silently', () => {
+            const route = makeRoute({ body: { 'constructor.prototype.polluted': 'PWNED', name: 'Ada' } });
+
+            const value = resolver.resolveArgument(bodyParam(), route, {}) as Record<string, unknown>;
+
+            expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined();
+            expect(value.name).toBe('Ada');
+        });
     });
 });

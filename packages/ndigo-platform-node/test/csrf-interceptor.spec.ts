@@ -161,6 +161,30 @@ describe('CSRFInterceptor', () => {
         expect(interceptor.preHandle(route)).toBe(false);
     });
 
+    test('a same-character-count multibyte token is rejected with 403, not 500 (SEC-02)', () => {
+        const interceptor = new CSRFInterceptor();
+        // 43 ASCII characters is the base64url encoding of 32 bytes. `é` is
+        // two UTF-8 bytes, so 43 `é` characters match the JS-string length
+        // guard but not the byte length — the comparison must reject, never
+        // throw `RangeError` out of `timingSafeEqual`.
+        const asciiToken = 'A'.repeat(43);
+        const route = makeRoute(
+            'POST',
+            { cookies: { '__Host-ndigo-csrf': asciiToken } },
+            { 'x-csrf-token': 'é'.repeat(43) }
+        );
+
+        expect(interceptor.preHandle(route)).toBe(false);
+    });
+
+    test('an ASCII token of equal byte length still verifies (SEC-02 no false rejects)', () => {
+        const token = 'A'.repeat(43);
+        const interceptor = new CSRFInterceptor();
+        const route = makeRoute('POST', { cookies: { '__Host-ndigo-csrf': token } }, { 'x-csrf-token': token });
+
+        expect(interceptor.preHandle(route)).toBe(true);
+    });
+
     test('a spoofed non-__Host cookie is ignored (cookie tossing rejected, SE-8)', () => {
         const spoofed = 'spoofed-token';
         const interceptor = new CSRFInterceptor();

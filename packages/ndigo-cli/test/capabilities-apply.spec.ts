@@ -260,6 +260,30 @@ describe('plan and apply', () => {
         );
     });
 
+    it('applies sse-stream and mounts the feed configuration', async () => {
+        const dir = createApp({ '@ndigo/platform-node': 'x' });
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        writeFileSync(join(dir, 'src', 'assemblies.json'), '{"configurations":{},"beforeStart":{}}\n');
+        const sse = catalog.capabilities.find((capability) => capability.id === 'sse-stream');
+        if (sse === undefined) throw new Error('missing sse-stream capability');
+        const execution = planCapability(sse, {
+            dir,
+            mode: 'apply',
+            variables: { appName: 'app', application: 'createApp', applicationFile: 'application' },
+        });
+        const applied = await applyCapability(execution, { dir, skipInstall: true });
+        expect(applied.written).toEqual([
+            'src/events/event-stream.ts',
+            'src/events/feed-controller.ts',
+            'src/events/feed-configuration.ts',
+            'src/events/sse-verify.ts',
+        ]);
+        expect(applied.edited).toEqual(['src/assemblies.json#/configurations/sse', 'package.json#/scripts/sse:verify']);
+        expect(JSON.parse(readFileSync(join(dir, 'src', 'assemblies.json'), 'utf8')).configurations.sse).toBe(
+            './events/feed-configuration.js'
+        );
+    });
+
     it('plans missing dependencies without installing when asked to skip', async () => {
         const dir = createApp();
         const execution = planCapability(surface, { dir, mode: 'apply', variables: SURFACE_VARS });

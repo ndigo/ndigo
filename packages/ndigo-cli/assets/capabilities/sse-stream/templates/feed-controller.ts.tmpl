@@ -1,0 +1,50 @@
+/**
+ * The feed's SSE endpoint and its append endpoint.
+ */
+import '@tsmetadata/polyfill';
+import { AsApplicationContextAware } from '@ndigo/context';
+import {
+    getMapping,
+    headerValue,
+    parameters,
+    postMapping,
+    queryValue,
+    requestMapping,
+    validatedBody,
+} from '@ndigo/dispatcher';
+import { ResponseEntity, ServerSentEventView } from '@ndigo/platform-node';
+import { z } from 'zod';
+import { EventStream, FEED_STREAM, parseLastEventId } from './event-stream.js';
+
+const messageSchema = z.object({ body: z.string().trim().min(1) });
+
+/** Feed routes. */
+@requestMapping('/feed')
+export class FeedController extends AsApplicationContextAware(class {}) {
+    get stream(): EventStream {
+        return this.applicationContext!.getValue(FEED_STREAM);
+    }
+
+    /**
+     * @param lastEventHeader - The `Last-Event-ID` header.
+     * @param lastEventQuery - The `?lastEventId=` fallback.
+     * @returns The SSE view.
+     */
+    @getMapping('/events')
+    @parameters({ lastEventHeader: headerValue('last-event-id'), lastEventQuery: queryValue('lastEventId') })
+    events(lastEventHeader?: string, lastEventQuery?: string | string[]): ServerSentEventView {
+        const lastEventId = parseLastEventId(lastEventHeader) ?? parseLastEventId(lastEventQuery);
+        return new ServerSentEventView(this.stream.subscribe(lastEventId));
+    }
+
+    /**
+     * @param body - The validated message.
+     * @returns The created sequence.
+     */
+    @postMapping('/messages')
+    @parameters({ body: validatedBody(messageSchema) })
+    post(body: z.infer<typeof messageSchema>) {
+        const entry = this.stream.publish(body.body);
+        return ResponseEntity.created({ sequence: entry.sequence, at: entry.at });
+    }
+}

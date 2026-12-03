@@ -1,0 +1,23 @@
+/**
+ * Registers the feed stream and controller.
+ */
+import '@tsmetadata/polyfill';
+import { configuration, entry } from '@ndigo/context';
+import { EventStream, FEED_STREAM } from './event-stream.js';
+import { FeedController } from './feed-controller.js';
+
+/** The SSE assembly contribution. */
+@configuration
+export default class FeedConfiguration {
+    /** The shared feed stream. */
+    @entry(FEED_STREAM)
+    stream(): EventStream {
+        return new EventStream();
+    }
+
+    /** The feed routes. */
+    @entry()
+    controller(): FeedController {
+        return new FeedController();
+    }
+}

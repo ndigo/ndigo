@@ -1,0 +1,52 @@
+{
+  "id": "sse-stream",
+  "kind": "capability",
+  "summary": "Add a Server-Sent Events feed with monotonic ids, bounded replay, and per-client backpressure.",
+  "packages": ["@ndigo/platform-node"],
+  "guide": "typed-service-clients-and-sse",
+  "variables": [
+    {
+      "name": "application",
+      "description": "Factory exported by the app's composition root; it accepts { port } and returns the started application."
+    },
+    {
+      "name": "applicationFile",
+      "description": "Module (without extension) that exports the application factory."
+    }
+  ],
+  "ops": [
+    {
+      "op": "writeFile",
+      "template": "templates/event-stream.ts.tmpl",
+      "path": "src/events/event-stream.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/feed-controller.ts.tmpl",
+      "path": "src/events/feed-controller.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/feed-configuration.ts.tmpl",
+      "path": "src/events/feed-configuration.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/sse-verify.ts.tmpl",
+      "path": "src/events/sse-verify.ts"
+    },
+    {
+      "op": "editJson",
+      "path": "src/assemblies.json",
+      "pointer": "/configurations/sse",
+      "value": "./events/feed-configuration.js"
+    },
+    {
+      "op": "editJson",
+      "path": "package.json",
+      "pointer": "/scripts/sse:verify",
+      "value": "tsx src/events/sse-verify.ts"
+    }
+  ],
+  "checks": ["app-boot", "typecheck", "script:sse:verify"]
+}

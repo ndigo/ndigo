@@ -42,6 +42,8 @@ separate so the dropzone does not nest a button inside its `role="button"`.
 - `nd-file-change` — `detail: { acceptedFiles: File[], rejectedFiles: { file, errors }[] }`.
   `data-value` lists accepted file names joined with `", "`, and `data-count`
   holds the accepted count.
+- `nd-file-reject` — `detail: { files: { file, errors }[] }`, emitted when the
+  machine rejects files.
 
 ## Methods
 
@@ -53,8 +55,9 @@ separate so the dropzone does not nest a button inside its `role="button"`.
 The dropzone is a labelled `role="button"` and responds to Enter/Space; the
 trigger is a native button. The hidden file input is taken out of the tab order
 and the accessibility tree because the dropzone/trigger provide the interface.
-Each item's remove button is labelled per file. Rejected files are reported
-through the event rather than rendered, so the accepted list stays unambiguous.
+Each item's remove button is labelled per file. Rejected files are announced
+through a `role="alert"` `[data-part="error"]` region (rendered only while the
+current state has rejections) in addition to the events.
 
 ## Styling
 

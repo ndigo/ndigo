@@ -11,7 +11,7 @@ import type { Api as DialogApi } from '@zag-js/dialog';
 import { normalizeProps, spreadProps } from '@zag-js/vanilla';
 import { defineElement, NdElement } from '@/lib/base-element';
 import { createZagElement } from '@/lib/zag-element';
-import { ensureOverlayStructure } from '@/lib/structure-element';
+import { ensureOverlayStructure, forwardOverlayNaming, ownContentPart } from '@/lib/structure-element';
 
 const DEFAULT_TRIGGER_LABEL = 'Open dialog';
 
@@ -90,9 +90,12 @@ export class NdDialog extends NdElement {
             triggerLabel: DEFAULT_TRIGGER_LABEL,
             backdrop: true,
         });
-        const title = content.querySelector<HTMLElement>('[data-part="title"]');
-        const description = content.querySelector<HTMLElement>('[data-part="description"]');
-        const close = content.querySelector<HTMLElement>('[data-part="close-trigger"]');
+        // Content-own-part scoping: a nested dialog inside the content also
+        // authors title/description/close parts — an unscoped descendant
+        // query would wire this dialog's naming to the nested one's text.
+        const title = ownContentPart<HTMLElement>(content, 'title');
+        const description = ownContentPart<HTMLElement>(content, 'description');
+        const close = ownContentPart<HTMLElement>(content, 'close-trigger');
 
         spreadProps(trigger, api.getTriggerProps());
         // Zag hides everything outside the content — the authored trigger
@@ -107,6 +110,10 @@ export class NdDialog extends NdElement {
         if (title) spreadProps(title, api.getTitleProps());
         if (description) spreadProps(description, api.getDescriptionProps());
         if (close) spreadProps(close, api.getCloseTriggerProps());
+        // Without a title part the content has no accessible name — carry
+        // the host's `aria-label`/`aria-labelledby` over (the documented
+        // no-title authoring pattern).
+        forwardOverlayNaming(this, content);
     }
 }
 

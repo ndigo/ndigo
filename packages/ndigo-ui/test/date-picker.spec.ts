@@ -130,6 +130,22 @@ describe('<nd-date-picker>', () => {
         expect(getPart<HTMLInputElement>(picker, '[data-part="hidden-input"]').value).toBe('2026-12-25');
     });
 
+    it('announces month navigation through the view label live region (A11Y-05)', async () => {
+        const picker = mountElement<NdDatePicker>('nd-date-picker', MARKUP, { value: '2026-11-09' });
+        await flush();
+        getPart<HTMLElement>(picker, '[data-part="trigger"]').click();
+        await flush();
+
+        const viewLabel = getPart<HTMLElement>(picker, '[data-part="view-label"]');
+        expect(viewLabel.getAttribute('aria-live')).toBe('polite');
+        expect(viewLabel.getAttribute('aria-atomic')).toBe('true');
+        expect(viewLabel.textContent).toBe('November 2026');
+
+        getPart<HTMLElement>(picker, '[data-part="next-trigger"]').click();
+        await flush();
+        expect(viewLabel.textContent).toBe('December 2026');
+    });
+
     it('clears the selected date', async () => {
         const picker = mountElement<NdDatePicker>('nd-date-picker', MARKUP, { value: '2026-11-09' });
         await flush();

@@ -11,14 +11,14 @@
         },
         {
           "target": "src/lib/structure-element.ts",
-          "sha256": "dd2e811dee152a890ed1c70d10eba975c47ba3837601392474670232b0a483d8"
+          "sha256": "87826b0281c5d90e8ad335ae6afb5e2764458a7a082d74c5a5bc262e7b8488fb"
         },
         {
           "target": "src/lib/zag-element.ts",
           "sha256": "6a298af62b01122adea3a480b6c04c2711035b5bd558c8187ee2e51572beb1d3"
         }
       ],
-      "installedAt": "2026-11-14T16:01:14.502Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "dialog": {
       "registry": "../../registry.json",
@@ -30,10 +30,10 @@
         },
         {
           "target": "src/ui/nd-dialog/nd-dialog.ts",
-          "sha256": "b3283bdd3e525ccc311c011c5b86fcca1ca31be69f222c214dfe478f80108c33"
+          "sha256": "3310c9bc2c8299ae8dd27e8a0d04d836f69096505a95767bab084c7d416f964a"
         }
       ],
-      "installedAt": "2026-11-12T18:25:01.028Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "menu": {
       "registry": "../../registry.json",
@@ -48,7 +48,7 @@
           "sha256": "7bd77d26ad826e061cbcd5ebe25bd817b354e823453ed536ff197f05431e495e"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "theme": {
       "registry": "../../registry.json",
@@ -63,7 +63,7 @@
           "sha256": "a2faf38d8c5632e6b704cb6be9d17988f398dcfb70c3c3d0b6718a38150af681"
         }
       ],
-      "installedAt": "2026-11-15T04:07:38.553Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "button": {
       "registry": "../../registry.json",
@@ -74,7 +74,7 @@
           "sha256": "87b9e9902c6c24cc591e60a98d9424cafe5f5f3a573e12fd356bdabb1cd29f26"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "app-shell": {
       "registry": "../../registry.json",
@@ -89,7 +89,7 @@
           "sha256": "8dcaa6bc4e5f510986a43272f8a907bf54759fd73a791d198114c3d18285ce60"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "input": {
       "registry": "../../registry.json",
@@ -100,7 +100,7 @@
           "sha256": "b49886938ba1dbab86cb3e2b441de47a212733946b6bc30d3ac7c935d3a1db02"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "field": {
       "registry": "../../registry.json",
@@ -111,7 +111,7 @@
           "sha256": "771f7302c00ea28f7ae3ec62be0c48b6b5ee17978f4bfd71a517cb18b1ca06af"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "checkbox": {
       "registry": "../../registry.json",
@@ -122,7 +122,7 @@
           "sha256": "71907535eb2f363fe4649c20d07a1d31b2ceabdd95715250c227c9fa58ae055b"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "popover": {
       "registry": "../../registry.json",
@@ -134,10 +134,10 @@
         },
         {
           "target": "src/ui/nd-popover/nd-popover.ts",
-          "sha256": "20fd797050bce6ffa9dcf9ba26c91c5be57bd1cd36c4d9a842bf95fa47fbd000"
+          "sha256": "a8b733c640edc20777116832958e310b1a417ed0e3a733ef08d9a899b1dcc039"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "tooltip": {
       "registry": "../../registry.json",
@@ -152,7 +152,7 @@
           "sha256": "6349ace31e22ef85c30b76884afd672e2e90bdc31df45e31f96313be242cfbc0"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "tabs": {
       "registry": "../../registry.json",
@@ -167,7 +167,7 @@
           "sha256": "687dcf1d49b5e0d64932b25f61b0a491301df0717c496f2e506d54ca78c5d740"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "accordion": {
       "registry": "../../registry.json",
@@ -182,7 +182,7 @@
           "sha256": "7cedef05e513563ca97a8ad3bed584d3ee5ee525cf6cce626641085623376fb1"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "switch": {
       "registry": "../../registry.json",
@@ -197,7 +197,7 @@
           "sha256": "000c7ef201ac23a9ede95f07959cb724c866e21f37e4423261e8686c866bcc91"
         }
       ],
-      "installedAt": "2026-11-12T18:25:01.028Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "slider": {
       "registry": "../../registry.json",
@@ -212,7 +212,7 @@
           "sha256": "a1a63dd677da5f8cd918c8e7a70b92910ad3d4b489e87f6b953d8ef5e49ba4f5"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "toast": {
       "registry": "../../registry.json",
@@ -227,7 +227,7 @@
           "sha256": "1dda57d191380b43473a0e69a9431c66cbbcceba802b8e40f302cc8d4f16d1cc"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "select": {
       "registry": "../../registry.json",
@@ -242,7 +242,7 @@
           "sha256": "1d48f3e133c420f866972794889dd011090bd2e97c0fa5ad7d55c234d8858da1"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "combobox": {
       "registry": "../../registry.json",
@@ -257,7 +257,7 @@
           "sha256": "d0b8e979f798ac48629db419065b6f7e524f33d7ece4b2d3f1ea4843a4e1076a"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "drawer": {
       "registry": "../../registry.json",
@@ -269,10 +269,10 @@
         },
         {
           "target": "src/ui/nd-drawer/nd-drawer.ts",
-          "sha256": "4a453e7062c7434e2c02c8a191135e3f89193547ec8fec8c74b5f1cfe721f15a"
+          "sha256": "9ec941f7fb19fc2dbc45f8b01feea2f947299d099d92d3b710476a211d23635b"
         }
       ],
-      "installedAt": "2026-11-12T18:25:01.028Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "command": {
       "registry": "../../registry.json",
@@ -291,7 +291,7 @@
           "sha256": "18c32c751f9f8c756a3ec68967066471e2e4d3016111a6fd3b7d49beb4989400"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "date-picker": {
       "registry": "../../registry.json",
@@ -303,10 +303,10 @@
         },
         {
           "target": "src/ui/nd-date-picker/nd-date-picker.ts",
-          "sha256": "1ec54db19323e89817734fd0b7a6463331d426784ef179b895496a027c2a2ae6"
+          "sha256": "6d0bc7d2e6519e2982c1290cd8102544b667a6c9928dcf2feaf58341fbedc914"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "scroll-area": {
       "registry": "../../registry.json",
@@ -321,7 +321,7 @@
           "sha256": "a382ff17748cca4f6b8bb81d35959a339abbb8a8762a6d0a94e8f992b40425ac"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "pagination": {
       "registry": "../../registry.json",
@@ -332,7 +332,7 @@
           "sha256": "e14a94e2479d6421ece109e89c568d459f91f804c0f5140afb1f3da12872db7b"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "navigation-menu": {
       "registry": "../../registry.json",
@@ -347,7 +347,7 @@
           "sha256": "d7dd81e9560ac8be4bed23b0c13a600eba233872b21330b64baef6b7e87c8011"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "tags-input": {
       "registry": "../../registry.json",
@@ -362,7 +362,7 @@
           "sha256": "92bfdaa5f07da4cd52ecf652a941265455320b5ef97d304304d4beabc4407bb5"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "file-upload": {
       "registry": "../../registry.json",
@@ -374,10 +374,10 @@
         },
         {
           "target": "src/ui/nd-file-upload/nd-file-upload.ts",
-          "sha256": "3c46f6ead21d56f06acdf298738cc4778894e95923f004f5470b1b321df5e949"
+          "sha256": "722e6c90ce3accccc91b3f60cc5f6e3cd722fb140f2daa111843225af4d5cece"
         }
       ],
-      "installedAt": "2026-11-12T18:25:01.028Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "table": {
       "registry": "../../registry.json",
@@ -388,7 +388,7 @@
           "sha256": "9e022d08099a8b31e4afa39ce54374071e4adbe0ec4853b7e8c14a5a2d710426"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "data-table": {
       "registry": "../../registry.json",
@@ -407,7 +407,7 @@
           "sha256": "011d1a66ea894ceea0f0e6c82b77ad9a8000739c4187cb13cef4078182a11c59"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "alert": {
       "registry": "../../registry.json",
@@ -418,7 +418,7 @@
           "sha256": "4dc4bbcc9384487d73770545dfaa796c1adafb951dc2aa99273e22feeee80795"
         }
       ],
-      "installedAt": "2026-11-18T19:22:22.959Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "badge": {
       "registry": "../../registry.json",
@@ -429,7 +429,7 @@
           "sha256": "480c89e4abb4f0f66ddcc04593deb7d180097cc4993d576b0e519af2a1655a00"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "card": {
       "registry": "../../registry.json",
@@ -440,7 +440,7 @@
           "sha256": "77a968c05cdd3815d0c7a65d8d5ed9e11c9db2897f5d56962756a0e01e9e4c0f"
         }
       ],
-      "installedAt": "2026-11-18T19:22:22.959Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "separator": {
       "registry": "../../registry.json",
@@ -451,7 +451,7 @@
           "sha256": "c07ba5f164c07879bd2a045dbd7136064929618bca212318934e6e416221e629"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "skeleton": {
       "registry": "../../registry.json",
@@ -462,7 +462,7 @@
           "sha256": "e93955bb107ca473089feceb17ad03302a72dfbe8cc39dfa1392c8c368a2fd7c"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "spinner": {
       "registry": "../../registry.json",
@@ -473,7 +473,7 @@
           "sha256": "da335399cf2f22cc1ec436cf24fe52f4e3dfd38c161a3e5d3cfdc46f3c6c2904"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "breadcrumb": {
       "registry": "../../registry.json",
@@ -484,7 +484,7 @@
           "sha256": "e028eb3c4ce14d8c1c8c325be5b3ab8b2d08acba62dce4be175fc6404ec29496"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "kbd": {
       "registry": "../../registry.json",
@@ -495,7 +495,7 @@
           "sha256": "cdb3bb3988321cf9b3eb33be9e4624d0e5fada816450e8eaf1dc4c9dc7de037f"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "aspect-ratio": {
       "registry": "../../registry.json",
@@ -506,7 +506,7 @@
           "sha256": "f8c2c58ca82127459aa415fe5cc124ef6b5f457d8d08486db16c6a7f0827641c"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "item": {
       "registry": "../../registry.json",
@@ -517,7 +517,7 @@
           "sha256": "660434225a0deb2e1314d6fdb4d7b9b0c7f0c2e9b727f951b89b5d806094e37a"
         }
       ],
-      "installedAt": "2026-11-18T19:22:22.959Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "typography": {
       "registry": "../../registry.json",
@@ -528,7 +528,7 @@
           "sha256": "a0390835b1f4c924dcf4ade0ff5e56833f53f5c4f153d743dc67482978738e57"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "code-block": {
       "registry": "../../registry.json",
@@ -547,7 +547,7 @@
           "sha256": "148c42b27e1018ae0d0119aa5fb99ef6438d650e20c53ca29038ac4f635dd74c"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "sidebar": {
       "registry": "../../registry.json",
@@ -562,7 +562,7 @@
           "sha256": "f86de7f07b065e01c18875b8e2fc9be6623209a93097c093fb75714efe39a816"
         }
       ],
-      "installedAt": "2026-11-09T21:04:37.663Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     },
     "a2ui-surface": {
       "registry": "../../registry.json",
@@ -574,10 +574,10 @@
         },
         {
           "target": "src/ui/nd-a2ui-surface/nd-a2ui-surface.ts",
-          "sha256": "887ebf69032cc52e7817f660d5d06a38ce8d3916f66b676df17b22f62269d8b1"
+          "sha256": "cd3c44881c1e9d86665021461aa61ffd545eccdf844ab740c930870b03247e0f"
         }
       ],
-      "installedAt": "2026-11-14T16:01:14.502Z"
+      "installedAt": "2026-12-02T21:23:42.177Z"
     }
   }
 }

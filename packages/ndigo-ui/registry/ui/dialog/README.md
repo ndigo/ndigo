@@ -61,4 +61,6 @@ token; override the tokens rather than the selectors.
 
 Zag owns focus trapping, initial focus, focus restore, Escape, outside-click
 dismissal, body scroll locking, and the `aria-modal`/labelledby/describedby
-contract. Provide a `title` or an `aria-label` on the element.
+contract. Provide a `title` or an `aria-label` on the element; with no title
+part, the host's `aria-label`/`aria-labelledby` is carried onto the dialog
+content so the documented no-title pattern stays named.

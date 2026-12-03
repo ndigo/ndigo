@@ -22,7 +22,7 @@
     "packages/ndigo-cli/assets/agent/skills/ndigo-upgrade/SKILL.md": "ce5ce14994d5b9c7897bafff3b864c0d436dad12ec66b950fd5a6c1c14938149",
     "packages/ndigo-cli/assets/agent/skills/ndigo-verify/SKILL.md": "50b9343ce56aa9d01fdd5c882c965430f4c29fd00cd10e9fcb92fc7e7f192b62",
     "packages/ndigo-cli/assets/agent/skills/ndigo-views/SKILL.md": "415f2306981c423ea390f73b354b7a93ff985349cd0d5c78ea1732a11c1d3594",
-    "packages/ndigo-cli/assets/capabilities/items.json": "078b947cffb10d3b2ef6d5274b1a0ab00dd0c9dcbc9b3a1a1fc230fa8a66d52e",
+    "packages/ndigo-cli/assets/capabilities/items.json": "81cf535ecc1637f4560fd2d6a03e72e39042490c09631b5bcf79661650441d5f",
     "packages/ndigo-cli/assets/capabilities/packages.json": "00909ce17ea5bdcb9a62442c103d0e00cf51dc2c81fb71855f2da81d3eba85a9",
     "packages/ndigo-cli/docs/llms.txt": "b2f26a2e0836ae6aa4ea29b40b560dfef5da252b289ac35cb9a59b7c1ec8c413",
     "packages/ndigo-cluster/docs/llms.txt": "929df199d660c3594b9ac092e9392af04f0580cfdf7b8647ae618ab92e5b5e71",

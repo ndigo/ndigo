@@ -1,0 +1,40 @@
+/* nd-text — one styled text run built on the design tokens. */
+
+nd-text {
+    display: block;
+    margin: 0;
+    color: var(--nd-color-text);
+    font-size: var(--nd-text-base);
+    line-height: var(--nd-leading-normal);
+}
+
+nd-text[variant='h1'] {
+    font-size: var(--nd-text-3xl);
+    font-weight: var(--nd-weight-semibold);
+    line-height: var(--nd-leading-tight);
+    letter-spacing: var(--nd-tracking-tight);
+}
+
+nd-text[variant='h2'] {
+    font-size: var(--nd-text-2xl);
+    font-weight: var(--nd-weight-semibold);
+    line-height: var(--nd-leading-tight);
+    letter-spacing: var(--nd-tracking-tight);
+}
+
+nd-text[variant='h3'] {
+    font-size: var(--nd-text-xl);
+    font-weight: var(--nd-weight-semibold);
+    line-height: var(--nd-leading-tight);
+}
+
+nd-text[variant='h4'] {
+    font-size: var(--nd-text-lg);
+    font-weight: var(--nd-weight-medium);
+    line-height: var(--nd-leading-tight);
+}
+
+nd-text[variant='caption'] {
+    font-size: var(--nd-text-sm);
+    color: var(--nd-color-text-muted);
+}

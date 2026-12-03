@@ -18,7 +18,7 @@
           "sha256": "6a298af62b01122adea3a480b6c04c2711035b5bd558c8187ee2e51572beb1d3"
         }
       ],
-      "installedAt": "2026-12-02T21:23:42.177Z"
+      "installedAt": "2026-12-03T14:38:36.848Z"
     },
     "dialog": {
       "registry": "../../registry.json",
@@ -438,9 +438,13 @@
         {
           "target": "src/ui/nd-card/nd-card.css",
           "sha256": "77a968c05cdd3815d0c7a65d8d5ed9e11c9db2897f5d56962756a0e01e9e4c0f"
+        },
+        {
+          "target": "src/ui/nd-card/nd-card.ts",
+          "sha256": "df040612d3db255b680555330675031db61d3eafc300443c11ed7e09e272dc0f"
         }
       ],
-      "installedAt": "2026-12-02T21:23:42.177Z"
+      "installedAt": "2026-12-03T14:39:32.966Z"
     },
     "separator": {
       "registry": "../../registry.json",
@@ -570,14 +574,29 @@
       "files": [
         {
           "target": "src/ui/nd-a2ui-surface/component-map.ts",
-          "sha256": "378c43cb4225eb9a6e6b7b691ace912d53379215b8fb8d4589d33c48f733df8e"
+          "sha256": "deabc5a43ca7d118d6b731d2f7125cdd42905416ffacd5951f9686d9cfc95c05"
         },
         {
           "target": "src/ui/nd-a2ui-surface/nd-a2ui-surface.ts",
           "sha256": "cd3c44881c1e9d86665021461aa61ffd545eccdf844ab740c930870b03247e0f"
         }
       ],
-      "installedAt": "2026-12-02T21:23:42.177Z"
+      "installedAt": "2026-12-03T14:38:36.848Z"
+    },
+    "text": {
+      "registry": "../../registry.json",
+      "type": "registry:ui",
+      "files": [
+        {
+          "target": "src/ui/nd-text/nd-text.css",
+          "sha256": "a9019cbdf71139799ed0f192439d800b596b8a58778f72aa79b06cb010dfee65"
+        },
+        {
+          "target": "src/ui/nd-text/nd-text.ts",
+          "sha256": "e1089d78e90bd2ccd9b0ee86145b200e23cf9d870dc635d00aef67c3c55ac2bd"
+        }
+      ],
+      "installedAt": "2026-12-03T14:39:32.966Z"
     }
   }
 }

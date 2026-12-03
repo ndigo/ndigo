@@ -8,6 +8,7 @@
  */
 export const COMPONENT_ELEMENTS: Readonly<Record<string, string>> = {
     Accordion: 'nd-accordion',
+    Card: 'nd-card',
     Combobox: 'nd-combobox',
     DatePicker: 'nd-date-picker',
     Dialog: 'nd-dialog',
@@ -22,6 +23,7 @@ export const COMPONENT_ELEMENTS: Readonly<Record<string, string>> = {
     Switch: 'nd-switch',
     Tabs: 'nd-tabs',
     TagsInput: 'nd-tags-input',
+    Text: 'nd-text',
     Toast: 'nd-toast',
     Tooltip: 'nd-tooltip',
 };

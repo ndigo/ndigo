@@ -7,7 +7,7 @@
     {
       "id": "mcp-stdio",
       "summary": "The application's stdio MCP server answers a JSON-RPC request.",
-      "targets": ["tools/list"]
+      "targets": ["tools/list", "tools/call"]
     },
     {
       "id": "route-parity",

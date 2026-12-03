@@ -21,4 +21,16 @@ export class FixtureTools {
     lookupOrder(id: string): { id: string } {
         return { id };
     }
+
+    /**
+     * Lists the orders. No input, so the cold-start check can call it with
+     * empty arguments.
+     *
+     * @returns The orders.
+     */
+    @getMapping('/orders')
+    @toolMapping({ name: 'list_orders', readOnly: true, description: 'List the orders.' })
+    listOrders(): { id: string }[] {
+        return [{ id: 'a-1' }];
+    }
 }

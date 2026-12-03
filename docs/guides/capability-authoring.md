@@ -117,9 +117,18 @@ A `writeFile` op copies a template into the application and substitutes
 ## 4. Declared checks
 
 The check vocabulary lives in `checks.json` (with each check's summary and, for
-checks that take one, its **target** vocabulary — `mcp-stdio` → `tools/list`,
-`route-parity` → `*`). A capability's `checks` reference them as `id` or
-`id:target`; catalog validation rejects unknown ids _and_ unknown targets.
+checks that take one, its **target** vocabulary — `mcp-stdio` →
+`tools/list` or `tools/call`, `route-parity` → `*`). A capability's `checks`
+reference them as `id` or `id:target`; catalog validation rejects unknown ids
+_and_ unknown targets.
+
+- `mcp-stdio:tools/call` calls the published **read-only** tools with empty
+  arguments — empty-input tools first — until one answers without a tool-level
+  error. The check passes on the first non-error answer and fails when none
+  does, reporting the first error; a server that publishes no read-only tool
+  fails with the fix. This is the cold-start lane: a server can list tools and
+  still fail its first dispatch when its boot preparation never ran, and a
+  missing table surfaces as exactly that tool-level error.
 
 - A **named** capability (`verify --capability <id>`) makes every declared check
   required: a missing script fails instead of skipping.

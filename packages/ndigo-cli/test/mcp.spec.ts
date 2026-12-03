@@ -411,7 +411,12 @@ describe('capability authoring parity', () => {
         };
         expect(report.app).toBe(dir);
         expect(report.capability).toBe('agent-surface');
-        expect(report.checks.map((check) => check.id)).toEqual(['doctor', 'route-parity:*', 'mcp-stdio:tools/list']);
+        expect(report.checks.map((check) => check.id)).toEqual([
+            'doctor',
+            'route-parity:*',
+            'mcp-stdio:tools/list',
+            'mcp-stdio:tools/call',
+        ]);
         expect(report.summary.pass + report.summary.fail + report.summary.skip).toBe(report.checks.length);
         expect(report.ok).toBe(report.summary.fail === 0);
     });

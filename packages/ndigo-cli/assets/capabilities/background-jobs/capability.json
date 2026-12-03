@@ -1,9 +1,10 @@
 {
   "id": "background-jobs",
   "kind": "capability",
-  "summary": "Deliver background work: a sample worker plus the queue and runner — swap drivers from in-process to durable without touching handlers.",
+  "summary": "Deliver background work: a sample worker plus the queue and runner \u2014 swap drivers from in-process to durable without touching handlers.",
   "packages": ["@ndigo/jobs"],
   "guide": "jobs-and-outbox",
+  "entry": ["@jobHandler", "JOB_RUNNER"],
   "ops": [
     {
       "op": "addDependency",

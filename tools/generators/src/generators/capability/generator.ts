@@ -26,6 +26,8 @@ export interface CapabilityGeneratorSchema {
     summary: string;
     packages: string[];
     guide: string;
+    /** Public entry symbols a reader calls (1-3). */
+    entry: string[];
     /** Catalog root override (default: the CLI's shipped assets). */
     catalog?: string;
 }
@@ -50,6 +52,9 @@ export default async function capabilityGenerator(tree: Tree, schema: Capability
         throw new Error('summary must be 1-160 characters');
     }
     if (schema.guide.length === 0) throw new Error('declare the guide slug the capability links to');
+    if (!Array.isArray(schema.entry) || schema.entry.length === 0 || schema.entry.length > 3) {
+        throw new Error('declare 1-3 public entry symbols');
+    }
 
     const target = join(schema.catalog ?? DEFAULT_CATALOG, id);
     if (tree.exists(join(target, 'capability.json'))) {
@@ -65,6 +70,7 @@ export default async function capabilityGenerator(tree: Tree, schema: Capability
                 summary: schema.summary,
                 packages: schema.packages,
                 guide: schema.guide,
+                entry: schema.entry,
                 ops: [{ op: 'addDependency', packages: schema.packages }],
                 checks: ['app-boot', 'typecheck'],
             },

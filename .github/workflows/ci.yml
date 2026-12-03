@@ -211,6 +211,11 @@ jobs:
         # wrong relative paths, and dead heading anchors. No network.
         run: pnpm docs:links
 
+      - name: Capability page freshness
+        # Regenerates the capability table from the CLI manifests and fails
+        # when the published page was not regenerated.
+        run: pnpm docs:capabilities --check
+
       - name: Migration schema freshness
         # Regenerates the reference app's committed db/schema.json through
         # its own db:generate script and fails on any drift under db/

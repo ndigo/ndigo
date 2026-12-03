@@ -16,7 +16,39 @@ const packagePattern = /^@ndigo\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 const checkPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?::\S+)?$/u;
 
 /** Capability keys, in the authored order the docs render. */
-const CAPABILITY_KEYS = new Set(['id', 'kind', 'summary', 'packages', 'guide', 'skill', 'variables', 'ops', 'checks']);
+const CAPABILITY_KEYS = new Set([
+    'id',
+    'kind',
+    'summary',
+    'packages',
+    'guide',
+    'skill',
+    'entry',
+    'status',
+    'variables',
+    'ops',
+    'checks',
+]);
+
+/** Public symbols a reader calls: `JOB_RUNNER`, `MCPToolRegistry.from`, `@authorized`. */
+const entryPattern = /^@?[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/u;
+
+/** Acronyms that keep their casing in a generated capability title. */
+const TITLE_ACRONYMS = new Set([
+    'a2ui',
+    'ai',
+    'api',
+    'csrf',
+    'http',
+    'json',
+    'jwt',
+    'mcp',
+    'oidc',
+    'orm',
+    'sdk',
+    'sse',
+    'ui',
+]);
 
 /** Manifest `ndigo` block keys. */
 const BLOCK_KEYS = new Set(['surfaces', 'capabilities', 'skill']);
@@ -292,6 +324,68 @@ export function renderCapabilityLine(capability) {
     return `- \`${capability.id}\` — ${capability.summary} Packages: ${packages}. Guide: \`${capability.guide}\`.${skill}`;
 }
 
+/**
+ * Renders the capability table the published capabilities page embeds.
+ *
+ * The page's table is generated, so a new manifest adds its row and a status
+ * change edits one field instead of a second hand-kept inventory. Rows sort by
+ * id and link to the capability's guide.
+ *
+ * @param {object[]} capabilities - sorted catalog entries.
+ * @returns {string} a Markdown table without the surrounding markers.
+ */
+export function renderCapabilityTable(capabilities) {
+    const rows = capabilities.map((capability) => {
+        const verified = capability.status === 'verified';
+        return [
+            `[${capabilityTitle(capability.id)}](../guides/${capability.guide}.md)`,
+            cellText(capability.summary),
+            capability.entry.map((symbol) => `\`${symbol}\``).join(', '),
+            verified
+                ? `\`ndigo add ${capability.id}\` / \`ndigo verify --capability ${capability.id}\``
+                : `\`ndigo add ${capability.id}\``,
+            verified ? '**Verified**' : 'Cataloged',
+        ];
+    });
+    return renderTable(['Capability', 'Outcome', 'Primary entry', 'Install / verify', 'Status'], rows);
+}
+
+/**
+ * Title-cases a capability id, keeping known acronyms uppercase.
+ *
+ * @param {string} id - kebab-case capability id.
+ * @returns {string} the display title.
+ */
+function capabilityTitle(id) {
+    return id
+        .split('-')
+        .map((part) => (TITLE_ACRONYMS.has(part) ? part.toUpperCase() : part))
+        .join(' ')
+        .replace(/^./u, (letter) => letter.toUpperCase());
+}
+
+/** Escapes a table cell's pipe characters. */
+function cellText(value) {
+    return String(value).replaceAll('|', '\\|');
+}
+
+/**
+ * Renders an aligned GitHub-flavored Markdown table, matching the formatter's
+ * padding so a generated table is a no-op for `oxfmt`.
+ *
+ * @param {string[]} headers - column headers.
+ * @param {string[][]} rows - cell values per row.
+ * @returns {string} the table.
+ */
+function renderTable(headers, rows) {
+    const widths = headers.map((header, column) =>
+        Math.max(3, header.length, ...rows.map((row) => row[column].length))
+    );
+    const line = (cells) => `| ${cells.map((cell, column) => cell.padEnd(widths[column])).join(' | ')} |`;
+    const divider = widths.map((width) => `:${'-'.repeat(Math.max(3, width - 1))}`);
+    return [line(headers), line(divider), ...rows.map(line)].join('\n');
+}
+
 function capabilityShapeProblems(data, directory) {
     if (typeof data !== 'object' || data === null || Array.isArray(data)) return ['expected a JSON object'];
     const problems = [];
@@ -311,6 +405,16 @@ function capabilityShapeProblems(data, directory) {
     if (typeof data.guide !== 'string' || !guidePattern.test(data.guide)) problems.push('guide must be a guide slug');
     if (data.skill !== undefined && (typeof data.skill !== 'string' || !kebabPattern.test(data.skill))) {
         problems.push('skill must be kebab-case');
+    }
+    if (!Array.isArray(data.entry) || data.entry.length === 0 || data.entry.length > 3) {
+        problems.push('entry must name 1–3 public symbols');
+    } else if (!data.entry.every((entry) => typeof entry === 'string' && entryPattern.test(entry))) {
+        problems.push('entry entries must be public symbols such as JOB_RUNNER, MCPToolRegistry.from, or @authorized');
+    } else if (new Set(data.entry).size !== data.entry.length) {
+        problems.push('entry symbols must be unique');
+    }
+    if (data.status !== undefined && data.status !== 'verified' && data.status !== 'cataloged') {
+        problems.push('status must be "verified" or "cataloged"');
     }
     if (
         !Array.isArray(data.checks) ||

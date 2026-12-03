@@ -40,9 +40,16 @@ shared-cache/
 | `packages`  | the `@ndigo/*` packages the capability composes (≥1)                         |
 | `guide`     | a guide slug from the shipped docs index (e.g. `jobs-and-outbox`)            |
 | `skill`     | optional coordinating skill id (skills live in `ndigo-skills`)               |
+| `entry`     | 1–3 public symbols a reader calls, e.g. `JOB_RUNNER`, `@authorized`          |
+| `status`    | optional `verified` (a passing `ndigo verify --capability`) or `cataloged`   |
 | `variables` | optional; camelCase names, optional `default`, resolved by `ndigo add --var` |
 | `ops`       | `addDependency` / `writeFile` / `editJson` — strict objects, no extras       |
 | `checks`    | declared check ids or `id:target` references                                 |
+
+`entry` and `status` feed the generated capability table on
+[docs/architecture/capabilities.md](../architecture/capabilities.md); set
+`status: "verified"` only after a passing verification run, then regenerate the
+page with `pnpm docs:capabilities`.
 
 The schema is enforced with zod in
 `packages/ndigo-cli/src/capabilities/catalog.ts`; `ndigo capabilities check`
@@ -135,7 +142,8 @@ A capability ships only when all of these are green:
    a template referencing a removed API fails here, which is the designed catch.
 3. `pnpm agent-content:build && pnpm agent-content:check` — the derived facts,
    the agent docs index, and the per-package `llms.txt` files.
-4. `pnpm docs:links`, `pnpm format:check`, `pnpm lint` — the standard lanes.
+4. `pnpm docs:links`, `pnpm docs:capabilities --check`, `pnpm format:check`,
+   `pnpm lint` — the standard lanes.
 
 ## 6. Keeping current
 
@@ -149,7 +157,9 @@ The fixture is the freshness contract: it boots what the capability writes.
 - **A guide was renamed** → update `capability.guide`; the slug
   reference is validated against the shipped docs index.
 - **The user-goal wording drifted** → update the `summary`; it is what agents
-  and humans read first.
+  and humans read first, and it becomes the page's Outcome cell.
+- **The capability's evidence changed** → set or drop `status`, then run
+  `pnpm docs:capabilities`; the page's Verified rows are generated from it.
 - **The catalog grew** → update the count assertions in
   `packages/ndigo-cli/test/capabilities.spec.ts` (they pin the shipped set).
 

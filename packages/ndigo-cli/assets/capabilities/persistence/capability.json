@@ -4,6 +4,8 @@
   "summary": "Add a durable entity, a committed migration, and a repository mounted through the application composition root.",
   "packages": ["@ndigo/orm", "@ndigo/orm-drizzle"],
   "guide": "persistence-and-shared-stores",
+  "entry": ["DrizzleDataSource", "DrizzleRepository"],
+  "status": "verified",
   "variables": [
     {
       "name": "application",
@@ -64,7 +66,10 @@
       "op": "editJson",
       "path": "src/assemblies.json",
       "pointer": "/beforeStart/persistence",
-      "value": { "module": "./persistence/item-bootstrap.js", "export": "migrateItemSchema" }
+      "value": {
+        "module": "./persistence/item-bootstrap.js",
+        "export": "migrateItemSchema"
+      }
     },
     {
       "op": "editJson",

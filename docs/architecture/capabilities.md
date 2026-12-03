@@ -1,13 +1,15 @@
 # Application Capabilities
 
 A capability is an installable user-facing outcome, not a package. It names the
-goal, the primary API or entry point, the wiring `ndigo add` performs, and the
-check `ndigo verify` runs. This page is the reader-facing list; the manifests
-under the CLI's capability assets are the source of truth.
+goal, the primary API or entry point, the wiring `ndigo add` performs, the check
+`ndigo verify` runs, and its evidence level. The manifests under the CLI's
+capability assets are the source of truth; the table below is generated from
+them with `pnpm docs:capabilities`.
 
-The catalog currently ships eight application capabilities and the UI item
-catalog. The consumer rebuild proved several more app-level behaviors that are
-not yet declared as capabilities. Both are listed here, with their status.
+The catalog currently ships the application capabilities in the generated table
+below, plus the UI item catalog. The consumer rebuild proved several more
+app-level behaviors that are not yet declared as capabilities; they follow the
+generated table.
 
 ## Status
 
@@ -20,23 +22,35 @@ not yet declared as capabilities. Both are listed here, with their status.
 
 ## Capabilities
 
-| Capability                  | Outcome                                         | Primary entry                                     | Install / verify                                                          | Status                                     |
-| :-------------------------- | :---------------------------------------------- | :------------------------------------------------ | :------------------------------------------------------------------------ | :----------------------------------------- |
-| **Agent surface**           | Expose dispatch handlers as MCP tools           | `MCPToolRegistry.from`, `startStdioServer`        | `ndigo add agent-surface` / `ndigo verify --capability agent-surface`     | **Verified**                               |
-| **Agent model**             | Bounded tool-calling loop and structured output | `AIAgent`, `aiSdkModel`                           | `ndigo add agent-model`                                                   | Cataloged                                  |
-| **Background jobs**         | Queue, handler, and runner                      | `@jobHandler`, `JOB_RUNNER`                       | `ndigo add background-jobs`                                               | Cataloged                                  |
-| **Shared cache**            | Cross-process cache                             | `CacheManager`, Redis driver                      | `ndigo add shared-cache`                                                  | Cataloged, unexercised                     |
-| **HTTP API**                | Routes, binding, validation, problem responses  | `createNodeApplication`, `@requestMapping`        | [Building a Node API](../guides/building-a-node-api.md)                   | Proven pattern                             |
-| **Persistence**             | Entity, committed migration, repository         | `DrizzleDataSource`, `DrizzleRepository`          | `ndigo add persistence` / `ndigo verify --capability persistence`         | **Verified**                               |
-| **Authentication**          | Cookie session login/logout/me                  | `CredentialsAuthAdapter`, `setSessionCookie`      | `ndigo add authentication` / `ndigo verify --capability authentication`   | **Verified**                               |
-| **Authorization**           | Role-gated handlers                             | `@authenticated`, `@authorized`, `AuthRouteGuard` | `ndigo add authorization` / `ndigo verify --capability authorization`     | **Verified**                               |
-| **SSE stream**              | Live events with replay and backpressure        | `ServerSentEventView` + an app-owned hub          | [Typed Service Clients & SSE](../guides/typed-service-clients-and-sse.md) | Proven pattern                             |
-| **Live view**               | Browser page consuming the stream               | Producer view + `EventSource`                     | [Getting Started with an Agent](../guides/agent-getting-started.md)       | Proven pattern                             |
-| **Public read model**       | Unauthenticated status projection               | Projection + escaped HTML view                    | [Getting Started with an Agent](../guides/agent-getting-started.md)       | Proven pattern                             |
-| **Schema upgrade**          | Add a field without breaking old rows           | `ndigo db generate`, `migrateOnBoot`              | [ORM & Migrations](../guides/orm-and-migrations.md)                       | Proven pattern                             |
-| **Scheduled jobs / outbox** | Automatic background runs                       | `@scheduled`, outbox                              | [Scheduling](../guides/scheduling.md)                                     | Gap                                        |
-| **A2UI surface**            | Agent-rendered UI                               | `a2uiViewResolver`, `ndigo ui add a2ui-surface`   | [Agent-Facing Surfaces](../guides/agent-facing-surfaces.md)               | Gap: the catalog has no display primitives |
-| **UI items**                | Components and behaviors                        | `ndigo ui add <item>`                             | `ndigo capabilities --json`                                               | Cataloged                                  |
+<!-- capability-table:start -->
+
+| Capability                                                 | Outcome                                                                                                                                 | Primary entry                                     | Install / verify                                                        | Status       |
+| :--------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------ | :---------------------------------------------------------------------- | :----------- |
+| [Agent model](../guides/ai-agents.md)                      | Add a bounded, provider-neutral tool-calling loop with streaming, structured output, and telemetry.                                     | `AIAgent`, `aiSdkModel`                           | `ndigo add agent-model`                                                 | Cataloged    |
+| [Agent surface](../guides/agent-facing-surfaces.md)        | Expose an application's dispatch handlers as MCP tools over a stdio server.                                                             | `MCPToolRegistry.from`, `startStdioServer`        | `ndigo add agent-surface` / `ndigo verify --capability agent-surface`   | **Verified** |
+| [Authentication](../guides/authentication-and-sessions.md) | Add cookie-session login, logout, and current-principal routes backed by the framework credential adapter.                              | `CredentialsAuthAdapter`, `setSessionCookie`      | `ndigo add authentication` / `ndigo verify --capability authentication` | **Verified** |
+| [Authorization](../guides/authentication-and-sessions.md)  | Protect routes with the framework session and role decorators, backed by the authentication guard.                                      | `@authenticated`, `@authorized`, `AuthRouteGuard` | `ndigo add authorization` / `ndigo verify --capability authorization`   | **Verified** |
+| [Background jobs](../guides/jobs-and-outbox.md)            | Deliver background work: a sample worker plus the queue and runner — swap drivers from in-process to durable without touching handlers. | `@jobHandler`, `JOB_RUNNER`                       | `ndigo add background-jobs`                                             | Cataloged    |
+| [Persistence](../guides/persistence-and-shared-stores.md)  | Add a durable entity, a committed migration, and a repository mounted through the application composition root.                         | `DrizzleDataSource`, `DrizzleRepository`          | `ndigo add persistence` / `ndigo verify --capability persistence`       | **Verified** |
+| [Shared cache](../guides/persistence-and-shared-stores.md) | Share the cache across processes: a Redis-backed CacheManager replaces the per-process memory default.                                  | `CacheManager`, `RedisCacheManager`               | `ndigo add shared-cache`                                                | Cataloged    |
+| [SSE stream](../guides/typed-service-clients-and-sse.md)   | Add a Server-Sent Events feed with monotonic ids, bounded replay, and per-client backpressure.                                          | `ServerSentEventView`                             | `ndigo add sse-stream` / `ndigo verify --capability sse-stream`         | **Verified** |
+
+<!-- capability-table:end -->
+
+## Proven patterns and gaps
+
+These behaviors passed the consumer rebuild's wire-level graders, or did not.
+They have no capability manifest yet, so this table is maintained by hand.
+
+| Behavior                    | Outcome                                        | Entry point                                     | Where                                                               | Status                                     |
+| :-------------------------- | :--------------------------------------------- | :---------------------------------------------- | :------------------------------------------------------------------ | :----------------------------------------- |
+| **HTTP API**                | Routes, binding, validation, problem responses | `createNodeApplication`, `@requestMapping`      | [Building a Node API](../guides/building-a-node-api.md)             | Proven pattern                             |
+| **Live view**               | Browser page consuming the stream              | Producer view + `EventSource`                   | [Getting Started with an Agent](../guides/agent-getting-started.md) | Proven pattern                             |
+| **Public read model**       | Unauthenticated status projection              | Projection + escaped HTML view                  | [Getting Started with an Agent](../guides/agent-getting-started.md) | Proven pattern                             |
+| **Schema upgrade**          | Add a field without breaking old rows          | `ndigo db generate`, `migrateOnBoot`            | [ORM & Migrations](../guides/orm-and-migrations.md)                 | Proven pattern                             |
+| **Scheduled jobs / outbox** | Automatic background runs                      | `@scheduled`, outbox                            | [Scheduling](../guides/scheduling.md)                               | Gap                                        |
+| **A2UI surface**            | Agent-rendered UI                              | `a2uiViewResolver`, `ndigo ui add a2ui-surface` | [Agent-Facing Surfaces](../guides/agent-facing-surfaces.md)         | Gap: the catalog has no display primitives |
+| **UI items**                | Components and behaviors                       | `ndigo ui add <item>`                           | `ndigo capabilities --json`                                         | Cataloged                                  |
 
 ## What a capability entry needs
 
@@ -47,9 +61,11 @@ A reader should be able to answer four questions without opening the source:
 3. **How do I install it**, and **how do I prove it**?
 4. **What is the current status** — verified, cataloged, proven, or a gap?
 
-The CLI's capability manifest already carries the id, summary, packages,
-variables, operations, checks, and guide. The site list should be generated
-from that manifest, not maintained as a second hand-written inventory.
+The CLI manifest carries the id, summary, public entry symbols, packages,
+variables, operations, checks, and status. The table above is generated from
+those fields: a new manifest adds its row, and a status change is one field.
+`pnpm docs:capabilities --check` fails when a manifest changes without the page
+being regenerated.
 
 ## How this list was built
 

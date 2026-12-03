@@ -4,6 +4,8 @@
   "summary": "Expose an application's dispatch handlers as MCP tools over a stdio server.",
   "packages": ["@ndigo/mcp"],
   "guide": "agent-facing-surfaces",
+  "entry": ["MCPToolRegistry.from", "startStdioServer"],
+  "status": "verified",
   "variables": [
     {
       "name": "configuration",

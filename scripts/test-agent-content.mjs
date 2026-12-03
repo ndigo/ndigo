@@ -18,6 +18,7 @@ import {
     capabilityProblems,
     readCapabilityCatalog,
     renderCapabilityLine,
+    renderCapabilityTable,
 } from '../tools/agent-content/_capabilities.mjs';
 import { readSkills } from '../tools/agent-content/_skills.mjs';
 
@@ -199,6 +200,24 @@ void test('the shipped capability catalog passes reference integrity', () => {
         skills: readSkills(join(ROOT, 'tools', 'agent-content', 'skills')),
     });
     assert.deepEqual(problems, []);
+});
+
+void test('the generated capability table covers every manifest and marks verified rows', () => {
+    const catalogDir = join(ROOT, 'packages', 'ndigo-cli', 'assets', 'capabilities');
+    const catalog = readCapabilityCatalog(catalogDir);
+    const table = renderCapabilityTable(catalog.capabilities);
+    const rows = table.split('\n');
+    for (const capability of catalog.capabilities) {
+        const row = rows.find((line) => line.includes(`\`ndigo add ${capability.id}\``));
+        assert.ok(row !== undefined, `no table row for ${capability.id}`);
+        assert.ok(row.includes(`\`ndigo add ${capability.id}\``), `no install command for ${capability.id}`);
+        assert.ok(row.includes(`\`${capability.entry[0]}\``), `no entry symbol for ${capability.id}`);
+        if (capability.status === 'verified') assert.ok(row.includes('**Verified**'), capability.id);
+    }
+    assert.ok(
+        catalog.capabilities.some((capability) => capability.status !== 'verified'),
+        'the table must keep exercisable cataloged rows'
+    );
 });
 
 void test('a capability naming an unknown package fails validation', () => {

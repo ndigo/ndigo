@@ -4,6 +4,8 @@
   "summary": "Protect routes with the framework session and role decorators, backed by the authentication guard.",
   "packages": ["@ndigo/auth-core"],
   "guide": "authentication-and-sessions",
+  "entry": ["@authenticated", "@authorized", "AuthRouteGuard"],
+  "status": "verified",
   "variables": [
     {
       "name": "application",

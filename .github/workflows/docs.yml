@@ -57,6 +57,11 @@ jobs:
       - name: Docs relative-link integrity
         run: pnpm docs:links
 
+      - name: Capability page freshness
+        # The table on docs/architecture/capabilities.md is generated from the
+        # CLI capability manifests; a manifest edit must regenerate it.
+        run: pnpm docs:capabilities --check
+
       - name: Guide contract
         # Every published guide: numbered title, audience/prerequisites/
         # reference block, "What you'll learn", "See also", index coverage,

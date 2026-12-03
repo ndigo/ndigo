@@ -3,6 +3,7 @@
  * routing, and result normalization.
  */
 import { REDACTED_VALUE } from '@ndigo/context';
+import { authenticated, authorized } from '@ndigo/auth-core';
 import {
     MethodParameter,
     MethodParameterType,
@@ -376,5 +377,60 @@ describe('MCPToolRegistry', () => {
             trace.disable();
             await provider.shutdown();
         }
+    });
+
+    it('refuses to project an @authenticated tool handler without an authorize policy', () => {
+        // Route guards never run for tool calls (the registry invokes the
+        // handler directly), so auth-decorated handlers must not project into
+        // an unguarded registry.
+        class GuardedController {
+            @authenticated
+            @toolMapping({ name: 'get_order', readOnly: true })
+            getOrder(): unknown {
+                return { id: 1 };
+            }
+        }
+        const source = table([
+            { mapping: mapping('/orders/:id'), handlerMethod: handlerMethod(new GuardedController(), 'getOrder', []) },
+        ]);
+        expect(() => MCPToolRegistry.from(source)).toThrow(/route guards/);
+
+        @authenticated
+        class GuardedClass {
+            @toolMapping({ name: 'get_order', readOnly: true })
+            getOrder(): unknown {
+                return { id: 1 };
+            }
+        }
+        expect(() =>
+            MCPToolRegistry.from(
+                table([
+                    {
+                        mapping: mapping('/orders/:id'),
+                        handlerMethod: handlerMethod(new GuardedClass(), 'getOrder', []),
+                    },
+                ])
+            )
+        ).toThrow(/get_order/);
+    });
+
+    it('projects an @authorized tool handler only with an authorize policy', async () => {
+        class RoleGuardedController {
+            @authorized('admin')
+            @toolMapping({ name: 'audit_orders', readOnly: true })
+            auditOrders(): unknown {
+                return { audited: true };
+            }
+        }
+        const source = table([
+            {
+                mapping: mapping('/orders/audit'),
+                handlerMethod: handlerMethod(new RoleGuardedController(), 'auditOrders', [], () => ({ audited: true })),
+            },
+        ]);
+        expect(() => MCPToolRegistry.from(source)).toThrow(/route guards/);
+        const registry = MCPToolRegistry.from(source, { authorize: () => true });
+        expect((await registry.listTools()).map((tool) => tool.name)).toEqual(['audit_orders']);
+        expect(await registry.call('audit_orders')).toEqual({ audited: true });
     });
 });

@@ -20,7 +20,7 @@ import { getCatalogEntry, listCatalog } from '../capabilities/catalog.js';
 import { loadValidatedCapabilities } from '../capabilities/validate.js';
 import { runVerification } from '../capabilities/verify.js';
 import { captureAppOnce, readAppManifest, resolveAppDir, usageError } from '../helpers/app-scripts.js';
-import { readLogTail, resolveLogFile } from '../helpers/log-tail.js';
+import { readLogTail, resolveContainedLogFile } from '../helpers/log-tail.js';
 
 /** The `scripts.inspect` hint, identical to `ndigo inspect`. */
 const INSPECT_HINT =
@@ -302,7 +302,10 @@ export interface LogRequest {
  * ```
  */
 export async function getLogs(context: AppToolContext, request: LogRequest = {}) {
-    const file = resolveLogFile(context.dir, request.file);
+    // The path override is model-supplied: contain it inside the application
+    // directory (realpath on both sides), unlike the operator-facing
+    // `ndigo logs --file`.
+    const file = resolveContainedLogFile(context.dir, request.file);
     if (!existsSync(file)) {
         throw usageError(`log file not found: ${file}`);
     }

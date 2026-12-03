@@ -1,8 +1,8 @@
 /**
  * Log-tail primitives shared by `ndigo logs` and the MCP `get_logs` tool.
  */
-import { closeSync, openSync, readSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { closeSync, openSync, readSync, realpathSync, statSync } from 'node:fs';
+import { isAbsolute, join, relative } from 'node:path';
 
 /**
  * Resolves the log file for an application directory, honouring an override.
@@ -18,6 +18,46 @@ import { join } from 'node:path';
  */
 export function resolveLogFile(dir: string, file?: string): string {
     return file ?? join(dir, 'logs', 'app.log');
+}
+
+/**
+ * Resolves the log file for an application directory with the override
+ * contained inside it — the MCP-facing form of {@link resolveLogFile}.
+ *
+ * The CLI's `--file` override stays permissive (the operator already holds
+ * full privileges); a model-facing tool must not become a file-read
+ * primitive, so the resolved target is realpath-checked against the
+ * application directory's realpath on both sides: relative traversal and a
+ * symlink planted under `logs/` pointing outside are both refused.
+ *
+ * @param dir - The application directory.
+ * @param file - Explicit log path, when supplied.
+ * @returns The canonical path of the contained log file.
+ * @throws When the file is missing or resolves outside the directory.
+ *
+ * @example
+ * ```ts
+ * resolveContainedLogFile('/app', 'logs/app.log');
+ * ```
+ */
+export function resolveContainedLogFile(dir: string, file?: string): string {
+    const requested = resolveLogFile(dir, file);
+    // A relative override resolves against the application directory: the
+    // server's callers are not in the app's working directory.
+    const candidate = isAbsolute(requested) ? requested : join(dir, requested);
+    let root: string;
+    let target: string;
+    try {
+        root = realpathSync(dir);
+        target = realpathSync(candidate);
+    } catch {
+        throw new Error(`log file not found: ${requested}`);
+    }
+    const contained = relative(root, target);
+    if (contained.startsWith('..') || isAbsolute(contained)) {
+        throw new Error(`log path escapes the application directory: ${requested}`);
+    }
+    return target;
 }
 
 /**

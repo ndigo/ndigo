@@ -40,8 +40,8 @@
     "test:watch": "vitest --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@ndigo/util": "~0.0.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@ndigo/auth-core": "~0.0.1",
     "@ndigo/context": "~0.0.1",
     "@ndigo/core": "~0.0.1",
     "@ndigo/dispatcher": "~0.0.1",
@@ -49,6 +49,7 @@
     "@ndigo/inspect": "~0.0.1",
     "@ndigo/platform-node": "~0.0.1",
     "@ndigo/router": "~0.0.1",
+    "@ndigo/util": "~0.0.1",
     "@opentelemetry/api": "catalog:",
     "zod": "catalog:"
   },

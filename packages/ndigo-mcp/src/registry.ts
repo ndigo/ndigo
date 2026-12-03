@@ -4,6 +4,7 @@
  * through the same binding pipeline the HTTP route uses.
  */
 import { REDACTED_VALUE } from '@ndigo/context';
+import { authenticatedSpec, authorizedRoles, authorizedScopesSpec } from '@ndigo/auth-core';
 import { toError } from '@ndigo/util';
 import { randomUUID } from 'node:crypto';
 import {
@@ -178,6 +179,9 @@ export class MCPToolRegistry {
                 tool.handlerMethod.argumentResolvers = [...resolvers];
             }
         }
+        if (options.authorize === undefined) {
+            for (const tool of tools) assertPolicyGated(tool);
+        }
         return new MCPToolRegistry(tools, options);
     }
 
@@ -288,6 +292,65 @@ export class MCPToolRegistry {
         );
         return evaluated.filter((tool): tool is RegisteredTool => tool !== null);
     }
+}
+
+/**
+ * Refuses to project a tool whose handler carries auth metadata unless an
+ * `authorize` policy owns the call.
+ *
+ * MCP tool invocation runs the handler method directly: the dispatcher's
+ * route interceptor chain — `AuthRouteGuard`, route rate limiting — never
+ * runs for a tool call, so `@authenticated`/`@authorized`/`@authorizedScopes`
+ * on a tool handler would silently not apply. Building a registry with no
+ * `authorize` policy while such a handler is projected is therefore refused
+ * at construction, where the misconfiguration surfaces; with an `authorize`
+ * policy the application has explicitly taken responsibility for the call.
+ *
+ * @param tool - The projected tool to inspect.
+ * @throws `IllegalStateError` naming the tool and the options that fix it.
+ */
+function assertPolicyGated(tool: RegisteredTool): void {
+    const shaped = likeHandlerMethod(tool.handlerMethod);
+    if (shaped === null) return;
+    // The same instance/method reads the HTTP route guard uses, so class- and
+    // method-level decorators are both observed.
+    const target = shaped.handler;
+    const methodName = shaped.method;
+    const requiresAuth =
+        authenticatedSpec.has(target) || (methodName !== null && authenticatedSpec.has(target, methodName));
+    const roles = [
+        ...(authorizedRoles.of(target) ?? []),
+        ...(methodName === null ? [] : (authorizedRoles.of(target, methodName) ?? [])),
+    ];
+    const scopes = [
+        ...(authorizedScopesSpec.of(target) ?? []),
+        ...(methodName === null ? [] : (authorizedScopesSpec.of(target, methodName) ?? [])),
+    ];
+    if (!requiresAuth && roles.length === 0 && scopes.length === 0) return;
+    throw new IllegalStateError(
+        `MCP tool '${tool.descriptor.name}' is declared on an @authenticated/@authorized/@authorizedScopes handler, ` +
+            'but tool calls run the handler directly and never execute the dispatcher route guards. ' +
+            'Pass an `authorize` policy to MCPToolRegistry.from() (the application then owns each call), ' +
+            'or stop projecting the guarded handler as a tool.'
+    );
+}
+
+/**
+ * The structural handler read the projection guard uses: the registry's own
+ * fixture stubs are not `instanceof RouteHandlerMethod`, and real handlers
+ * and stubs alike carry `handler`/`method`.
+ *
+ * @param method - The projected handler method.
+ * @returns The handler instance and method name, or null when the shape is
+ *   not a bound handler.
+ */
+function likeHandlerMethod(method: object): { handler: object; method: string | null } | null {
+    const candidate = method as { handler?: unknown; method?: unknown };
+    if (typeof candidate.handler !== 'object' || candidate.handler === null) return null;
+    return {
+        handler: candidate.handler,
+        method: typeof candidate.method === 'string' ? candidate.method : null,
+    };
 }
 
 function toolRoute(tool: RegisteredTool, args: Record<string, unknown>): Route {

@@ -225,7 +225,10 @@ function createAppHost(options: AppServerOptions): MCPHost {
         title: 'Read application logs',
         description: 'Return the tail of the application log file (default <dir>/logs/app.log, 50 lines).',
         inputSchema: {
-            file: z.string().optional().describe('Log path override.'),
+            file: z
+                .string()
+                .optional()
+                .describe('Log path override (resolved inside the application directory; escapes refuse).'),
             lines: z.number().int().min(1).max(1000).optional().describe('Number of tail lines (default 50).'),
         },
         annotations: { readOnlyHint: true },

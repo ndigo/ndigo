@@ -280,6 +280,7 @@ export interface CapturedRun {
  * @param scriptKey - The `scripts.<key>` to run.
  * @param hint - The missing-script hint.
  * @param extraArgv - Arguments appended to the resolved script.
+ * @param options - `timeoutMs` overrides the capture deadline.
  * @returns The exit code plus captured stdout and stderr.
  *
  * @example
@@ -291,16 +292,35 @@ export async function captureAppOnce(
     dir: string,
     scriptKey: string,
     hint: string,
-    extraArgv: string[] = []
+    extraArgv: string[] = [],
+    options: { timeoutMs?: number } = {}
 ): Promise<CapturedRun> {
     const resolved = appScriptCommand(dir, scriptKey, hint);
-    return captureSpawn([...resolved.argv, ...extraArgv], { cwd: resolved.cwd, env: resolved.env });
+    return captureSpawn([...resolved.argv, ...extraArgv], {
+        cwd: resolved.cwd,
+        env: resolved.env,
+        timeoutMs: options.timeoutMs,
+    });
 }
 
 /** One run can emit up to this many captured bytes before backpressure drops them. */
 const MAX_CAPTURED_BYTES = 1024 * 1024;
 
-async function captureSpawn(argv: string[], options: { cwd?: string; env?: NodeJS.ProcessEnv }): Promise<CapturedRun> {
+/**
+ * Default deadline for a captured run. A hung `build`/`test` script must not
+ * wedge an MCP tool (or `ndigo verify`'s inspect probe) forever: the deadline
+ * escalates SIGTERM → SIGKILL and reports exit 124, the convention for
+ * timeout-exceeded.
+ */
+const CAPTURE_TIMEOUT_MS = 10 * 60_000;
+
+/** Grace between the SIGTERM and the SIGKILL of a deadline-exceeded child. */
+const KILL_GRACE_MS = 5_000;
+
+async function captureSpawn(
+    argv: string[],
+    options: { cwd?: string; env?: NodeJS.ProcessEnv; timeoutMs?: number }
+): Promise<CapturedRun> {
     let child: ChildProcess | null = null;
     const relay = (signal: NodeJS.Signals): void => {
         child?.kill(signal);
@@ -311,6 +331,14 @@ async function captureSpawn(argv: string[], options: { cwd?: string; env?: NodeJ
     for (const signal of ['SIGINT', 'SIGTERM'] as NodeJS.Signals[]) {
         process.on(signal, relay);
     }
+    let timedOut = false;
+    let escalation: NodeJS.Timeout | undefined;
+    const deadline = setTimeout(() => {
+        timedOut = true;
+        child?.kill('SIGTERM');
+        // A child that ignores SIGTERM must not outlive the deadline.
+        escalation = setTimeout(() => child?.kill('SIGKILL'), KILL_GRACE_MS).unref();
+    }, options.timeoutMs ?? CAPTURE_TIMEOUT_MS);
     try {
         child = spawn(argv[0] ?? '', argv.slice(1), {
             stdio: ['ignore', 'pipe', 'pipe'],
@@ -343,9 +371,22 @@ async function captureSpawn(argv: string[], options: { cwd?: string; env?: NodeJ
         const exitCode = await new Promise<number>((resolve) => {
             child?.once('exit', (code, signal) => {
                 closeAll();
+                clearTimeout(deadline);
+                if (escalation !== undefined) clearTimeout(escalation);
+                if (timedOut) {
+                    stderr.push(
+                        Buffer.from(
+                            `\n[ndigo] run exceeded its ${options.timeoutMs ?? CAPTURE_TIMEOUT_MS} ms deadline — SIGTERM sent, then SIGKILL\n`
+                        )
+                    );
+                    resolve(124);
+                    return;
+                }
                 resolve(code ?? (signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : 1));
             });
             child?.once('error', () => {
+                clearTimeout(deadline);
+                if (escalation !== undefined) clearTimeout(escalation);
                 stderr.push(Buffer.from(`'${argv[0] ?? ''}' is not available on PATH — cannot run the command\n`));
                 resolve(127);
             });

@@ -32,8 +32,9 @@ export class DOMEventBinder {
     /**
      * Binds a listener to a DOM event.
      *
-     * Re-binding the same handler is a no-op, so callers can safely re-attach
-     * listeners without stacking duplicate dispatches.
+     * Re-binding the same handler is a no-op; binding a *different* handler
+     * for an event replaces the previous one (removed first), so a handler
+     * can never stack duplicate dispatches or leak the old listener.
      *
      * @param eventName - The name of the DOM event (e.g., 'click').
      * @param handler - The listener function.
@@ -41,6 +42,10 @@ export class DOMEventBinder {
     bind(eventName: string, handler: EventListener): void {
         if (this.#listeners.get(eventName) === handler) {
             return;
+        }
+        const previous = this.#listeners.get(eventName);
+        if (previous !== undefined) {
+            this.#element.removeEventListener(eventName, previous);
         }
         this.#element.addEventListener(eventName, handler);
         this.#listeners.set(eventName, handler);

@@ -243,6 +243,12 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
     /**
      * Parses fragment markup and appends it to the host.
      *
+     * TRUST CONTRACT: `markup` must be server-generated or otherwise trusted —
+     * it is parsed as HTML, so event-handler attributes and nested frames in
+     * it become live. Model data must never be interpolated into this string
+     * unescaped (the SSR producer escapes attributes; callers that build
+     * markup client-side must use DOM APIs or escape before committing).
+     *
      * @param markup - The HTML fragment.
      * @param route - The active route associated with the render pass.
      */

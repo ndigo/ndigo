@@ -382,6 +382,10 @@ export abstract class AbstractWebComponent
 
     /**
      * Schedules a render pass on the next animation frame.
+     *
+     * The rAF callback is outside the hydration loop's per-island error
+     * isolation, so a throwing render is caught here — one broken component
+     * must not surface as an uncaught global error.
      */
     requestUpdate(): void {
         if (this.#updatePending) {
@@ -390,7 +394,12 @@ export abstract class AbstractWebComponent
         this.#updatePending = true;
         requestAnimationFrame(() => {
             this.#updatePending = false;
-            this.render();
+            try {
+                this.render();
+            } catch {
+                // A broken render must not escape as an uncaught error; the
+                // next successful requestUpdate retries.
+            }
         });
     }
 

@@ -60,7 +60,7 @@ sweep:
    the app indexes in both READMEs.
 5. Validate with `pnpm typecheck`, the affected app tests, `pnpm lint`,
    `pnpm manifest:check`, `pnpm docs:links`, and `pnpm format`.
-6. Refresh the graph with `graft build`.
+6. Refresh the graph with `trail build`.
 
 Do **not** rewrite historical records: `docs/decisions/`, dated migration
 guides, and `CHANGELOG.md` describe the tree as it was when they were written.

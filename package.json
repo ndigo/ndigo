@@ -52,7 +52,7 @@
     "audit:cycles": "fallow architecture --cycles --quiet",
     "db:schema:check": "node scripts/check-migration-schema.mjs",
     "manifest:check": "node scripts/check-manifests.mjs",
-    "graft:build": "graft build --deep --allow-partial",
+    "trail:build": "trail build --deep --allow-partial",
     "test:tooling": "node --test scripts/test-agent-content.mjs scripts/test-agent-commands.mjs scripts/test-import-scanner.mjs scripts/test-lower-decorators.mjs scripts/test-package-surface.mjs benchmarks/agent/validate.mjs benchmarks/consumer/validate.mjs",
     "postinstall": "node scripts/typedoc-ts-shim.mjs",
     "hooks:install": "node scripts/install-hooks.mjs",

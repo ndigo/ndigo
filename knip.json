@@ -20,7 +20,7 @@
     "todomvc-app-css",
     "typedoc-plugin-markdown"
   ],
-  "ignoreBinaries": ["graft", "ndigo", "openssl", "ss"],
+  "ignoreBinaries": ["trail", "ndigo", "openssl", "ss"],
   "exclude": ["optionalPeerDependencies"],
   "ignoreIssues": {
     "**/_*.ts": ["exports", "types", "nsExports", "nsTypes"],

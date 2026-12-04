@@ -92,7 +92,7 @@ pnpm exec oxfmt <changed files>
 
 ## Changing a package
 
-1. Read the package README and the repo graph first: `graft map` / `graft ask
+1. Read the package README and the repo graph first: `trail map` / `trail ask
    "<question>"` give exact `file:line` spans — re-ask freely, it is cheap.
 2. Follow existing conventions: `#private` fields, executor `new Promise`,
    `defineProperty` for readonly public fields, barrel-controlled exports.
@@ -136,7 +136,7 @@ Risks, Sequencing (waves with per-wave gates), Verification.
 Minimum requirements before a plan is ready to build:
 
 - **Every code claim cites an exact span** — `package/path:line` taken from
-  the repo graph (`graft ask` / `graft skeleton` / `graft grep`), never from
+  the repo graph (`trail ask` / `trail skeleton` / `trail grep`), never from
   memory. No span, no claim: mark it unverified.
 - **Every named API is one of three kinds**: existing (span cited), new
   (marked "new"/"adds"), or shelved idea (marked "never implemented"). Never
@@ -342,25 +342,27 @@ a stand-in for publishing, not a replacement for the 1.0 release gate.
 
 ## Keeping the repo graph (`graft/`) fresh
 
-The repo is indexed by `graft/` (a local, gitignored context graph). When the
-graph goes stale you lose symbol/call-site accuracy — queries answer from the
-last build.
+The repo is indexed by Trail-Code's map in `graft/` (a local, gitignored
+context graph; the legacy directory name is kept). When the graph goes stale
+you lose symbol/call-site accuracy — queries answer from the last build.
 
-- **During editing**: the graft MCP server auto-refreshes the tier-1 wiring
-  graph before every query, so small edits stay visible without any action.
+- **During editing**: the Trail-Code MCP server auto-refreshes the tier-1
+  wiring graph before every query, so small edits stay visible without any
+  action.
 - **After large changes** (a PR-sized batch, a re-architecture, deleting or
   moving many files): refresh the deep tier once at a natural boundary
   (task/PR completion — not mid-edit):
 
     ```bash
-    pnpm graft:build     # = graft build --deep --allow-partial
+    pnpm trail:build     # = trail build --deep --allow-partial
     ```
 
     `--allow-partial` tolerates environments where the deep summarizer can't
     run (e.g. no model available); the structural graph is still fully rebuilt.
 
-- CI runs `graft build` (tier-1, deterministic, $0) + `graft check` on every
-  PR; `graft check` failing means a fingerprint/wiring regression.
+- CI runs `trail build --strict` (tier-1, deterministic, $0) + `trail build
+  --check` on every PR; a failed `--check` means a fingerprint/wiring
+  regression.
 
 ## Agent configuration (`.opencode/`, `.omp/`)
 
@@ -369,7 +371,7 @@ The repository's AI-agent definitions are **generated, not hand-edited**.
 - Source of truth: the neutral store in
   [`development-agents`](https://github.com/jeff/development-agents)
   (agents, skills, per-harness shims) plus this repo's `agent-local/`
-  (repo-specific overrides, e.g. the `graft` skill).
+  (repo-specific overrides, e.g. the `trail` skill).
 - Regenerate: `pnpm agents:sync` — renders agents per harness, skills once
   into the shared `.agents/skills/`, plus the `.agent-gen.json` sha256
   manifest.

@@ -18,7 +18,7 @@ pnpm lint            # Check code quality
 
 ⚠️ **Section 8 (Worktrees)** - The primary checkout is for reading, releases, and `git worktree` management. Before the first write, create an adjacent worktree, branch off `main`, and move the session there.
 
-⚠️ **Section 5 (Research Workflow)** - ALWAYS perform two-step reconnaissance before writing code. This repo is graft-indexed: run `graft ask`/`graft callers` (see the Graft section at the end) to understand code or trace callers before grepping/reading; use raw grep only for unindexed files or exhaustive checks.
+⚠️ **Section 5 (Research Workflow)** - ALWAYS perform two-step reconnaissance before writing code. This repo is indexed by Trail-Code: run `trail ask`/`trail callers` (see the Trail-Code section at the end) to understand code or trace callers before grepping/reading; use raw grep only for unindexed files or exhaustive checks.
 
 ⚠️ **Section 4.4 (Library Integration Layer)** - External dependencies must be imported through their designated integration layer packages, never directly.
 
@@ -439,8 +439,8 @@ When organizing helper functions and utilities, follow the extraction hierarchy:
 ### Modifying Code
 
 1.  **Read:** Analyze existing code and `package.json` first.
-2.  **Research:** Before writing code, understand the relevant code and avoid duplication. This repo is graft-indexed — prefer the graph:
-    - **Understand first (graft):** Run `graft ask "<question>" --source` for ranked context with inlined spans, `graft callers <symbol>` for who-calls-what, `graft skeleton <file>` to skim an API. Only open a source file at the exact span the graph cites. See the Graft section at the end of this file.
+2.  **Research:** Before writing code, understand the relevant code and avoid duplication. This repo is indexed by Trail-Code — prefer the graph:
+    - **Understand first (Trail-Code):** Run `trail ask "<question>" --source` for ranked context with inlined spans, `trail callers <symbol>` for who-calls-what, `trail skeleton <file>` to skim an API. Only open a source file at the exact span the graph cites. See the Trail-Code section at the end of this file.
     - **Fallback (unindexed/exhaustive):** When the graph lacks a detail or you need _every_ occurrence, grep the target:
         - **Step 1 - Scan target package:** Search for related functionality, established patterns, internal utilities (`_util.ts`, `_parsers.ts`), naming conventions, and design patterns currently in use.
         - **Step 2 - Scan related packages:** Check common utilities and specialized tools:
@@ -448,7 +448,7 @@ When organizing helper functions and utilities, follow the extraction hierarchy:
             - `@ndigo/validate` - (retired 2026-09-05; use `zod` via `@ndigo/orm` entity schemas / `@ndigo/dispatcher` `validatedBy`)
             - `@ndigo/core` - Core primitives, containers, patterns - Use for application context, DI, base types
     - **Step 2b - Prefer capabilities over hand-wiring:** Before wiring packages into an app by hand, check the capability catalog — `ndigo capabilities --json` lists what an app can gain, `ndigo add <capability>` plans the wiring without writing, and `ndigo verify --capability <id>` proves the outcome (see [Capabilities for Authoring Agents](docs/guides/capabilities-for-authoring-agents.md)).
-    - **After big changes:** refresh the graph with `graft build`.
+    - **After big changes:** refresh the graph with `trail build`.
 3.  **Plan:** Check `docs/migrations/` or `ARCHITECTURE.md` for recent architectural shifts.
 4.  **Design Decisions:** Consider API design patterns:
     - **Property vs Method:** Use properties for cheap/intrinsic data (O(1), no side effects), get-methods for external lookups (may fail/return null), to-methods for transformations (STYLE_GUIDE.md Section 3.12)
@@ -627,44 +627,46 @@ milestone-driven act (CHANGELOG cut → tag → per-package publish), not a
 branch. Incomplete features merge behind `@ndigo/flags` instead of living on
 long-lived branches.
 
-<!-- graft:start -->
-## Graft — repo context graph
+<!-- trail:start -->
+## Trail-Code — repo context graph
 
-This repo is indexed in `graft/`: small linked markdown nodes that explain each
-system and carry exact file:line spans, kept in sync with the code through git.
+This repo is indexed in `graft/` by Trail-Code (the tool formerly named graft;
+the legacy map directory name is kept): small linked markdown nodes that explain
+each system and carry exact file:line spans, kept in sync with the code through
+git.
 
 For ANY task here — understanding how something works, finding where code lives,
 or scoping a change — get context from the graph before grepping or opening
 source files. Re-ask freely (it's cheap) and reuse literal identifiers you
 already have (symbol, error string, file name) as the query. New to this repo?
-Run `graft map` first — a token-budgeted orientation (dir clusters, hubs,
+Run `trail map` first — a token-budgeted orientation (dir clusters, hubs,
 hotspots), no LLM, no key.
 
-- Run `graft ask "<your question>" --source` → ranked nodes with the relevant
+- Run `trail ask "<your question>" --source` → ranked nodes with the relevant
   code spans inlined (each hit's ≤8-line crux by default; `--full` for whole
   definitions when the crux isn't enough). Match the tool to the task shape:
   for understanding or editing, the top node IS the answer — cite its
   `covers:` file:line spans and edit straight from `--source`. For
   exhaustive tasks ("every occurrence / every caller of this pattern"), ranked
-  results are top-N, not complete — run `graft grep "<literal>"` instead
+  results are top-N, not complete — run `trail grep "<literal>"` instead
   (exhaustive over indexed files, grouped by enclosing symbol), falling back
   to raw `grep -rn` only for unindexed files.
-- `graft skeleton <file>` → every definition's signature + span, ~10× cheaper
+- `trail skeleton <file>` → every definition's signature + span, ~10× cheaper
   than reading the file; use it to skim an API surface.
-- `graft callers <symbol>` gives precomputed, exact edges — who calls this.
+- `trail callers <symbol>` gives precomputed, exact edges — who calls this.
   Add `--direction out` for what it calls, or `--depth N` to walk
   transitively for the full blast radius. For structural questions, skip
   ranking and use this directly.
 - Or browse: `graft/INDEX.md` lists every node; follow the links.
 - Monorepos and folders of multiple repos rank fairly across sub-projects —
   hits carry `[scope/]` labels naming which one they're from. Narrow with
-  `graft ask "<task>" --in <scope>/` once you know where you're working.
+  `trail ask "<task>" --in <scope>/` once you know where you're working.
 
 If a returned span is truncated ("+N more lines"), open the file at that exact
 range before finalizing. Only open source files when a node genuinely lacks a
 needed detail, and then at the exact file:line the node points to — never
 re-read whole files.
 
-After big code changes, refresh the graph with `graft build` (deterministic,
+After big code changes, refresh the graph with `trail build` (deterministic,
 no API key, $0).
-<!-- graft:end -->
+<!-- trail:end -->

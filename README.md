@@ -322,7 +322,7 @@ Tooling and generated surfaces:
   [`BENCHMARKS.md`](BENCHMARKS.md). The jsdom DOM approximations are
   `pnpm test:benchmark:react` and `:vanilla`; the Svelte/Vue/Ndigo targets are
   quarantined pending a real-browser runner.
-- **Repository graph** — `graft build` maintains the local `graft/` code
+- **Repository graph** — `trail build` maintains the local `graft/` code
   graph used by context-aware tooling
 
 ## Build Commands

@@ -347,7 +347,7 @@ jobs:
         # docs/guides/package-documentation.md
         run: pnpm doc:examples
 
-      - name: Install graft
+      - name: Install Trail-Code
         # The repo graph tool is a global npm package on dev machines; make it
         # available to the lanes below. Pinned: the graph format and parser
         # behavior are version-sensitive (TOL-F13).
@@ -356,23 +356,24 @@ jobs:
         # every PR run; the parser/fingerprint regression gate still runs on
         # the weekly sweep and manual dispatches.
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: npm install -g @nanonets/graft@0.29.0
+        run: npm install -g @trailhq/trail-code@0.30.5
 
-      - name: Repo graph build (graft)
+      - name: Repo graph build (Trail-Code)
         # Tier-1 graph: tree-sitter wiring + symbol spans across the whole
-        # tree — deterministic, no API key ($0). A hard gate: graft's parsers
-        # fail loudly on constructs tsc does not cover (legacy .js scripts,
-        # mixed-version decorators, unused-file syntax).
+        # tree — deterministic, no API key ($0). A hard gate: Trail-Code's
+        # parsers fail loudly on constructs tsc does not cover (legacy .js
+        # scripts, mixed-version decorators, unused-file syntax); --strict
+        # turns a structural parse failure into a non-zero exit.
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: graft build
+        run: trail build --strict
 
-      - name: Repo graph in sync (graft check)
+      - name: Repo graph in sync (Trail-Code)
         # Immediately after a clean build the fingerprint must report the
         # graph in sync; a mismatch means the wiring or fingerprint mechanism
         # regressed. (The deep meaning tier is an environment-with-key
-        # nicety — run `graft build --deep` locally after large changes.)
+        # nicety — run `trail build --deep` locally after large changes.)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: graft check
+        run: trail build --check
 
       - name: Save Nx cache
         # Paired with the restore above: only a trusted full run seeds the cache

@@ -5,21 +5,13 @@
   ],
   "mcp": {
     "servers": {
-      "graft": {
+      "trail": {
         "type": "local",
         "command": [
-          "graft",
+          "trail",
           "mcp"
         ]
       }
-    },
-    "graft": {
-      "type": "local",
-      "command": [
-        "graft",
-        "mcp"
-      ],
-      "enabled": true
     }
   },
   "lsp": {

@@ -15,7 +15,7 @@
   "author": "Jeff Rose <jeff_rose@outlook.com>",
   "license": "ISC",
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^2.0.38",
+    "@ai-sdk/openai-compatible": "^3.0.98",
     "@ndigo/ai": "~0.0.1",
     "@ndigo/ai-sdk": "~0.0.1",
     "@ndigo/boot": "~0.0.1",

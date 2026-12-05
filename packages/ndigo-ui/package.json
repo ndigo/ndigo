@@ -43,7 +43,7 @@
     "**/*.css"
   ],
   "devDependencies": {
-    "@a2ui/web_core": "~0.15.0",
+    "@a2ui/web_core": "~0.17.0",
     "@internationalized/date": "^3.12.4",
     "@zag-js/accordion": "~1.49.0",
     "@zag-js/collection": "~1.49.0",

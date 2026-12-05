@@ -464,7 +464,7 @@ export class StringTemplateView extends AbstractTemplateView {
     /**
      * The template string to render.
      *
-     * Supports simple Jinja-like syntax: \{\{variable\}\}, \{\{array[key]\}\}, etc.
+     * Supports simple Jinja-like syntax: \{\{variable\}\}, \{\{items[0].title\}\}, etc.
      */
     template!: string;
 
@@ -496,7 +496,7 @@ export class StringTemplateView extends AbstractTemplateView {
      *
      * Supports:
      *   - \{\{var\}\} for simple variables
-     *   - \{\{array[key]\}\} for object/array access
+     *   - \{\{items[0].title\}\} for nested property and array access
      */
     #renderTemplate(template: string, model: unknown): string {
         return template.replace(/\{\{([^}]+)\}\}/g, (match, key) => {

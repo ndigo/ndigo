@@ -193,3 +193,60 @@ describe('setPath', () => {
         });
     });
 });
+
+describe('KeypathConverter grammar', () => {
+    const converter = new KeypathConverter();
+
+    it('accepts dotted segments and numeric indices', () => {
+        expect(converter.convert('user')).toEqual(['user']);
+        expect(converter.convert('user.address.city')).toEqual(['user', 'address', 'city']);
+        expect(converter.convert('items[0].title')).toEqual(['items', 0, 'title']);
+        expect(converter.convert('a[0][1]')).toEqual(['a', 0, 1]);
+    });
+
+    it('accepts identifiers that start with $ or _', () => {
+        expect(converter.convert('$schema')).toEqual(['$schema']);
+        expect(converter.convert('_meta.value')).toEqual(['_meta', 'value']);
+    });
+
+    it('rejects trailing text instead of returning a truncated prefix', () => {
+        expect(converter.convert('user-name')).toBeNull();
+        expect(converter.convert('a.b-c')).toBeNull();
+        expect(converter.convert('a b')).toBeNull();
+        expect(converter.convert('a[0]b')).toBeNull();
+    });
+
+    it('rejects malformed bracket indices', () => {
+        expect(converter.convert('a[]')).toBeNull();
+        expect(converter.convert('a[1x]')).toBeNull();
+        expect(converter.convert('a[-1]')).toBeNull();
+        expect(converter.convert('a[1.5]')).toBeNull();
+        expect(converter.convert('a[0')).toBeNull();
+        expect(converter.convert('a[999999999999999999999]')).toBeNull();
+    });
+
+    it('accepts quoted keys for segments that are not identifiers', () => {
+        expect(converter.convert('a["k"]')).toEqual(['a', 'k']);
+        expect(converter.convert("a['k']")).toEqual(['a', 'k']);
+        expect(converter.convert('a["b.c"]')).toEqual(['a', 'b.c']);
+        expect(converter.convert('a["__proto__"]')).toEqual(['a', '__proto__']);
+    });
+
+    it('rejects bare bracket keys', () => {
+        expect(converter.convert('a[k]')).toBeNull();
+    });
+
+    it('rejects malformed quoted keys', () => {
+        expect(converter.convert('a["k]')).toBeNull();
+        expect(converter.convert('a["k"')).toBeNull();
+        expect(converter.convert('a["k"x]')).toBeNull();
+    });
+
+    it('rejects empty and malformed keypaths', () => {
+        expect(converter.convert('')).toBeNull();
+        expect(converter.convert('.a')).toBeNull();
+        expect(converter.convert('a.')).toBeNull();
+        expect(converter.convert('a..b')).toBeNull();
+        expect(converter.convert('1user')).toBeNull();
+    });
+});

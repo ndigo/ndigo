@@ -296,11 +296,10 @@ function dedupeLookups(spellings: string[]): string[] {
 }
 
 /**
- * Rewrites a keypath into resolver-safe form: the keypath parser stops at a
- * hyphen (it is not an identifier character), so a hyphenated segment must be
- * expressed as a quoted bracket access (`server.host-name` →
- * `server["host-name"]`). Every other segment is passed through untouched, so
- * existing bracket syntax (`arr[1]`) is preserved.
+ * Rewrites a keypath into resolver-safe form: a hyphen is not an identifier
+ * character, so a hyphenated segment must be expressed as a quoted bracket
+ * access (`server.host-name` → `server["host-name"]`). Every other segment is
+ * passed through untouched, so existing bracket syntax (`arr[1]`) is preserved.
  *
  * @param key - The dotted keypath.
  * @returns The equivalent keypath the environment can resolve.

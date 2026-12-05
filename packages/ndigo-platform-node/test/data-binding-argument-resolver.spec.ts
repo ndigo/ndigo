@@ -74,7 +74,7 @@ describe('NodeDataBindingMethodArgumentResolver', () => {
             expect(value).toEqual({ tags: ['a', 'b', 'a'], name: 'Jeff' });
         });
 
-        test('nests bracket keypaths like address[0].street via parseKeypath', () => {
+        test('nests bracket keypaths like address[0].street via KeypathConverter', () => {
             const route = makeRoute({ body: { 'address[0].street': 'Main St', 'address[0].city': 'York' } });
 
             const value = resolver.resolveArgument(bodyParam(), route, {});

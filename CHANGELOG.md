@@ -455,6 +455,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@ndigo/core`: `KeypathConverter` accepts only the grammar the framework
+  uses — dotted identifier segments, non-negative integer indices
+  (`items[0].title`), and quoted keys for non-identifier segments
+  (`user["first-name"]`). Trailing text (`user-name`, `a[1x]`) now returns
+  `null` instead of a silently truncated prefix, and bare bracket keys
+  (`a[k]`) are no longer parsed; keys that are not keypaths stay literal at
+  the call sites that accept literal keys. Pre-1.0 breaking change; the
+  class's API docs carry the grammar.
 - `@ndigo/view-webcomponent`: the `@TagMapping` and `@ViewMapping` decorators
   are renamed to `@tagMapping` and `@viewMapping`, matching the camelCase
   decorator convention every other Ndigo decorator follows (the old exports

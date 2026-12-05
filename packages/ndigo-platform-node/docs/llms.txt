@@ -82,10 +82,10 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `resolveSocketLimits` — Validates and resolves socket limits from user options and the environment, filling defaults (mirrors `resolveHTTPRequestLimits`).
 - `assertCloseFrame` — RFC 6455 close-status validation (mirrors the `ws` client's valid range): 1000–1014 excluding the reserved 1004/1005/1006, or 3000–4999 (application-defined).…
 - `nodeSocketSession` — Creates a SocketSession on top of a `ws` WebSocket connection.
-- `SocketBackpressurePolicy` *(type)* — Server-side fan-out backpressure policy — the slow-consumer guard (the `bufferSizeLimit` shape).
+- `NodeSocketSessionRegistryOptions` *(type)* — Options for `NodeSocketSessionRegistry`.
 - `SocketBackpressureEvent` *(type)* — Backpressure enforcement event — the decision-point seam for telemetry and logging (the private `#safeSend` decision is otherwise unobservable).
+- `SocketBackpressurePolicy` *(type)* — Server-side fan-out backpressure policy — the slow-consumer guard (the `bufferSizeLimit` shape).
 - `SocketFanoutEvent` *(type)* — Fan-out event — emitted once per `broadcast`/`broadcastTo` that reached at least one session, after the payload has been serialized for the wire (exactly once)…
-- `NodeSocketSessionRegistryOptions` *(type)* — Options for NodeSocketSessionRegistry.
 - `resolveSocketRegistryOptions` — Validates and resolves socket registry options from the environment, filling defaults (mirrors `resolveHTTPRequestLimits`).
 - `NodeSocketSessionRegistry` — Tracks live Node WebSocket sessions and fans out to them.
 - `FileSystemRouter` — A router implementation for Node.js that resolves routes based on the file system.

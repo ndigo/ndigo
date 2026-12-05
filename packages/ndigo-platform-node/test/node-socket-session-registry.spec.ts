@@ -6,6 +6,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DEFAULT_SOCKET_LIMITS, nodeSocketSession, NodeSocketSessionRegistry } from '../src/index';
 import type { WebSocket } from 'ws';
 import type { SocketSession } from '@ndigo/dispatcher';
+import type { SocketFanout, SocketFanoutMessage, SocketFanoutScope } from '@ndigo/socket';
 
 /**
  * Minimal `ws`-shaped transport double: event emitter + send/close/terminate
@@ -34,6 +35,31 @@ function fakeTransport() {
 }
 
 type Transport = ReturnType<typeof fakeTransport>;
+
+/**
+ * Minimal `SocketFanout` double: captures each scope's receiver so a test can
+ * push an inbound message, and records unsubscribes for rollback assertions.
+ */
+function fakeFanout(options: { failScope?: SocketFanoutScope; failUnsubscribe?: boolean } = {}) {
+    const receivers = new Map<SocketFanoutScope, (message: SocketFanoutMessage) => void>();
+    const unsubscribed: SocketFanoutScope[] = [];
+    const fanout: SocketFanout = {
+        subscribe: async (scope, receive) => {
+            if (options.failScope === scope) {
+                throw new Error(`${scope} subscribe failed`);
+            }
+            receivers.set(scope, receive);
+            return async () => {
+                unsubscribed.push(scope);
+                if (options.failUnsubscribe) {
+                    throw new Error(`${scope} unsubscribe failed`);
+                }
+            };
+        },
+        publish: async () => undefined,
+    };
+    return { fanout, receivers, unsubscribed };
+}
 
 describe('NodeSocketSessionRegistry', () => {
     let registry: NodeSocketSessionRegistry;
@@ -450,6 +476,60 @@ describe('NodeSocketSessionRegistry', () => {
             const session = nodeSocketSession(transport as unknown as WebSocket, '/echo', undefined, null);
             session.send('hello');
             expect(transport.send).toHaveBeenCalledWith('hello');
+        });
+    });
+
+    describe('fanout connection', () => {
+        test('connect() delivers inbound path and room messages to local members', async () => {
+            const { fanout, receivers } = fakeFanout();
+            const fanoutRegistry = new NodeSocketSessionRegistry({ fanout });
+            const transport = fakeTransport();
+            const session = nodeSocketSession(transport as unknown as WebSocket, '/remote', undefined, fanoutRegistry);
+            fanoutRegistry.register(session, '/remote', transport as unknown as WebSocket);
+            fanoutRegistry.join(session, 'chat');
+
+            await fanoutRegistry.connect();
+            const receivePath = receivers.get('path');
+            const receiveRoom = receivers.get('room');
+            expect(receivePath).toBeTypeOf('function');
+            expect(receiveRoom).toBeTypeOf('function');
+            receivePath?.({ key: '/remote', body: 'path-message' });
+            receiveRoom?.({ key: 'chat', body: 'room-message' });
+
+            expect(transport.send).toHaveBeenNthCalledWith(1, 'path-message');
+            expect(transport.send).toHaveBeenNthCalledWith(2, 'room-message');
+            await fanoutRegistry.destroy();
+        });
+
+        test('connect() without a fanout is a local no-op', async () => {
+            const local = new NodeSocketSessionRegistry({ heartbeatIntervalMs: null });
+            await expect(local.connect()).resolves.toBeUndefined();
+            await local.destroy();
+        });
+
+        test('publishing before connect() and after destroy() is rejected', async () => {
+            const { fanout } = fakeFanout();
+            const fanoutRegistry = new NodeSocketSessionRegistry({ fanout, heartbeatIntervalMs: null });
+            await expect(fanoutRegistry.broadcast('/x', 'y')).rejects.toThrow('connect()');
+            await fanoutRegistry.connect();
+            await fanoutRegistry.destroy();
+            await expect(fanoutRegistry.broadcast('/x', 'y')).rejects.toThrow('closed');
+        });
+
+        test('a failed connection rolls back partial subscriptions', async () => {
+            const { fanout, unsubscribed } = fakeFanout({ failScope: 'room' });
+            const fanoutRegistry = new NodeSocketSessionRegistry({ fanout, heartbeatIntervalMs: null });
+            await expect(fanoutRegistry.connect()).rejects.toThrow('room subscribe failed');
+            expect(unsubscribed).toEqual(['path']);
+            await fanoutRegistry.destroy();
+        });
+
+        test('a failed rollback surfaces an AggregateError', async () => {
+            const { fanout } = fakeFanout({ failScope: 'room', failUnsubscribe: true });
+            const fanoutRegistry = new NodeSocketSessionRegistry({ fanout, heartbeatIntervalMs: null });
+            await expect(fanoutRegistry.connect()).rejects.toThrow(AggregateError);
+            // The failed attempt stays observable on subsequent connect calls.
+            await expect(fanoutRegistry.connect()).rejects.toThrow('Socket fanout connection and rollback failed');
         });
     });
 

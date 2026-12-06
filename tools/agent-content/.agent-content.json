@@ -25,7 +25,7 @@
     "packages/ndigo-cli/assets/capabilities/items.json": "81cf535ecc1637f4560fd2d6a03e72e39042490c09631b5bcf79661650441d5f",
     "packages/ndigo-cli/assets/capabilities/packages.json": "0f86fc9034895eb5a705e025c552db6308e464a5be98c5a92ac6f1909816a9dd",
     "packages/ndigo-cli/docs/llms.txt": "b2f26a2e0836ae6aa4ea29b40b560dfef5da252b289ac35cb9a59b7c1ec8c413",
-    "packages/ndigo-cluster/docs/llms.txt": "929df199d660c3594b9ac092e9392af04f0580cfdf7b8647ae618ab92e5b5e71",
+    "packages/ndigo-cluster/docs/llms.txt": "c4220e60091c186e065987b8c77deb5faab88e34e4b63980628293ce89aff7c3",
     "packages/ndigo-collections/docs/llms.txt": "e664c61b76b884dc71e9d5e2d29a16083d5d256cb2e14f4b7f5a224e6005c4a4",
     "packages/ndigo-content-i18next/docs/llms.txt": "fa24803063ba8bcd907b2c820831efeaaaea555751532d55a396ceab02fdfe28",
     "packages/ndigo-content/docs/llms.txt": "14d4bec42ba20e0cddb497c53b23f7375dc88b8ed2462b1dcf87d528ea734229",

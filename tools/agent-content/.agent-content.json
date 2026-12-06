@@ -31,7 +31,7 @@
     "packages/ndigo-content/docs/llms.txt": "14d4bec42ba20e0cddb497c53b23f7375dc88b8ed2462b1dcf87d528ea734229",
     "packages/ndigo-context/docs/llms.txt": "648dfcfe3f4f2cfa322a3d6ff472b5d3f2351dfcc17aac25811d1fc5e8df2a4f",
     "packages/ndigo-core/docs/llms.txt": "f9d21eeee6cac4091230ee5583bb0c0748da354cc308aab812d78cbdc332ff4a",
-    "packages/ndigo-dispatcher/docs/llms.txt": "fb60998f4ef80ebd6eb5827e582b1dcac7012b8da3d2ddbcb06d89e94159fc76",
+    "packages/ndigo-dispatcher/docs/llms.txt": "e56879cb0a6efcd7cfb17e095f1d635bd7febca666a9acaf3952a615479e05f2",
     "packages/ndigo-dispatcher/skills/ndigo-endpoint/SKILL.md": "7d7529bd0c809cf71b30a056435e49b5e8a03357ea2cc37a4ecce6b0dd503bf1",
     "packages/ndigo-factory/docs/llms.txt": "77b38d5a0de16c00f0cfcf3a6040c889a58e7b407377925c9a92b2a257b5cf82",
     "packages/ndigo-flags-openfeature/docs/llms.txt": "087d6e81a2408c8db9b7fbd7c2ea19180bd929bf54f71b79baeea1e45923a4dd",

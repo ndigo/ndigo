@@ -98,9 +98,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ModelAndViewOptions` *(type)* — Optional, additive settings for a ModelAndView.
 - `ModelAndView` — Holds a view plus its optional model data.
 - `NameValueExpression` *(type)* — Describes a parsed name/value expression.
+- `AbstractNameValueExpression` — Base class for parsed name/value expressions.
 - `RouteCondition` *(type)* — Contract for route matching conditions.
 - `likeRouteCondition` — Tests whether a value behaves like a RouteCondition.
-- `AbstractNameValueExpression` — Base class for parsed name/value expressions.
 - `AbstractRouteCondition` — Base class for route conditions built from one or more parsed expressions.
 - `RouteConditionHolder` — The discrete items a route condition is composed of, e.g. URL patterns, param expressions, etc.
 - `CompositeRouteCondition` — Implements the RouteCondition contract by delegating to multiple `RouteCondition` types and using a logical conjunction (' && ') to ensure all conditions match…
@@ -144,11 +144,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `sessionStorageValue` — Factory function: Create a session-storage parameter extractor. Reads `sessionStorage` on the browser platform (scalar-only).
 - `localStorageValue` — Factory function: Create a local-storage parameter extractor. Reads `localStorage` on the browser platform (scalar-only).
 - `historyStateValue` — Factory function: Create a history-state parameter extractor. Reads `history.state` on the browser platform (nested-capable).
-- `dataBinderValue` — Factory function: Create a whole-source data-binding parameter extractor. Binds an entire flat source (e.g. `body`, `query`) into one nested object via `DataBi…
 - `attributeValue` — Factory function: Create a route attribute parameter extractor.
-- `requestSignalValue` — Factory function: bind the request-scoped `AbortSignal`.
 - `headerValue` — Factory function: Create a request-header parameter extractor.
 - `bodyValue` — Factory function: Create a request-body parameter extractor. Omit the name to bind the entire parsed body object (`bodyValue()`).
+- `dataBinderValue` — Factory function: Create a whole-source data-binding parameter extractor. Binds an entire flat source (e.g. `body`, `query`) into one nested object via `DataBi…
+- `requestSignalValue` — Factory function: bind the request-scoped `AbortSignal`.
 - `fileValue` — Factory function: Create a multipart/form-data file-part extractor. The client field name defaults to the method-argument name; pass an explicit name only when…
 - `requestPart` — Factory function: Create a multipart JSON/text-part extractor.
 - `routeValue` — Binder for the current `Route` object. Explicit replacement for the removed implicit route-injection.

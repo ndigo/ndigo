@@ -13,14 +13,15 @@
  */
 
 import { Null } from '@ndigo/core';
-import { View, ViewTarget, ViewTargetingContext, likeProducerView, likeView, likeViewTarget } from '@ndigo/view';
+import { View, ViewTarget, likeProducerView, likeView } from '@ndigo/view';
 import type { ProducerView } from '@ndigo/view';
 import { Route, applyNegotiatedLanguage, applyNegotiatedTheme } from '@ndigo/router';
 import { $aware } from '@ndigo/factory';
 import { like } from '@ndigo/util/types';
 import { ApplicationContext, likeApplicationContextAware } from '@ndigo/context';
-import { getLogger } from '@ndigo/log';
-import { VIEW_TARGET, VIEW_TARGET_ATTRIBUTE } from './context-tokens';
+import { VIEW_TARGET } from './context-tokens';
+import { setDispatchError } from './dispatch-error';
+import { resolveViewTarget } from './_dispatcher-view-target';
 
 import { NoHandlerFoundError, NoViewFoundError } from './error';
 import { RouteHandlerAdapter } from './route-handler-adapter';
@@ -35,8 +36,6 @@ import { AsRouteErrorResolverStrategy } from './strategies/route-error-resolver-
 import { AsViewResolverStrategy } from './strategies/view-resolver-strategy';
 import { AsViewTargeterStrategy } from './strategies/view-targeter-strategy';
 import { AsStrategyInitializer } from './strategies/strategy-initializer';
-
-const logger = getLogger('ndigo-dispatcher:dispatcher');
 
 /**
  * Interface for dispatching routes.
@@ -73,55 +72,7 @@ export interface RouteRenderer {
     render(mv: ModelAndView, route: Route): Promise<void>;
 }
 
-/**
- * Route attribute key under which the dispatcher records a dispatch/render
- * failure that it swallowed (DSV-B1).
- *
- * The dispatcher must not reject `dispatch()` — browser callers invoke
- * `void dispatcher.dispatch(route)` — so a handler-adapter, view-resolution,
- * or render failure that remains after `completeHandle` interceptors have run
- * is written to `route.attributes[DISPATCH_ERROR_ATTRIBUTE]` instead. A
- * platform adapter that owns an HTTP response reads it back with
- * {@link getDispatchError} to finalize a deterministic error response rather
- * than leaving the request open. The value is the `Error` that remained
- * unhandled; the attribute is absent when dispatch completed cleanly (or when
- * a resolved error view / streaming view already produced a response).
- */
-export const DISPATCH_ERROR_ATTRIBUTE = '__dispatch:error';
-
-/**
- * Records a swallowed dispatch failure on the route (DSV-B1).
- *
- * @param route - The route the dispatch was processing.
- * @param error - The error that remained unhandled after `completeHandle`.
- *
- * @example
- * ```ts
- * setDispatchError(route, error);
- * const recorded = getDispatchError(route);
- * ```
- */
-export function setDispatchError(route: Route, error: Error): void {
-    if (route.attributes) {
-        route.attributes[DISPATCH_ERROR_ATTRIBUTE] = error;
-    }
-}
-
-/**
- * Reads the swallowed dispatch failure recorded on the route, if any.
- *
- * @param route - The route the dispatch was processing.
- * @returns The recorded error, or `null` when dispatch completed
- *   without an unhandled failure.
- *
- * @example
- * ```ts
- * const error = getDispatchError(route);
- * ```
- */
-export function getDispatchError(route: Route): Error | null {
-    return (route.attributes?.[DISPATCH_ERROR_ATTRIBUTE] as Error | undefined) ?? null;
-}
+export * from './dispatch-error';
 
 /**
  * An abstract, platform-independent application dispatcher.
@@ -388,46 +339,17 @@ export class AbstractDispatcher
         view: View,
         language: string
     ): Promise<ViewTarget | null> {
-        const explicitTarget = result.viewTarget;
-
-        if (explicitTarget !== undefined) {
-            if (likeViewTarget(explicitTarget)) {
-                return explicitTarget;
-            }
-            logger.debug(`Ignoring a non-view-target result target on route "${route.path}"`);
-        }
-
-        const attributeTarget = route.attributes?.[VIEW_TARGET_ATTRIBUTE];
-
-        if (attributeTarget !== undefined) {
-            if (likeViewTarget(attributeTarget)) {
-                return attributeTarget;
-            }
-            logger.debug(`Ignoring a non-view-target route attribute on route "${route.path}"`);
-        }
-
-        const targeters = this.viewTargeters,
-            length = targeters?.length ?? 0;
-
-        if (length > 0) {
-            const context: ViewTargetingContext = {
-                route,
-                viewName,
-                view,
-                model: result.model,
-                language,
-            };
-
-            for (let index = 0; index < length; index++) {
-                // oxlint-disable-next-line no-await-in-loop -- targeters run in priority order with first-match-wins; parallelizing would execute every targeter and change which destination wins.
-                const target = await targeters[index].resolveViewTarget(context);
-                if (target) {
-                    return target;
-                }
-            }
-        }
-
-        return this.getFallbackViewTarget(route);
+        return resolveViewTarget(
+            {
+                viewTargeters: this.viewTargeters,
+                fallback: (r) => this.getFallbackViewTarget(r),
+            },
+            result,
+            route,
+            viewName,
+            view,
+            language
+        );
     }
 
     /**

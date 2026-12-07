@@ -93,11 +93,12 @@ describe('ManagementAutoConfiguration endpoints', () => {
         expect(body).toContain('# TYPE api.request.count counter');
         expect(body).toContain('# HELP api.request.count Inbound API requests');
         expect(body).toContain('api.request.count{method="GET"} 3');
-        // Histograms project to the _count counter + _sum gauge pair.
-        expect(body).toContain('# TYPE http.server.request.duration_count counter');
-        expect(body).toContain('http.server.request.duration_count{method="GET"} 2');
-        expect(body).toContain('# TYPE http.server.request.duration_sum gauge');
-        expect(body).toContain('http.server.request.duration_sum{method="GET"} 0.51');
+        // Histograms project to the _count counter + _sum gauge pair, with
+        // the unit suffix derived from seconds.
+        expect(body).toContain('# TYPE http.server.request.duration_seconds_count counter');
+        expect(body).toContain('http.server.request.duration_seconds_count{method="GET"} 2');
+        expect(body).toContain('# TYPE http.server.request.duration_seconds_sum gauge');
+        expect(body).toContain('http.server.request.duration_seconds_sum{method="GET"} 0.51');
     });
 
     test('GET /metrics serves the meter-derived JSON projection on an explicit JSON accept', async () => {
@@ -143,6 +144,65 @@ describe('ManagementAutoConfiguration endpoints', () => {
         const body = (await res.json()) as { status: string; components: Record<string, { status: string }> };
         expect(body.status).toBe('UP');
         expect(body.components['telemetry'].status).toBe('UP');
+    });
+});
+
+describe('GET /metrics unit-suffix opt-out', () => {
+    let base: string;
+
+    beforeAll(async () => {
+        registerMetricSnapshotProvider({
+            snapshot: async (): Promise<readonly MetricSnapshot[]> => [
+                {
+                    name: 'http.server.request.duration',
+                    description: '',
+                    unit: 's',
+                    type: 'histogram',
+                    points: [
+                        {
+                            attributes: {},
+                            value: {
+                                kind: 'histogram',
+                                count: 2,
+                                sum: 0.51,
+                                min: 0.1,
+                                max: 0.41,
+                                buckets: [{ count: 2, low: 0, high: 0.005 }],
+                            },
+                        },
+                    ],
+                },
+            ],
+        });
+
+        const context = new MetadataConfigApplicationContext('management-unsuffixed');
+        context.register(NodeAutoConfiguration);
+        context.register(
+            class extends ManagementAutoConfiguration {
+                constructor() {
+                    super({ prometheusUnitSuffixes: false });
+                }
+            }
+        );
+        context.refresh();
+
+        const dispatcher = context.getValue<NodeDispatcher>('dispatcher');
+        const adapter = new NodeHTTPServerAdapter(dispatcher);
+        await adapter.listen(0, '127.0.0.1');
+        base = `http://127.0.0.1:${(adapter.server as { address(): { port: number } }).address().port}`;
+    });
+
+    afterAll(() => {
+        unregisterMetricSnapshotProvider();
+    });
+
+    test('the programmatic option serves the declared names without suffixes', async () => {
+        const res = await fetch(`${base}/metrics`);
+        expect(res.status).toBe(200);
+        const body = await res.text();
+        expect(body).toContain('# TYPE http.server.request.duration_count counter');
+        expect(body).toContain('# TYPE http.server.request.duration_sum gauge');
+        expect(body).not.toContain('_seconds');
     });
 });
 

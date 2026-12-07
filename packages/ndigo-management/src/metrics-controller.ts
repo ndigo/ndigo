@@ -8,12 +8,31 @@ import { ResponseStatuses } from '@ndigo/http';
 import { getMetricSnapshotProvider, renderMetricJson, renderPrometheusText } from '@ndigo/telemetry';
 import { ApplicationContext, AsApplicationContextAware } from '@ndigo/context';
 import { Null } from '@ndigo/core';
+import { readManagementSettings } from './management-properties';
 
 /**
  * The wire content type for the Prometheus text exposition document
  * (the versioned media type the scraper understands).
  */
 const PROMETHEUS_TEXT_CONTENT_TYPE = 'text/plain; version=0.0.4; charset=utf-8';
+
+/**
+ * Options for {@link MetricsController}.
+ *
+ * @example
+ * ```ts
+ * const options: MetricsControllerOptions = { unitSuffixes: false };
+ * ```
+ */
+export interface MetricsControllerOptions {
+    /**
+     * Whether Prometheus exposition names carry the unit suffix derived from
+     * the metric unit. Programmatic override of
+     * `management.endpoints.metrics.unitSuffixes`; when omitted the
+     * configuration section decides (default `true`).
+     */
+    readonly unitSuffixes?: boolean;
+}
 
 /**
  * Whether an `Accept` header explicitly prefers the JSON projection: the single best-acceptable entry decides, ties keep header order,
@@ -90,6 +109,13 @@ export class MetricsController extends AsApplicationContextAware(Null) {
     /** The application context injected by the aware mixin. */
     readonly applicationContext!: ApplicationContext;
 
+    readonly #unitSuffixes: boolean | undefined;
+
+    constructor(options: MetricsControllerOptions = {}) {
+        super(); // AsApplicationContextAware mixin base (Null)
+        this.#unitSuffixes = options.unitSuffixes;
+    }
+
     /**
      * Returns the metric snapshot in the negotiated wire form.
      *
@@ -109,8 +135,15 @@ export class MetricsController extends AsApplicationContextAware(Null) {
         if (prefersJsonView(accept)) {
             return renderMetricJson(snapshots);
         }
-        return new ResponseEntity(renderPrometheusText(snapshots), ResponseStatuses.OK, {
-            'Content-Type': PROMETHEUS_TEXT_CONTENT_TYPE,
-        });
+        const settings = readManagementSettings(this.applicationContext?.environment);
+        return new ResponseEntity(
+            renderPrometheusText(snapshots, {
+                unitSuffixes: this.#unitSuffixes ?? settings.endpoints.metrics.unitSuffixes,
+            }),
+            ResponseStatuses.OK,
+            {
+                'Content-Type': PROMETHEUS_TEXT_CONTENT_TYPE,
+            }
+        );
     }
 }

@@ -9,6 +9,7 @@ import {
 } from '../src/metrics/metric-snapshot';
 import { renderMetricJson } from '../src/metrics/metric-json';
 import {
+    prometheusUnitSuffix,
     renderPrometheusText,
     renderPrometheusAttributes,
     sanitizePrometheusName,
@@ -81,16 +82,16 @@ describe('renderPrometheusText', () => {
         expect(rendered).toBe(['# TYPE db.pool.size gauge', 'db.pool.size{name="write"} 5', ''].join('\n'));
     });
 
-    it('projects histograms to a _count counter and a _sum gauge per point', () => {
+    it('projects histograms to a unit-suffixed _count counter and _sum gauge per point', () => {
         const rendered = renderPrometheusText([histogramSnapshot()]);
 
         expect(rendered).toBe(
             [
-                '# TYPE http.server.request.duration_count counter',
-                '# HELP http.server.request.duration_count The duration of the server request.',
-                'http.server.request.duration_count{http.request.method="GET",http.response.status_code=200} 4',
-                '# TYPE http.server.request.duration_sum gauge',
-                'http.server.request.duration_sum{http.request.method="GET",http.response.status_code=200} 0.342',
+                '# TYPE http.server.request.duration_seconds_count counter',
+                '# HELP http.server.request.duration_seconds_count The duration of the server request.',
+                'http.server.request.duration_seconds_count{http.request.method="GET",http.response.status_code=200} 4',
+                '# TYPE http.server.request.duration_seconds_sum gauge',
+                'http.server.request.duration_seconds_sum{http.request.method="GET",http.response.status_code=200} 0.342',
                 '',
             ].join('\n')
         );
@@ -109,9 +110,55 @@ describe('renderPrometheusText', () => {
 
         const rendered = renderPrometheusText([snapshot]);
 
-        expect(rendered).toContain('http.server.request.duration_count{} 2');
+        expect(rendered).toContain('http.server.request.duration_seconds_count{} 2');
+        expect(rendered).toContain('# TYPE http.server.request.duration_seconds_sum gauge');
+        expect(
+            rendered.split('\n').filter((line) => line.startsWith('http.server.request.duration_seconds_sum{'))
+        ).toEqual([]);
+    });
+
+    it('keeps the declared names when unit suffixes are disabled', () => {
+        const rendered = renderPrometheusText([histogramSnapshot(), { ...gaugeSnapshot(), unit: 'By' }], {
+            unitSuffixes: false,
+        });
+
+        expect(rendered).toContain('# TYPE http.server.request.duration_count counter');
         expect(rendered).toContain('# TYPE http.server.request.duration_sum gauge');
-        expect(rendered.split('\n').filter((line) => line.startsWith('http.server.request.duration_sum{'))).toEqual([]);
+        expect(rendered).toContain('# TYPE db.pool.size gauge');
+    });
+
+    it('applies a unit suffix once when the declared name already ends with it', () => {
+        const snapshot: MetricSnapshot = {
+            name: 'http.server.request.duration_seconds',
+            description: '',
+            unit: 's',
+            type: 'histogram',
+            points: [
+                {
+                    attributes: {},
+                    value: { kind: 'histogram', count: 1, sum: 0.2, min: 0.2, max: 0.2, buckets: [] },
+                },
+            ],
+        };
+
+        const rendered = renderPrometheusText([snapshot]);
+
+        expect(rendered).toContain('# TYPE http.server.request.duration_seconds_count counter');
+        expect(rendered).not.toContain('_seconds_seconds');
+    });
+
+    it('adds no suffix for annotation, empty and unknown units', () => {
+        const snapshots: MetricSnapshot[] = [
+            { ...gaugeSnapshot(), name: 'active_requests', unit: '{request}' },
+            { ...gaugeSnapshot(), name: 'pool_size', unit: '' },
+            { ...gaugeSnapshot(), name: 'custom_thing', unit: 'widgets' },
+        ];
+
+        const rendered = renderPrometheusText(snapshots);
+
+        expect(rendered).toContain('# TYPE active_requests gauge');
+        expect(rendered).toContain('# TYPE pool_size gauge');
+        expect(rendered).toContain('# TYPE custom_thing gauge');
     });
 
     it('sorts attributes and escapes grammar-sensitive values', () => {
@@ -158,8 +205,45 @@ describe('renderPrometheusText', () => {
             { ...histogramSnapshot(), name: 'req.duration_s' }, // collides on the _count/_sum pair
         ]);
 
-        expect(rendered).toContain('# TYPE req.duration_s_count counter');
+        expect(rendered).toContain('# TYPE req.duration_s_seconds_count counter');
         expect(rendered.split('# TYPE ').length - 1).toBe(2); // count + sum of the first snapshot only
+    });
+});
+
+describe('prometheusUnitSuffix', () => {
+    const cases: ReadonlyArray<readonly [string, string]> = [
+        ['s', '_seconds'],
+        ['ms', '_milliseconds'],
+        ['us', '_microseconds'],
+        ['ns', '_nanoseconds'],
+        ['By', '_bytes'],
+        ['KiBy', '_kibibytes'],
+        ['MiBy', '_mebibytes'],
+        ['GiBy', '_gibibytes'],
+        ['TiBy', '_tebibytes'],
+        ['KBy', '_kilobytes'],
+        ['MBy', '_megabytes'],
+        ['GBy', '_gigabytes'],
+        ['TBy', '_terabytes'],
+        ['m', '_meters'],
+        ['g', '_grams'],
+        ['kg', '_kilograms'],
+        ['V', '_volts'],
+        ['A', '_amperes'],
+        ['J', '_joules'],
+        ['W', '_watts'],
+        ['Cel', '_celsius'],
+        ['Hz', '_hertz'],
+        ['1', '_ratio'],
+        ['%', '_percent'],
+        ['', ''],
+        ['{request}', ''],
+        ['{}', ''],
+        ['widgets', ''],
+    ];
+
+    it.each(cases)('maps %j to %j', (unit, suffix) => {
+        expect(prometheusUnitSuffix(unit)).toBe(suffix);
     });
 });
 

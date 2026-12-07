@@ -28,6 +28,7 @@ export { EnvironmentController } from './environment-controller';
 export { ConfigurationPropertiesController } from './configuration-properties-controller';
 export { LoggersController } from './loggers-controller';
 export { MetricsController } from './metrics-controller';
+export type { MetricsControllerOptions } from './metrics-controller';
 export { METRIC_AGGREGATOR } from './metric-aggregator-tokens';
 export { HEALTH_REGISTRY } from './health-registry-tokens';
 export { TelemetryHealthIndicator } from './telemetry-health-indicator';

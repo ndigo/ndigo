@@ -9,6 +9,13 @@
  * - OTel instrument names are emitted via {@link sanitizePrometheusName}
  *   (invalid characters become `_` — the exposition grammar is
  *   `[a-zA-Z_:][a-zA-Z0-9_:.]*`);
+ * - exposition names carry the unit suffix Prometheus conventions derive
+ *   from the snapshot unit (`s` → `_seconds`, `By` → `_bytes`; see
+ *   {@link prometheusUnitSuffix}) unless {@link PrometheusTextOptions.unitSuffixes}
+ *   turns it off. A name that already ends in the suffix keeps it once.
+ *   Counter names keep their declared form: the 0.0.4 text format has no
+ *   `_total` requirement, and the histogram projection already appends
+ *   `_count`/`_sum` (an OpenMetrics `_total` mode is a separate change);
  * - attribute maps are emitted in sorted key order with grammar escaping
  *   (`\` → `\\`, `"` → `\"`, newline → `\n`); only scalar values
  *   (string/number/boolean) render — non-scalar attribute values are
@@ -38,6 +45,89 @@ const invalidNameCharacter = /[^a-zA-Z0-9_:.]/g;
 export function sanitizePrometheusName(name: string): string {
     const sanitized = name.replace(invalidNameCharacter, '_');
     return sanitized.length > 0 && !/[a-zA-Z_:]/.test(sanitized[0]) ? `_${sanitized}` : sanitized;
+}
+
+/**
+ * The OTel/UCUM unit → Prometheus suffix table. Units follow the
+ * Prometheus convention of a plural unit suffix; dimensionless units map
+ * to their conventional names (`1` → `_ratio`, `%` → `_percent`) and
+ * annotation units add nothing.
+ */
+const UNIT_SUFFIXES: Readonly<Record<string, string>> = Object.freeze({
+    s: '_seconds',
+    ms: '_milliseconds',
+    us: '_microseconds',
+    ns: '_nanoseconds',
+    By: '_bytes',
+    KiBy: '_kibibytes',
+    MiBy: '_mebibytes',
+    GiBy: '_gibibytes',
+    TiBy: '_tebibytes',
+    KBy: '_kilobytes',
+    MBy: '_megabytes',
+    GBy: '_gigabytes',
+    TBy: '_terabytes',
+    m: '_meters',
+    g: '_grams',
+    kg: '_kilograms',
+    V: '_volts',
+    A: '_amperes',
+    J: '_joules',
+    W: '_watts',
+    Cel: '_celsius',
+    Hz: '_hertz',
+    '1': '_ratio',
+    '%': '_percent',
+});
+
+/**
+ * Returns the Prometheus unit suffix for an OTel/UCUM unit code: `s` →
+ * `_seconds`, `By` → `_bytes`, `{request}` → none. Annotation units
+ * (`{...}`), an empty unit and any unit outside the table yield an empty
+ * string.
+ *
+ * @param unit - The snapshot unit code.
+ * @returns The suffix (including the leading `_`), or an empty string.
+ *
+ * @example
+ * ```ts
+ * prometheusUnitSuffix('s'); // '_seconds'
+ * prometheusUnitSuffix('{request}'); // ''
+ * ```
+ */
+export function prometheusUnitSuffix(unit: string): string {
+    if (unit.startsWith('{') && unit.endsWith('}')) {
+        return '';
+    }
+    return UNIT_SUFFIXES[unit] ?? '';
+}
+
+/**
+ * Options for {@link renderPrometheusText}.
+ *
+ * @example
+ * ```ts
+ * const options: PrometheusTextOptions = { unitSuffixes: false };
+ * ```
+ */
+export interface PrometheusTextOptions {
+    /**
+     * Whether exposition names carry the unit suffix derived from the
+     * snapshot unit. Default `true` (Prometheus convention). Set `false`
+     * when existing dashboards or alerts key on the declared instrument
+     * names.
+     */
+    readonly unitSuffixes?: boolean;
+}
+
+/** The sanitized exposition name, with the unit suffix applied once. */
+function expositionName(snapshot: MetricSnapshot, unitSuffixes: boolean): string {
+    const name = sanitizePrometheusName(snapshot.name);
+    if (!unitSuffixes) {
+        return name;
+    }
+    const suffix = prometheusUnitSuffix(snapshot.unit);
+    return suffix.length === 0 || name.endsWith(suffix) ? name : `${name}${suffix}`;
 }
 
 function escapeString(value: string): string {
@@ -93,21 +183,27 @@ function dataLine(name: string, attributes: Readonly<Record<string, AttributeVal
  * array renders an empty document.
  *
  * @param snapshots - The snapshot array to render.
+ * @param options - Render options; unit suffixes are on by default.
  * @returns The exposition-format document (trailing newline, never a bare join).
  *
  * @example
  * ```ts
- * renderPrometheusText();
+ * renderPrometheusText([], { unitSuffixes: false });
  * ```
  */
-export function renderPrometheusText(snapshots: readonly MetricSnapshot[]): string {
+export function renderPrometheusText(
+    snapshots: readonly MetricSnapshot[],
+    options: PrometheusTextOptions = {}
+): string {
     const lines: string[] = [];
     const seenNames = new Set<string>();
+    const unitSuffixes = options.unitSuffixes ?? true;
 
     for (const snapshot of snapshots) {
         if (snapshot.type === 'histogram') {
-            const countName = sanitizePrometheusName(`${snapshot.name}_count`);
-            const sumName = sanitizePrometheusName(`${snapshot.name}_sum`);
+            const baseName = expositionName(snapshot, unitSuffixes);
+            const countName = `${baseName}_count`;
+            const sumName = `${baseName}_sum`;
             // REV-004: two instruments whose names differ only in
             // non-grammar characters sanitize to the same exposition name —
             // the document would carry duplicate metric names (scrapers
@@ -138,7 +234,7 @@ export function renderPrometheusText(snapshots: readonly MetricSnapshot[]): stri
         }
 
         const type = snapshot.type === 'gauge' ? 'gauge' : 'counter';
-        const name = sanitizePrometheusName(snapshot.name);
+        const name = expositionName(snapshot, unitSuffixes);
         if (seenNames.has(name)) {
             continue;
         }

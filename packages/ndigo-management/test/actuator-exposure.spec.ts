@@ -5,6 +5,11 @@
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { type ConfigurableEnvironment, MetadataConfigApplicationContext } from '@ndigo/context';
 import { NodeAutoConfiguration, NodeDispatcher, NodeHTTPServerAdapter } from '@ndigo/platform-node';
+import {
+    registerMetricSnapshotProvider,
+    unregisterMetricSnapshotProvider,
+    type MetricSnapshot,
+} from '@ndigo/telemetry';
 import { ManagementAutoConfiguration } from '../src/management-auto-configuration';
 import { readManagementSettings, resolveExposure, MANAGEMENT_ENDPOINT_IDS } from '../src/management-properties';
 
@@ -101,6 +106,49 @@ describe('readManagementSettings', () => {
             expect((await fetch(`${base}/loggers`)).status).toBe(200);
             expect((await fetch(`${base}/env`)).status).toBe(404);
         } finally {
+            await adapter.close();
+        }
+    });
+});
+
+describe('Prometheus unit suffixes (management.endpoints.metrics)', () => {
+    const durationSnapshot = (): MetricSnapshot => ({
+        name: 'http.server.request.duration',
+        description: '',
+        unit: 's',
+        type: 'histogram',
+        points: [
+            {
+                attributes: {},
+                value: {
+                    kind: 'histogram',
+                    count: 2,
+                    sum: 0.51,
+                    min: 0.1,
+                    max: 0.41,
+                    buckets: [{ count: 2, low: 0, high: 0.005 }],
+                },
+            },
+        ],
+    });
+
+    test('unitSuffixes defaults to true', () => {
+        expect(readManagementSettings(undefined).endpoints.metrics.unitSuffixes).toBe(true);
+    });
+
+    test('the configuration section turns exposition suffixes off', async () => {
+        registerMetricSnapshotProvider({ snapshot: async () => [durationSnapshot()] });
+        const { adapter, base } = await boot(undefined, (ctx) => {
+            (ctx.environment as ConfigurableEnvironment).getPropertySources().addLast('application', {
+                management: { endpoints: { metrics: { unitSuffixes: false } } },
+            });
+        });
+        try {
+            const body = await (await fetch(`${base}/metrics`)).text();
+            expect(body).toContain('# TYPE http.server.request.duration_count counter');
+            expect(body).not.toContain('_seconds');
+        } finally {
+            unregisterMetricSnapshotProvider();
             await adapter.close();
         }
     });

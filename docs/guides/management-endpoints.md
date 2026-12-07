@@ -72,7 +72,13 @@ registers the reader that backs it — neither needs the other to boot.
 - **Prometheus text by default.** `GET /metrics` returns the exposition
   document (`Content-Type: text/plain; version=0.0.4`) — the contract a
   Prometheus scraper consumes. Histograms render as the `<name>_count`
-  counter + `<name>_sum` gauge pair (the format has no histogram type).
+  counter + `<name>_sum` gauge pair (the format has no histogram type), and
+  every name carries the unit suffix derived from the meter unit
+  (`http.server.request.duration` + `s` →
+  `http.server.request.duration_seconds_count`). Set
+  `management.endpoints.metrics.unitSuffixes: false` (or
+  `prometheusUnitSuffixes: false` on the auto-configuration) when existing
+  dashboards key on the unsuffixed names.
 - **JSON projection on explicit accept.** `Accept: application/json` (or
   any `application/*+json` type) returns the same snapshot as
   `{ metrics: { <name>: { type, unit, description?, points } } }`.
@@ -95,11 +101,11 @@ Example (a scoped scrape):
 
 ```bash
 curl -s localhost:8080/metrics
-# TYPE http.server.request.duration_count counter
-# HELP http.server.request.duration_count A histogram of the server-request durations.
-http.server.request.duration_count{http.request.method="GET",http.response.status_code=200} 42
-# TYPE http.server.request.duration_sum gauge
-http.server.request.duration_sum{http.request.method="GET",http.response.status_code=200} 1.53
+# TYPE http.server.request.duration_seconds_count counter
+# HELP http.server.request.duration_seconds_count A histogram of the server-request durations.
+http.server.request.duration_seconds_count{http.request.method="GET",http.response.status_code=200} 42
+# TYPE http.server.request.duration_seconds_sum gauge
+http.server.request.duration_seconds_sum{http.request.method="GET",http.response.status_code=200} 1.53
 ```
 
 ## 3. `/health` — groups and components

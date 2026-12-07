@@ -90,6 +90,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
     readonly #redactHealthErrors: boolean;
     readonly #exposure: { include?: string[]; exclude?: string[] } | undefined;
     readonly #configurationClasses: Array<new () => unknown>;
+    readonly #prometheusUnitSuffixes: boolean | undefined;
     readonly #metricAggregator = new FeatureMetricAggregator();
 
     constructor(options: ManagementAutoConfigurationOptions = {}) {
@@ -106,6 +107,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
         this.#accessGuard = options.accessGuard;
         this.#redactHealthErrors = options.redactHealthErrors ?? true;
         this.#exposure = options.exposure;
+        this.#prometheusUnitSuffixes = options.prometheusUnitSuffixes;
         // (The controller entries are constructed per entry call below — the
         // container processes the values it receives and dispatches the
         // processed entries, so the mapping never holds raw instances.)
@@ -144,7 +146,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
      */
     @entry()
     metricsController(): MetricsController {
-        return new MetricsController();
+        return new MetricsController({ unitSuffixes: this.#prometheusUnitSuffixes });
     }
 
     /**
@@ -259,6 +261,14 @@ export interface ManagementAutoConfigurationOptions {
      * `["health", "metrics"]`.
      */
     exposure?: { include?: string[]; exclude?: string[] };
+    /**
+     * Whether `/metrics` Prometheus exposition names carry the unit suffix
+     * derived from the meter unit (`s` → `_seconds`, `By` → `_bytes`).
+     * Overrides `management.endpoints.metrics.unitSuffixes`; when omitted the
+     * configuration section decides (default `true`). Set `false` when
+     * dashboards or alerts key on the declared instrument names.
+     */
+    prometheusUnitSuffixes?: boolean;
     /**
      * The `@configurationProperties` classes `/configprops` enumerates
      * (declared keys + conversion types only — values are never read).

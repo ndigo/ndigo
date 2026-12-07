@@ -21,6 +21,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ConfigurationPropertiesController`
 - `LoggersController`
 - `MetricsController`
+- `MetricsControllerOptions` *(type)* — Options for MetricsController.
 - `METRIC_AGGREGATOR` — Context token for the shared FeatureMetricAggregator entry that management endpoints read. Apps wire one (e.g. via `ManagementAutoConfiguration`) so `/metrics`…
 - `HEALTH_REGISTRY` — Context token for the shared HealthRegistry that the `/health` endpoint reads. `ManagementAutoConfiguration` registers one and populates it with indicator wiri…
 - `TelemetryHealthIndicator` — A HealthIndicator reporting the health of the telemetry/metrics pipeline.

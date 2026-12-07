@@ -455,6 +455,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@ndigo/telemetry` / `@ndigo/management`: `/metrics` Prometheus exposition
+  names carry the unit suffix Prometheus conventions derive from the meter
+  unit — `s` → `_seconds`, `By` → `_bytes`, annotation units add none — so the
+  semconv duration histogram scrapes as
+  `http.server.request.duration_seconds_count`. Existing dashboards can keep
+  the declared names with `management.endpoints.metrics.unitSuffixes: false`
+  (or `prometheusUnitSuffixes: false` on the auto-configuration).
 - `@ndigo/orm`: `sortComparator` now defines a strict order between `null`
   and `undefined` (`null` before `undefined` in both directions), so a page
   mixing the two no longer depends on whether the value is an array element

@@ -55,9 +55,13 @@ const exposureShape = z.object({
 const envShape = z.object({
     showValues: z.boolean().default(() => false),
 });
+const metricsShape = z.object({
+    unitSuffixes: z.boolean().default(() => true),
+});
 const endpointsShape = z.object({
     exposure: exposureShape.default(() => exposureShape.parse({})),
     env: envShape.default(() => envShape.parse({})),
+    metrics: metricsShape.default(() => metricsShape.parse({})),
 });
 const groupsShape = z.record(z.string(), z.object({ include: z.array(z.string()).default(() => []) }));
 const healthShape = z.object({

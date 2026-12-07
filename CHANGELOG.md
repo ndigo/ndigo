@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Entry-package catalog (`entry-packages.json`): the `@ndigo/*` packages a new
+  application installs directly are written down once, the
+  [Package Map](docs/architecture/package-map.md) marks them, and `ndigo new`
+  renders scaffold manifests from the same list. `pnpm manifest:check` fails
+  when the catalog, the map, or the app templates drift.
 - Agent authoring eval (`benchmarks/agent`): `pnpm bench:agent` runs a task
   fixture through a coding agent and grades the result with the app's own
   tests, `ndigo routes --json`, and a wire-level probe — never the agent's

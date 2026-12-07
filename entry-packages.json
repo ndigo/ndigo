@@ -1,0 +1,12 @@
+{
+  "$comment": "Packages a new Ndigo application installs directly; everything else arrives transitively or is added with its feature. 'node' and 'browser' are the app-generator kinds. The Package Map marks the same set and tools/generators renders scaffold manifests from it; scripts/check-manifests.mjs fails when they drift apart.",
+  "node": [
+    "@ndigo/context",
+    "@ndigo/dispatcher",
+    "@ndigo/inspect",
+    "@ndigo/log",
+    "@ndigo/platform-node",
+    "@ndigo/util"
+  ],
+  "browser": ["@ndigo/context", "@ndigo/dispatcher", "@ndigo/platform-web", "@ndigo/view-webcomponent"]
+}

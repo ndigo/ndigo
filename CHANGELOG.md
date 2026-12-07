@@ -455,6 +455,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@ndigo/core`: `isJSONValue`, `isJSONObject`, and `isJSONArray` now require
+  the value to survive a JSON round trip with its prototype intact, matching
+  the documented contract. Class instances and Array subclasses are no longer
+  treated as JSON values; plain objects, arrays, and null-prototype records
+  are unchanged.
 - `@ndigo/core`: `KeypathConverter` accepts only the grammar the framework
   uses — dotted identifier segments, non-negative integer indices
   (`items[0].title`), and quoted keys for non-identifier segments

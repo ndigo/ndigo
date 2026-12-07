@@ -38,6 +38,36 @@ describe('isJSONObject / isJSONArray (KRN-REV-SERIAL-16)', () => {
     });
 });
 
+describe('JSON predicates require a prototype-preserving round trip (#607)', () => {
+    class Point {
+        constructor(
+            readonly x = 1,
+            readonly y = 2
+        ) {}
+    }
+
+    test('a class instance is not a JSON object even when its own keys match', () => {
+        expect(isJSONObject(new Point())).toBe(false);
+        expect(isJSONObject({ x: 1, y: 2 })).toBe(true);
+    });
+
+    test('a class instance is not a JSON value', () => {
+        expect(isJSONValue(new Point())).toBe(false);
+    });
+
+    test('a null-prototype record is still a JSON object', () => {
+        const nested = Object.assign(Object.create(null), { deep: true });
+        const record = Object.assign(Object.create(null), { ok: 1, nested });
+        expect(isJSONObject(record)).toBe(true);
+    });
+
+    test('an Array subclass is not a JSON array', () => {
+        class Items extends Array<number> {}
+        expect(isJSONArray(new Items(1, 2))).toBe(false);
+        expect(isJSONArray([1, 2])).toBe(true);
+    });
+});
+
 describe('serialize (KRN-REV-SERIAL-16)', () => {
     test('recurses non-JSON arrays instead of stringifying them', () => {
         const result = serialize([1, () => {}]);

@@ -67,42 +67,59 @@ const { isArray } = Array,
     hasToJSON = hasFunction('toJSON'),
     hasToString = hasFunction('toString'),
     isNotArray = (value: unknown) => !isArray(value),
+    // Prototype-strict like `equates`: class instances and Array subclasses
+    // lose their prototype in a JSON round trip, so they do not come back
+    // unchanged. Null-prototype records are the deliberate exception — Node's
+    // HTTP/2 compat headers and this framework's query codecs build them,
+    // they carry no behavior to lose, and rejecting them would turn ordinary
+    // data into non-JSON.
+    _jsonEqual = (roundTripped: unknown, value: unknown): boolean => {
+        if (roundTripped === value) return true;
+        if (roundTripped === null || value === null) return false;
+        if (typeof roundTripped !== 'object' || typeof value !== 'object') return false;
+        if (isArray(roundTripped) !== isArray(value)) return false;
+        if (isArray(value)) {
+            if (Object.getPrototypeOf(value) !== Array.prototype) return false;
+        } else {
+            const prototype = Object.getPrototypeOf(value);
+            if (prototype !== Object.prototype && prototype !== null) return false;
+        }
+        const left = roundTripped as Record<string, unknown>,
+            right = value as Record<string, unknown>,
+            leftKeys = Object.keys(left),
+            rightKeys = Object.keys(right);
+        if (leftKeys.length !== rightKeys.length) return false;
+        return leftKeys.every((key) => Object.hasOwn(right, key) && _jsonEqual(left[key], right[key]));
+    },
     // `JSON.stringify` throws on cyclic structures and BigInt; a value that
     // cannot survive a JSON round trip is simply not a JSON value, so the
     // throw is folded into `false` rather than escaping the predicate.
     _jsonRoundTrips = (value: unknown): boolean => {
         try {
-            return _deepEqual(parse(stringify(value)), value);
+            return _jsonEqual(parse(stringify(value)), value);
         } catch {
             return false;
         }
-    },
-    _deepEqual = (a: unknown, b: unknown): boolean => {
-        if (a === b) return true;
-        if (a === null || b === null) return false;
-        if (typeof a !== 'object' || typeof b !== 'object') return false;
-        if (Array.isArray(a) !== Array.isArray(b)) return false;
-        const aRecord = a as Record<string, unknown>,
-            bRecord = b as Record<string, unknown>;
-        const keysA = Object.keys(aRecord),
-            keysB = Object.keys(bRecord);
-        if (keysA.length !== keysB.length) return false;
-        return keysA.every((k) => _deepEqual(aRecord[k], bRecord[k]));
     };
 
 /**
  * Tests whether a value is a JSON array.
  *
  * @param value - Value to test.
- * @returns `true` when the value is an array that survives a JSON round trip unchanged.
+ * @returns `true` when the value is an array that survives a JSON round trip unchanged, prototype included.
  */
 export const isJSONArray = (value: unknown): value is JSONArray => isArray(value) && _jsonRoundTrips(value);
 
 /**
  * Tests whether a value is a JSON object.
  *
+ * Class instances are not JSON objects: their prototype does not survive a
+ * JSON round trip, so the value does not come back unchanged. Null-prototype
+ * records are accepted — they are prototype-pollution-safe maps (Node's
+ * HTTP/2 compat headers use them) whose data round-trips intact.
+ *
  * @param value - Value to test.
- * @returns `true` when the value is a non-primitive, non-array object that survives a JSON round trip unchanged.
+ * @returns `true` when the value is a non-primitive, non-array object that survives a JSON round trip unchanged, prototype included.
  */
 export const isJSONObject = (value: unknown): value is JSONObject =>
     isNotPrimitive(value) && isNotArray(value) && _jsonRoundTrips(value);
@@ -111,7 +128,7 @@ export const isJSONObject = (value: unknown): value is JSONObject =>
  * Tests whether a value is directly representable in JSON.
  *
  * @param value - Value to test.
- * @returns `true` for JSON primitives, arrays, objects, and `null`.
+ * @returns `true` for JSON primitives, arrays, objects, and `null`; class instances are not JSON values because their prototype does not survive the round trip.
  */
 export const isJSONValue = (value: unknown): value is JSONValue => {
     switch (typeof value) {

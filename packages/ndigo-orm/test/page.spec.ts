@@ -137,16 +137,26 @@ describe('sortComparator', () => {
         expect([...items].sort(desc).map((item) => item.v)).toEqual([3, 2, 1, undefined]);
     });
 
-    it('pins the existing null-vs-undefined comparison: both directions report left-first', () => {
-        // Not a strict weak ordering — preserved deliberately. The refactor
-        // must keep the pair-wise result identical, quirk included.
+    it('orders null before undefined in both directions', () => {
+        // null < undefined < present regardless of direction — a strict weak
+        // ordering, so the pair cannot depend on the engine's element handling.
         const asc = sortComparator<{ v: unknown }>([{ property: 'v' }]);
         expect(asc({ v: null }, { v: undefined })).toBe(-1);
-        expect(asc({ v: undefined }, { v: null })).toBe(-1);
+        expect(asc({ v: undefined }, { v: null })).toBe(1);
 
         const desc = sortComparator<{ v: unknown }>([{ property: 'v', direction: 'desc' }]);
-        expect(desc({ v: null }, { v: undefined })).toBe(1);
+        expect(desc({ v: null }, { v: undefined })).toBe(-1);
         expect(desc({ v: undefined }, { v: null })).toBe(1);
+    });
+
+    it('sorts a column mixing null and undefined consistently', () => {
+        const items = [{ v: undefined }, { v: null }, { v: 2 }, { v: 1 }];
+
+        const asc = sortComparator<{ v: number | null | undefined }>([{ property: 'v' }]);
+        expect([...items].sort(asc).map((item) => item.v)).toEqual([null, undefined, 1, 2]);
+
+        const desc = sortComparator<{ v: number | null | undefined }>([{ property: 'v', direction: 'desc' }]);
+        expect([...items].sort(desc).map((item) => item.v)).toEqual([2, 1, null, undefined]);
     });
 
     it('compares mixed-type and NaN columns as equal', () => {

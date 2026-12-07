@@ -3,7 +3,7 @@
  * multi-key sort orders, and stable page
  * math shared by every backend.
  */
-import { FrameworkError, chainComparisons, compareBy, type comparison, invertComparison } from '@ndigo/core';
+import { FrameworkError, chainComparisons, compareBy, naturalComparison, type comparison } from '@ndigo/core';
 
 /**
  * SortDirection.
@@ -149,23 +149,39 @@ export function sortComparator<T>(sort: SortOrder[]): (left: T, right: T) => num
 }
 
 /**
- * Orders nullish values before every present value, then applies natural
- * ordering. `null` and `undefined` both report first — the historical
- * comparison, preserved verbatim so this stays a pure refactor rather than
- * silently adopting `naturalComparison`'s different null placement.
+ * Ranks nullish values: `null` (0), `undefined` (1), present (2). The pair's
+ * order stays fixed in both directions, which keeps the comparison
+ * antisymmetric — the strict weak ordering `Array.prototype.sort` requires.
  */
+const nullishRank = (value: unknown): number => (value === null ? 0 : value === undefined ? 1 : 2);
+
+/** Orders `null`, then `undefined`, then every present value by natural ordering. */
 const nullsFirst: comparison<unknown> = (left, right) => {
     if (left === right) {
         return 0;
     }
-    if (left === undefined || left === null) {
-        return -1;
+    const leftRank = nullishRank(left),
+        rightRank = nullishRank(right);
+    if (leftRank !== rightRank) {
+        return leftRank - rightRank;
     }
-    if (right === undefined || right === null) {
-        return 1;
-    }
-    return left < right ? -1 : left > right ? 1 : 0;
+    return naturalComparison(left, right);
 };
 
-/** `nullsFirst` reversed: nullish values sort last. */
-const nullsLast = invertComparison(nullsFirst);
+/** Present values first, nullish last — still `null` before `undefined`. */
+const nullsLast: comparison<unknown> = (left, right) => {
+    if (left === right) {
+        return 0;
+    }
+    const leftRank = nullishRank(left),
+        rightRank = nullishRank(right),
+        leftNullish = leftRank < 2,
+        rightNullish = rightRank < 2;
+    if (leftNullish !== rightNullish) {
+        return leftNullish ? 1 : -1;
+    }
+    if (leftNullish) {
+        return leftRank - rightRank;
+    }
+    return -naturalComparison(left, right);
+};

@@ -455,6 +455,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@ndigo/orm`: `sortComparator` now defines a strict order between `null`
+  and `undefined` (`null` before `undefined` in both directions), so a page
+  mixing the two no longer depends on whether the value is an array element
+  or an object property.
 - `@ndigo/core`: `isJSONValue`, `isJSONObject`, and `isJSONArray` now require
   the value to survive a JSON round trip with its prototype intact, matching
   the documented contract. Class instances and Array subclasses are no longer

@@ -65,6 +65,12 @@ capability catalog — what `ndigo add` can install and what `ndigo verify`
 proves — is on [Application Capabilities](docs/architecture/capabilities.md).
 Pick a path below: each lists the packages to start with, then the demo apps to follow.
 
+The canonical install list is [`entry-packages.json`](entry-packages.json):
+the `@ndigo/*` packages a new app depends on directly, per app kind. The
+in-repo app generator writes that list into every scaffold; feature packages
+(ORM, auth, telemetry, MCP) are added when you use them, and everything else
+arrives transitively.
+
 > **Pre-1.0:** the packages are not published yet — build from this repository
 > and use the demo ladder as your starting point.
 
@@ -72,10 +78,13 @@ Pick a path below: each lists the packages to start with, then the demo apps to 
 
 1. [`@ndigo/platform-web`](packages/ndigo-platform-web/README.md) — the browser platform: the `createWebApplication` boot preset, routing, dispatch, and offline helpers
 2. [`@ndigo/context`](packages/ndigo-context/README.md) — DI container and typed configuration
-3. [`@ndigo/view-webcomponent`](packages/ndigo-view-webcomponent/README.md) — Web Component views
-4. [`@ndigo/signals`](packages/ndigo-signals/README.md) — reactive state
-5. [`@ndigo/router`](packages/ndigo-router/README.md) — routing
-6. [`@ndigo/http`](packages/ndigo-http/README.md) — HTTP client (interceptors, parsers, cache)
+3. [`@ndigo/dispatcher`](packages/ndigo-dispatcher/README.md) — controllers (`@routeMapping`) and dispatch
+4. [`@ndigo/view-webcomponent`](packages/ndigo-view-webcomponent/README.md) — Web Component views
+
+Add [`@ndigo/signals`](packages/ndigo-signals/README.md) (reactive state),
+[`@ndigo/router`](packages/ndigo-router/README.md) (routing), or
+[`@ndigo/http`](packages/ndigo-http/README.md) (HTTP client) when the app
+imports them directly.
 
 Then follow the ladder: [apps/01-ndigo-hello](apps/01-ndigo-hello/README.md)
 (minimal SPA) → [apps/03-ndigo-todo-web](apps/03-ndigo-todo-web/README.md) (micro
@@ -84,11 +93,18 @@ frontend) → [apps/10-ndigo-conduit-web](apps/10-ndigo-conduit-web/README.md)
 
 #### If you want to build a Node server-side app
 
-1. [`@ndigo/boot`](packages/ndigo-boot/README.md) — application bootstrap (`ApplicationBuilder`, profiles, typed config)
-2. [`@ndigo/platform-node`](packages/ndigo-platform-node/README.md) — HTTP server, dispatcher, static files
-3. [`@ndigo/dispatcher`](packages/ndigo-dispatcher/README.md) — controllers (`@getMapping` / `@postMapping`)
-4. [`@ndigo/orm`](packages/ndigo-orm/README.md) + [`@ndigo/orm-drizzle`](packages/ndigo-orm-drizzle/README.md) — persistence
-5. [`@ndigo/telemetry-node`](packages/ndigo-telemetry-node/README.md) — tracing, metrics, logging
+1. [`@ndigo/platform-node`](packages/ndigo-platform-node/README.md) — HTTP server, `createNodeApplication`, static files
+2. [`@ndigo/dispatcher`](packages/ndigo-dispatcher/README.md) — controllers (`@getMapping` / `@postMapping`)
+3. [`@ndigo/context`](packages/ndigo-context/README.md) — DI container and typed configuration
+4. [`@ndigo/log`](packages/ndigo-log/README.md) — logging core
+5. [`@ndigo/util`](packages/ndigo-util/README.md) — shared helpers
+6. [`@ndigo/inspect`](packages/ndigo-inspect/README.md) — the app manifest behind `ndigo inspect`
+
+Add [`@ndigo/orm`](packages/ndigo-orm/README.md) +
+[`@ndigo/orm-drizzle`](packages/ndigo-orm-drizzle/README.md) (persistence),
+[`@ndigo/telemetry-node`](packages/ndigo-telemetry-node/README.md) (tracing,
+metrics, logging), or [`@ndigo/boot`](packages/ndigo-boot/README.md) (the
+lower-level bootstrap the platform preset wraps) when the app needs them.
 
 Then follow the ladder: [apps/02-ndigo-hello-node](apps/02-ndigo-hello-node/README.md)
 (minimal server) → [apps/05-ndigo-api](apps/05-ndigo-api/README.md) (the reference

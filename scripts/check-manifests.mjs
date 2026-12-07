@@ -65,6 +65,12 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { importsOf, extractImports, tokenize, SKIP_DIRS, SOURCE_DIRS, DEV_DIRS } from './import-scanner.mjs';
 import { surfaceViolations } from './package-surface.mjs';
+import {
+    crossCheckEntryPackages,
+    entryManifestProblems,
+    parseEntryCatalog,
+    parsePackageMap,
+} from './entry-packages.mjs';
 import { ndigoBlockProblems, readCapabilityCatalog } from '../tools/agent-content/_capabilities.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -179,6 +185,7 @@ const REQUIRED_README_SECTIONS = [
 
 const failures = [];
 const warnings = [];
+const packageManifests = new Map();
 
 function fail(pkg, message) {
     failures.push(`${pkg}: ${message}`);
@@ -328,6 +335,7 @@ for (const dir of readdirSync(PACKAGES)) {
         continue;
     }
     const name = manifest.name ?? dir;
+    packageManifests.set(name, { dir, manifest });
     for (const violation of surfaceViolations(dir, manifest)) fail(name, violation);
     const runtime = importsOf(join(PACKAGES, dir), SOURCE_DIRS);
     const dev = importsOf(join(PACKAGES, dir), DEV_DIRS);
@@ -633,6 +641,67 @@ for (const [dep, version] of Object.entries(rootManifest.devDependencies ?? {}))
     if (dep.startsWith('@types/') || ROOT_TOOLING.has(dep)) continue;
     if (!workspaceUsage.has(dep)) {
         fail('@ndigo/js (root)', `devDependencies.${dep} (${version}) is imported nowhere in the workspace`);
+    }
+}
+
+// Rule 15: the entry-package catalog is the single source of truth for the
+// packages a new application installs directly. It must agree with the
+// Package Map's Entry column, every entry must be a publishable package, and
+// the app generator must render its manifests from the catalog rather than
+// restating the list.
+const entryCatalogPath = join(ROOT, 'entry-packages.json');
+if (!existsSync(entryCatalogPath)) {
+    fail('entry-packages.json', 'is missing — the entry set must be written down once');
+} else {
+    let entryCatalog = null;
+    try {
+        entryCatalog = JSON.parse(readFileSync(entryCatalogPath, 'utf8'));
+    } catch {
+        fail('entry-packages.json', 'is not valid JSON');
+    }
+    if (entryCatalog !== null) {
+        const { entries, problems } = parseEntryCatalog(entryCatalog);
+        for (const problem of problems) fail('entry-packages.json', problem);
+        for (const entry of entries) {
+            const found = packageManifests.get(entry.name);
+            if (found === undefined) {
+                fail(entry.name, 'declared entry package has no package.json under packages/');
+                continue;
+            }
+            for (const problem of entryManifestProblems(found.manifest)) fail(entry.name, problem);
+        }
+        const packageMapPath = join(ROOT, 'docs/architecture/package-map.md');
+        const packageMapText = existsSync(packageMapPath) ? readFileSync(packageMapPath, 'utf8') : '';
+        const packageMap = parsePackageMap(packageMapText);
+        for (const problem of packageMap.problems) fail('docs/architecture/package-map.md', problem);
+        for (const problem of crossCheckEntryPackages(entries, packageMap.rows)) {
+            fail('entry-packages.json', problem);
+        }
+    }
+}
+const rootReadme = join(ROOT, 'README.md');
+if (existsSync(rootReadme) && !readFileSync(rootReadme, 'utf8').includes('entry-packages.json')) {
+    fail('README.md', 'must link entry-packages.json from the Getting Started path');
+}
+for (const kind of ['node', 'browser']) {
+    const templatePath = join(ROOT, 'tools/generators/src/generators/app/files', kind, 'package.json.template');
+    if (!existsSync(templatePath)) {
+        fail('@ndigo/generators', `missing app template ${relative(ROOT, templatePath)}`);
+        continue;
+    }
+    const template = readFileSync(templatePath, 'utf8');
+    if (!template.includes('<%- entryDependencyLines %>')) {
+        fail(
+            '@ndigo/generators',
+            `${relative(ROOT, templatePath)} must render entryDependencyLines from entry-packages.json`
+        );
+    }
+    const dependencyBlock = /"dependencies"\s*:\s*\{([\s\S]*?)\}/.exec(template)?.[1] ?? '';
+    if (/"@ndigo\/[a-z][a-z0-9-]*"\s*:/.test(dependencyBlock)) {
+        fail(
+            '@ndigo/generators',
+            `${relative(ROOT, templatePath)} restates entry dependencies instead of reading entry-packages.json`
+        );
     }
 }
 

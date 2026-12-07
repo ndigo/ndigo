@@ -13,12 +13,7 @@
     "author": "Jeff Rose <jeff_rose@outlook.com>",
     "license": "ISC",
     "dependencies": {
-        "@ndigo/context": "~0.0.1",
-        "@ndigo/dispatcher": "~0.0.1",
-        "@ndigo/inspect": "~0.0.1",
-        "@ndigo/log": "~0.0.1",
-        "@ndigo/platform-node": "~0.0.1",
-        "@ndigo/util": "~0.0.1",
+<%- entryDependencyLines %>,
         "@tsmetadata/polyfill": "catalog:"
     },
     "devDependencies": {

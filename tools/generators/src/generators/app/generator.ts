@@ -11,6 +11,7 @@ import { formatFiles, generateFiles, type Tree } from '@nx/devkit';
 import { toPascal } from '@ndigo/util/string';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getEntryPackages } from '../../_entry-packages.ts';
 import { validateKebabName } from '../../_validators.ts';
 import { collectDevPorts, nextFreePort } from './_ports.ts';
 
@@ -79,6 +80,11 @@ export default async function appGenerator(tree: Tree, schema: AppGeneratorSchem
     const className = toPascal(name);
     const camelName = className.charAt(0).toLowerCase() + className.slice(1);
     const resolvedDescription = description || `${className} — Ndigo demo application`;
+    // The manifest dependency block comes from the canonical catalog; the
+    // templates never restate the entry set (checked by manifest:check).
+    const entryDependencyLines = getEntryPackages(kind)
+        .map((packageName) => `        "${packageName}": "~0.0.1"`)
+        .join(',\n');
 
     generateFiles(tree, join(__dirname, 'files', kind), appDir, {
         name,
@@ -89,6 +95,7 @@ export default async function appGenerator(tree: Tree, schema: AppGeneratorSchem
         description: resolvedDescription,
         dirName,
         port,
+        entryDependencyLines,
         tmpl: '',
     });
 

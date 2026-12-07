@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import type { Tree } from '@nx/devkit';
 import appGenerator, { type AppKind } from '../src/generators/app/generator';
+import { getEntryPackages } from '../src/_entry-packages';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 
@@ -215,6 +216,20 @@ describe('app generator', () => {
                 '@ndigo/platform-web',
                 '@ndigo/view-webcomponent',
             ])
+        );
+    });
+
+    it('writes the canonical entry-package list into both manifests', async () => {
+        await appGenerator(tree, { name: 'widget', kind: 'node' });
+        const nodeManifest = JSON.parse(read(tree, 'apps/03-ndigo-widget/package.json'));
+        expect(Object.keys(nodeManifest.dependencies).filter((dep) => dep.startsWith('@ndigo/'))).toEqual(
+            getEntryPackages('node')
+        );
+
+        await appGenerator(tree, { name: 'client', kind: 'browser' });
+        const browserManifest = JSON.parse(read(tree, 'apps/04-ndigo-client/package.json'));
+        expect(Object.keys(browserManifest.dependencies).filter((dep) => dep.startsWith('@ndigo/'))).toEqual(
+            getEntryPackages('browser')
         );
     });
 

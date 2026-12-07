@@ -152,6 +152,14 @@ every package resolves its own install closure”, Package Map). The decision:
 and `@ndigo/inspect` (the editor/CI manifest substrate, AD-70 D-4) are
 public-intent and stay in `packages/`.
 
+**Amended (2026-12-07, #77):** D-4.1 is implemented and D-4.2's deferred
+enforcement is now added. The entry set is written down once in
+`entry-packages.json` (per app kind), the Package Map marks it, the app
+generator renders scaffold manifests from it, and
+`scripts/check-manifests.mjs` fails when the catalog, the map, or the
+templates drift. The external `create-ndigo-app` templates must track the same
+list; this repository cannot check that separate checkout.
+
 ## Alternatives considered
 
 - **Reuse the `package` generator for apps, or one generator for both.** Its

@@ -8,6 +8,7 @@ import {
     entityHooksSpec,
     entitySpec,
     generatedColumnsSpec,
+    indexesSpec,
     primarySpec,
     relationsSpec,
 } from './_constants';
@@ -95,6 +96,13 @@ export interface ColumnOptions {
     /** Whether the column allows nulls. */
     nullable?: boolean;
     /**
+     * Whether the column carries a UNIQUE constraint. DDL-only: the migration
+     * projector (`@ndigo/orm-drizzle`) emits it, queries and persistence are
+     * unaffected. Changing it after the column exists needs a table rebuild
+     * (reported as unsupported by the generator).
+     */
+    unique?: boolean;
+    /**
      * Optional Zod schema validating this column's value. When set, the
      * entity's derived schema (see `schemaForEntity`) validates the field
      * with this type instead of an untyped passthrough.
@@ -119,12 +127,49 @@ export interface ColumnDefinition {
     type?: string;
     /** Whether nulls are allowed. */
     nullable?: boolean;
+    /** Whether the column carries a UNIQUE constraint (DDL-only, see `ColumnOptions.unique`). */
+    unique?: boolean;
     /** Optional Zod schema for the column. */
     schema?: z.ZodType;
 }
 
 /**
- * Represents the metadata for an entity, including its name, columns, primary key, and generated columns.
+ * One index recorded by the `@index` field decorator, as authored: the field
+ * it decorates and the optional explicit index name (the projector defaults
+ * it to `<table>_<column>_idx` at metadata resolution).
+ *
+ * @example
+ * ```ts
+ * const value = {} as IndexDefinition;
+ * ```
+ */
+export interface IndexDefinition {
+    /** The entity field the decorator marks. */
+    fieldName: string;
+    /** The explicit index name override. */
+    name?: string;
+}
+
+/**
+ * One index as `EntityMetadata` resolves it: the validated index name and the
+ * column it covers (single-column indexes in the current predicate;
+ * `columns` stays a single entry so a composite growth needs no shape change).
+ *
+ * @example
+ * ```ts
+ * const value = {} as EntityIndexDefinition;
+ * ```
+ */
+export interface EntityIndexDefinition {
+    /** The validated index name (explicit or the `<table>_<column>_idx` default). */
+    name: string;
+    /** The covered column name. */
+    columnName: string;
+}
+
+/**
+ * Represents the metadata for an entity: name, columns, primary key,
+ * generated columns, relations, hooks, and resolved indexes.
  *
  * @example
  * ```ts
@@ -144,6 +189,8 @@ export interface EntityMetadata {
     relations: RelationDefinition[];
     /** Entity hooks. */
     entityHooks: EntityHookDefinition[];
+    /** Resolved `@index` definitions, in declaration order. */
+    indexes: EntityIndexDefinition[];
 }
 
 /**
@@ -243,7 +290,43 @@ export function getEntityMetadata(target: Constructable): EntityMetadata {
         generatedColumns: generatedColumnsSpec.of(target) ?? [],
         relations: relationsSpec.of(target) ?? [],
         entityHooks: entityHooksSpec.of(target) ?? [],
+        indexes: resolveIndexes(target, entityName, columns),
     };
     entityMetadataCache.set(target, entityMetadata);
     return entityMetadata;
+}
+
+/**
+ * Resolves the entity's `@index` fields into validated
+ * {@link EntityIndexDefinition}s. The name is the explicit override or the
+ * `<table>_<column>_idx` default; index names are schema-global in SQLite, so
+ * they get the same identifier validation as table and column names. Indexing
+ * a field with no `@column` is a developer error that fails loud here rather
+ * than emitting DDL that references nothing.
+ *
+ * @param target - The entity class (for the error owner).
+ * @param entityName - The resolved table name.
+ * @param columns - The entity's declared columns.
+ * @returns The resolved index definitions, in declaration order.
+ */
+function resolveIndexes(
+    target: Constructable,
+    entityName: string,
+    columns: ColumnDefinition[]
+): EntityIndexDefinition[] {
+    const raw = indexesSpec.of(target) ?? [];
+    const resolved: EntityIndexDefinition[] = [];
+    for (const index of raw) {
+        const column = columns.find((candidate) => candidate.fieldName === index.fieldName);
+        if (column === undefined) {
+            throw new FrameworkError(
+                `Entity '${target.name}': @index field '${index.fieldName}' is not a declared @column — ` +
+                    'index the column itself (place @index on the @column field)'
+            );
+        }
+        const name = index.name ?? `${entityName}_${column.columnName}_idx`;
+        assertSqlIdentifier(name, `index name for column '${column.columnName}'`, target.name);
+        resolved.push({ name, columnName: column.columnName });
+    }
+    return resolved;
 }

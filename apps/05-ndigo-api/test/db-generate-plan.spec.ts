@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import type { SchemaSnapshot, TableProjection } from '@ndigo/orm-drizzle';
 import { GenerationBlockedError, planGeneration } from '../src/db-generate-plan';
 
-const snapshot = (tables: TableProjection[]): SchemaSnapshot => ({ predicate: 1, tables });
+const snapshot = (tables: TableProjection[]): SchemaSnapshot => ({ predicate: 2, tables });
 
 describe('planGeneration gates (REV-002/REV-006)', () => {
     const dirs: string[] = [];
@@ -37,7 +37,11 @@ describe('planGeneration gates (REV-002/REV-006)', () => {
         const projection = snapshot([
             {
                 name: 'notes',
-                columns: [{ name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false }],
+                columns: [
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                ],
+                foreignKeys: [],
+                indexes: [],
             },
         ]);
         const plan = await planGeneration(null, projection, { dir });
@@ -56,7 +60,11 @@ describe('planGeneration gates (REV-002/REV-006)', () => {
         const current = snapshot([
             {
                 name: 'notes',
-                columns: [{ name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false }],
+                columns: [
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                ],
+                foreignKeys: [],
+                indexes: [],
             },
         ]);
         const plan = await planGeneration(current, current, { dir });
@@ -72,18 +80,29 @@ describe('planGeneration gates (REV-002/REV-006)', () => {
             {
                 name: 'notes',
                 columns: [
-                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false },
-                    { name: 'title', type: 'TEXT', primaryKey: false, generated: false, nullable: true },
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                    { name: 'title', type: 'TEXT', primaryKey: false, generated: false, nullable: true, unique: false },
                 ],
+                foreignKeys: [],
+                indexes: [],
             },
         ]);
         const after = snapshot([
             {
                 name: 'notes',
                 columns: [
-                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false },
-                    { name: 'title', type: 'INTEGER', primaryKey: false, generated: false, nullable: true },
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                    {
+                        name: 'title',
+                        type: 'INTEGER',
+                        primaryKey: false,
+                        generated: false,
+                        nullable: true,
+                        unique: false,
+                    },
                 ],
+                foreignKeys: [],
+                indexes: [],
             },
         ]);
 
@@ -100,17 +119,29 @@ describe('planGeneration gates (REV-002/REV-006)', () => {
         const before = snapshot([
             {
                 name: 'notes',
-                columns: [{ name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false }],
+                columns: [
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                ],
+                foreignKeys: [],
+                indexes: [],
             },
             {
                 name: 'legacy',
-                columns: [{ name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false }],
+                columns: [
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                ],
+                foreignKeys: [],
+                indexes: [],
             },
         ]);
         const after = snapshot([
             {
                 name: 'notes',
-                columns: [{ name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false }],
+                columns: [
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                ],
+                foreignKeys: [],
+                indexes: [],
             },
         ]);
 
@@ -128,15 +159,21 @@ describe('planGeneration gates (REV-002/REV-006)', () => {
             {
                 name: 'notes',
                 columns: [
-                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false },
-                    { name: 'old', type: 'TEXT', primaryKey: false, generated: false, nullable: true },
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                    { name: 'old', type: 'TEXT', primaryKey: false, generated: false, nullable: true, unique: false },
                 ],
+                foreignKeys: [],
+                indexes: [],
             },
         ]);
         const after = snapshot([
             {
                 name: 'notes',
-                columns: [{ name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false }],
+                columns: [
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                ],
+                foreignKeys: [],
+                indexes: [],
             },
         ]);
 

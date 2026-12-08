@@ -6,6 +6,7 @@ import {
     column,
     entity as entityDecorator,
     generatedColumn,
+    index,
     primaryColumn,
     oneToMany,
     manyToOne,
@@ -55,6 +56,21 @@ class GeneratedEntity {
     @generatedColumn()
     @primaryColumn()
     id!: number;
+}
+
+@entity('indexed_items')
+class IndexedEntity {
+    @primaryColumn()
+    @generatedColumn()
+    id: number | undefined;
+
+    @index()
+    @column()
+    slug!: string;
+
+    @index('emails_address_key')
+    @column({ name: 'email_address', unique: true })
+    email?: string;
 }
 
 @entity()
@@ -168,6 +184,21 @@ describe('decorators', () => {
         });
     });
 
+    describe('unique and index', () => {
+        it('stores the unique flag on the column definition', () => {
+            const metadata = getEntityMetadata(IndexedEntity);
+            expect(metadata.columns[2].unique).toBe(true);
+        });
+
+        it('defaults the index name to <table>_<column>_idx and resolves the column name', () => {
+            const metadata = getEntityMetadata(IndexedEntity);
+            expect(metadata.indexes).toEqual([
+                { name: 'indexed_items_slug_idx', columnName: 'slug' },
+                { name: 'emails_address_key', columnName: 'email_address' },
+            ]);
+        });
+    });
+
     describe('decorator interactions', () => {
         it('accumulates columns from multiple decorators', () => {
             const metadata = getEntityMetadata(PlainColumnsEntity);
@@ -229,6 +260,7 @@ describe('decorators', () => {
                 generatedColumns: [],
                 relations: [],
                 entityHooks: [],
+                indexes: [],
             });
         });
 

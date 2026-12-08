@@ -1,7 +1,7 @@
 /**
  */
 import { describe, test, expect } from 'vitest';
-import { column, entity, primaryColumn } from '../src/decorators';
+import { column, entity, index, primaryColumn } from '../src/decorators';
 import { getEntityMetadata, isEntity } from '../src/metadata';
 
 describe('entity metadata identifier validation', () => {
@@ -63,6 +63,26 @@ describe('entity metadata identifier validation', () => {
             }
             getEntityMetadata(Cats);
         }).toThrow(/entity table name "9lives"/);
+    });
+
+    test('rejects an index name carrying SQL syntax and an index on a non-column field', () => {
+        expect(() => {
+            @entity('things')
+            class Thing {
+                @primaryColumn() id!: number;
+                @index('na"me_idx') @column() name!: string;
+            }
+            getEntityMetadata(Thing);
+        }).toThrow(/index name for column 'name'/);
+
+        expect(() => {
+            @entity('things')
+            class Orphan {
+                @primaryColumn() id!: number;
+                @index() notAColumn!: string;
+            }
+            getEntityMetadata(Orphan);
+        }).toThrow(/@index field 'notAColumn' is not a declared @column/);
     });
 
     test('metadata resolution is cached and revalidates nothing after a success', () => {

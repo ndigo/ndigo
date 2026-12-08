@@ -1,5 +1,5 @@
 {
-  "predicate": 1,
+  "predicate": 2,
   "tables": [
     {
       "name": "drizzle_notes",
@@ -9,30 +9,36 @@
           "type": "INTEGER",
           "primaryKey": true,
           "generated": true,
-          "nullable": false
+          "nullable": false,
+          "unique": false
         },
         {
           "name": "title",
           "type": "TEXT",
           "primaryKey": false,
           "generated": false,
-          "nullable": false
+          "nullable": false,
+          "unique": false
         },
         {
           "name": "body",
           "type": "TEXT",
           "primaryKey": false,
           "generated": false,
-          "nullable": true
+          "nullable": true,
+          "unique": false
         },
         {
           "name": "created_at",
           "type": "TEXT",
           "primaryKey": false,
           "generated": false,
-          "nullable": true
+          "nullable": true,
+          "unique": false
         }
-      ]
+      ],
+      "foreignKeys": [],
+      "indexes": []
     }
   ]
 }

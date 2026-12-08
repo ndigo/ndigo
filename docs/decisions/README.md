@@ -1,6 +1,6 @@
 # ndigo Decision Records (ADRs)
 
-Architecture Decision Records for the ndigo monorepo — **AD-01..AD-126**,
+Architecture Decision Records for the ndigo monorepo — **AD-01..AD-127**,
 contiguous. Every record captures a decision with its context, the evidence
 (plan, code, commits), the decided shape, consequences, and a revisit trigger.
 
@@ -138,6 +138,7 @@ contiguous. Every record captures a decision with its context, the evidence
 | **AD-124** | 2026-12-03    | Accepted                     | [Aware-injection seam — declared bindings on the aware base instead of a cross-package locator](2026-12-03_AD124_AWARE_INJECTION_SEAM.md)                                                                                      |
 | **AD-125** | 2026-12-03    | Accepted                     | [Capability postures — testcontainers, multitenancy, and RTL are deferred with named triggers](2026-12-03_AD125_CAPABILITY_POSTURES.md)                                                                                        |
 | **AD-126** | 2026-12-08    | Accepted                     | [Actuator extension — `/info` and wildcard health groups; `/sessions` and `/shutdown` declined](2026-12-08_AD126_ACTUATOR_EXTENSION.md)                                                                                        |
+| **AD-127** | 2026-12-08    | Accepted                     | [Snapshot predicate 2 — FKs, column UNIQUE, and single-column indexes; CHECK stays hand-written](2026-12-08_AD127_SNAPSHOT_PREDICATE_2.md)                                                                                     |
 
 ## Archived ADRs
 

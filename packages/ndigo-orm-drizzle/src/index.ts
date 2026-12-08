@@ -30,6 +30,8 @@ export type {
     SchemaSnapshot,
     TableProjection,
     ColumnProjection,
+    ForeignKeyProjection,
+    IndexProjection,
     ProjectionDelta,
     SQLiteStorageType,
 } from './schema-snapshot';

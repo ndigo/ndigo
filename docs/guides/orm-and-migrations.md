@@ -76,6 +76,10 @@ across both.
 - a clean tree generates nothing (`no schema changes`);
 - renaming/adding/dropping **columns or tables** emits the matching
   `ALTER`/`CREATE`/`DROP` statements as a new versioned file;
+- declared constraints emit their DDL too: `@column({ unique: true })`
+  rides the column fragment, `@index()` renders `CREATE INDEX` (and a
+  removal `DROP INDEX`), and a new owning relation whose join column is
+  itself new rides one composed `ADD COLUMN … REFERENCES …` statement;
 - the snapshot (`db/schema.json`) is rewritten on every run — regeneration
   is byte-identical, which is what the root `pnpm db:schema:check` gate
   asserts in CI.
@@ -100,17 +104,32 @@ const delta = diffProjections(await loadSnapshot(), projection);
 
 ### The fidelity ceiling
 
-The projection models exactly what the metadata expresses — column
-name, SQLite storage type, primary key/generated, nullability. Everything
-else stays **hand-written migration SQL**:
+The projection models what the metadata expresses and SQLite can build
+inline or evolve in place — column name, SQLite storage type, primary
+key/generated, nullability, `@column({ unique: true })`, the foreign key an
+owning relation implies (`FOREIGN KEY ("join") REFERENCES "target" ("pk")`,
+emitted when the target entity is in the same projection run), and
+single-column `@index` definitions (default name `<table>_<column>_idx`).
+Everything else stays **hand-written migration SQL**:
 
-- defaults, `UNIQUE`, indexes, CHECK constraints, and FK DDL from relation
-  metadata are not expressed by `@ndigo/orm` column metadata today;
-- a column **type/nullability/PK change** is unsupported (it needs a table
-  rebuild) — write it by hand;
+- defaults, CHECK constraints, and composite indexes are not expressed by
+  `@ndigo/orm` metadata today;
+- a column **type/nullability/PK/generated/UNIQUE change** is unsupported
+  (it needs a table rebuild) — write it by hand;
+- foreign keys **added on an existing column, removed, or retargeted** are
+  unsupported — SQLite cannot `ALTER` a constraint, so the rebuild is
+  hand-written;
+- an added **NOT NULL** or **UNIQUE** column is unsupported: SQLite forbids
+  `ADD COLUMN … NOT NULL` without a `DEFAULT` (the backfill value is an
+  operator decision) and forbids `UNIQUE` on an added column. A new nullable
+  column of a new relation rides one composed
+  `ADD COLUMN … REFERENCES …` statement instead;
+- index drops are emitted as `DROP INDEX` but never enter the destructive
+  gate — an index holds no data;
 - the snapshot format carries a `predicate` version; growing the metadata
   later bumps it so committed snapshots fail the freshness check instead of
-  silently diverging.
+  silently diverging. Older committed snapshots (predicate 1) upgrade in
+  place, so a predicate bump only generates what actually appeared.
 
 `db generate` **fails loud instead of emitting what the operator has not
 reviewed**; the patterns below exit non-zero with the offending statements

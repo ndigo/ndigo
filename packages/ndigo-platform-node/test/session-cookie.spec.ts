@@ -14,7 +14,7 @@ import {
     setSessionCookie,
     SESSION_COOKIE,
 } from '../src/session-cookie';
-import { NodeSessionInterceptor } from '../src/node-session-interceptor';
+import { NodeSessionRouteHandlerInterceptor } from '../src/node-session-interceptor';
 
 /** Minimal route stand-in carrying attributes (like the real Route). */
 function fakeRoute(res?: ServerResponse): Route {
@@ -139,7 +139,7 @@ class StubSessionStore implements SessionStore {
     }
 }
 
-describe('NodeSessionInterceptor', () => {
+describe('NodeSessionRouteHandlerInterceptor', () => {
     const principal = new DefaultPrincipal('u1', 'alice', ['user']);
     const record: SessionRecord = { principal, tokenVersion: 0, issuedAt: Date.now() };
 
@@ -158,7 +158,7 @@ describe('NodeSessionInterceptor', () => {
     test('fills the request session bag from the session store', async () => {
         const store = new StubSessionStore();
         const token = await store.create(record, 60_000);
-        const interceptor = new NodeSessionInterceptor(store);
+        const interceptor = new NodeSessionRouteHandlerInterceptor(store);
         const route = routeWithCookie(token);
         expect(await interceptor.preHandle(route)).toBe(true);
         const request = requireNodeRequest(route);
@@ -167,7 +167,7 @@ describe('NodeSessionInterceptor', () => {
     });
 
     test('leaves the bag empty without a session cookie (anonymous)', async () => {
-        const interceptor = new NodeSessionInterceptor(new StubSessionStore());
+        const interceptor = new NodeSessionRouteHandlerInterceptor(new StubSessionStore());
         const route = routeWithCookie(undefined);
         expect(await interceptor.preHandle(route)).toBe(true);
         expect(requireNodeRequest(route).session).toEqual({});
@@ -176,7 +176,7 @@ describe('NodeSessionInterceptor', () => {
     test('authenticates a single session cookie present in the raw header', async () => {
         const store = new StubSessionStore();
         const token = await store.create(record, 60_000);
-        const interceptor = new NodeSessionInterceptor(store);
+        const interceptor = new NodeSessionRouteHandlerInterceptor(store);
         const route = routeWithCookie(token, `${SESSION_COOKIE}=${token}`);
         expect(await interceptor.preHandle(route)).toBe(true);
         expect(requireNodeRequest(route).session['token']).toBe(token);
@@ -185,7 +185,7 @@ describe('NodeSessionInterceptor', () => {
     test('fails closed (anonymous) when the session cookie name is duplicated (cookie tossing)', async () => {
         const store = new StubSessionStore();
         const token = await store.create(record, 60_000);
-        const interceptor = new NodeSessionInterceptor(store);
+        const interceptor = new NodeSessionRouteHandlerInterceptor(store);
         // The jar kept the first (valid) token, but the header plants a twin:
         // the request must resolve anonymous rather than trust either value.
         const route = routeWithCookie(token, `${SESSION_COOKIE}=${token}; ${SESSION_COOKIE}=planted`);
@@ -196,7 +196,7 @@ describe('NodeSessionInterceptor', () => {
     test('fails closed for a comma-joined duplicate header line', async () => {
         const store = new StubSessionStore();
         const token = await store.create(record, 60_000);
-        const interceptor = new NodeSessionInterceptor(store);
+        const interceptor = new NodeSessionRouteHandlerInterceptor(store);
         const route = routeWithCookie(token, `${SESSION_COOKIE}=${token}, ${SESSION_COOKIE}=planted`);
         expect(await interceptor.preHandle(route)).toBe(true);
         expect(requireNodeRequest(route).session).toEqual({});
@@ -205,7 +205,7 @@ describe('NodeSessionInterceptor', () => {
     test('honors a configured cookie name for reads and duplicate detection', async () => {
         const store = new StubSessionStore();
         const token = await store.create(record, 60_000);
-        const interceptor = new NodeSessionInterceptor(store, 'ndigo-session');
+        const interceptor = new NodeSessionRouteHandlerInterceptor(store, 'ndigo-session');
         const route = {
             attributes: {
                 [NODE_REQUEST_ATTRIBUTE]: {
@@ -224,14 +224,14 @@ describe('NodeSessionInterceptor', () => {
         const store = new StubSessionStore();
         const token = await store.create(record, 1);
         await delay(5);
-        const interceptor = new NodeSessionInterceptor(store);
+        const interceptor = new NodeSessionRouteHandlerInterceptor(store);
         const route = routeWithCookie(token);
         expect(await interceptor.preHandle(route)).toBe(true);
         expect(requireNodeRequest(route).session).toEqual({});
     });
 
     test('preHandle stays open when no request context exists', async () => {
-        const interceptor = new NodeSessionInterceptor(new StubSessionStore());
+        const interceptor = new NodeSessionRouteHandlerInterceptor(new StubSessionStore());
         expect(await interceptor.preHandle(fakeRoute())).toBe(true);
     });
 });

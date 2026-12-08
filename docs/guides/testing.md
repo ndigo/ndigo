@@ -56,10 +56,10 @@ unadvised instance is inert:
 
 ```ts
 import { hasAnnotation, interception } from '@ndigo/advice';
-import { CachedInterceptor, cachedSpec } from '@ndigo/cache';
+import { CachedMethodInterceptor, cachedSpec } from '@ndigo/cache';
 
 const app = bootNodeApp([TodoConfiguration], {
-    processors: [interception([{ when: hasAnnotation(cachedSpec), use: new CachedInterceptor() }])],
+    processors: [interception([{ when: hasAnnotation(cachedSpec), use: new CachedMethodInterceptor() }])],
 });
 ```
 

@@ -7,7 +7,7 @@ import { AdviceOrder, type MethodDescriptor, type MethodInvocation, type MethodI
 /**
  * `@circuitBreaker` annotation key: methods carrying a
  * {@link CircuitBreakerSpec} are protected by a registered
- * {@link CircuitBreakerInterceptor}.
+ * {@link CircuitBreakerMethodInterceptor}.
  *
  * The advice is async: through a woven proxy a `@circuitBreaker`-advised
  * **sync** method returns a Promise even though its declared type is not
@@ -84,7 +84,7 @@ export class CircuitOpenError extends ApplicationError {
 }
 
 /**
- * Per-method circuit state. One `CircuitBreakerInterceptor` instance owns
+ * Per-method circuit state. One `CircuitBreakerMethodInterceptor` instance owns
  * one circuit per (target type, entry, method) cell. Cells are keyed by the
  * target class in a `WeakMap` — never by a string derived from class *name*
  * — so two distinct classes that happen to share a name can never share a
@@ -108,14 +108,14 @@ interface CircuitCell {
 }
 
 /**
- * Options for {@link CircuitBreakerInterceptor}.
+ * Options for {@link CircuitBreakerMethodInterceptor}.
  *
  * @example
  * ```ts
- * const value = {} as CircuitBreakerInterceptorOptions;
+ * const value = {} as CircuitBreakerMethodInterceptorOptions;
  * ```
  */
-export interface CircuitBreakerInterceptorOptions {
+export interface CircuitBreakerMethodInterceptorOptions {
     /**
      * Time source; defaults to `Date.now`. Inject to drive reset windows
      * deterministically in tests.
@@ -156,7 +156,7 @@ function validateCircuitBreakerSpec(spec: CircuitBreakerSpec): void {
  *
  * @example
  * ```ts
- * import { CircuitBreakerInterceptor, CircuitOpenError, circuitBreaker } from '@ndigo/resilience';
+ * import { CircuitBreakerMethodInterceptor, CircuitOpenError, circuitBreaker } from '@ndigo/resilience';
  * import { createIntercepted, hasAnnotation } from '@ndigo/advice';
  *
  * class Payments {
@@ -165,14 +165,14 @@ function validateCircuitBreakerSpec(spec: CircuitBreakerSpec): void {
  * }
  *
  * const payments = createIntercepted(Payments, [
- *     { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
+ *     { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerMethodInterceptor() },
  * ]);
  * await payments.charge().catch(() => undefined); // records one failure, opening the circuit
  * const error = await payments.charge().catch((caught: unknown) => caught);
  * console.log(error instanceof CircuitOpenError); // true — the open circuit skipped the method
  * ```
  */
-export class CircuitBreakerInterceptor implements MethodInterceptor {
+export class CircuitBreakerMethodInterceptor implements MethodInterceptor {
     /**
      * The resilience band, tied with retry: both are registered in the same
      * band, so registration order decides which wraps the other (register the
@@ -186,19 +186,19 @@ export class CircuitBreakerInterceptor implements MethodInterceptor {
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "CircuitBreakerInterceptor".
+     * @returns The string "CircuitBreakerMethodInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object CircuitBreakerInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object CircuitBreakerMethodInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'CircuitBreakerInterceptor';
+        return 'CircuitBreakerMethodInterceptor';
     }
 
     #cells = new WeakMap<Function, Map<string, CircuitCell>>();
     #now: () => number;
 
-    constructor(options: CircuitBreakerInterceptorOptions = {}) {
+    constructor(options: CircuitBreakerMethodInterceptorOptions = {}) {
         this.#now = options.now ?? Date.now;
     }
 

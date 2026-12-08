@@ -156,7 +156,7 @@ class OrderService {
 
 The `@transactional()` instance has to be advised for the boundary to exist —
 register a rule pairing `hasAnnotation(transactionalMethod)` with
-`TransactionalInterceptor` on the builder, or use `interceptMethods` for a
+`TransactionalMethodInterceptor` on the builder, or use `interceptMethods` for a
 hand-built service ([Resilience & Retries](method-interception-and-resilience.md), §7). A nested `@transactional` call joins the open
 boundary rather than opening a second one.
 

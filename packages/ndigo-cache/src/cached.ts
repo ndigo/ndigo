@@ -22,7 +22,7 @@ const logger = getLogger('ndigo-cache:cached');
  *
  * @example
  * ```ts
- * rules.add({ when: hasAnnotation(cachedSpec), use: new CachedInterceptor() });
+ * rules.add({ when: hasAnnotation(cachedSpec), use: new CachedMethodInterceptor() });
  * ```
  */
 export const cachedSpec: MethodAnnotationKey<NormalizedCachedSpec> =
@@ -121,7 +121,7 @@ export function resolveCachedSpec(spec: CachedSpec = {}): NormalizedCachedSpec {
  * Declares that a method is cached.
  *
  * The decorator records the normalized spec and returns the method unchanged —
- * {@link CachedInterceptor} serves the cache. A decorated method is inert on
+ * {@link CachedMethodInterceptor} serves the cache. A decorated method is inert on
  * its own: `new Service().load(id)` always computes until the instance is
  * advised, which keeps a unit test from needing a container.
  *
@@ -157,8 +157,8 @@ export function resolveCachedSpec(spec: CachedSpec = {}): NormalizedCachedSpec {
  * Declares that a method is cached.
  *
  * Records the normalized spec and returns the method unchanged —
- * {@link CachedInterceptor} serves the cache, so a decorated method on an
- * unadvised instance always computes. See {@link CachedInterceptor} for the
+ * {@link CachedMethodInterceptor} serves the cache, so a decorated method on an
+ * unadvised instance always computes. See {@link CachedMethodInterceptor} for the
  * semantics once advised.
  *
  * @param spec - Cache selection, key strategy, and TTL (see {@link CachedSpec}).
@@ -196,7 +196,7 @@ export function cached(spec: CachedSpec = {}) {
  *
  * @example
  * ```ts
- * import { cached, CachedInterceptor, cachedSpec, MemoryCacheManager } from '@ndigo/cache';
+ * import { cached, CachedMethodInterceptor, cachedSpec, MemoryCacheManager } from '@ndigo/cache';
  * import { hasAnnotation, interceptMethods } from '@ndigo/advice';
  *
  * class Catalog {
@@ -206,13 +206,13 @@ export function cached(spec: CachedSpec = {}) {
  * }
  *
  * const catalog = interceptMethods(new Catalog(), [
- *     { when: hasAnnotation(cachedSpec), use: new CachedInterceptor() },
+ *     { when: hasAnnotation(cachedSpec), use: new CachedMethodInterceptor() },
  * ]);
  * console.log(await catalog.load('1')); // 'product-1'
  * console.log(await catalog.load('1')); // 'product-1' — the second call is served from the cache
  * ```
  */
-export class CachedInterceptor implements MethodInterceptor {
+export class CachedMethodInterceptor implements MethodInterceptor {
     /**
      * The application band: a cache sits inside resilience, so a retry
      * re-runs the real computation and the result is stored once.
@@ -222,10 +222,10 @@ export class CachedInterceptor implements MethodInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
-     * @returns The string "CachedInterceptor".
+     * @returns The string "CachedMethodInterceptor".
      */
     get [Symbol.toStringTag](): string {
-        return 'CachedInterceptor';
+        return 'CachedMethodInterceptor';
     }
 
     /** In-flight computations, per store then per key. */

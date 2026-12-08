@@ -4,14 +4,14 @@
 import { HTTP, HTTPInit, RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor } from '../http';
 
 /**
- * Configuration options for the CacheInterceptor.
+ * Configuration options for the CacheHTTPInterceptor.
  *
  * @example
  * ```ts
- * const value = {} as CacheInterceptorConfig;
+ * const value = {} as CacheHTTPInterceptorConfig;
  * ```
  */
-export interface CacheInterceptorConfig {
+export interface CacheHTTPInterceptorConfig {
     /**
      * The default time-to-live for cached responses in milliseconds.
      * @defaultValue 300000 (5 minutes)
@@ -86,9 +86,9 @@ function hasCacheDirective(headers: Headers, directives: Record<string, true>): 
  *
  * @example
  * ```ts
- * import { CacheInterceptor, HTTP } from '@ndigo/http';
+ * import { CacheHTTPInterceptor, HTTP } from '@ndigo/http';
  *
- * const interceptor = new CacheInterceptor();
+ * const interceptor = new CacheHTTPInterceptor();
  * const request = new Request('https://api.example.com/users');
  * const response = new Response('cached', { status: 200 });
  * Object.defineProperty(response, 'url', { value: request.url });
@@ -99,23 +99,23 @@ function hasCacheDirective(headers: Headers, directives: Record<string, true>): 
  * console.log(hit instanceof Response ? await hit.text() : null); // 'cached'
  * ```
  */
-export class CacheInterceptor implements RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor {
+export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "CacheInterceptor".
+     * @returns The string "CacheHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object CacheInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object CacheHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'CacheInterceptor';
+        return 'CacheHTTPInterceptor';
     }
 
-    #config: CacheInterceptorConfig;
+    #config: CacheHTTPInterceptorConfig;
     #cache: Map<string, CacheEntry> = new Map();
     /**
      * Responses handed out by `preRequest` so the same interceptor's
@@ -129,7 +129,7 @@ export class CacheInterceptor implements RequestAwareHTTPInterceptor, ResponseAw
      *
      * @param config - Cache interceptor configuration.
      */
-    constructor(config: CacheInterceptorConfig = {}) {
+    constructor(config: CacheHTTPInterceptorConfig = {}) {
         this.#config = config;
     }
 

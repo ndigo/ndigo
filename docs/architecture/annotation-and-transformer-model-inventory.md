@@ -46,20 +46,20 @@ an enumerability initializer stays in the wrapper).
 The decorator itself is declaration-only; the capability pairs it with advice
 that ships in the same package.
 
-| Package             | Declarations                | Shipped advice                                  | Pipeline |
-| :------------------ | :-------------------------- | :---------------------------------------------- | :------- |
-| `@ndigo/resilience` | `@retry`, `@circuitBreaker` | `RetryInterceptor`, `CircuitBreakerInterceptor` | Method   |
-| `@ndigo/cache`      | `@cached`                   | `CachedInterceptor`                             | Method   |
-| `@ndigo/telemetry`  | `@traced`, `@counted`       | `TracedInterceptor`, `CountedInterceptor`       | Method   |
-| `@ndigo/orm`        | `@transactional`            | `TransactionalInterceptor`                      | Method   |
-| (application)       | any `methodAnnotation`      | any `MethodInterceptor`                         | Method   |
+| Package             | Declarations                | Shipped advice                                              | Pipeline |
+| :------------------ | :-------------------------- | :---------------------------------------------------------- | :------- |
+| `@ndigo/resilience` | `@retry`, `@circuitBreaker` | `RetryMethodInterceptor`, `CircuitBreakerMethodInterceptor` | Method   |
+| `@ndigo/cache`      | `@cached`                   | `CachedMethodInterceptor`                                   | Method   |
+| `@ndigo/telemetry`  | `@traced`, `@counted`       | `TracedMethodInterceptor`, `CountedMethodInterceptor`       | Method   |
+| `@ndigo/orm`        | `@transactional`            | `TransactionalMethodInterceptor`                            | Method   |
+| (application)       | any `methodAnnotation`      | any `MethodInterceptor`                                     | Method   |
 
 A declaration-only policy becomes advice the moment a rule selects it. The
 table classifies the shipped capability; the pairing is application code.
 
-`TracedInterceptor` and `CountedInterceptor` stay synchronous on purpose:
+`TracedMethodInterceptor` and `CountedMethodInterceptor` stay synchronous on purpose:
 marking them `async` would make every advised method return a promise the type
-system cannot see. `TransactionalInterceptor` joins an open boundary instead of
+system cannot see. `TransactionalMethodInterceptor` joins an open boundary instead of
 nesting, because both transaction managers reject an already-active transaction.
 
 ## Member transformer — 3, class transformer — 1

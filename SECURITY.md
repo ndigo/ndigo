@@ -59,10 +59,10 @@ under `apps/` are reference implementations, not production-hardened templates.
   CSP). **CORS** is fail-closed by default: no origin is permitted until the
   application sets `cors.allowedOrigins`, and wildcard + credentials is
   rejected at construction. `@ndigo/platform-web`'s
-  `FetchCredentialsInterceptor` is a browser helper, not a security boundary.
+  `FetchCredentialsHTTPInterceptor` is a browser helper, not a security boundary.
 - **Rate limiting** is default-on for routes that declare `@rateLimit`; feature
   gates run before rate limiting.
-- **CSRF** is opt-in via `CSRFInterceptor`. When enabled, unsafe methods require
+- **CSRF** is opt-in via `CSRFRouteHandlerInterceptor`. When enabled, unsafe methods require
   `X-CSRF-Token` (or `csrf_token`) matching the `__Host-ndigo-csrf` cookie in
   constant time; safe requests mint the cookie.
 - **Trusted proxies** are opt-in; deployments behind a proxy must configure the

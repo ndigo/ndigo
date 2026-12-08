@@ -6,10 +6,10 @@ import { server } from '../_worker';
 import { HTTP } from '../../src/http';
 import type { CompletionAwareHTTPInterceptor, ErrorAwareHTTPInterceptor } from '../../src/http';
 import type { TransformContext } from '../../src/transformers/http-transformer';
-import { TimeoutInterceptor } from '../../src/interceptors/timeout-interceptor';
+import { TimeoutHTTPInterceptor } from '../../src/interceptors/timeout-interceptor';
 import { ResponseError } from '../../src/response-error';
 
-describe('TransformInterceptor', () => {
+describe('TransformHTTPInterceptor', () => {
     beforeAll(() => server.listen());
     afterAll(() => server.close());
     afterEach(() => server.resetHandlers());
@@ -81,12 +81,12 @@ describe('TransformInterceptor', () => {
     });
 
     test('preserves the timeout signal across a request transform (COR-9)', async () => {
-        // The TimeoutInterceptor arms an AbortController in preInit; the
-        // TransformInterceptor rebuilds the request. The rebuild must keep
+        // The TimeoutHTTPInterceptor arms an AbortController in preInit; the
+        // TransformHTTPInterceptor rebuilds the request. The rebuild must keep
         // that signal, or a slow transformed POST would never abort.
         const http = HTTP.create({
             baseURL: 'http://localhost/',
-            interceptors: [new TimeoutInterceptor(50)],
+            interceptors: [new TimeoutHTTPInterceptor(50)],
             requestTransforms: [
                 (body: unknown) => {
                     return body;

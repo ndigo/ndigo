@@ -17,9 +17,9 @@ import { HTTP } from '@ndigo/http';
 import { service, getCall, serviceClient } from '../src';
 import { hasAnnotation, interceptMethods } from '@ndigo/advice';
 import {
-    CircuitBreakerInterceptor,
+    CircuitBreakerMethodInterceptor,
     CircuitOpenError,
-    RetryInterceptor,
+    RetryMethodInterceptor,
     circuitBreaker,
     retry,
 } from '@ndigo/resilience';
@@ -61,7 +61,7 @@ describe('resilient service client composition ( demo gate)', () => {
     test('retry intercepts validation failures through the service client', async () => {
         fetchMock.mockResolvedValue(invalidBody());
         const api = interceptMethods(serviceClient(ResilientAPI, http), [
-            { when: hasAnnotation(retry), use: new RetryInterceptor() },
+            { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
         ]);
 
         await expect(api.items()).rejects.toThrow(/Service 'resilient' response validation failed/);
@@ -71,7 +71,7 @@ describe('resilient service client composition ( demo gate)', () => {
     test('the circuit opens after the threshold and fails fast', async () => {
         fetchMock.mockResolvedValue(invalidBody());
         const api = interceptMethods(serviceClient(ResilientAPI, http), [
-            { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
+            { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerMethodInterceptor() },
         ]);
 
         await expect(api.items()).rejects.toThrow(/response validation failed/);
@@ -85,8 +85,8 @@ describe('resilient service client composition ( demo gate)', () => {
         fetchMock.mockResolvedValue(invalidBody());
         // Equal order keeps registration order: the circuit wraps retry.
         const api = interceptMethods(serviceClient(ResilientAPI, http), [
-            { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
-            { when: hasAnnotation(retry), use: new RetryInterceptor() },
+            { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerMethodInterceptor() },
+            { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
         ]);
 
         await expect(api.items()).rejects.toThrow(/response validation failed/);
@@ -99,7 +99,7 @@ describe('resilient service client composition ( demo gate)', () => {
 
     test('a client with no annotated methods passes through unchanged', () => {
         const raw = serviceClient(PlainAPI, http);
-        const unannotated = interceptMethods(raw, [{ when: hasAnnotation(retry), use: new RetryInterceptor() }]);
+        const unannotated = interceptMethods(raw, [{ when: hasAnnotation(retry), use: new RetryMethodInterceptor() }]);
 
         // Nothing matched — the client itself comes back, unwrapped.
         expect(unannotated).toBe(raw);

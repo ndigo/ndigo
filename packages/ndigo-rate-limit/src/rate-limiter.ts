@@ -6,7 +6,7 @@
  * The SPI is **async**: backends decide where the counters live —
  * the in-process reference implementation ships here, the shared-store
  * Redis driver in `@ndigo/redis/rate-limit`. The enforcement metadata
- * (`@rateLimit`, `RATE_LIMIT_KEY`) and the `RateLimitInterceptor` live in
+ * (`@rateLimit`, `RATE_LIMIT_KEY`) and the `RateLimitRouteHandlerInterceptor` live in
  * `@ndigo/platform-node`.
  */
 import { Constructable } from '@ndigo/core';

@@ -5,7 +5,7 @@ import { HTTPInit, InitializationAwareHTTPInterceptor, ResponseAwareHTTPIntercep
 import { ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED } from '../http-headers';
 
 /**
- * Request settings for {@link IfModifiedInterceptor}.
+ * Request settings for {@link IfModifiedHTTPInterceptor}.
  *
  * @example
  * ```ts
@@ -19,9 +19,9 @@ export type IfModifiedInit = HTTPInit & { ifModified?: boolean };
  *
  * @example
  * ```ts
- * import { IfModifiedInterceptor } from '@ndigo/http';
+ * import { IfModifiedHTTPInterceptor } from '@ndigo/http';
  *
- * const interceptor = new IfModifiedInterceptor();
+ * const interceptor = new IfModifiedHTTPInterceptor();
  * const response = new Response(null, { headers: { ETag: '"v1"' } });
  * Object.defineProperty(response, 'url', { value: 'https://api.example.com/users' });
  * await interceptor.postResponse(response, { ifModified: true });
@@ -31,7 +31,7 @@ export type IfModifiedInit = HTTPInit & { ifModified?: boolean };
  * console.log(settings.headers.get('If-None-Match')); // '"v1"'
  * ```
  */
-export class IfModifiedInterceptor
+export class IfModifiedHTTPInterceptor
     implements InitializationAwareHTTPInterceptor<IfModifiedInit>, ResponseAwareHTTPInterceptor<IfModifiedInit>
 {
     /**
@@ -40,13 +40,13 @@ export class IfModifiedInterceptor
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "IfModifiedInterceptor".
+     * @returns The string "IfModifiedHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object IfModifiedInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object IfModifiedHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'IfModifiedInterceptor';
+        return 'IfModifiedHTTPInterceptor';
     }
 
     #eTag: Map<string, string>;

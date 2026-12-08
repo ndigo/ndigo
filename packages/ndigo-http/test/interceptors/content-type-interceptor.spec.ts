@@ -4,10 +4,10 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
 import { server } from '../_worker';
 import { HTTP } from '../../src/http';
-import { ContentTypeInit, ContentTypeInterceptor } from '../../src/interceptors/content-type-interceptor';
+import { ContentTypeInit, ContentTypeHTTPInterceptor } from '../../src/interceptors/content-type-interceptor';
 import { MediaTypes } from '@ndigo/core';
 
-class TestContentTypeInterceptor extends ContentTypeInterceptor {
+class TestContentTypeInterceptor extends ContentTypeHTTPInterceptor {
     preInit(url: URL, settings: ContentTypeInit) {
         const proceed = super.preInit(url, settings);
         expect(proceed).toBe(true);
@@ -25,7 +25,7 @@ const parseXML = async (response: Response) => {
     return result;
 };
 
-describe('ContentTypeInterceptor', () => {
+describe('ContentTypeHTTPInterceptor', () => {
     let http: HTTP | undefined;
 
     beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));

@@ -6,7 +6,7 @@ import type { CacheManager } from '../src/cache-manager';
 import { CacheMiss, MemoryCache } from '../src/cache';
 import type { Cache } from '../src/cache';
 import type { CachedSpec } from '../src/cached';
-import { cached, CachedInterceptor, cachedSpec, getCachedSpec, resolveCachedSpec } from '../src/cached';
+import { cached, CachedMethodInterceptor, cachedSpec, getCachedSpec, resolveCachedSpec } from '../src/cached';
 import { hasAnnotation, interceptMethods } from '@ndigo/advice';
 import { serializeCacheKey } from '../src/keys';
 import { ContextToken } from '@ndigo/context';
@@ -46,7 +46,7 @@ class DeferredMemoryCache extends MemoryCache<unknown> {
  * @returns The advised instance (the same object under shadow weaving).
  */
 function advise<T extends object>(instance: T): T {
-    return interceptMethods(instance, [{ when: hasAnnotation(cachedSpec), use: new CachedInterceptor() }]);
+    return interceptMethods(instance, [{ when: hasAnnotation(cachedSpec), use: new CachedMethodInterceptor() }]);
 }
 
 function managerFor(store: Cache<unknown>): CacheManager {

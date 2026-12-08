@@ -76,11 +76,11 @@ Custom rules are provided by `@ndigo/eslint-plugin` as oxlint-compatible JS plug
 | Package                    | Purpose                                                                                                        |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `@ndigo/auth-core`         | Shared auth interfaces (`Principal`, `Session`, `AuthAdapter`)                                                 |
-| `@ndigo/auth-client`       | Client-side auth (`AuthClient`, `ClientAuthGuard`, `OIDCAdapter`, `AuthHeaderInterceptor`)                     |
+| `@ndigo/auth-client`       | Client-side auth (`AuthClient`, `ClientAuthGuard`, `OIDCAdapter`, `AuthHeaderHTTPInterceptor`)                 |
 | `@ndigo/auth-server`       | Server-side auth (`AuthServer`, `AuthRouteGuard`, `JWTAdapter`)                                                |
 | `@ndigo/orm-drizzle`       | SQL persistence via Drizzle ORM (`DrizzleDataSource`, `DrizzleEntityManager`)                                  |
 | `@ndigo/platform-node`     | Node.js platform support (`NodeEnvironment`, argument resolvers, `FileSystemRouter`)                           |
-| `@ndigo/platform-web`      | Browser platform support (`HashRouter`, `BrowserRouter`, `OfflineInterceptor`, argument resolvers)             |
+| `@ndigo/platform-web`      | Browser platform support (`HashRouter`, `BrowserRouter`, `OfflineHTTPInterceptor`, argument resolvers)         |
 | `@ndigo/view-webcomponent` | Web Component view engine and custom element bindings                                                          |
 | `@ndigo/host`              | Centralized micro frontend orchestration (`HostManager` + `HOST_MANAGER_TOKEN`; one-call feature registration) |
 

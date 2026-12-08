@@ -3,17 +3,17 @@
  *
  * @example
  * ```ts
- * import { FetchCredentialsInterceptor, RetryOnOfflineInterceptor } from '@ndigo/platform-web';
+ * import { FetchCredentialsHTTPInterceptor, RetryOnOfflineHTTPInterceptor } from '@ndigo/platform-web';
  * import { HTTP } from '@ndigo/http';
  *
- * const credentials = new FetchCredentialsInterceptor({ credentials: 'include' });
- * const retry = new RetryOnOfflineInterceptor({ maxRetries: 3 });
+ * const credentials = new FetchCredentialsHTTPInterceptor({ credentials: 'include' });
+ * const retry = new RetryOnOfflineHTTPInterceptor({ maxRetries: 3 });
  * const http = new HTTP([credentials, retry]);
  *
  * const outgoing = await credentials.preRequest(new Request('https://api.example.com/data'), http);
  *
  * console.log(http.interceptors.length); // 2
- * console.log(String(http.interceptors[1])); // '[object RetryOnOfflineInterceptor]'
+ * console.log(String(http.interceptors[1])); // '[object RetryOnOfflineHTTPInterceptor]'
  * if (outgoing instanceof Request) console.log(outgoing.credentials); // 'include'
  * ```
  */

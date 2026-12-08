@@ -5,14 +5,14 @@ import { HTTP, RequestAwareHTTPInterceptor } from '@ndigo/http';
 import { AuthSession } from '@ndigo/auth-core';
 
 /**
- * Configuration for {@link AuthHeaderInterceptor}.
+ * Configuration for {@link AuthHeaderHTTPInterceptor}.
  *
  * @example
  * ```ts
- * const value = {} as AuthHeaderInterceptorOptions;
+ * const value = {} as AuthHeaderHTTPInterceptorOptions;
  * ```
  */
-export interface AuthHeaderInterceptorOptions {
+export interface AuthHeaderHTTPInterceptorOptions {
     /**
      * Request-URL origins the session token may be attached to.
      * Default `null` — the token is attached to every request on the client,
@@ -34,33 +34,33 @@ export interface AuthHeaderInterceptorOptions {
  *
  * @example
  * ```ts
- * import { AuthHeaderInterceptor } from '@ndigo/auth-client';
+ * import { AuthHeaderHTTPInterceptor } from '@ndigo/auth-client';
  * import { DefaultAuthSession, DefaultPrincipal } from '@ndigo/auth-core';
  * import { HTTP } from '@ndigo/http';
  *
  * const session = new DefaultAuthSession();
  * session.setPrincipal(new DefaultPrincipal('usr_42', 'Ada Lovelace'), 'tok_abc123');
  *
- * const interceptor = new AuthHeaderInterceptor(session);
+ * const interceptor = new AuthHeaderHTTPInterceptor(session);
  * const request = await interceptor.preRequest(new Request('https://api.example.com/me'), new HTTP());
  *
  * console.log(request instanceof Request ? request.headers.get('Authorization') : null); // 'Bearer tok_abc123'
  * ```
  */
-export class AuthHeaderInterceptor implements RequestAwareHTTPInterceptor {
+export class AuthHeaderHTTPInterceptor implements RequestAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "AuthHeaderInterceptor".
+     * @returns The string "AuthHeaderHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object AuthHeaderInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object AuthHeaderHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'AuthHeaderInterceptor';
+        return 'AuthHeaderHTTPInterceptor';
     }
 
     readonly #session: AuthSession;
@@ -71,9 +71,9 @@ export class AuthHeaderInterceptor implements RequestAwareHTTPInterceptor {
      *
      * @param session - The session providing the current auth token.
      * @param options - Injection scoping (`origins`); see
-     *   {@link AuthHeaderInterceptorOptions}.
+     *   {@link AuthHeaderHTTPInterceptorOptions}.
      */
-    constructor(session: AuthSession, options: AuthHeaderInterceptorOptions = {}) {
+    constructor(session: AuthSession, options: AuthHeaderHTTPInterceptorOptions = {}) {
         this.#session = session;
         this.#origins = options.origins === undefined ? null : new Set(options.origins);
     }

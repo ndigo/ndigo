@@ -5,7 +5,7 @@
 Feature flags are runtime, refreshable switches. The contract lives here —
 the **SPI** (typed, async, never-throw evaluation), the **local provider**
 (flags as `feature.*` config properties, read live), and the **gate
-metadata** (`@whenFeature`, enforced by `FeatureGateInterceptor` in
+metadata** (`@whenFeature`, enforced by `FeatureGateRouteHandlerInterceptor` in
 `@ndigo/platform-node`). Backends are optional and owned by the packages
 that own their clients; `@ndigo/flags-openfeature` bridges vendor flagging
 (flagd, OFREP, LaunchDarkly, …) through the same contract.
@@ -101,7 +101,7 @@ closed unless the rollout is `1`.
 ## Not in this package
 
 - Route enforcement lives in `@ndigo/platform-node`
-  (`FeatureGateInterceptor`).
+  (`FeatureGateRouteHandlerInterceptor`).
 - Registration-time conditions stay in `@ndigo/core` (`@whenProperty`,
   `@whenProfile`) — those gate _what registers at boot_; `@whenFeature`
   gates _what is reachable per request_.
@@ -115,7 +115,7 @@ ISC — see the repository license.
 ## Usage
 
 Declare gates on routes (`@whenFeature`, enforced by the platform's
-`FeatureGateInterceptor`), check flags programmatically via the
+`FeatureGateRouteHandlerInterceptor`), check flags programmatically via the
 `FLAG_EVALUATOR` entry, or implement a custom provider behind the
 `FlagEvaluator` SPI. See [Feature Flags](../../docs/guides/feature-flags.md)
 for the full walk-through (config shapes, refresh semantics, the 404

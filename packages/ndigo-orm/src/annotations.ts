@@ -13,7 +13,7 @@ import { TRANSACTIONAL_METADATA_KEY } from './_constants';
  *
  * @example
  * ```ts
- * rules.add({ when: hasAnnotation(transactionalMethod), use: new TransactionalInterceptor() });
+ * rules.add({ when: hasAnnotation(transactionalMethod), use: new TransactionalMethodInterceptor() });
  * ```
  */
 export const transactionalMethod: MethodAnnotationKey<true> = methodAnnotation<true>(TRANSACTIONAL_METADATA_KEY);
@@ -22,7 +22,7 @@ export const transactionalMethod: MethodAnnotationKey<true> = methodAnnotation<t
  * Declares that a method runs inside a transaction.
  *
  * Records the declaration and returns the method unchanged — the boundary is
- * opened by {@link TransactionalInterceptor}, not by the decorator. A
+ * opened by {@link TransactionalMethodInterceptor}, not by the decorator. A
  * decorated method is inert on its own: `new Service().run()` runs outside
  * any transaction until the instance is advised.
  *
@@ -64,10 +64,10 @@ export function transactional() {
  *
  * @example
  * ```ts
- * import { InMemoryDataSource, InMemoryTransactionManager, TransactionalInterceptor } from '@ndigo/orm';
+ * import { InMemoryDataSource, InMemoryTransactionManager, TransactionalMethodInterceptor } from '@ndigo/orm';
  *
  * const transactions = new InMemoryTransactionManager(new InMemoryDataSource());
- * const interceptor = new TransactionalInterceptor();
+ * const interceptor = new TransactionalMethodInterceptor();
  * const invocation = {
  *     entryName: 'orders',
  *     targetType: Object,
@@ -81,7 +81,7 @@ export function transactional() {
  * console.log(transactions.isActive()); // false
  * ```
  */
-export class TransactionalInterceptor implements MethodInterceptor {
+export class TransactionalMethodInterceptor implements MethodInterceptor {
     /**
      * The transaction band: inside resilience, so a retry starts a fresh
      * transaction per attempt rather than retrying inside one boundary.
@@ -91,10 +91,10 @@ export class TransactionalInterceptor implements MethodInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
-     * @returns The string "TransactionalInterceptor".
+     * @returns The string "TransactionalMethodInterceptor".
      */
     get [Symbol.toStringTag](): string {
-        return 'TransactionalInterceptor';
+        return 'TransactionalMethodInterceptor';
     }
 
     /**

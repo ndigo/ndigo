@@ -197,7 +197,7 @@ export function configureBrowserTelemetry(config: BrowserTelemetryConfig): Brows
     });
 
     // Distributed tracing (browser→server journey): W3C trace context is the
-    // wire protocol — the TraceHeaderInterceptor injects it into outgoing
+    // wire protocol — the TraceHeaderHTTPInterceptor injects it into outgoing
     // requests; the server instrumentation continues the trace.
     propagation.setGlobalPropagator(new W3CTraceContextPropagator());
 

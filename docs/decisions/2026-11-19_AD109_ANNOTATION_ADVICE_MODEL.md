@@ -174,6 +174,12 @@ invocation shapes differ (method `next()` chain vs HTTP phases vs route
 `preHandle`/`postHandle`/`completeHandle` vs service request/response), and a
 common base would be a lowest-common-denominator contract.
 
+**Amended (2026-12-08, #547):** the naming half is strict — a concrete
+interceptor is `<Concern><Pipeline>Interceptor`, and the pipeline segment is
+never omitted (`RetryHTTPInterceptor`, `RetryMethodInterceptor`,
+`CORSRouteHandlerInterceptor`). The two retry interceptors that motivated the
+rule now read as different pipelines without an import-site alias.
+
 Names are qualified by pipeline: `RetryMethodInterceptor` and
 `AuditMethodInterceptor` live beside `RetryHTTPInterceptor`. The repository
 already exports a `RetryInterceptor` from both `@ndigo/http` and

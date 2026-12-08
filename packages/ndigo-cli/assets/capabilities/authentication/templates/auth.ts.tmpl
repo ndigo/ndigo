@@ -15,7 +15,7 @@ import {
 } from '@ndigo/auth-server';
 import { ContextToken, type ApplicationContext } from '@ndigo/context';
 import { HANDLER_MAPPING } from '@ndigo/dispatcher';
-import { getNodeRequest, NodeSessionInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
+import { getNodeRequest, NodeSessionRouteHandlerInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
 import type { Route } from '@ndigo/router';
 
 /** The built auth collaborators, shared through the application context. */
@@ -74,7 +74,7 @@ export function buildAuthComponents(): AuthComponents {
 export function installAuthInterceptors(context: ApplicationContext): void {
     const components = context.getValue(AUTH_COMPONENTS);
     const mapping = context.getValue(HANDLER_MAPPING);
-    mapping.interceptors.push(new NodeSessionInterceptor(components.sessionStore));
+    mapping.interceptors.push(new NodeSessionRouteHandlerInterceptor(components.sessionStore));
     const sessionToken = (route: Route): string | null => getNodeRequest(route)?.cookies?.[SESSION_COOKIE] ?? null;
     mapping.interceptors.push(new AuthRouteGuard(components.authServer, sessionToken, 'credentials'));
 }

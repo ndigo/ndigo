@@ -2,7 +2,7 @@
  */
 import { configuration, entry, MetadataConfigApplicationContext } from '@ndigo/context';
 import { hasAnnotation, interception, MethodInterceptorRegistry } from '@ndigo/advice';
-import { CountedInterceptor, countedCounter, TracedInterceptor, tracedSpan } from '@ndigo/telemetry';
+import { CountedMethodInterceptor, countedCounter, TracedMethodInterceptor, tracedSpan } from '@ndigo/telemetry';
 import { WebAutoConfiguration } from '@ndigo/platform-web';
 import { I18nextMessageSource } from '@ndigo/content-i18next';
 import { LoggingRouteHandlerInterceptor, RadixMetadataHandlerMapping } from '@ndigo/dispatcher';
@@ -78,8 +78,8 @@ export const createTodoContext = async () => {
     context.addProcessor(
         interception(
             new MethodInterceptorRegistry()
-                .add({ when: hasAnnotation(tracedSpan), use: new TracedInterceptor() })
-                .add({ when: hasAnnotation(countedCounter), use: new CountedInterceptor() })
+                .add({ when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() })
+                .add({ when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() })
         )
     );
 

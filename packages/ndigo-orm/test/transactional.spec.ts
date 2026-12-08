@@ -5,7 +5,7 @@ import { InMemoryDataSource } from '../src/data-source';
 import { InMemoryEntityManager } from '../src/entity-manager';
 import { InMemoryTransactionManager } from '../src/transaction-manager';
 import {
-    TransactionalInterceptor,
+    TransactionalMethodInterceptor,
     transactional as transactionalDecorator,
     transactionalMethod,
 } from '../src/annotations';
@@ -30,7 +30,7 @@ const transactional = transactionalDecorator as unknown as () => (
  */
 function advise<T extends object>(instance: T): T {
     return interceptMethods(instance, [
-        { when: hasAnnotation(transactionalMethod), use: new TransactionalInterceptor() },
+        { when: hasAnnotation(transactionalMethod), use: new TransactionalMethodInterceptor() },
     ]);
 }
 

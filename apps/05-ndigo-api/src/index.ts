@@ -21,12 +21,12 @@ import {
 } from '@ndigo/telemetry-node';
 import { getLogger } from '@ndigo/log';
 import { hasAnnotation, interception, MethodInterceptorRegistry } from '@ndigo/advice';
-import { CachedInterceptor, cachedSpec } from '@ndigo/cache';
+import { CachedMethodInterceptor, cachedSpec } from '@ndigo/cache';
 import { getErrorMessage } from '@ndigo/util';
 import { migrateOnBoot } from '@ndigo/orm-drizzle';
 import { fileURLToPath } from 'node:url';
 import { NodeAppConfiguration } from './node-app-configuration';
-import { AuditInterceptor, audited } from './audit-interceptor';
+import { AuditMethodInterceptor, audited } from './audit-interceptor';
 import { SecureDocsConfiguration } from './secure-docs-configuration';
 import { ManagementConfiguration } from './management-configuration';
 import { ServerConfig, SecretsConfig, MigrationsConfig, MIGRATIONS_CONFIG, SERVER_CONFIG } from './server-config';
@@ -42,7 +42,7 @@ async function main() {
     // Telemetry (browser→server journey): when an OTel Collector endpoint is
     // configured (standard env var), export traces/metrics/logs there and
     // instrument inbound HTTP — the server span CONTINUES the client trace
-    // carried by `TraceHeaderInterceptor`-injected traceparent headers.
+    // carried by `TraceHeaderHTTPInterceptor`-injected traceparent headers.
     const otelEndpoint = getEnv('OTEL_EXPORTER_OTLP_ENDPOINT');
     const sdk = otelEndpoint
         ? configureTelemetry({
@@ -120,8 +120,8 @@ async function main() {
                 // entries eagerly created at refresh end (like
                 // `orderService`) are advised at creation.
                 const advice = new MethodInterceptorRegistry()
-                    .add({ when: hasAnnotation(audited), use: new AuditInterceptor() })
-                    .add({ when: hasAnnotation(cachedSpec), use: new CachedInterceptor() });
+                    .add({ when: hasAnnotation(audited), use: new AuditMethodInterceptor() })
+                    .add({ when: hasAnnotation(cachedSpec), use: new CachedMethodInterceptor() });
 
                 builder.processors(interception(advice));
             },

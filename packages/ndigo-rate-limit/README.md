@@ -4,7 +4,7 @@
 
 A route declares a budget with `@rateLimit({ limit, windowMs })` (the
 decorator lives in `@ndigo/platform-node` beside the enforcing
-`RateLimitInterceptor`); the **limiter holds the counters**. This package
+`RateLimitRouteHandlerInterceptor`); the **limiter holds the counters**. This package
 owns the backend contract — `RateLimiter` — and the in-process reference
 implementation. The shared-store driver is optional and owned by the
 integration package: `@ndigo/redis` (`@ndigo/redis/rate-limit` —
@@ -48,7 +48,7 @@ every process counts against the **same** budgets.
 ## Usage
 
 - `@rateLimit({ limit, windowMs })` — passive class/method metadata
-  (method wins), enforced by `RateLimitInterceptor` (default-on in
+  (method wins), enforced by `RateLimitRouteHandlerInterceptor` (default-on in
   `NodeAutoConfiguration.handlerMapping`) as **429 + `Retry-After`**
   problem documents. Routes without metadata are untouched.
 - The limiter key is the real client address: `NodeRequest.remoteAddress`,

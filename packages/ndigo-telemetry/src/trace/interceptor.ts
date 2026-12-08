@@ -18,7 +18,7 @@ import type { Tracer } from '@opentelemetry/api';
  *
  * @example
  * ```ts
- * rules.add({ when: hasAnnotation(tracedSpan), use: new TracedInterceptor() });
+ * rules.add({ when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() });
  * ```
  */
 export const tracedSpan: MethodAnnotationKey<string> = methodAnnotation<string>('telemetry:traced');
@@ -52,7 +52,7 @@ export function getTracedTracer(): Tracer {
  *
  * @example
  * ```ts
- * import { TracedInterceptor, traced, tracedSpan } from '@ndigo/telemetry';
+ * import { TracedMethodInterceptor, traced, tracedSpan } from '@ndigo/telemetry';
  * import { hasAnnotation, interceptMethods } from '@ndigo/advice';
  *
  * class OrderService {
@@ -63,12 +63,12 @@ export function getTracedTracer(): Tracer {
  * }
  *
  * const service = interceptMethods(new OrderService(), [
- *     { when: hasAnnotation(tracedSpan), use: new TracedInterceptor() },
+ *     { when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() },
  * ]);
  * console.log(service.place()); // 'order-1'
  * ```
  */
-export class TracedInterceptor implements MethodInterceptor {
+export class TracedMethodInterceptor implements MethodInterceptor {
     /**
      * The observability band: a span must see a retry and its failures as one
      * call, not be re-run per attempt.
@@ -78,10 +78,10 @@ export class TracedInterceptor implements MethodInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
-     * @returns The string "TracedInterceptor".
+     * @returns The string "TracedMethodInterceptor".
      */
     get [Symbol.toStringTag](): string {
-        return 'TracedInterceptor';
+        return 'TracedMethodInterceptor';
     }
 
     /**

@@ -177,7 +177,7 @@ database operations are not made synchronous.
 ### Durable opaque sessions
 
 `LibSQLSessionStore` implements the capability-owned `SessionStore` contract.
-Opt in by passing it to `CredentialsAuthAdapter` or `NodeSessionInterceptor`;
+Opt in by passing it to `CredentialsAuthAdapter` or `NodeSessionRouteHandlerInterceptor`;
 memory sessions remain the default. No Redis dependency or universal storage
 API is introduced.
 

@@ -38,7 +38,7 @@ export type ResponseParser<T = unknown> = (mediaType: string) => ResponseBodyPar
 export type ResponseParserMap = Map<MediaType, ResponseParser>;
 
 /**
- * Supported parser collections accepted by {@link ResponseTypeInterceptor}.
+ * Supported parser collections accepted by {@link ResponseTypeHTTPInterceptor}.
  *
  * @example
  * ```ts
@@ -51,7 +51,7 @@ export type ResponseParsers =
     | [[string | MediaType, ResponseParser]];
 
 /**
- * Request settings for {@link ResponseTypeInterceptor}.
+ * Request settings for {@link ResponseTypeHTTPInterceptor}.
  *
  * @example
  * ```ts
@@ -126,9 +126,9 @@ addDefaultParser(MediaTypes.TEXT_XML, markupParser);
  *
  * @example
  * ```ts
- * import { ResponseTypeInterceptor, type ResponseTypeInit, type ResponseTypeSettings } from '@ndigo/http';
+ * import { ResponseTypeHTTPInterceptor, type ResponseTypeInit, type ResponseTypeSettings } from '@ndigo/http';
  *
- * const interceptor = new ResponseTypeInterceptor();
+ * const interceptor = new ResponseTypeHTTPInterceptor();
  * const settings: ResponseTypeInit = { responseType: 'application/json' };
  * const response = new Response('{"id":7}', { headers: { 'Content-Type': 'application/json' } });
  *
@@ -139,7 +139,7 @@ addDefaultParser(MediaTypes.TEXT_XML, markupParser);
  * console.log((response as Response & { data: { id: number } }).data.id); // 7
  * ```
  */
-export class ResponseTypeInterceptor
+export class ResponseTypeHTTPInterceptor
     implements InitializationAwareHTTPInterceptor<ResponseTypeInit>, ResponseAwareHTTPInterceptor<ResponseTypeSettings>
 {
     /**
@@ -148,13 +148,13 @@ export class ResponseTypeInterceptor
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "ResponseTypeInterceptor".
+     * @returns The string "ResponseTypeHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object ResponseTypeInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object ResponseTypeHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'ResponseTypeInterceptor';
+        return 'ResponseTypeHTTPInterceptor';
     }
 
     /**

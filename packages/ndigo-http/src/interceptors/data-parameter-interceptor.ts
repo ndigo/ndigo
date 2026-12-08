@@ -7,7 +7,7 @@ import { HTTPInit, HTTPMethod, InitializationAwareHTTPInterceptor } from '../htt
 import { likeIterable, entriesIterator } from '@ndigo/core';
 
 /**
- * Body value accepted by {@link DataParameterInterceptor}.
+ * Body value accepted by {@link DataParameterHTTPInterceptor}.
  *
  * @example
  * ```ts
@@ -16,7 +16,7 @@ import { likeIterable, entriesIterator } from '@ndigo/core';
  */
 export type DataInit = BodyInit; // | JSONObject;
 /**
- * Request settings for {@link DataParameterInterceptor}.
+ * Request settings for {@link DataParameterHTTPInterceptor}.
  *
  * @example
  * ```ts
@@ -80,9 +80,9 @@ const getEntries = (data: DataInit) => entriesIterator(isString(data) ? QueryStr
  *
  * @example
  * ```ts
- * import { DataParameterInterceptor, type DataParameterInit } from '@ndigo/http';
+ * import { DataParameterHTTPInterceptor, type DataParameterInit } from '@ndigo/http';
  *
- * const interceptor = new DataParameterInterceptor();
+ * const interceptor = new DataParameterHTTPInterceptor();
  *
  * const post: DataParameterInit = { method: 'POST', data: '{"title":"Hello"}' };
  * interceptor.preInit(new URL('https://api.example.com/posts'), post);
@@ -94,24 +94,24 @@ const getEntries = (data: DataInit) => entriesIterator(isString(data) ? QueryStr
  * console.log(url.search); // '?page=2'
  * ```
  */
-export class DataParameterInterceptor implements InitializationAwareHTTPInterceptor<DataParameterInit> {
+export class DataParameterHTTPInterceptor implements InitializationAwareHTTPInterceptor<DataParameterInit> {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "DataParameterInterceptor".
+     * @returns The string "DataParameterHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object DataParameterInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object DataParameterHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'DataParameterInterceptor';
+        return 'DataParameterHTTPInterceptor';
     }
 
     /**
-     * module:http.DataParameterInterceptor#preInit
+     * module:http.DataParameterHTTPInterceptor#preInit
      * @param url - The requested URL.
      * @param settings - The HTTP request settings, including the `data` setting.
      * @returns Whether or not the http request should continue execution.

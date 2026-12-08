@@ -27,10 +27,10 @@ configuration and wiring.
 
 `NodeAutoConfiguration` builds the default mapping with:
 
-- **Security headers** — `SecurityHeadersInterceptor` prepended (default-on).
-- **Rate limiting** — `RateLimitInterceptor` appended, enforced only on routes
+- **Security headers** — `SecurityHeadersRouteHandlerInterceptor` prepended (default-on).
+- **Rate limiting** — `RateLimitRouteHandlerInterceptor` appended, enforced only on routes
   with `@rateLimit` metadata.
-- **CORS** — `CORSInterceptor` appended and **fail-closed**: no origin is
+- **CORS** — `CORSRouteHandlerInterceptor` appended and **fail-closed**: no origin is
   allowed until `cors.allowedOrigins` is set.
 - **CSRF** — **not** wired by default; opt in for cookie-authenticated
   mutations (§4).
@@ -46,10 +46,10 @@ The interceptor applies Helmet's default set — CSP, HSTS, `X-Content-Type-Opti
 including 404s and errors. Configure it through the interceptor options:
 
 ```ts
-import { SecurityHeadersInterceptor } from '@ndigo/platform-node';
+import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
 
 mapping.interceptors.unshift(
-    new SecurityHeadersInterceptor({
+    new SecurityHeadersRouteHandlerInterceptor({
         headers: {
             contentSecurityPolicy: {
                 directives: {
@@ -99,9 +99,9 @@ is opt-in; wire it on the handler mapping that serves cookie-authenticated
 mutations:
 
 ```ts
-import { CSRFInterceptor } from '@ndigo/platform-node';
+import { CSRFRouteHandlerInterceptor } from '@ndigo/platform-node';
 
-mapping.interceptors.push(new CSRFInterceptor());
+mapping.interceptors.push(new CSRFRouteHandlerInterceptor());
 ```
 
 Every `POST`/`PUT`/`DELETE`/`PATCH`/`QUERY` then needs `X-CSRF-Token` (or the
@@ -127,7 +127,7 @@ login() {
 }
 ```
 
-`RateLimitInterceptor` is already in the default mapping; a route without
+`RateLimitRouteHandlerInterceptor` is already in the default mapping; a route without
 metadata is untouched. A denial is **429** with `Retry-After` and the
 `urn:ndigo:rate-limited` problem document.
 

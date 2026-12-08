@@ -40,7 +40,7 @@ export interface ConduitHttpOptions {
  * Reads the token at request time (never cached), so a login/logout is
  * reflected by the very next call.
  */
-export class AuthTokenInterceptor implements RequestAwareHTTPInterceptor {
+export class AuthTokenHTTPInterceptor implements RequestAwareHTTPInterceptor {
     readonly #getToken: () => string | null;
 
     /**
@@ -75,7 +75,7 @@ export class AuthTokenInterceptor implements RequestAwareHTTPInterceptor {
  * page the visitor is already looking at, where writing the same hash is a
  * no-op, so the credential error still renders in the form.
  */
-export class UnauthorizedInterceptor implements ResponseAwareHTTPInterceptor {
+export class UnauthorizedHTTPInterceptor implements ResponseAwareHTTPInterceptor {
     readonly #onUnauthorized: () => void;
 
     /**
@@ -104,7 +104,7 @@ export class UnauthorizedInterceptor implements ResponseAwareHTTPInterceptor {
 export function createConduitHttp(options: ConduitHttpOptions): HTTP {
     return HTTP.create({
         headers: { 'Content-Type': 'application/json' },
-        interceptors: [new AuthTokenInterceptor(options.getToken), new UnauthorizedInterceptor(options.onUnauthorized)],
+        interceptors: [new AuthTokenHTTPInterceptor(options.getToken), new UnauthorizedHTTPInterceptor(options.onUnauthorized)],
         ...(options.fetch ? { fetch: options.fetch } : {}),
     });
 }

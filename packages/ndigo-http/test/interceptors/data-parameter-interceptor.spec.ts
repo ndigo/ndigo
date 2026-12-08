@@ -3,9 +3,9 @@
 import { describe, test, expect, beforeAll, afterEach, afterAll } from 'vitest';
 import { server } from '../_worker';
 import { HTTP } from '../../src/http';
-import { DataParameterInit, DataParameterInterceptor } from '../../src/interceptors/data-parameter-interceptor';
+import { DataParameterInit, DataParameterHTTPInterceptor } from '../../src/interceptors/data-parameter-interceptor';
 
-class TestDataParameterInterceptor extends DataParameterInterceptor {
+class TestDataParameterInterceptor extends DataParameterHTTPInterceptor {
     preInit(url: URL, settings: DataParameterInit) {
         const proceed = super.preInit(url, settings);
         expect(proceed).toBe(true);
@@ -14,7 +14,7 @@ class TestDataParameterInterceptor extends DataParameterInterceptor {
     }
 }
 
-describe('DataParameterInterceptor', () => {
+describe('DataParameterHTTPInterceptor', () => {
     let http: HTTP | undefined;
 
     beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));

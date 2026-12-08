@@ -201,7 +201,7 @@ export function weavePlans<T extends object>(instance: T, plans: readonly Method
  * @example
  * ```ts
  * const service = interceptMethods(new OrderService(), [
- *     { when: hasAnnotation(cached), use: new CacheInterceptor() },
+ *     { when: hasAnnotation(cached), use: new CachedMethodInterceptor() },
  * ]);
  * ```
  */

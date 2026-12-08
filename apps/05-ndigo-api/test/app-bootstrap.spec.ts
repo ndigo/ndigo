@@ -6,7 +6,7 @@ import { NodeAutoConfiguration, NodeDispatcher } from '@ndigo/platform-node';
 import { TaskScheduler } from '@ndigo/scheduler';
 import { MockHTTP } from '@ndigo/test';
 import { hasAnnotation, interception, MethodInterceptorRegistry } from '@ndigo/advice';
-import { CachedInterceptor, cachedSpec } from '@ndigo/cache';
+import { CachedMethodInterceptor, cachedSpec } from '@ndigo/cache';
 import { NodeHTTPServerAdapter } from '@ndigo/platform-node';
 import type { AddressInfo } from 'node:net';
 import { NodeAppConfiguration } from '../src/node-app-configuration';
@@ -31,7 +31,7 @@ describe('ndigo-api full bootstrap (ApplicationBuilder path)', () => {
         // cached report, the same registration `src/index.ts` performs.
         const advice = new MethodInterceptorRegistry().add({
             when: hasAnnotation(cachedSpec),
-            use: new CachedInterceptor(),
+            use: new CachedMethodInterceptor(),
         });
 
         context = await new ApplicationBuilder([

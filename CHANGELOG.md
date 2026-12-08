@@ -460,6 +460,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Public interceptor classes and their options types now state their pipeline
+  (`<Concern><Pipeline>Interceptor`): the colliding `RetryInterceptor` became
+  `RetryHTTPInterceptor` (`@ndigo/http`) and `RetryMethodInterceptor`
+  (`@ndigo/resilience`), with `CacheInterceptor`, `CachedInterceptor`,
+  `CORSInterceptor`, `NodeSessionInterceptor`, and 26 other classes renamed the
+  same way. `Symbol.toStringTag` follows the new names. See the
+  [migration guide](docs/migrations/2026-12-08_INTERCEPTOR_NAMES.md).
 - `@ndigo/telemetry` / `@ndigo/management`: metric snapshot providers now
   stack instead of replacing each other — every registered source merges with
   the management feature-aggregator fallback into one `/metrics` plane, newest

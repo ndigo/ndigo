@@ -183,7 +183,7 @@ instance — the same order as the instance itself.
 import { interceptMethods } from '@ndigo/advice';
 
 const service = interceptMethods(new OrderService(), [
-    { when: hasAnnotation(retry), use: new RetryInterceptor(), order: AdviceOrder.Resilience },
+    { when: hasAnnotation(retry), use: new RetryMethodInterceptor(), order: AdviceOrder.Resilience },
 ]);
 ```
 
@@ -212,29 +212,35 @@ record.
 
 ### Interceptors are qualified by the pipeline they plug into
 
-The repository exports a `RetryInterceptor` from both `@ndigo/http` and
-`@ndigo/resilience`. They implement different contracts and cannot be
-substituted: the first is an `HTTPInterceptor`, the second a
-`MethodInterceptor`. `@ndigo/http` also exports a `CacheInterceptor` whose name
-reads as the caching capability, although it is an HTTP-phase interceptor and
-`@ndigo/cache` owns `@cached`. Unqualified names force every import site to
-alias and every reader to check the package.
+The repository exports two retry interceptors: `RetryHTTPInterceptor` from
+`@ndigo/http` and `RetryMethodInterceptor` from `@ndigo/resilience`. They
+implement different contracts and cannot be substituted: the first is an
+`HTTPInterceptor`, the second a `MethodInterceptor`. `@ndigo/http` also exports
+`CacheHTTPInterceptor`, whose name states its pipeline although it caches at the
+HTTP phase, while `@ndigo/cache` owns `@cached` and `CachedMethodInterceptor`.
+Unqualified names force every import site to alias and every reader to check the
+package.
 
-**Rule:** an interceptor type is named `<Qualifier>Interceptor`, where the
-qualifier names the execution surface:
+**Rule:** an interceptor type is named `<Concern><Pipeline>Interceptor`, where
+the pipeline segment names the execution surface:
 
-| Suffix                    | Pipeline             | Contract                                      |
-| :------------------------ | :------------------- | :-------------------------------------------- |
-| `MethodInterceptor`       | advised method calls | `invoke(invocation, next)`                    |
-| `HTTPInterceptor`         | HTTP exchange        | phase hooks on request/response               |
-| `RouteHandlerInterceptor` | route handling       | `preHandle` / `postHandle` / `completeHandle` |
-| `ServiceInterceptor`      | service client calls | request/response phases                       |
+| Pipeline segment | Pipeline             | Contract                                       |
+| :--------------- | :------------------- | :--------------------------------------------- |
+| `Method`         | advised method calls | `invoke(invocation, next)`                     |
+| `HTTP`           | HTTP exchange        | phase hooks on request/response                |
+| `RouteHandler`   | route handling       | `preHandle` / `postHandle` / `completeHandle`  |
+| `Service`        | service client calls | request/response phases                        |
+| `Router`         | router navigation    | `preHandle` / `postHandle` / `afterCompletion` |
 
-Concrete implementations prefix the qualifier with what they do:
-`RetryMethodInterceptor`, `AuditMethodInterceptor`,
-`TracingMethodInterceptor`. If the pipeline is unambiguous from the package (the
-package only exports one pipeline), the qualifier may be omitted; the collision
-case may not.
+Concrete implementations prefix the pipeline with what they do:
+`RetryMethodInterceptor`, `RetryHTTPInterceptor`, `AuditMethodInterceptor`,
+`LoggingRouteHandlerInterceptor`. The pipeline segment is part of the name, not
+an optional disambiguator: a package that exports only one pipeline still
+qualifies its interceptors (`@ndigo/cache` → `CachedMethodInterceptor`).
+
+In prose, never write "interceptor" unqualified when more than one pipeline is
+in play; name the pipeline ("the HTTP interceptor", "the route-handler
+interceptor") or the concrete type.
 
 ### Decorators are named by role, never by mechanism
 
@@ -245,14 +251,14 @@ mechanism keeps its name.
 
 ### Banned names
 
-| Banned                                            | Why                                                                                           |
-| :------------------------------------------------ | :-------------------------------------------------------------------------------------------- |
-| `Pointcut`, `JoinPoint`                           | AOP vocabulary with no Ndigo equivalent; `Matchable` and `MethodInvocation` are the contracts |
-| `Aspect`                                          | Names a rejected library shape; use "rule" or "interceptor"                                   |
-| `Advice` as a decorator name                      | "advice" names execution, not declaration                                                     |
-| `Annotation` as a naming category                 | The taxonomy's category is **Bindings & exposures**                                           |
-| `Interceptor` unqualified when a collision exists | Two `RetryInterceptor`s already prove the cost                                                |
-| `apply`, `call`, `bind` as public API names       | Reserved by `Function.prototype`; they shadow the intrinsic methods                           |
+| Banned                                          | Why                                                                                           |
+| :---------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| `Pointcut`, `JoinPoint`                         | AOP vocabulary with no Ndigo equivalent; `Matchable` and `MethodInvocation` are the contracts |
+| `Aspect`                                        | Names a rejected library shape; use "rule" or "interceptor"                                   |
+| `Advice` as a decorator name                    | "advice" names execution, not declaration                                                     |
+| `Annotation` as a naming category               | The taxonomy's category is **Bindings & exposures**                                           |
+| `Interceptor` unqualified in a name or in prose | Every public interceptor states its pipeline (`RetryHTTPInterceptor`)                         |
+| `apply`, `call`, `bind` as public API names     | Reserved by `Function.prototype`; they shadow the intrinsic methods                           |
 
 ### `AdviceOrder`
 
@@ -266,7 +272,7 @@ literals, so a band can be repositioned once instead of at every call site.
 | **Decorator**          | The `@expression` syntax attached to a class or member.                                        | Annotation, advice, member transformer                        |
 | **Annotation**         | A definition-time metadata write that has no execution effect.                                 | Decorator (it is one possible product), advice                |
 | **Advice**             | A wrapper around a call, selected by a rule and installed by an executor.                      | Annotation, decorator, member transformer                     |
-| **Interceptor**        | An advice implementation for a specific pipeline.                                              | Advice in general; an interceptor is one kind                 |
+| **Interceptor**        | An advice implementation for a specific pipeline, named `<Concern><Pipeline>Interceptor`.      | Advice in general; an unqualified name                        |
 | **Rule**               | `{ when, use, order }` — the composition of a matcher with an interceptor.                     | Pointcut, aspect                                              |
 | **Matcher**            | A `Matchable<T>` predicate.                                                                    | Pointcut; there is no expression language                     |
 | **Member transformer** | A decorator that returns a replacement member. Also **wrapper** in prose.                      | `HTTPTransformer` (payload conversion)                        |
@@ -287,5 +293,5 @@ describing a different framework.
 Resolved questions are recorded where they belong: `@transactional` joins an
 open boundary rather than nesting, `@preInit` fronts
 `processBeforeInitialization`, destruction processors run in reverse
-registration order, `@cached` is advice (`CachedInterceptor`), and how an
+registration order, `@cached` is advice (`CachedMethodInterceptor`), and how an
 annotation gets declared is fixed — through the primitives in `@ndigo/core`.

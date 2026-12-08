@@ -38,17 +38,17 @@ logger.info('telemetry initialized');
 
 ### Tracing and counting your own code
 
-`@traced` and `@counted` **declare**; `TracedInterceptor` and
-`CountedInterceptor` run. Register the two rules once, on the builder:
+`@traced` and `@counted` **declare**; `TracedMethodInterceptor` and
+`CountedMethodInterceptor` run. Register the two rules once, on the builder:
 
 ```ts
 import { ApplicationBuilder } from '@ndigo/boot';
 import { hasAnnotation, interception, MethodInterceptorRegistry } from '@ndigo/advice';
-import { CountedInterceptor, countedCounter, TracedInterceptor, tracedSpan } from '@ndigo/telemetry';
+import { CountedMethodInterceptor, countedCounter, TracedMethodInterceptor, tracedSpan } from '@ndigo/telemetry';
 
 const advice = new MethodInterceptorRegistry()
-    .add({ when: hasAnnotation(tracedSpan), use: new TracedInterceptor() })
-    .add({ when: hasAnnotation(countedCounter), use: new CountedInterceptor() });
+    .add({ when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() })
+    .add({ when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() });
 
 const builder = new ApplicationBuilder([NodeAutoConfiguration]).processors(interception(advice));
 ```
@@ -77,14 +77,14 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 [`src/index.ts`](src/index.ts);
 
 - **Logging** — `getLogger`, logger abstraction with threshold filtering
-- **Metrics** — `FeatureMetricAggregator`, `@counted`/`CountedInterceptor`, the metric snapshot model and provider stack (`registerMetricSnapshotProvider` / `unregisterMetricSnapshotProvider` / `getMetricSnapshotProvider`, merged newest-first), and the Prometheus-text / JSON renderers the management `/metrics` endpoint serves — exposition names carry the Prometheus unit suffix (`prometheusUnitSuffix`, toggle with `PrometheusTextOptions.unitSuffixes`)
+- **Metrics** — `FeatureMetricAggregator`, `@counted`/`CountedMethodInterceptor`, the metric snapshot model and provider stack (`registerMetricSnapshotProvider` / `unregisterMetricSnapshotProvider` / `getMetricSnapshotProvider`, merged newest-first), and the Prometheus-text / JSON renderers the management `/metrics` endpoint serves — exposition names carry the Prometheus unit suffix (`prometheusUnitSuffix`, toggle with `PrometheusTextOptions.unitSuffixes`)
 - **Context integration** — `FEATURE_METRIC_AGGREGATOR` token and
   `FeatureMetricAggregatorAware` / `AsFeatureMetricAggregatorAware` /
   `likeFeatureMetricAggregatorAware` for receiving the aggregator registered by
-  `ManagementAutoConfiguration`. `CountedInterceptor` resolves the aggregator
+  `ManagementAutoConfiguration`. `CountedMethodInterceptor` resolves the aggregator
   from the context (or an injected `featureMetricAggregator` property) when the
   declaration does not name one explicitly.
-- **Tracing** — `@traced`/`TracedInterceptor`, platform-free instrumentation bases
+- **Tracing** — `@traced`/`TracedMethodInterceptor`, platform-free instrumentation bases
 - **Severity mapping** — utilities for `syslog`, `npm`, `apache`, and `cli`
 
 ## Development

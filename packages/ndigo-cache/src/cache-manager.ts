@@ -11,7 +11,7 @@ import { like } from '@ndigo/util/types';
 /**
  * Named-cache registry. Acquires local backend handles synchronously without
  * performing data I/O; the returned Cache operations are awaited.
- * `CachedInterceptor` resolves a `@cached` method's named cache through this
+ * `CachedMethodInterceptor` resolves a `@cached` method's named cache through this
  * contract (`this.cacheManager`).
  *
  * @example

@@ -25,10 +25,10 @@ import {
 } from '@opentelemetry/sdk-metrics';
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
 import {
-    CountedInterceptor,
+    CountedMethodInterceptor,
     countedCounter,
     FeatureMetricAggregator,
-    TracedInterceptor,
+    TracedMethodInterceptor,
     tracedSpan,
 } from '@ndigo/telemetry';
 import { hasAnnotation, interceptMethods } from '@ndigo/advice';
@@ -57,8 +57,8 @@ const labMetrics = new LabMetrics(aggregator);
 // `@traced`/`@counted` declare only — advise the instances the way the app's
 // `interception(...)` processor does at boot.
 const advice = [
-    { when: hasAnnotation(tracedSpan), use: new TracedInterceptor() },
-    { when: hasAnnotation(countedCounter), use: new CountedInterceptor() },
+    { when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() },
+    { when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() },
 ];
 const work = interceptMethods(new WorkService(labMetrics), advice);
 const ticker = interceptMethods(new LabTicker(labMetrics, work), advice);

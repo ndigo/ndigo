@@ -87,9 +87,9 @@ export class WildcardMatcher implements PatternMatcher<string, string> {
  *
  * @example
  * ```ts
- * import { MappedHTTPInterceptor, TimeoutInterceptor } from '@ndigo/http';
+ * import { MappedHTTPInterceptor, TimeoutHTTPInterceptor } from '@ndigo/http';
  *
- * const interceptor = new MappedHTTPInterceptor(new TimeoutInterceptor(5000), ['/api/*'], ['/api/admin/*']);
+ * const interceptor = new MappedHTTPInterceptor(new TimeoutHTTPInterceptor(5000), ['/api/*'], ['/api/admin/*']);
  *
  * console.log(interceptor.matches('/api/users')); // true
  * console.log(interceptor.matches('/api/admin/users')); // false

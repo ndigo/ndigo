@@ -9,7 +9,7 @@
  *    `configureBrowserTelemetry` — console exporters by default, or OTLP when
  *    the server handed it a collector trace URL,
  * 3. wraps the lab's routes in a `@ndigo/http` client carrying
- *    `TraceHeaderInterceptor`, so every action's **client span** is injected as
+ *    `TraceHeaderHTTPInterceptor`, so every action's **client span** is injected as
  *    W3C `traceparent` and continued by the server's SERVER span,
  * 4. subscribes to `/ws/telemetry` with `@ndigo/socket`'s `WebSocketClient` for
  *    the scheduled snapshot pushes,
@@ -18,7 +18,7 @@
  */
 import { getErrorMessage } from '@ndigo/util';
 import { ROOT_CONTEXT, SpanStatusCode, trace, type Span } from '@opentelemetry/api';
-import { HTTP, TraceHeaderInterceptor } from '@ndigo/http';
+import { HTTP, TraceHeaderHTTPInterceptor } from '@ndigo/http';
 import { WebSocketClient, type SocketStatus } from '@ndigo/socket';
 import { configureBrowserTelemetry } from '@ndigo/telemetry-web';
 
@@ -149,7 +149,7 @@ const tracer = trace.getTracer('ndigo-telemetry-lab-web');
 const http = HTTP.create({
     headers: { accept: 'application/json' },
     interceptors: [
-        new TraceHeaderInterceptor({
+        new TraceHeaderHTTPInterceptor({
             getContext: () => (activeSpan ? trace.setSpan(ROOT_CONTEXT, activeSpan) : ROOT_CONTEXT),
         }),
     ],

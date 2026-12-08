@@ -14,10 +14,10 @@ import {
 import { FixedWindowRateLimiter, RATE_LIMITER, type RateLimiter } from '@ndigo/rate-limit';
 import { FLAG_EVALUATOR, type FlagEvaluator } from '@ndigo/flags';
 import { createNodeArgumentResolvers } from './configure-argument-resolvers.js';
-import { SecurityHeadersInterceptor } from './security-headers-interceptor.js';
-import { RateLimitInterceptor } from './rate-limit-interceptor.js';
-import { CORSInterceptor, type CORSInterceptorOptions } from './cors-interceptor.js';
-import { FeatureGateInterceptor } from './feature-gate-interceptor.js';
+import { SecurityHeadersRouteHandlerInterceptor } from './security-headers-interceptor.js';
+import { RateLimitRouteHandlerInterceptor } from './rate-limit-interceptor.js';
+import { CORSRouteHandlerInterceptor, type CORSRouteHandlerInterceptorOptions } from './cors-interceptor.js';
+import { FeatureGateRouteHandlerInterceptor } from './feature-gate-interceptor.js';
 import { EnvironmentFlagEvaluator } from './environment-flag-evaluator.js';
 import { NodeParameterBindingErrorResolver } from './parameter-binding-error-resolver.js';
 import { NodeLastResortErrorResolver } from './last-resort-error-resolver.js';
@@ -71,16 +71,16 @@ export class NodeAutoConfigurationBase extends AsApplicationContextAware(Null) {
     @entry(HANDLER_MAPPING)
     handlerMapping() {
         const mapping = new RadixMetadataHandlerMapping();
-        mapping.interceptors.unshift(new SecurityHeadersInterceptor());
+        mapping.interceptors.unshift(new SecurityHeadersRouteHandlerInterceptor());
         // Feature gate before rate limiting: a disabled feature is not a
         // traffic event worth charging a budget against.
         mapping.interceptors.push(this.featureGateInterceptor());
-        mapping.interceptors.push(new RateLimitInterceptor(this.rateLimiter()));
+        mapping.interceptors.push(new RateLimitRouteHandlerInterceptor(this.rateLimiter()));
         // CORS runs last (after feature/rate-limit) and is fail-closed by
         // default: no origin is permitted until an app sets `cors.allowedOrigins`,
         // so registering it globally is inert for unconfigured apps. This closes
-        // the example-apps trap where CORSInterceptor existed but was wired nowhere.
-        mapping.interceptors.push(new CORSInterceptor(this.corsOptions()));
+        // the example-apps trap where CORSRouteHandlerInterceptor existed but was wired nowhere.
+        mapping.interceptors.push(new CORSRouteHandlerInterceptor(this.corsOptions()));
         return mapping;
     }
 
@@ -88,17 +88,17 @@ export class NodeAutoConfigurationBase extends AsApplicationContextAware(Null) {
      * CORS policy bound to the `cors.*` environment namespace, read once at
      * registration time. Fail-closed by default (empty `allowedOrigins`): no
      * cross-origin request is permitted until an app sets `cors.allowedOrigins`,
-     * so the always-registered {@link CORSInterceptor} blocks by default and
+     * so the always-registered {@link CORSRouteHandlerInterceptor} blocks by default and
      * apps opt in explicitly. Mirrors how `flagEvaluator()`/`rateLimiter()` bind
      * their namespaces from the application environment.
      *
-     * @returns options for the auto-registered {@link CORSInterceptor}.
+     * @returns options for the auto-registered {@link CORSRouteHandlerInterceptor}.
      */
-    corsOptions(): CORSInterceptorOptions {
+    corsOptions(): CORSRouteHandlerInterceptorOptions {
         const raw = this.applicationContext?.environment?.getProperty('cors');
         if (!raw || typeof raw !== 'object') return {};
         const cfg = raw as Record<string, unknown>;
-        const options: CORSInterceptorOptions = {};
+        const options: CORSRouteHandlerInterceptorOptions = {};
         if (Array.isArray(cfg.allowedOrigins)) {
             options.allowedOrigins = cfg.allowedOrigins.map(String);
         }
@@ -170,13 +170,13 @@ export class NodeAutoConfigurationBase extends AsApplicationContextAware(Null) {
      * `FLAG_EVALUATOR`/`FLAG_CONTEXT_RESOLVER` entries per check, and the
      * mapping holds that same injected instance.
      *
-     * @returns The shared {@link FeatureGateInterceptor}.
+     * @returns The shared {@link FeatureGateRouteHandlerInterceptor}.
      */
     @entry()
-    featureGateInterceptor(): FeatureGateInterceptor {
-        return (this.#featureGateInterceptorInstance ??= new FeatureGateInterceptor());
+    featureGateInterceptor(): FeatureGateRouteHandlerInterceptor {
+        return (this.#featureGateInterceptorInstance ??= new FeatureGateRouteHandlerInterceptor());
     }
-    #featureGateInterceptorInstance: FeatureGateInterceptor | null = null;
+    #featureGateInterceptorInstance: FeatureGateRouteHandlerInterceptor | null = null;
 
     /**
      * Creates the default Node error-resolver chain: request-binding failures

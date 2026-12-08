@@ -33,8 +33,8 @@ A new ESLint rule `@ndigo/no-browser-globals-in-isomorphic` has been added to en
 
 The following service interceptors have been moved from `@ndigo/service` to `@ndigo/http`:
 
-- `RetryInterceptor`
-- `AppResetInterceptor`
+- `RetryHTTPInterceptor`
+- `AppResetHTTPInterceptor`
 
 Additionally, 7 legacy interceptor files were deleted from `@ndigo/service`:
 

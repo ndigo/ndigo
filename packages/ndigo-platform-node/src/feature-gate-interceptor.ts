@@ -7,7 +7,7 @@
  *
  * Opt-in by metadata: un-gated handlers are untouched, so registering this
  * interceptor on the default mapping changes no existing route's behavior
- * (mirror of `RateLimitInterceptor`).
+ * (mirror of `RateLimitRouteHandlerInterceptor`).
  *
  * The evaluator and the targeting-context resolver are resolved from the
  * application context **per gate check**, never captured at construction:
@@ -45,10 +45,10 @@ import { SessionPrincipalFlagContextResolver, type FlagEvaluationContextResolver
  *
  * @example
  * ```ts
- * const value = {} as FeatureGateInterceptorOptions;
+ * const value = {} as FeatureGateRouteHandlerInterceptorOptions;
  * ```
  */
-export interface FeatureGateInterceptorOptions {
+export interface FeatureGateRouteHandlerInterceptorOptions {
     /** The evaluator to use instead of the `FLAG_EVALUATOR` entry. */
     readonly evaluator?: FlagEvaluator;
     /** The context resolver to use instead of the `FLAG_CONTEXT_RESOLVER` entry. */
@@ -64,32 +64,32 @@ export interface FeatureGateInterceptorOptions {
  * ```ts
  * import '@tsmetadata/polyfill';
  * import { PropertyFlagProvider, whenFeature } from '@ndigo/flags';
- * import { FeatureGateInterceptor } from '@ndigo/platform-node';
+ * import { FeatureGateRouteHandlerInterceptor } from '@ndigo/platform-node';
  * import { PathRoute } from '@ndigo/router';
  *
  * @whenFeature('checkout-v2')
  * class CheckoutController {}
  *
- * const gate = new FeatureGateInterceptor({ evaluator: new PropertyFlagProvider({ getProperty: () => false }) });
+ * const gate = new FeatureGateRouteHandlerInterceptor({ evaluator: new PropertyFlagProvider({ getProperty: () => false }) });
  * const outcome = await gate.preHandle(new PathRoute('/checkout'), { handler: CheckoutController });
  *
  * console.log(typeof outcome === 'object' ? outcome.statusCode : outcome); // 404
  * ```
  */
-export class FeatureGateInterceptor implements RouteHandlerInterceptor, ApplicationContextAware {
+export class FeatureGateRouteHandlerInterceptor implements RouteHandlerInterceptor, ApplicationContextAware {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "FeatureGateInterceptor".
+     * @returns The string "FeatureGateRouteHandlerInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object FeatureGateInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object FeatureGateRouteHandlerInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'FeatureGateInterceptor';
+        return 'FeatureGateRouteHandlerInterceptor';
     }
 
     readonly #evaluatorOverride: FlagEvaluator | undefined;
@@ -101,7 +101,7 @@ export class FeatureGateInterceptor implements RouteHandlerInterceptor, Applicat
      * @param options - Optional evaluator/resolver overrides; omit both to
      *   resolve the entries from the application context.
      */
-    constructor(options: FeatureGateInterceptorOptions = {}) {
+    constructor(options: FeatureGateRouteHandlerInterceptorOptions = {}) {
         this.#evaluatorOverride = options.evaluator;
         this.#contextResolverOverride = options.contextResolver;
     }
@@ -207,7 +207,7 @@ export class FeatureGateInterceptor implements RouteHandlerInterceptor, Applicat
             return this.#applicationContext.getValue(FLAG_EVALUATOR);
         }
         throw new IllegalStateError(
-            'FeatureGateInterceptor: no evaluator — pass one or register the FLAG_EVALUATOR entry'
+            'FeatureGateRouteHandlerInterceptor: no evaluator — pass one or register the FLAG_EVALUATOR entry'
         );
     }
 
@@ -229,7 +229,7 @@ export class FeatureGateInterceptor implements RouteHandlerInterceptor, Applicat
     /**
      * Writes the 404 problem document and ends the response — the
      * platform denial finalizer skips ended responses, so the body
-     * survives (RateLimitInterceptor precedent).
+     * survives (RateLimitRouteHandlerInterceptor precedent).
      */
     #reject(route: Route, flag: string): void {
         const res = getNodeResponse(route);

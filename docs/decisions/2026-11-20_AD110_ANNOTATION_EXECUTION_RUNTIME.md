@@ -77,8 +77,12 @@ layer a name that says what it does: **`@ndigo/advice`** replaces
 
 **Open**
 
-- Qualified interceptor names across pipelines (`RetryInterceptor` exists in
-  both `@ndigo/http` and `@ndigo/resilience`) are tracked separately.
+- ~~Qualified interceptor names across pipelines (`RetryInterceptor` exists in
+  both `@ndigo/http` and `@ndigo/resilience`) are tracked separately.~~
+  **Resolved (2026-12-08, #547):** every public interceptor is
+  `<Concern><Pipeline>Interceptor` — `RetryHTTPInterceptor`,
+  `RetryMethodInterceptor`, `CORSRouteHandlerInterceptor`; see
+  [the migration guide](../migrations/2026-12-08_INTERCEPTOR_NAMES.md).
 - `close`/`destroy` unification is a prerequisite for lifecycle annotations and
   lands before them; the annotation family is decided in
   [AD-111](2026-11-20_AD111_ANNOTATION_LIFECYCLE_HOOKS.md)

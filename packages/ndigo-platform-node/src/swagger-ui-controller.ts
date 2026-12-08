@@ -60,7 +60,7 @@ export function relativeSpecUrl(uiPath: string, path: string): string {
  * Renders the Swagger UI page for the given title.
  *
  * No inline script: the default-on CSP (`script-src 'self'`, see
- * {@link "security-headers-interceptor".SecurityHeadersInterceptor | SecurityHeadersInterceptor}) blocks inline `<script>` blocks, so
+ * {@link "security-headers-interceptor".SecurityHeadersRouteHandlerInterceptor | SecurityHeadersRouteHandlerInterceptor}) blocks inline `<script>` blocks, so
  * the spec-wiring bootstrap is served as the `swagger-ui-init.js` asset
  * next to the `swagger-ui-dist` bundle — all same-origin, all CSP-clean.
  *

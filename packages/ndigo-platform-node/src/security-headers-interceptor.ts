@@ -24,10 +24,10 @@ type HeaderMiddleware = (req: IncomingMessage, res: ServerResponse, next: (err?:
  *
  * @example
  * ```ts
- * const value = {} as SecurityHeadersInterceptorOptions;
+ * const value = {} as SecurityHeadersRouteHandlerInterceptorOptions;
  * ```
  */
-export interface SecurityHeadersInterceptorOptions {
+export interface SecurityHeadersRouteHandlerInterceptorOptions {
     /**
      * Master switch: `false` sends no security headers at all.
      * Default: `true`.
@@ -49,7 +49,7 @@ export interface SecurityHeadersInterceptorOptions {
 // `'self'` covers same-host WebSockets under CSP3. A socket server
 // on a *different* host opts in by widening `connect-src` explicitly — e.g.
 // `directives: { 'connect-src': ["'self'", 'wss://<ws-host>'] }` via
-// `SecurityHeadersInterceptorOptions.headers.contentSecurityPolicy` — never
+// `SecurityHeadersRouteHandlerInterceptorOptions.headers.contentSecurityPolicy` — never
 // bare `ws:`/`wss:`, which admit connections to ANY origin.
 const DEFAULT_CONNECT_SRC = ["'self'"];
 
@@ -77,7 +77,7 @@ const DEFAULT_CONNECT_SRC = ["'self'"];
  * ```ts
  * import { IncomingMessage, ServerResponse } from 'node:http';
  * import { Socket } from 'node:net';
- * import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE, SecurityHeadersInterceptor } from '@ndigo/platform-node';
+ * import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE, SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
  * import { PathRoute } from '@ndigo/router';
  *
  * const res = new ServerResponse(new IncomingMessage(new Socket()));
@@ -85,33 +85,33 @@ const DEFAULT_CONNECT_SRC = ["'self'"];
  * route.attributes[NODE_REQUEST_ATTRIBUTE] = { headers: {}, body: {}, cookies: {}, session: {} };
  * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
  *
- * console.log(await new SecurityHeadersInterceptor().preHandle(route, undefined)); // true
+ * console.log(await new SecurityHeadersRouteHandlerInterceptor().preHandle(route, undefined)); // true
  * console.log(res.getHeader('x-content-type-options')); // 'nosniff'
  * ```
  */
-export class SecurityHeadersInterceptor implements RouteHandlerInterceptor {
+export class SecurityHeadersRouteHandlerInterceptor implements RouteHandlerInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "SecurityHeadersInterceptor".
+     * @returns The string "SecurityHeadersRouteHandlerInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object SecurityHeadersInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object SecurityHeadersRouteHandlerInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'SecurityHeadersInterceptor';
+        return 'SecurityHeadersRouteHandlerInterceptor';
     }
 
     readonly #middlewares: HeaderMiddleware[];
 
     /**
      * @param options - Header configuration (see
-     *   {@link SecurityHeadersInterceptorOptions}).
+     *   {@link SecurityHeadersRouteHandlerInterceptorOptions}).
      */
-    constructor(options: SecurityHeadersInterceptorOptions = {}) {
+    constructor(options: SecurityHeadersRouteHandlerInterceptorOptions = {}) {
         if (options.enabled === false) {
             this.#middlewares = [];
             return;

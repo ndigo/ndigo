@@ -22,10 +22,10 @@ import { getNodeRequest, getNodeResponse } from './node-request';
  *
  * @example
  * ```ts
- * const value = {} as CORSInterceptorOptions;
+ * const value = {} as CORSRouteHandlerInterceptorOptions;
  * ```
  */
-export interface CORSInterceptorOptions {
+export interface CORSRouteHandlerInterceptorOptions {
     /**
      * Allowed origins (scheme://host[:port], case-insensitive). Defaults to
      * `[]` — no cross-origin requests are allowed unless configured. Use
@@ -76,10 +76,10 @@ const DEFAULT_ALLOWED_HEADERS = ['Content-Type', 'Authorization', 'X-Requested-W
  * ```ts
  * import { IncomingMessage, ServerResponse } from 'node:http';
  * import { Socket } from 'node:net';
- * import { CORSInterceptor, NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE } from '@ndigo/platform-node';
+ * import { CORSRouteHandlerInterceptor, NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE } from '@ndigo/platform-node';
  * import { PathRoute } from '@ndigo/router';
  *
- * const cors = new CORSInterceptor({ allowedOrigins: ['https://app.example'] });
+ * const cors = new CORSRouteHandlerInterceptor({ allowedOrigins: ['https://app.example'] });
  * const res = new ServerResponse(new IncomingMessage(new Socket()));
  * const route = new PathRoute('/api/items');
  * route.method = 'OPTIONS';
@@ -91,20 +91,20 @@ const DEFAULT_ALLOWED_HEADERS = ['Content-Type', 'Authorization', 'X-Requested-W
  * console.log(res.getHeader('access-control-allow-origin')); // 'https://app.example'
  * ```
  */
-export class CORSInterceptor implements RouteHandlerInterceptor {
+export class CORSRouteHandlerInterceptor implements RouteHandlerInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "CORSInterceptor".
+     * @returns The string "CORSRouteHandlerInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object CORSInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object CORSRouteHandlerInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'CORSInterceptor';
+        return 'CORSRouteHandlerInterceptor';
     }
 
     readonly #allowedOrigins: string[];
@@ -115,13 +115,13 @@ export class CORSInterceptor implements RouteHandlerInterceptor {
     readonly #maxAgeSeconds: number;
     readonly #allowAnyOrigin: boolean;
 
-    constructor(options: CORSInterceptorOptions = {}) {
+    constructor(options: CORSRouteHandlerInterceptorOptions = {}) {
         const allowedOrigins = (options.allowedOrigins ?? []).map((origin) => normalizeOrigin(origin));
         const allowCredentials = options.allowCredentials ?? false;
 
         if (allowCredentials && allowedOrigins.includes('*')) {
             throw new TypeError(
-                "CORSInterceptor: allowCredentials cannot be combined with a wildcard allowedOrigins ('*'). " +
+                "CORSRouteHandlerInterceptor: allowCredentials cannot be combined with a wildcard allowedOrigins ('*'). " +
                     'List explicit origins when credentials are enabled.'
             );
         }

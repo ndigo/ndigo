@@ -4,10 +4,10 @@ import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from
 import { server } from '../_worker';
 import { HttpResponse, http } from 'msw';
 
-import { HeaderInterceptor } from '../../src/interceptors/header-interceptor';
+import { HeaderHTTPInterceptor } from '../../src/interceptors/header-interceptor';
 import { HTTP } from '../../src/http';
 
-describe('HeaderInterceptor', () => {
+describe('HeaderHTTPInterceptor', () => {
     const originalRandomUUID = crypto.randomUUID;
 
     beforeAll(() => {
@@ -43,7 +43,7 @@ describe('HeaderInterceptor', () => {
             })
         );
 
-        const interceptor = new HeaderInterceptor();
+        const interceptor = new HeaderHTTPInterceptor();
         const originalRequest = new Request('http://localhost/test-headers');
 
         // Mock HTTP client
@@ -74,7 +74,7 @@ describe('HeaderInterceptor', () => {
             })
         );
 
-        const interceptor = new HeaderInterceptor({
+        const interceptor = new HeaderHTTPInterceptor({
             csrfToken: 'test-csrf-token',
         });
 
@@ -104,7 +104,7 @@ describe('HeaderInterceptor', () => {
             })
         );
 
-        const interceptor = new HeaderInterceptor({
+        const interceptor = new HeaderHTTPInterceptor({
             channelId: 'test-channel-id',
         });
 
@@ -134,7 +134,7 @@ describe('HeaderInterceptor', () => {
             })
         );
 
-        const interceptor = new HeaderInterceptor({
+        const interceptor = new HeaderHTTPInterceptor({
             generateRequestId: true,
         });
 
@@ -164,7 +164,7 @@ describe('HeaderInterceptor', () => {
             })
         );
 
-        const interceptor = new HeaderInterceptor({
+        const interceptor = new HeaderHTTPInterceptor({
             csrfToken: 'test-csrf-token',
             channelId: 'test-channel-id',
             generateRequestId: true,
@@ -198,7 +198,7 @@ describe('HeaderInterceptor', () => {
             })
         );
 
-        const interceptor = new HeaderInterceptor({
+        const interceptor = new HeaderHTTPInterceptor({
             csrfToken: 'test-csrf-token',
             channelId: 'test-channel-id',
         });

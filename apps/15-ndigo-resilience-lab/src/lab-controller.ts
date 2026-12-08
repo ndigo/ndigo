@@ -50,7 +50,7 @@ const ClockBody = z.object({
  * `{"reset":true}` returns the clock to wall time.
  *
  * `POST /lab/reset` — upstream back to `ok`, counters zeroed, clock reset. The
- * circuit inside `CircuitBreakerInterceptor` is *not* touched: reach its reset
+ * circuit inside `CircuitBreakerMethodInterceptor` is *not* touched: reach its reset
  * window and let a probe close it.
  */
 @requestMapping('/lab')

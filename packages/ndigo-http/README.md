@@ -32,11 +32,11 @@ const res = await api.request('/users/42', { method: 'GET' });
 ### Interceptors and transforms
 
 ```ts
-import { HTTP, TimeoutInterceptor, ContentTypeInterceptor } from '@ndigo/http';
+import { HTTP, TimeoutHTTPInterceptor, ContentTypeHTTPInterceptor } from '@ndigo/http';
 
 const api = HTTP.create({
     baseURL: 'https://api.example.com/',
-    interceptors: [new TimeoutInterceptor(5000), new ContentTypeInterceptor()],
+    interceptors: [new TimeoutHTTPInterceptor(5000), new ContentTypeHTTPInterceptor()],
 });
 ```
 

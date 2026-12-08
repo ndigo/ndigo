@@ -3,7 +3,7 @@
 // @vitest-environment node
 import { describe, test, expect } from 'vitest';
 import { Route } from '@ndigo/router';
-import { CSRFInterceptor } from '../src/csrf-interceptor';
+import { CSRFRouteHandlerInterceptor } from '../src/csrf-interceptor';
 import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE, NodeRequest } from '../src/node-request';
 
 function makeRoute(
@@ -34,10 +34,10 @@ function makeRoute(
     } as unknown as Route;
 }
 
-describe('CSRFInterceptor', () => {
+describe('CSRFRouteHandlerInterceptor', () => {
     test('issues a cookie on a safe GET with no existing token', () => {
         const headers: Record<string, string> = {};
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         const response = {
             headersSent: false,
             setHeader: (name: string, value: string) => {
@@ -59,7 +59,10 @@ describe('CSRFInterceptor', () => {
         // A `__Host-` cookie must be Secure, so opting out uses a custom name
         // (the documented trade-off: no sibling-subdomain cookie tossing
         // protection — the deployment trusts its subdomains).
-        const interceptor = new CSRFInterceptor({ cookieName: 'ndigo-csrf', cookieOptions: 'SameSite=None; Path=/' });
+        const interceptor = new CSRFRouteHandlerInterceptor({
+            cookieName: 'ndigo-csrf',
+            cookieOptions: 'SameSite=None; Path=/',
+        });
         const response = {
             headersSent: false,
             setHeader: (name: string, value: string) => {
@@ -76,16 +79,16 @@ describe('CSRFInterceptor', () => {
     });
 
     test('tokenBytes outside 16–1024 is rejected at construction', () => {
-        expect(() => new CSRFInterceptor({ tokenBytes: 8 })).toThrow(RangeError);
-        expect(() => new CSRFInterceptor({ tokenBytes: 0 })).toThrow(RangeError);
-        expect(() => new CSRFInterceptor({ tokenBytes: 4096 })).toThrow(RangeError);
-        expect(() => new CSRFInterceptor({ tokenBytes: 1.5 })).toThrow(RangeError);
-        expect(() => new CSRFInterceptor({ tokenBytes: 32 })).not.toThrow();
+        expect(() => new CSRFRouteHandlerInterceptor({ tokenBytes: 8 })).toThrow(RangeError);
+        expect(() => new CSRFRouteHandlerInterceptor({ tokenBytes: 0 })).toThrow(RangeError);
+        expect(() => new CSRFRouteHandlerInterceptor({ tokenBytes: 4096 })).toThrow(RangeError);
+        expect(() => new CSRFRouteHandlerInterceptor({ tokenBytes: 1.5 })).toThrow(RangeError);
+        expect(() => new CSRFRouteHandlerInterceptor({ tokenBytes: 32 })).not.toThrow();
     });
 
     test('allows a mutating request with a matching header token', () => {
         const token = 'abc123def456';
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         const route = makeRoute('POST', { cookies: { '__Host-ndigo-csrf': token } }, { 'x-csrf-token': token });
 
         expect(interceptor.preHandle(route)).toBe(true);
@@ -93,7 +96,7 @@ describe('CSRFInterceptor', () => {
 
     test('allows a mutating request with a matching body-field token', () => {
         const token = 'token-body';
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         const route = makeRoute('POST', {
             cookies: { '__Host-ndigo-csrf': token },
             body: { csrf_token: token },
@@ -106,7 +109,7 @@ describe('CSRFInterceptor', () => {
         let status = 0;
         let body = '';
         const mode = { rejected: false };
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         const response = {
             headersSent: false,
             setHeader: () => undefined,
@@ -131,7 +134,7 @@ describe('CSRFInterceptor', () => {
     });
 
     test('rejects a mutating request with a mismatched token', () => {
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         const route = makeRoute(
             'PATCH',
             { cookies: { '__Host-ndigo-csrf': 'cookie-token' } },
@@ -142,14 +145,14 @@ describe('CSRFInterceptor', () => {
     });
 
     test('safe methods pass through even with a bad header', () => {
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         const route = makeRoute('GET', { cookies: {} }, { 'x-csrf-token': 'whatever' });
 
         expect(interceptor.preHandle(route)).toBe(true);
     });
 
     test('rejects a token of a different length (SEC-9 length guard, no throw)', () => {
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         // cookie-token is 12 chars; an 8-char submission must be rejected by
         // the explicit length guard before any constant-time compare.
         const route = makeRoute(
@@ -162,7 +165,7 @@ describe('CSRFInterceptor', () => {
     });
 
     test('a same-character-count multibyte token is rejected with 403, not 500 (SEC-02)', () => {
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         // 43 ASCII characters is the base64url encoding of 32 bytes. `é` is
         // two UTF-8 bytes, so 43 `é` characters match the JS-string length
         // guard but not the byte length — the comparison must reject, never
@@ -179,7 +182,7 @@ describe('CSRFInterceptor', () => {
 
     test('an ASCII token of equal byte length still verifies (SEC-02 no false rejects)', () => {
         const token = 'A'.repeat(43);
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         const route = makeRoute('POST', { cookies: { '__Host-ndigo-csrf': token } }, { 'x-csrf-token': token });
 
         expect(interceptor.preHandle(route)).toBe(true);
@@ -187,7 +190,7 @@ describe('CSRFInterceptor', () => {
 
     test('a spoofed non-__Host cookie is ignored (cookie tossing rejected, SE-8)', () => {
         const spoofed = 'spoofed-token';
-        const interceptor = new CSRFInterceptor();
+        const interceptor = new CSRFRouteHandlerInterceptor();
         // A sibling subdomain can set a `ndigo-csrf` cookie for the parent
         // domain and echo the same value in the body/header. The interceptor
         // reads only `__Host-ndigo-csrf`, so the tossed cookie is invisible and

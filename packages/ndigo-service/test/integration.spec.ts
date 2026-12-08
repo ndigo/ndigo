@@ -2,7 +2,7 @@
  */
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { Emitter } from '@ndigo/context';
-import { HTTP, HeaderInterceptor, StatusInterceptor, ErrorNormalizationInterceptor } from '@ndigo/http';
+import { HTTP, HeaderHTTPInterceptor, StatusHTTPInterceptor, ErrorNormalizationHTTPInterceptor } from '@ndigo/http';
 import { MapServiceRegistry, EventEmitterTelemetryHooks, CryptoRequestIdCorrelation } from '../src';
 
 describe('Service Layer Integration', () => {
@@ -22,8 +22,8 @@ describe('Service Layer Integration', () => {
         registry.register('users', 'http://localhost/api/users');
 
         const http = new HTTP([
-            new HeaderInterceptor({ generateRequestId: true }),
-            new StatusInterceptor({ statusMappings: { 200: 'SUCCESS' } }),
+            new HeaderHTTPInterceptor({ generateRequestId: true }),
+            new StatusHTTPInterceptor({ statusMappings: { 200: 'SUCCESS' } }),
         ]);
 
         // Verify registry resolves the endpoint

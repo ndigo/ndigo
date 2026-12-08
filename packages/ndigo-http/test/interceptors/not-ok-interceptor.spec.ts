@@ -3,16 +3,16 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
 import { server } from '../_worker';
 import { HTTP } from '../../src/http';
-import { NotOKInterceptor } from '../../src/interceptors/not-ok-interceptor';
+import { NotOKHTTPInterceptor } from '../../src/interceptors/not-ok-interceptor';
 import { ResponseError } from '../../src/response-error';
 
-describe('NotOKInterceptor', () => {
+describe('NotOKHTTPInterceptor', () => {
     let http: HTTP | undefined;
 
     beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 
     beforeEach(() => {
-        http = new HTTP([new NotOKInterceptor()]);
+        http = new HTTP([new NotOKHTTPInterceptor()]);
     });
 
     afterEach(() => {

@@ -1,19 +1,19 @@
 /**
  */
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { FetchCredentialsInterceptor } from '../src/fetch-credentials';
+import { FetchCredentialsHTTPInterceptor } from '../src/fetch-credentials';
 
 function makeRequest(url: string, method = 'GET'): Request {
     return new Request(new URL(url, 'http://localhost'), { method });
 }
 
-describe('FetchCredentialsInterceptor', () => {
+describe('FetchCredentialsHTTPInterceptor', () => {
     afterEach(() => {
         vi.restoreAllMocks();
     });
 
     test('defaults credentials to omit', async () => {
-        const interceptor = new FetchCredentialsInterceptor();
+        const interceptor = new FetchCredentialsHTTPInterceptor();
         const request = makeRequest('https://api.example.com/data');
 
         const result = await interceptor.preRequest(request, undefined as never);
@@ -23,7 +23,7 @@ describe('FetchCredentialsInterceptor', () => {
     });
 
     test('sets credentials to include when configured', async () => {
-        const interceptor = new FetchCredentialsInterceptor({ credentials: 'include' });
+        const interceptor = new FetchCredentialsHTTPInterceptor({ credentials: 'include' });
         const request = makeRequest('https://api.example.com/data');
 
         const result = await interceptor.preRequest(request, undefined as never);
@@ -33,7 +33,7 @@ describe('FetchCredentialsInterceptor', () => {
     });
 
     test('preserves headers and body through the round-trip', async () => {
-        const interceptor = new FetchCredentialsInterceptor({ credentials: 'include' });
+        const interceptor = new FetchCredentialsHTTPInterceptor({ credentials: 'include' });
         const request = makeRequest('https://api.example.com/data');
         request.headers.set('X-Custom', 'value');
 
@@ -44,7 +44,7 @@ describe('FetchCredentialsInterceptor', () => {
     });
 
     test('keeps the request url for same-origin calls', async () => {
-        const interceptor = new FetchCredentialsInterceptor();
+        const interceptor = new FetchCredentialsHTTPInterceptor();
         const request = makeRequest('/same-origin');
 
         const result = await interceptor.preRequest(request, undefined as never);
@@ -54,7 +54,7 @@ describe('FetchCredentialsInterceptor', () => {
     });
 
     test('preserves signal, mode, redirect, cache and integrity', async () => {
-        const interceptor = new FetchCredentialsInterceptor({ credentials: 'include' });
+        const interceptor = new FetchCredentialsHTTPInterceptor({ credentials: 'include' });
         const controller = new AbortController();
         const request = new Request('https://api.example.com/data', {
             method: 'GET',
@@ -78,7 +78,7 @@ describe('FetchCredentialsInterceptor', () => {
     });
 
     test('preserves the body of a POST request', async () => {
-        const interceptor = new FetchCredentialsInterceptor({ credentials: 'include' });
+        const interceptor = new FetchCredentialsHTTPInterceptor({ credentials: 'include' });
         const request = new Request('https://api.example.com/data', {
             method: 'POST',
             body: JSON.stringify({ name: 'ndigo' }),

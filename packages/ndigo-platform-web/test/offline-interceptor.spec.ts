@@ -2,9 +2,9 @@
  */
 import { describe, test, expect, beforeEach, afterEach, vi, Mock } from 'vitest';
 import { Emitter, EventEmitter } from '@ndigo/context';
-import { OfflineInterceptor } from '../src/offline-interceptor';
+import { OfflineHTTPInterceptor } from '../src/offline-interceptor';
 
-describe('OfflineInterceptor', () => {
+describe('OfflineHTTPInterceptor', () => {
     let emitter: EventEmitter;
     let onLineSpy: Mock<() => boolean>;
 
@@ -22,12 +22,12 @@ describe('OfflineInterceptor', () => {
     });
 
     test('should have correct initial online status', () => {
-        const interceptor = new OfflineInterceptor({}, emitter);
+        const interceptor = new OfflineHTTPInterceptor({}, emitter);
         expect(interceptor.isOnline).toBe(true);
     });
 
     test('should emit offline event when window offline event fires', () => {
-        const interceptor = new OfflineInterceptor({}, emitter);
+        const interceptor = new OfflineHTTPInterceptor({}, emitter);
         const offlineCall = (
             vi.mocked(window.addEventListener).mock.calls as unknown as Array<[string, () => void]>
         ).find((call) => call[0] === 'offline');
@@ -50,7 +50,7 @@ describe('OfflineInterceptor', () => {
     test('should emit online event when window online event fires', () => {
         // Start offline so the 'online' event will trigger an update
         onLineSpy.mockReturnValue(false);
-        const interceptor = new OfflineInterceptor({}, emitter);
+        const interceptor = new OfflineHTTPInterceptor({}, emitter);
 
         const onlineCall = (
             vi.mocked(window.addEventListener).mock.calls as unknown as Array<[string, () => void]>
@@ -72,7 +72,7 @@ describe('OfflineInterceptor', () => {
     });
 
     test('should update status via heartbeat when navigator.onLine changes', () => {
-        const interceptor = new OfflineInterceptor({ checkInterval: 1000 }, emitter);
+        const interceptor = new OfflineHTTPInterceptor({ checkInterval: 1000 }, emitter);
 
         let emittedEvent: unknown = null;
         emitter.on('offline', (data: unknown) => {
@@ -89,7 +89,7 @@ describe('OfflineInterceptor', () => {
     });
 
     test('should not emit redundant events when status does not change', () => {
-        const interceptor = new OfflineInterceptor({ checkInterval: 1000 }, emitter);
+        const interceptor = new OfflineHTTPInterceptor({ checkInterval: 1000 }, emitter);
 
         let emitCount = 0;
         emitter.on('offline', () => {
@@ -106,7 +106,7 @@ describe('OfflineInterceptor', () => {
     });
 
     test('dispose removes window listeners and stops the heartbeat', () => {
-        const interceptor = new OfflineInterceptor({ checkInterval: 1000 }, emitter);
+        const interceptor = new OfflineHTTPInterceptor({ checkInterval: 1000 }, emitter);
 
         let emitCount = 0;
         emitter.on('offline', () => {
@@ -127,7 +127,7 @@ describe('OfflineInterceptor', () => {
 
     test('dispose is idempotent', () => {
         const removeSpy = vi.spyOn(window, 'removeEventListener');
-        const interceptor = new OfflineInterceptor({ checkInterval: 1000 }, emitter);
+        const interceptor = new OfflineHTTPInterceptor({ checkInterval: 1000 }, emitter);
 
         interceptor.dispose();
         expect(removeSpy).toHaveBeenCalledWith('online', expect.any(Function));

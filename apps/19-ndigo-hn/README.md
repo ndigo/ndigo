@@ -52,8 +52,8 @@ surface exercised is the six story feeds plus `item/:id`.
 ## Demonstrates
 
 - **HTTP client cache + offline replay** (`@ndigo/http`,
-  `@ndigo/platform-web`): `CacheInterceptor` (TTL) answers repeat requests,
-  `RetryOnOfflineInterceptor` queues a request made offline and replays it on
+  `@ndigo/platform-web`): `CacheHTTPInterceptor` (TTL) answers repeat requests,
+  `RetryOnOfflineHTTPInterceptor` queues a request made offline and replays it on
   reconnect, and a localStorage-backed snapshot store serves a **stale** copy
   with its age so the UI can say so. The connection banner shows the current
   provenance — online, served-from-cache, stale, or offline.

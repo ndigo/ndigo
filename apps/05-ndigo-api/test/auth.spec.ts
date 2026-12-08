@@ -2,7 +2,7 @@
 import { describe, test, beforeAll, afterAll, expect } from 'vitest';
 import { bootNodeApp, MockHTTP } from '@ndigo/test';
 import { ManagementAutoConfiguration } from '@ndigo/management';
-import { SESSION_COOKIE, CSRFInterceptor } from '@ndigo/platform-node';
+import { SESSION_COOKIE, CSRFRouteHandlerInterceptor } from '@ndigo/platform-node';
 import { RadixMetadataHandlerMapping } from '@ndigo/dispatcher';
 import { NodeAppConfiguration } from '../src/node-app-configuration';
 import { initAuth } from '../src/auth-store';
@@ -113,7 +113,7 @@ describe('ndigo-api cookie sessions', () => {
         // A cross-site HTML form cannot send `application/json` — browsers use
         // urlencoded, multipart, or text/plain. Rejecting those media types
         // closes the login-CSRF vector when a cookie-session app leaves the
-        // opt-in `CSRFInterceptor` unwired.
+        // opt-in `CSRFRouteHandlerInterceptor` unwired.
         const form = await mockHTTP
             .post('/auth/login')
             .headers({ 'content-type': 'application/x-www-form-urlencoded' })
@@ -183,7 +183,7 @@ describe('ndigo-api cookie sessions', () => {
         // stays without it because the mapping has one owner).
         const app = bootNodeApp([ManagementAutoConfiguration, NodeAppConfiguration]);
         const mapping = app.context.getValue<RadixMetadataHandlerMapping>('handlerMapping');
-        mapping.interceptors.push(new CSRFInterceptor());
+        mapping.interceptors.push(new CSRFRouteHandlerInterceptor());
         const mvc = new MockHTTP(app);
         try {
             // A first POST without a token is blocked 403 — and the

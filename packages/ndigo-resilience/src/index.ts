@@ -6,7 +6,7 @@
  *
  * @example
  * ```ts
- * import { fixedBackoff, RetryInterceptor, retry } from '@ndigo/resilience';
+ * import { fixedBackoff, RetryMethodInterceptor, retry } from '@ndigo/resilience';
  * import { createIntercepted, hasAnnotation } from '@ndigo/advice';
  *
  * class Push {
@@ -19,7 +19,7 @@
  *     }
  * }
  *
- * const service = createIntercepted(Push, [{ when: hasAnnotation(retry), use: new RetryInterceptor() }]);
+ * const service = createIntercepted(Push, [{ when: hasAnnotation(retry), use: new RetryMethodInterceptor() }]);
  * console.log(await service.push()); // 'delivered'
  * ```
  */

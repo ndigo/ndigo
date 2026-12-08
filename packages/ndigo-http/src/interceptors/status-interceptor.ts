@@ -4,14 +4,14 @@
 import { HTTPInit, ResponseAwareHTTPInterceptor, rebuildResponse } from '../http';
 
 /**
- * Configuration options for the StatusInterceptor.
+ * Configuration options for the StatusHTTPInterceptor.
  *
  * @example
  * ```ts
- * const value = {} as StatusInterceptorConfig;
+ * const value = {} as StatusHTTPInterceptorConfig;
  * ```
  */
-export interface StatusInterceptorConfig {
+export interface StatusHTTPInterceptorConfig {
     /**
      * A mapping of HTTP status codes to application-specific status strings.
      * @example
@@ -37,38 +37,38 @@ export interface StatusInterceptorConfig {
  *
  * @example
  * ```ts
- * import { StatusInterceptor } from '@ndigo/http';
+ * import { StatusHTTPInterceptor } from '@ndigo/http';
  *
- * const interceptor = new StatusInterceptor({ statusMappings: { 404: 'NOT_FOUND' }, defaultStatus: 'UNKNOWN' });
+ * const interceptor = new StatusHTTPInterceptor({ statusMappings: { 404: 'NOT_FOUND' }, defaultStatus: 'UNKNOWN' });
  * const response = await interceptor.postResponse(new Response(null, { status: 404 }), {});
  *
  * console.log(response instanceof Response ? response.headers.get('X-App-Status') : null); // 'NOT_FOUND'
  * ```
  */
-export class StatusInterceptor implements ResponseAwareHTTPInterceptor {
+export class StatusHTTPInterceptor implements ResponseAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "StatusInterceptor".
+     * @returns The string "StatusHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object StatusInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object StatusHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'StatusInterceptor';
+        return 'StatusHTTPInterceptor';
     }
 
-    #config: StatusInterceptorConfig;
+    #config: StatusHTTPInterceptorConfig;
 
     /**
      * Creates a new status interceptor.
      *
      * @param config - Status interceptor configuration.
      */
-    constructor(config: StatusInterceptorConfig = {}) {
+    constructor(config: StatusHTTPInterceptorConfig = {}) {
         this.#config = config;
     }
 

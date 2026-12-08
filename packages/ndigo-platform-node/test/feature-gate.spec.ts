@@ -1,5 +1,5 @@
 /**
- * `@whenFeature` metadata + `FeatureGateInterceptor` contracts:
+ * `@whenFeature` metadata + `FeatureGateRouteHandlerInterceptor` contracts:
  * the metadata gate, the 404 problem-document denial, method-over-class
  * precedence, untouched un-gated routes, and the live-refresh flip through
  * the real `NodeAutoConfiguration` wiring.
@@ -22,7 +22,7 @@ import {
 import { NodeAutoConfiguration } from '../src/node-auto-configuration';
 import { NodeDispatcher } from '../src/node-dispatcher';
 import { NodeHTTPServerAdapter } from '../src/node-http-server-adapter';
-import { FeatureGateInterceptor } from '../src/feature-gate-interceptor';
+import { FeatureGateRouteHandlerInterceptor } from '../src/feature-gate-interceptor';
 import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE, type NodeRequest } from '../src/node-request';
 import { FLAG_CONTEXT_RESOLVER } from '../src/context-tokens';
 import {
@@ -67,9 +67,9 @@ function gatedHandler(flag: string): object {
     return new TodoController();
 }
 
-describe('FeatureGateInterceptor', () => {
+describe('FeatureGateRouteHandlerInterceptor', () => {
     test('un-gated handlers pass through untouched', async () => {
-        const interceptor = new FeatureGateInterceptor({
+        const interceptor = new FeatureGateRouteHandlerInterceptor({
             evaluator: new PropertyFlagProvider({ getProperty: () => undefined }),
         });
         const result = await interceptor.preHandle(routeWithResponse().route, { handler: {}, method: 'a' });
@@ -77,7 +77,7 @@ describe('FeatureGateInterceptor', () => {
     });
 
     test('gated handler with an on flag passes', async () => {
-        const interceptor = new FeatureGateInterceptor({
+        const interceptor = new FeatureGateRouteHandlerInterceptor({
             evaluator: new PropertyFlagProvider({
                 getProperty: (key: string) => (key === 'feature.pay' ? true : undefined),
             }),
@@ -90,7 +90,7 @@ describe('FeatureGateInterceptor', () => {
     });
 
     test('gated handler with an off flag is denied 404 with a problem doc', async () => {
-        const interceptor = new FeatureGateInterceptor({
+        const interceptor = new FeatureGateRouteHandlerInterceptor({
             evaluator: new PropertyFlagProvider({
                 getProperty: (key: string) => (key === 'feature.pay' ? false : undefined),
             }),
@@ -104,7 +104,7 @@ describe('FeatureGateInterceptor', () => {
     });
 
     test('a missing flag evaluates DEFAULT → the gate is closed (404)', async () => {
-        const interceptor = new FeatureGateInterceptor({
+        const interceptor = new FeatureGateRouteHandlerInterceptor({
             evaluator: new PropertyFlagProvider({ getProperty: () => undefined }),
         });
         const { route, res } = routeWithResponse();
@@ -114,7 +114,7 @@ describe('FeatureGateInterceptor', () => {
     });
 
     test('method-level gate wins over a class-level gate', async () => {
-        const interceptor = new FeatureGateInterceptor({
+        const interceptor = new FeatureGateRouteHandlerInterceptor({
             evaluator: new PropertyFlagProvider({ getProperty: (key: string) => key === 'feature.on' }),
         });
         @whenFeature('off')
@@ -133,7 +133,7 @@ describe('FeatureGateInterceptor', () => {
     });
 });
 
-describe('FeatureGateInterceptor targeting context + rollouts ( addendum)', () => {
+describe('FeatureGateRouteHandlerInterceptor targeting context + rollouts ( addendum)', () => {
     /** A route carrying a client address (the targeting key source). */
     function routeFrom(address: string): Route {
         return {
@@ -157,13 +157,13 @@ describe('FeatureGateInterceptor targeting context + rollouts ( addendum)', () =
                 return { value: false as T, reason: 'DEFAULT' };
             },
         };
-        const interceptor = new FeatureGateInterceptor({ evaluator: spy });
+        const interceptor = new FeatureGateRouteHandlerInterceptor({ evaluator: spy });
         await interceptor.preHandle(routeFrom('198.51.100.2'), { handler: gatedHandler('pay'), method: 'due' });
         expect(received).toBe('ip:8c9bbd8a13b8a1f9016d2b64ef226bfdca4945918f299b5a34141013b8ae8ecc');
     });
 
     test('a 0% rollout gates everyone out; a 100% rollout admits the same requester', async () => {
-        const closed = new FeatureGateInterceptor({
+        const closed = new FeatureGateRouteHandlerInterceptor({
             evaluator: new PropertyFlagProvider({
                 getProperty: (key: string) =>
                     key === 'feature.pay' ? true : key === 'feature.rollout.pay' ? 0 : undefined,
@@ -173,7 +173,7 @@ describe('FeatureGateInterceptor targeting context + rollouts ( addendum)', () =
             await closed.preHandle(routeFrom('198.51.100.2'), { handler: gatedHandler('pay'), method: 'due' })
         ).toMatchObject({ statusCode: 404 });
 
-        const open = new FeatureGateInterceptor({
+        const open = new FeatureGateRouteHandlerInterceptor({
             evaluator: new PropertyFlagProvider({
                 getProperty: (key: string) =>
                     key === 'feature.pay' ? true : key === 'feature.rollout.pay' ? 1 : undefined,
@@ -359,7 +359,7 @@ describe('targeting-context resolvers', () => {
             },
         };
 
-        const interceptor = new FeatureGateInterceptor({ evaluator: spy });
+        const interceptor = new FeatureGateRouteHandlerInterceptor({ evaluator: spy });
         await interceptor.preHandle(
             routeWith({
                 remoteAddress: '203.0.113.9',
@@ -385,7 +385,7 @@ describe('targeting-context resolvers', () => {
             },
         };
 
-        const interceptor = new FeatureGateInterceptor({
+        const interceptor = new FeatureGateRouteHandlerInterceptor({
             evaluator: spy,
             contextResolver: { resolve: () => ({ targetingKey: 'tenant-9', attributes: { plan: 'pro' } }) },
         });

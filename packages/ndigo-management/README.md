@@ -38,9 +38,9 @@ const app = new ApplicationBuilder([ManagementAutoConfiguration]).run();
 
 ### How it works
 
-- `ManagementAutoConfiguration` registers a shared `FeatureMetricAggregator` entry (the same one `CountedInterceptor` and feature code populate, and `TelemetryHealthIndicator` reads), a `HealthRegistry` pre-wired with the telemetry indicator, and the two controllers.
+- `ManagementAutoConfiguration` registers a shared `FeatureMetricAggregator` entry (the same one `CountedMethodInterceptor` and feature code populate, and `TelemetryHealthIndicator` reads), a `HealthRegistry` pre-wired with the telemetry indicator, and the two controllers.
 - When `accessGuard` is configured, a `handlerMappings` entry attaches the guard to the dispatch interceptor chain, scoped to management paths only — `/health` and `/metrics` are denied before their handlers run while every other route is untouched.
-- The mapping prepends `SecurityHeadersInterceptor` — management responses carry the platform's default security-header set (CSP, `X-Content-Type-Options: nosniff`, …) even though these routes bypass the platform mapping.
+- The mapping prepends `SecurityHeadersRouteHandlerInterceptor` — management responses carry the platform's default security-header set (CSP, `X-Content-Type-Options: nosniff`, …) even though these routes bypass the platform mapping.
 - The `/metrics` and `/health` handlers are registered internally by `ManagementAutoConfiguration`; their controller classes are not part of the public API.
 - Custom `HealthIndicator`s can be registered on the `HealthRegistry` entry for other subsystems (data sources, external deps).
 
@@ -68,7 +68,7 @@ pnpm --filter @ndigo/management test
 ## See Also
 
 - [@ndigo/telemetry](../ndigo-telemetry/README.md) — produces the telemetry counters management serves
-- [@ndigo/platform-node](../ndigo-platform-node/README.md) — `SecurityHeadersInterceptor`, attached to management responses by default
+- [@ndigo/platform-node](../ndigo-platform-node/README.md) — `SecurityHeadersRouteHandlerInterceptor`, attached to management responses by default
 
 ## Contributing
 

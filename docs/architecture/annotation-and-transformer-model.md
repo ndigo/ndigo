@@ -86,11 +86,11 @@ A rule pairs a matcher with an interceptor and an optional position:
 
 ```ts
 import { AdviceOrder, hasAnnotation } from '@ndigo/advice';
-import { RetryInterceptor, retry } from '@ndigo/resilience';
+import { RetryMethodInterceptor, retry } from '@ndigo/resilience';
 
 const retryPolicy = {
     when: hasAnnotation(retry),
-    use: new RetryInterceptor(),
+    use: new RetryMethodInterceptor(),
     order: AdviceOrder.Resilience,
 };
 ```
@@ -117,6 +117,12 @@ gets without naming numbers; a rule's own `order` still has the last word.
 
 Use advice for central policy that must be configured, ordered, replaced, or
 disabled per application — retries, transactions, caching, tracing, audit.
+
+Interceptor names state their pipeline: `RetryMethodInterceptor` advises method
+calls, `RetryHTTPInterceptor` plugs into an HTTP client, and
+`CORSRouteHandlerInterceptor` into route handling. Never write "interceptor"
+unqualified in prose when more than one pipeline is in play — name the pipeline
+or the concrete type.
 
 ### Member Transformer
 
@@ -157,11 +163,11 @@ per application, or must apply to classes the method's author does not own.
 
 The shipped decorators map cleanly onto the three mechanisms:
 
-| What you write      | What runs                             | Examples                                                                     |
-| :------------------ | :------------------------------------ | :--------------------------------------------------------------------------- |
-| Annotation only     | A reader, when it looks               | `@getMapping`, `@entity`, `@authenticated`                                   |
-| Annotation + advice | An interceptor around each call       | `@retry` + `RetryInterceptor`, `@transactional` + `TransactionalInterceptor` |
-| Member transformer  | The replacement, from definition time | `@reactive`; a custom `@logged`                                              |
+| What you write      | What runs                             | Examples                                                                                 |
+| :------------------ | :------------------------------------ | :--------------------------------------------------------------------------------------- |
+| Annotation only     | A reader, when it looks               | `@getMapping`, `@entity`, `@authenticated`                                               |
+| Annotation + advice | An interceptor around each call       | `@retry` + `RetryMethodInterceptor`, `@transactional` + `TransactionalMethodInterceptor` |
+| Member transformer  | The replacement, from definition time | `@reactive`; a custom `@logged`                                                          |
 
 The [Decorators](./decorators.md) page is the full catalog by concern.
 
@@ -201,17 +207,17 @@ const auditedService = interceptMethods(new OrderService(), [{ use: audit }]);
 
 ## Coming from Spring, Angular, or Express
 
-| Idea in the ecosystem                          | Ndigo equivalent                               | Divergence                                                                 |
-| :--------------------------------------------- | :--------------------------------------------- | :------------------------------------------------------------------------- |
-| [Spring AOP][spring-aop] `@Aspect` + `@Around` | A `MethodInterceptorRule` with an interceptor  | No aspect class; rules are values, not annotated classes                   |
-| Spring pointcut expression                     | `Matchable<MethodDescriptor>`                  | Predicates are code; no expression parser                                  |
-| [Spring `@Transactional`][spring-tx]           | `@transactional` + `TransactionalInterceptor`  | Joins an open transaction instead of nesting                               |
-| Spring `@Order` / `Ordered`                    | `order` on the rule + `AdviceOrder` bands      | Ordering belongs to the composition, not the advice class                  |
-| [Angular HTTP interceptor][angular-http]       | `HTTPInterceptor`                              | Same idea; phase hooks instead of a single `intercept(req, next)`          |
-| Angular DI-provided interceptor                | Rule with `use` resolved from the context      | Interceptors are context citizens, not module providers by default         |
-| Express/Koa middleware                         | `RouteHandlerInterceptor` or `HTTPInterceptor` | Middleware chains are a pipeline concern; they do not advise class methods |
-| NestJS `@UseInterceptors`                      | Rule registration scoped by `when`             | No per-route decorator array; selection is centralized                     |
-| Java `InvocationHandler`                       | `MethodInterceptor`                            | Same shape; `next` is explicit instead of a reflective `Method.invoke`     |
+| Idea in the ecosystem                          | Ndigo equivalent                                    | Divergence                                                                 |
+| :--------------------------------------------- | :-------------------------------------------------- | :------------------------------------------------------------------------- |
+| [Spring AOP][spring-aop] `@Aspect` + `@Around` | A `MethodInterceptorRule` with an interceptor       | No aspect class; rules are values, not annotated classes                   |
+| Spring pointcut expression                     | `Matchable<MethodDescriptor>`                       | Predicates are code; no expression parser                                  |
+| [Spring `@Transactional`][spring-tx]           | `@transactional` + `TransactionalMethodInterceptor` | Joins an open transaction instead of nesting                               |
+| Spring `@Order` / `Ordered`                    | `order` on the rule + `AdviceOrder` bands           | Ordering belongs to the composition, not the advice class                  |
+| [Angular HTTP interceptor][angular-http]       | `HTTPInterceptor`                                   | Same idea; phase hooks instead of a single `intercept(req, next)`          |
+| Angular DI-provided interceptor                | Rule with `use` resolved from the context           | Interceptors are context citizens, not module providers by default         |
+| Express/Koa middleware                         | `RouteHandlerInterceptor` or `HTTPInterceptor`      | Middleware chains are a pipeline concern; they do not advise class methods |
+| NestJS `@UseInterceptors`                      | Rule registration scoped by `when`                  | No per-route decorator array; selection is centralized                     |
+| Java `InvocationHandler`                       | `MethodInterceptor`                                 | Same shape; `next` is explicit instead of a reflective `Method.invoke`     |
 
 What is deliberately **not** adopted: pointcut languages, introductions
 (inter-type declarations), constructor interception, property get/set

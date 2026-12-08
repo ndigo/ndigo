@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { URLGlobPathMatcher } from '@ndigo/core';
 import type { PathMatcher } from '@ndigo/core';
 import type { Route } from '@ndigo/router';
-import { MappedHandlerInterceptor, type RouteHandlerInterceptor } from '../src/route-handler-interceptor';
+import { MappedRouteHandlerInterceptor, type RouteHandlerInterceptor } from '../src/route-handler-interceptor';
 import { ModelAndView } from '../src/model-and-view';
 
 /** Builds a recording delegate interceptor. */
@@ -14,10 +14,10 @@ const recordingInterceptor = () => {
     return { interceptor, preHandle, postHandle, completeHandle };
 };
 
-describe('MappedHandlerInterceptor', () => {
+describe('MappedRouteHandlerInterceptor', () => {
     test('preHandle always delegates — filtering is chain construction’s job (DSV-DISP-5)', async () => {
         const { interceptor, preHandle } = recordingInterceptor();
-        const wrapper = new MappedHandlerInterceptor(interceptor, ['/admin/**']);
+        const wrapper = new MappedRouteHandlerInterceptor(interceptor, ['/admin/**']);
 
         // A matcher that rejects every path: pre-fix the dead self-match guard
         // consulted it and short-circuited `preHandle` to `true` without ever
@@ -31,7 +31,7 @@ describe('MappedHandlerInterceptor', () => {
 
     test('matches() applies the include patterns for chain construction', () => {
         const { interceptor } = recordingInterceptor();
-        const wrapper = new MappedHandlerInterceptor(interceptor, ['/admin/**']);
+        const wrapper = new MappedRouteHandlerInterceptor(interceptor, ['/admin/**']);
 
         expect(wrapper.matches('/admin/users', new URLGlobPathMatcher())).toBe(true);
         expect(wrapper.matches('/public', new URLGlobPathMatcher())).toBe(false);
@@ -39,7 +39,7 @@ describe('MappedHandlerInterceptor', () => {
 
     test('postHandle and completeHandle delegate unchanged', async () => {
         const { interceptor, postHandle, completeHandle } = recordingInterceptor();
-        const wrapper = new MappedHandlerInterceptor(interceptor, ['/**']);
+        const wrapper = new MappedRouteHandlerInterceptor(interceptor, ['/**']);
         const route = { path: '/x' } as Route;
         const mv = new ModelAndView('view');
 

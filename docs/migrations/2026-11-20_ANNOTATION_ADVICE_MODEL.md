@@ -32,7 +32,7 @@ interceptor:
 // before — selection inside the interceptor
 import { interception, type MethodDescriptor, type MethodInterceptor } from '@ndigo/proxy';
 
-class AuditInterceptor implements MethodInterceptor {
+class AuditMethodInterceptor implements MethodInterceptor {
     matches(method: MethodDescriptor) {
         return method.annotation(audited) !== undefined;
     }
@@ -41,7 +41,7 @@ class AuditInterceptor implements MethodInterceptor {
     }
 }
 
-builder.processors(interception([new AuditInterceptor()]));
+builder.processors(interception([new AuditMethodInterceptor()]));
 ```
 
 ```ts
@@ -50,7 +50,7 @@ import { hasAnnotation, interception, MethodInterceptorRegistry } from '@ndigo/a
 
 const rules = new MethodInterceptorRegistry().add({
     when: hasAnnotation(audited),
-    use: new AuditInterceptor(),
+    use: new AuditMethodInterceptor(),
 });
 
 builder.processors(interception(rules));
@@ -83,15 +83,15 @@ non-enumerable own property on the instance. Three consequences:
 `@cached`, `@traced`, `@counted`, and `@transactional` no longer do anything on
 their own. Each ships an interceptor that must be registered:
 
-| Annotation       | Interceptor                | Band                        |
-| ---------------- | -------------------------- | --------------------------- |
-| `@cached`        | `CachedInterceptor`        | `AdviceOrder.Application`   |
-| `@traced`        | `TracedInterceptor`        | `AdviceOrder.Observability` |
-| `@counted`       | `CountedInterceptor`       | `AdviceOrder.Observability` |
-| `@transactional` | `TransactionalInterceptor` | `AdviceOrder.Transaction`   |
+| Annotation       | Interceptor                      | Band                        |
+| ---------------- | -------------------------------- | --------------------------- |
+| `@cached`        | `CachedMethodInterceptor`        | `AdviceOrder.Application`   |
+| `@traced`        | `TracedMethodInterceptor`        | `AdviceOrder.Observability` |
+| `@counted`       | `CountedMethodInterceptor`       | `AdviceOrder.Observability` |
+| `@transactional` | `TransactionalMethodInterceptor` | `AdviceOrder.Transaction`   |
 
-`TracedInterceptor` and `CountedInterceptor` stay synchronous, so a sync method
-stays sync. `CachedInterceptor` and `TransactionalInterceptor` are async and
+`TracedMethodInterceptor` and `CountedMethodInterceptor` stay synchronous, so a sync method
+stays sync. `CachedMethodInterceptor` and `TransactionalMethodInterceptor` are async and
 make the advised method return a promise.
 
 `@traced` no longer preserves an `:original` metadata entry — nothing wraps the

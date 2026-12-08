@@ -5,7 +5,7 @@ import { MediaTypes } from '@ndigo/core';
 import type { ApplicationContext } from '@ndigo/context';
 import { denialOf, HANDLER_MAPPING, type PreHandleOutcome, type RouteHandlerInterceptor } from '@ndigo/dispatcher';
 import { contentTypeBase, HTTPHeaders, ResponseStatuses } from '@ndigo/http';
-import { CORSInterceptor, getNodeRequest } from '@ndigo/platform-node';
+import { CORSRouteHandlerInterceptor, getNodeRequest } from '@ndigo/platform-node';
 import type { Route } from '@ndigo/router';
 
 /** Methods whose body this API reads as JSON (static membership table). */
@@ -27,7 +27,7 @@ const JSON_BODY_METHODS: Record<string, true> = { POST: true, PUT: true, PATCH: 
  * The denial is finalized by the platform's `finalizeInterceptorDenial` as an
  * RFC 9457 problem document (`{"status":415,"title":"Unsupported Media Type"}`).
  */
-class JSONBodyInterceptor implements RouteHandlerInterceptor {
+class JSONBodyRouteHandlerInterceptor implements RouteHandlerInterceptor {
     /** `415` unless a write verb carries a JSON `Content-Type`. */
     preHandle(route: Route): PreHandleOutcome {
         if (JSON_BODY_METHODS[route.method ?? ''] !== true) {
@@ -61,7 +61,7 @@ class JSONBodyInterceptor implements RouteHandlerInterceptor {
  * response *before* the JSON gate can deny a cross-origin write with `415` —
  * the browser then reads the status instead of reporting a CORS failure.
  *
- * **Framework gap:** `CORSInterceptor` ships in `@ndigo/platform-node`, but
+ * **Framework gap:** `CORSRouteHandlerInterceptor` ships in `@ndigo/platform-node`, but
  * nothing registers it — `NodeAutoConfiguration.handlerMapping()` wires only
  * the security-headers and rate-limit interceptors, so every Ndigo server is
  * same-origin and a browser client on another origin (here the public
@@ -79,10 +79,10 @@ export function applyHttpInterceptors(context: ApplicationContext): void {
     mapping.interceptors.splice(
         0,
         0,
-        new CORSInterceptor({
+        new CORSRouteHandlerInterceptor({
             allowedOrigins: ['*'],
             exposedHeaders: [HTTPHeaders.LOCATION.name],
         }),
-        new JSONBodyInterceptor()
+        new JSONBodyRouteHandlerInterceptor()
     );
 }

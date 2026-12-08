@@ -250,11 +250,11 @@ sustained p99 latency rather than on single spikes.
 by `ManagementAutoConfiguration`. Components that want feature-scoped counters
 from `@counted` can either pass an aggregator explicitly
 (`@counted({ featureAggregator })`) or implement `FeatureMetricAggregatorAware`
-/ be `ApplicationContextAware` — `CountedInterceptor` resolves the aggregator
+/ be `ApplicationContextAware` — `CountedMethodInterceptor` resolves the aggregator
 from the context (or an injected `featureMetricAggregator` property) at call
 time. The declaration itself is inert: a `@counted` method records nothing until
 the instance is advised, so register the rule once
-(`interception([{ when: hasAnnotation(countedCounter), use: new CountedInterceptor() }])`)
+(`interception([{ when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() }])`)
 — see [Resilience & Retries](method-interception-and-resilience.md). `configureTelemetry`
 itself stays process-global: OpenTelemetry registers providers once per process,
 so exporter/sampling configuration is not per-context.

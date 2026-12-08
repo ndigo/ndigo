@@ -7,7 +7,7 @@ import { Constructable } from '@ndigo/core';
 import { NamePathHandlerMapping, RouteHandlerMapping } from '../route-handler-mapping';
 import { RadixMetadataHandlerMapping } from '../radix-metadata-handler-mapping';
 import RouteHandlerExecutionChain from '../route-handler-execution-chain';
-import { MappedHandlerInterceptor, RouteHandlerInterceptor } from '../route-handler-interceptor';
+import { MappedRouteHandlerInterceptor, RouteHandlerInterceptor } from '../route-handler-interceptor';
 import type { PathMatcher } from '@ndigo/core';
 import { Route } from '@ndigo/router';
 import { StrategyInitializer } from './strategy-initializer';
@@ -116,7 +116,7 @@ export const AsRouteHandlerMappingStrategy = <T extends Constructable<StrategyIn
                 };
                 const { interceptors, pathMatcher } = mapping;
                 for (const interceptor of interceptors ?? []) {
-                    if (interceptor instanceof MappedHandlerInterceptor) {
+                    if (interceptor instanceof MappedRouteHandlerInterceptor) {
                         if (interceptor.matches(route.path, pathMatcher)) {
                             fallback.addInterceptor(interceptor.interceptor);
                         }

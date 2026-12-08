@@ -12,7 +12,7 @@ import { InMemoryDataSource } from './data-source';
  *
  * Inject a `TransactionManager` into a service class, declare the boundary
  * with {@link annotations.transactional | transactional}, and advise the
- * instance with `TransactionalInterceptor` — the declaration alone opens
+ * instance with `TransactionalMethodInterceptor` — the declaration alone opens
  * nothing:
  *
  * @example
@@ -31,7 +31,7 @@ import { InMemoryDataSource } from './data-source';
  * }
  *
  * const orders = interceptMethods(new OrderService(tx), [
- *     { when: hasAnnotation(transactionalMethod), use: new TransactionalInterceptor() },
+ *     { when: hasAnnotation(transactionalMethod), use: new TransactionalMethodInterceptor() },
  * ]);
  * ```
  *

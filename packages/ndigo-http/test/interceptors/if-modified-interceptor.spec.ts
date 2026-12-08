@@ -3,9 +3,9 @@
 import { describe, test, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import { eTag, lastModified, server } from '../_worker';
 import { HTTP } from '../../src/http';
-import { IfModifiedInit, IfModifiedInterceptor } from '../../src/interceptors/if-modified-interceptor';
+import { IfModifiedInit, IfModifiedHTTPInterceptor } from '../../src/interceptors/if-modified-interceptor';
 
-class TestIfModifiedInterceptor extends IfModifiedInterceptor {
+class TestIfModifiedInterceptor extends IfModifiedHTTPInterceptor {
     eTagSpy = vi.fn();
     lastModifiedSpy = vi.fn();
 
@@ -35,7 +35,7 @@ class TestIfModifiedInterceptor extends IfModifiedInterceptor {
     }
 }
 
-describe('IfModifiedInterceptor', () => {
+describe('IfModifiedHTTPInterceptor', () => {
     let http: HTTP | undefined;
 
     beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));

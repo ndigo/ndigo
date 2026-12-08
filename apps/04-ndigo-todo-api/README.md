@@ -85,7 +85,7 @@ silently recycled.
 - `ResponseEntity` for exact statuses and the `Location`/`Allow` headers
 - RFC 9457 problem+json error envelopes for `400`/`404`/`405`/`415`/`422`
 - `HEAD` → `GET` fallback and explicit `OPTIONS` mappings
-- The platform's `CORSInterceptor` plus an app-side `JSONBodyInterceptor`
+- The platform's `CORSRouteHandlerInterceptor` plus an app-side `JSONBodyRouteHandlerInterceptor`
   (media-type gate), wired into `HANDLER_MAPPING.interceptors` in
   `src/todo-http-interceptors.ts` — see the framework-gap note below
 - `@ndigo/test` MockHTTP coverage of the public spec runner's checklist
@@ -152,7 +152,7 @@ curl -si -X POST localhost:3030/todos \
 
 ### Framework gap: CORS is not default-on
 
-`@ndigo/platform-node` ships a complete `CORSInterceptor`
+`@ndigo/platform-node` ships a complete `CORSRouteHandlerInterceptor`
 (`packages/ndigo-platform-node/src/cors-interceptor.ts`), but nothing registers
 it: `NodeAutoConfiguration.handlerMapping()` wires only the security-headers and
 rate-limit interceptors, so every Ndigo server is same-origin by default and a

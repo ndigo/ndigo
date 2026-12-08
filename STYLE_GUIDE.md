@@ -1091,11 +1091,17 @@ Ndigo uses role-based suffixes aligned with established enterprise conventions t
 
 **Processing & Handling:**
 
-| Suffix         | Meaning                                                              | Examples                                          |
-| :------------- | :------------------------------------------------------------------- | :------------------------------------------------ |
-| `*Handler`     | Processes requests, events, or commands; orchestrates handling logic | `RouteHandler`, `ErrorHandler`, `EventHandler`    |
-| `*Processor`   | Executes specific operations or transformations; processes inputs    | `EntryProcessor`, `DestructionAwareProcessor`     |
-| `*Interceptor` | Intercepts calls to add cross-cutting concerns (logging, auth, etc.) | `HTTPInterceptor`, `ResponseClassHTTPInterceptor` |
+| Suffix         | Meaning                                                                         | Examples                                                                 |
+| :------------- | :------------------------------------------------------------------------------ | :----------------------------------------------------------------------- |
+| `*Handler`     | Processes requests, events, or commands; orchestrates handling logic            | `RouteHandler`, `ErrorHandler`, `EventHandler`                           |
+| `*Processor`   | Executes specific operations or transformations; processes inputs               | `EntryProcessor`, `DestructionAwareProcessor`                            |
+| `*Interceptor` | Intercepts calls in one pipeline; a concrete name includes the pipeline segment | `HTTPInterceptor`, `RetryHTTPInterceptor`, `CORSRouteHandlerInterceptor` |
+
+**Interceptor naming:** a concrete interceptor is
+`<Concern><Pipeline>Interceptor`, where the pipeline segment is `Method`,
+`HTTP`, `RouteHandler`, `Service`, or `Router` (`RetryHTTPInterceptor`,
+`CachedMethodInterceptor`, `NodeSessionRouteHandlerInterceptor`). The segment is
+never omitted, even when a package exports only one pipeline.
 
 **Adaptation & Translation:**
 

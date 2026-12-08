@@ -55,7 +55,7 @@ function requestOrigin(route: Route, fallback: string): string {
  *
  * Every route answers under `/todos` and ids are the url's trailing segment.
  * Bodies are JSON in and JSON out: a non-JSON `Content-Type` on a write verb is
- * `415` (the pipeline's `JSONBodyInterceptor`), an unparseable JSON body is the
+ * `415` (the pipeline's `JSONBodyRouteHandlerInterceptor`), an unparseable JSON body is the
  * platform's `400` malformed-body problem, and a body that parses but violates
  * the schema is `422`. `HEAD` needs no mapping of its own: the dispatcher falls
  * back from `HEAD` to the `GET` handler and Node suppresses the body while

@@ -11,7 +11,7 @@
  * verifies and `403` when it verifies but lacks the role. The handlers run only
  * after the guard has put the principal in the session bag, so they bind it with
  * `requestSessionValue('principal')` — the same seam
- * `NodeSessionInterceptor` fills for cookie requests.
+ * `NodeSessionRouteHandlerInterceptor` fills for cookie requests.
  */
 import '@tsmetadata/polyfill';
 import { authenticated, authorized, type Principal } from '@ndigo/auth-core';

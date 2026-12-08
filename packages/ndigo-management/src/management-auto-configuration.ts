@@ -8,9 +8,9 @@
  *   serves feature metrics even without a telemetry pull reader — a
  *   registered reader (prometheus exporter) merges on top of the fallback
  * - a {@link HealthRegistry} with the {@link TelemetryHealthIndicator} wired
- * - the `/metrics`, `/health`, `/loggers`, `/env` and `/configprops`
- * controllers — the last three only when the exposure model
- *   includes them, so nothing new is served without operator action
+ * - the `/metrics`, `/health`, `/info`, `/loggers`, `/env` and `/configprops`
+ *   controllers — everything except `/metrics` and `/health` only when the
+ *   exposure model includes it, so nothing new is served without operator action
  *
  * Register alongside `NodeAutoConfiguration` in a Node application:
  *
@@ -42,10 +42,13 @@ import {
     setFallbackMetricSnapshotProvider,
 } from '@ndigo/telemetry';
 import { HealthRegistry } from './health';
+import { InfoRegistry, RuntimeInfoContributor, FrameworkInfoContributor, BuildInfoContributor } from './info';
+import { InfoController } from './info-controller';
 import { MetricsController } from './metrics-controller';
 import { HealthController } from './health-controller';
 import { TelemetryHealthIndicator } from './telemetry-health-indicator';
 import { HEALTH_REGISTRY } from './health-registry-tokens';
+import { INFO_REGISTRY } from './info-registry-tokens';
 import { METRIC_AGGREGATOR } from './metric-aggregator-tokens';
 import { LoggersController } from './loggers-controller';
 import { EnvironmentController } from './environment-controller';
@@ -91,6 +94,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
     readonly #exposure: { include?: string[]; exclude?: string[] } | undefined;
     readonly #configurationClasses: Array<new () => unknown>;
     readonly #prometheusUnitSuffixes: boolean | undefined;
+    readonly #buildInfoPath: string | false;
     readonly #metricAggregator = new FeatureMetricAggregator();
 
     constructor(options: ManagementAutoConfigurationOptions = {}) {
@@ -108,6 +112,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
         this.#redactHealthErrors = options.redactHealthErrors ?? true;
         this.#exposure = options.exposure;
         this.#prometheusUnitSuffixes = options.prometheusUnitSuffixes;
+        this.#buildInfoPath = options.buildInfoPath ?? 'build-info.json';
         // (The controller entries are constructed per entry call below — the
         // container processes the values it receives and dispatches the
         // processed entries, so the mapping never holds raw instances.)
@@ -157,6 +162,33 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
     @entry()
     healthController(): HealthController {
         return new HealthController();
+    }
+
+    /**
+     * The `/info` registry, pre-wired with the runtime and framework
+     * contributors and the optional build-info document.
+     *
+     * @returns The info registry.
+     */
+    @entry(INFO_REGISTRY)
+    infoRegistry(): InfoRegistry {
+        const registry = new InfoRegistry();
+        registry.register(new RuntimeInfoContributor());
+        registry.register(new FrameworkInfoContributor());
+        if (this.#buildInfoPath !== false) {
+            registry.register(new BuildInfoContributor(this.#buildInfoPath));
+        }
+        return registry;
+    }
+
+    /**
+     * Serves `/info`.
+     *
+     * @returns The info controller.
+     */
+    @entry()
+    infoController(): InfoController {
+        return new InfoController(this.#exposure);
     }
 
     /**
@@ -269,6 +301,14 @@ export interface ManagementAutoConfigurationOptions {
      * dashboards or alerts key on the declared instrument names.
      */
     prometheusUnitSuffixes?: boolean;
+    /**
+     * Path to the optional `build-info.json` document served under `/info`,
+     * resolved against `process.cwd()`. Default `'build-info.json'`; set
+     * `false` to disable the built-in build contributor. Only
+     * `app.{name,version}`, `git.{commit,branch,tag,dirty}` and `builtAt`
+     * are projected from the file — any other key is discarded.
+     */
+    buildInfoPath?: string | false;
     /**
      * The `@configurationProperties` classes `/configprops` enumerates
      * (declared keys + conversion types only — values are never read).

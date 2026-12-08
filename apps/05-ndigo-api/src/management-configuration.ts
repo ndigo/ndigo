@@ -1,5 +1,5 @@
 /**
- * Demo wiring: the actuator-parity endpoints (`/loggers`, `/env`,
+ * Demo wiring: the actuator-parity endpoints (`/info`, `/loggers`, `/env`,
  * `/configprops`) run exposed so the ndigo-api demo serves the full
  * management surface; `/configprops` enumerates the app's own
  * `@configurationProperties` classes. The endpoints' exposure is opt-in —

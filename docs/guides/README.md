@@ -175,10 +175,10 @@ moving the file.
 - [Telemetry](telemetry.md) — logging, the OTel span/trace surface,
   metric counters, and the Node/browser wiring.
 - [Management Endpoints](management-endpoints.md) — the actuator-parity
-  surface: `/health` groups and component reads, `/loggers` level
-  inspection + live changes, `/env` with source origins and redaction,
-  `/configprops` (declared keys, never values), and the opt-in exposure model.
-  Reference application: `apps/05-ndigo-api`.
+  surface: `/health` groups (wildcard includes) and component reads, `/info`
+  deployment metadata, `/loggers` level inspection + live changes, `/env` with
+  source origins and redaction, `/configprops` (declared keys, never values),
+  and the opt-in exposure model. Reference application: `apps/05-ndigo-api`.
 - [AI Agents & Streaming](ai-agents.md) — `@ndigo/ai` + `@ndigo/ai-sdk`: a provider-neutral tool loop over the MCP registry, structured output and the adapter contract, SSE streaming, GenAI spans, rate limits, rollout flags, and secrets.
 - [Agent-Facing Surfaces](agent-facing-surfaces.md) — the app→agent
   direction: `@toolMapping`, MCP over stdio and Streamable HTTP, MCP Apps

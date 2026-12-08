@@ -55,6 +55,18 @@ describe('actuator parity demo', () => {
         expect(body.components['telemetry']).toBeDefined();
     });
 
+    test('GET /info serves runtime and framework metadata', async () => {
+        const res = await fetch(`${base}/info`);
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as {
+            runtime: { node: string; platform: string; arch: string };
+            framework: { name: string; version: string };
+        };
+        expect(body.runtime.node).toBe(process.version);
+        expect(body.framework.name).toBe('@ndigo/management');
+        expect(body.framework.version).toMatch(/^\d+\.\d+\.\d+/);
+    });
+
     test('GET /loggers serves the levels index', async () => {
         const res = await fetch(`${base}/loggers`);
         expect(res.status).toBe(200);

@@ -1,6 +1,6 @@
 # Management Endpoints
 
-When an app is running in production, operators need to answer: is it healthy? what are the metrics? can I change a log level without restarting? Ndigo serves health, metrics, logger, and environment endpoints behind one access-guard model, so the security posture from [Authentication & Sessions](authentication-and-sessions.md) applies to all of them.
+When an app is running in production, operators need to answer: is it healthy? what are the metrics? what version is deployed? can I change a log level without restarting? Ndigo serves health, metrics, info, logger, and environment endpoints behind one access-guard model, so the security posture from [Authentication & Sessions](authentication-and-sessions.md) applies to all of them.
 
 **Use for:** exposing health, metrics, and operational endpoints for monitoring.
 
@@ -13,8 +13,9 @@ Everything lives behind `ManagementAutoConfiguration`; the endpoints are open by
 ## What you'll learn
 
 - Enable and expose the management surface.
-- Read health groups and component checks.
+- Read health groups (including wildcard includes) and component checks.
 - Scrape the metrics snapshot.
+- Serve version and build metadata from `/info`.
 - Inspect and change logger levels live.
 - Read env/configprops without leaking values.
 
@@ -28,6 +29,7 @@ endpoints are opt-in, so nothing new is reachable without operator action:
 | :------------ | :--------------------------------------------------------- | :------ |
 | `health`      | aggregate + components + groups                            | on      |
 | `metrics`     | the merged metric plane: Prometheus text + JSON projection | on      |
+| `info`        | runtime, framework, and optional build/git metadata        | off     |
 | `loggers`     | level index, per-logger reads + changes                    | off     |
 | `env`         | property sources with origins                              | off     |
 | `configprops` | declared `@configurationProperties` keys                   | off     |
@@ -124,19 +126,62 @@ checkout.orders{} 7
 (`503` when the aggregate is `DOWN`, `200` otherwise). adds:
 
 - **Groups** — `management.health.groups.<name>.include` lists the component
-  names to aggregate. A group is served at `/health/<group>` with the same
-  shape and status rules as the root document; a group with no registered
-  members answers `404`. Example:
+  names to aggregate. Entries are wildcard patterns (`*` matches any sequence)
+  evaluated against the registered indicators at request time, so `'*'`
+  aggregates every registered indicator and `'db*'` a prefix; exact names keep
+  working. Matches keep registration order and drop duplicates. A group is
+  served at `/health/<group>` with the same shape and status rules as the root
+  document; a group that matches nothing answers `404`. Example:
 
 ```json
-   "management": { "health": { "groups": { "core": { "include": ["telemetry"] } } } }
+   "management": { "health": { "groups": { "core": { "include": ["telemetry", "db*"] } } } }
 ```
 
 - **Components** — `/health/<name>` serves one registered component as a
   one-component aggregate (`{ status, components, timestamp }`); unknown
   names answer `404`. A configured group shadows a same-named component.
 
-## 4. `/loggers` — level inspection and live changes
+## 4. `/info` — deployment metadata
+
+`GET /info` → the merged metadata document. The endpoint is opt-in
+(`include: ['info']` or `'*'`); a disabled endpoint answers `404` like every
+other management route. Built-in contributors always report:
+
+```json
+{
+    "framework": { "name": "@ndigo/management", "version": "0.0.1" },
+    "runtime": { "node": "v26.0.0", "platform": "linux", "arch": "x64" }
+}
+```
+
+The optional `build-info.json` (resolved against `process.cwd()`) adds the
+deployment's own facts:
+
+```json
+{
+    "app": { "name": "ndigo-api", "version": "1.2.3" },
+    "git": { "commit": "abc123", "branch": "main", "tag": "v1.2.3", "dirty": false },
+    "builtAt": "2026-12-08T00:00:00.000Z"
+}
+```
+
+- Only those keys are projected from the file; any other key is **stripped**,
+  so a build file cannot accidentally publish its environment. A missing,
+  malformed, or empty file omits the groups.
+- Point the built-in contributor at another path with
+  `new ManagementAutoConfiguration({ buildInfoPath: 'dist/build-info.json' })`,
+  or disable it with `buildInfoPath: false`.
+- Apps can extend the document by registering an `InfoContributor` on the
+  `INFO_REGISTRY` token. Contributors run concurrently, merge at the root in
+  registration order (later wins on a key collision), and a throwing
+  contributor is omitted — one broken metadata source cannot take the
+  endpoint down.
+
+The payload contains **no environment values, configuration values, paths, or
+credentials** — contributors publish metadata explicitly, the same value-free
+posture `/configprops` codifies.
+
+## 5. `/loggers` — level inspection and live changes
 
 Payloads follow the actuator endpoint:
 
@@ -154,7 +199,7 @@ Levels are **runtime, process-local state**: they apply to every handle for
 the name (including ones handed out before the change), survive global
 threshold changes until cleared, and are lost on restart — no persistence.
 
-## 5. `/env` — property sources
+## 6. `/env` — property sources
 
 `GET /env` → `{ activeProfiles, propertySources }`, sources in precedence
 order with their flattened dotted keys:
@@ -178,7 +223,7 @@ order with their flattened dotted keys:
 - `?toMatch=<term>` filters to sources whose name contains the term plus
   properties whose key starts with it.
 
-## 6. `/configprops` — declared configuration, never values
+## 7. `/configprops` — declared configuration, never values
 
 `GET /configprops` → `{ entries: [{ name, properties: [{ key, type? }] }] }`
 for the `@configurationProperties` classes the app hands over:
@@ -194,11 +239,11 @@ never read**, the same value-free contract `@ndigo/inspect` codifies, so a
 secret cannot leak by construction. Entry names come from the shared key
 prefix (`ROOT` for prefix-less classes).
 
-## 7. Reference
+## 8. Reference
 
 - Schema section: `management` in
   [`@ndigo/boot`'s `application.schema.json`](../../packages/ndigo-boot/schema/application.schema.json)
-  (only `redactHealthErrors` is not read from config files); the
+  (only `redactHealthErrors` and `buildInfoPath` are not read from config files); the
   `telemetry.metricExporter` spec documents the `'prometheus'` literal.
 - Related: [Telemetry](telemetry.md) (telemetry — the metrics backing and the exporter
   knobs), [OpenAPI & API Docs](openapi-and-api-docs.md) (OpenAPI — the same management guard pattern in

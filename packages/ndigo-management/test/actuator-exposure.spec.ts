@@ -13,7 +13,7 @@ import {
 import { ManagementAutoConfiguration } from '../src/management-auto-configuration';
 import { readManagementSettings, resolveExposure, MANAGEMENT_ENDPOINT_IDS } from '../src/management-properties';
 
-const NEW_ENDPOINTS = ['/loggers', '/env', '/configprops'];
+const NEW_ENDPOINTS = ['/info', '/loggers', '/env', '/configprops'];
 
 interface Booted {
     context: MetadataConfigApplicationContext;
@@ -189,7 +189,7 @@ describe('exposure gating', () => {
         afterAll(async () => await booted.adapter.close());
 
         test('every management endpoint serves', async () => {
-            for (const path of ['/health', '/metrics', '/loggers', '/env', '/configprops']) {
+            for (const path of ['/health', '/metrics', '/info', '/loggers', '/env', '/configprops']) {
                 // oxlint-disable-next-line no-await-in-loop -- isolated requests; assertions stay independent.
                 const res = await fetch(`${booted.base}${path}`);
                 expect(res.status, `${path} must serve under include:["*"]`).toBe(200);

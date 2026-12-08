@@ -21,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Management `/info` endpoint (`@ndigo/management`): opt-in deployment metadata
+  assembled by an `InfoRegistry` of `InfoContributor`s — built-in `runtime` and
+  `framework` groups plus the optional `build-info.json` (`app`, `git`,
+  `builtAt`, projected through a schema that strips unknown keys). Contributors
+  merge at the root; a throwing contributor is omitted. No environment or
+  configuration values are served. See the
+  [management endpoints guide](docs/guides/management-endpoints.md#4-info--deployment-metadata).
+- Wildcard health-group includes (`@ndigo/management`): `health.groups.<name>.include`
+  entries are wildcard patterns expanded against the registered indicators at
+  request time — `'*'` selects every indicator and `'db*'` a prefix, while exact
+  names keep working. A group matching nothing still answers `404`. `/sessions`
+  and `/shutdown` stay unbuilt — each has a recorded reason and revisit trigger.
 - Entry-package catalog (`entry-packages.json`): the `@ndigo/*` packages a new
   application installs directly are written down once, the
   [Package Map](docs/architecture/package-map.md) marks them, and `ndigo new`

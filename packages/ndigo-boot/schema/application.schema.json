@@ -93,7 +93,7 @@
     },
     "management": {
       "title": "Management endpoints",
-      "description": "Management endpoint settings — the endpoints.* and health.* keys ARE read from config files by @ndigo/management's readManagementSettings: only /health and /metrics are served unless management.endpoints.exposure.include lists more (loggers, env, configprops are opt-in). redactHealthErrors is a ManagementAutoConfiguration(options) constructor argument, documented here for editor completion only. Extra keys are preserved as config values.",
+      "description": "Management endpoint settings — the endpoints.* and health.* keys ARE read from config files by @ndigo/management's readManagementSettings: only /health and /metrics are served unless management.endpoints.exposure.include lists more (info, loggers, env, configprops are opt-in). redactHealthErrors and buildInfoPath are ManagementAutoConfiguration(options) constructor arguments, documented here for editor completion only. Extra keys are preserved as config values.",
       "type": "object",
       "additionalProperties": { "$ref": "#/$defs/configValue" },
       "properties": {
@@ -107,7 +107,7 @@
                   "type": "array",
                   "items": { "type": "string" },
                   "default": ["health", "metrics"],
-                  "description": "Management endpoint ids to serve: health, metrics, loggers, env, configprops; '*' serves all. Values missing from the set are ignored."
+                  "description": "Management endpoint ids to serve: health, metrics, info, loggers, env, configprops; '*' serves all. Values missing from the set are ignored."
                 },
                 "exclude": {
                   "type": "array",
@@ -133,14 +133,14 @@
           "properties": {
             "groups": {
               "type": "object",
-              "description": "Health groups served at /health/<group>: management.health.groups.<name>.include lists the component names to aggregate.",
+              "description": "Health groups served at /health/<group>: management.health.groups.<name>.include lists wildcard patterns matched against the registered indicator names at request time.",
               "additionalProperties": {
                 "type": "object",
                 "properties": {
                   "include": {
                     "type": "array",
                     "items": { "type": "string" },
-                    "description": "The health components (HealthIndicator names) aggregated by this group."
+                    "description": "Wildcard patterns matched against the registered HealthIndicator names: '*' selects every indicator, 'db*' a prefix, exact names still match. Matches keep registration order; a group matching nothing answers 404."
                   }
                 }
               }
@@ -152,6 +152,11 @@
           "x-ndigo-read-from-config": false,
           "default": true,
           "description": "Whether thrown health-indicator errors are redacted on /health (default true): the status stays DOWN and the component name is preserved, but the exception text is replaced so indicator internals never reach the wire. NOT read from config — a ManagementAutoConfiguration(options) constructor argument."
+        },
+        "buildInfoPath": {
+          "anyOf": [{ "type": "string" }, { "const": false }],
+          "x-ndigo-read-from-config": false,
+          "description": "Path to the optional build-info.json document served by /info, resolved against the working directory (default 'build-info.json'); false disables the built-in build contributor. NOT read from config — a ManagementAutoConfiguration(options) constructor argument."
         }
       }
     }

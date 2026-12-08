@@ -16,6 +16,7 @@ import { z } from 'zod';
 export const MANAGEMENT_ENDPOINT_IDS: readonly string[] = Object.freeze([
     'health',
     'metrics',
+    'info',
     'loggers',
     'env',
     'configprops',
@@ -25,6 +26,7 @@ export const MANAGEMENT_ENDPOINT_IDS: readonly string[] = Object.freeze([
 const ENDPOINT_PATHS: Record<string, string> = Object.freeze({
     health: '/health',
     metrics: '/metrics',
+    info: '/info',
     loggers: '/loggers',
     env: '/env',
     configprops: '/configprops',

@@ -6,8 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { createClient, Client } from '@libsql/client';
 import { drizzle as createDrizzle, LibSQLDatabase } from 'drizzle-orm/libsql';
 import { Constructable } from '@ndigo/core';
-import { getEntityMetadata, isEntity } from '@ndigo/orm';
-import { primaryKeyStorageType, sqliteTypeForColumnType } from './_column-types';
+import { diffProjections, projectEntities } from './schema-snapshot';
 import { TransactionScopedClient } from './_transaction-scoped-client';
 
 export type { LibSQLDatabase } from 'drizzle-orm/libsql';
@@ -139,23 +138,28 @@ export class DrizzleDataSource {
 }
 
 /**
- * Generates the `CREATE TABLE IF NOT EXISTS` statements for the given
- * entities' metadata — the single source of truth for metadata → DDL, shared
- * by {@link DrizzleDataSource.init} (fresh-DB auto-init) and baseline
- * migrations.
+ * Generates the schema DDL for the given entities — the fresh-DB path
+ * ({@link DrizzleDataSource.init} auto-init) and baseline migrations share
+ * one implementation with the migration projector: the statements are
+ * exactly `diffProjections(null, projectEntities(entities)).statements`, so
+ * a fresh database and the first migration build byte-identical schemas.
  *
- * Column storage types follow the shared metadata → SQLite mapping:
- * `int*` → `INTEGER`, `real`/`float`/`double` → `REAL`, `blob` → `BLOB`,
- * everything else → `TEXT`. A primary key derives its storage class from the
- * declared column type; an undeclared generated key stays `INTEGER`
- * (auto-increment) and an undeclared caller-assigned key is `NUMERIC`, so
- * both string and numeric keys round-trip. `AUTOINCREMENT` is only emitted
- * for generated `INTEGER` keys. Non-PK `@generatedColumn` columns are emitted
- * nullable, because `persist()` skips them while undefined.
+ * Per table: the `CREATE TABLE IF NOT EXISTS` (columns with storage types,
+ * PK/generated + autoincrement, nullability, UNIQUE; inline
+ * `FOREIGN KEY (…) REFERENCES …` fragments for owning-side relations whose
+ * target is in the same entity list) followed by the entity's
+ * `CREATE INDEX IF NOT EXISTS` statements.
+ *
+ * A primary key derives its storage class from the declared column type; an
+ * undeclared generated key stays `INTEGER` (auto-increment) and an
+ * undeclared caller-assigned key is `NUMERIC`, so both string and numeric
+ * keys round-trip. `AUTOINCREMENT` is only emitted for generated `INTEGER`
+ * keys. Non-PK `@generatedColumn` columns are emitted nullable, because
+ * `persist()` skips them while undefined.
  *
  * @param entities - The entity classes declared with `@ndigo/orm` decorators.
- * @returns One statement per entity with declared columns; entities with no
- *   columns contribute nothing.
+ * @returns One create statement per entity with declared columns plus its
+ *   index statements; entities with no columns contribute nothing.
  *
  * @example
  * ```ts
@@ -163,49 +167,5 @@ export class DrizzleDataSource {
  * ```
  */
 export function createTableStatements(entities: Constructable[]): string[] {
-    const statements: string[] = [];
-
-    for (const entityClass of entities) {
-        if (!isEntity(entityClass)) continue;
-
-        const meta = getEntityMetadata(entityClass);
-        const tableName = meta.entityName;
-        const columns: string[] = [];
-
-        for (const col of meta.columns) {
-            const parts: string[] = [`"${col.columnName}"`];
-            const isPk = col.fieldName === meta.primaryColumn;
-            const isGenerated = meta.generatedColumns.includes(col.fieldName);
-
-            // Primary keys resolve their storage class separately: declared
-            // type first, then the generated/caller-assigned defaults.
-            const sqlType = isPk ? primaryKeyStorageType(col.type, isGenerated) : sqliteTypeForColumnType(col.type);
-
-            parts.push(sqlType);
-
-            if (isPk) {
-                parts.push('PRIMARY KEY');
-                if (isGenerated && sqlType === 'INTEGER') {
-                    parts.push('AUTOINCREMENT');
-                }
-            }
-
-            if (col.nullable === true || (!isPk && isGenerated)) {
-                // Non-PK `@generatedColumn` columns are nullable: `persist()` skips
-                // them while undefined, so NOT NULL would reject the insert
-                //
-                parts.push('NULL');
-            } else if (!isPk) {
-                parts.push('NOT NULL');
-            }
-
-            columns.push(parts.join(' '));
-        }
-
-        if (columns.length > 0) {
-            statements.push(`CREATE TABLE IF NOT EXISTS "${tableName}" (\n  ${columns.join(',\n  ')}\n)`);
-        }
-    }
-
-    return statements;
+    return diffProjections(null, projectEntities(entities)).statements;
 }

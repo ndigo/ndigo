@@ -1,6 +1,6 @@
 # Ndigo ORM
 
-> Repository and data mapper persistence abstractions for Ndigo — entities, columns, and Zod schema derivation backed by in-memory or SQL adapters.
+> Repository and data mapper persistence abstractions for Ndigo — entities, columns, constraints, and Zod schema derivation backed by in-memory or SQL adapters.
 
 Ndigo ORM provides repository and data mapper persistence abstractions for Ndigo. Entities map through `@entity`, `@column`, `@primaryColumn`, and `@generatedColumn` to a `DataSource`/`EntityManager`/`Repository`/`UnitOfWork` object graph, backed by in-memory implementations (`InMemoryDataSource`, `InMemoryEntityManager`, `InMemoryRepository`, `InMemoryUnitOfWork`) intended for development and testing workflows.
 
@@ -78,6 +78,11 @@ import { validatedBody } from '@ndigo/dispatcher';
 ```
 
 Unvalidated create bodies are rejected with a 422 problem document carrying the structured issues; the same schema family drives Drizzle table + select schemas via `@ndigo/orm-drizzle`. Guide: [`docs/guides/request-validation.md`](../../docs/guides/request-validation.md).
+
+DDL facts ride the decorators too: `@column({ unique: true })` marks a
+column UNIQUE and `@index(name?)` declares a single-column index (default
+name `<table>_<column>_idx`). Both are consumed by the migration projector
+(`@ndigo/orm-drizzle`) — queries and the in-memory backend ignore them.
 
 ## API
 

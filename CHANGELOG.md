@@ -21,6 +21,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Migration generation for declared constraints (`@ndigo/orm`,
+  `@ndigo/orm-drizzle`): the committed schema snapshot advances to
+  `predicate: 2` and projects the foreign key an owning relation implies
+  (`@manyToOne`/`@oneToOne` with a declared join column),
+  `@column({ unique: true })`, and single-column `@index()` definitions
+  (default name `<table>_<column>_idx`). Generated migrations emit the
+  matching DDL — inline `UNIQUE`/`FOREIGN KEY` fragments and idempotent
+  `CREATE INDEX` statements — and a fresh database builds the same schema by
+  construction (`createTableStatements` shares the projector). Constraint
+  changes SQLite cannot `ALTER` (FK add/remove/retarget on existing columns,
+  UNIQUE flips, added NOT NULL or UNIQUE columns) still route to the
+  hand-written report, and older predicate-1 snapshots upgrade in place.
+  CHECK constraints and composite indexes stay hand-written. See
+  [ORM & Migrations](docs/guides/orm-and-migrations.md#the-fidelity-ceiling).
+- `@index` decorator (`@ndigo/orm`): marks a `@column` field as carrying a
+  single-column index, with an optional explicit name. DDL-only — runtime
+  queries and the in-memory backend are unaffected.
 - Management `/info` endpoint (`@ndigo/management`): opt-in deployment metadata
   assembled by an `InfoRegistry` of `InfoContributor`s — built-in `runtime` and
   `framework` groups plus the optional `build-info.json` (`app`, `git`,
@@ -793,6 +810,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/orm-drizzle`: the migration projector no longer emits
+  `ALTER TABLE … ADD COLUMN … NOT NULL` without a default — SQLite rejects
+  it ("NOT NULL requires a default other than NULL"), so the statement class
+  moves to the unsupported report and the operator hand-writes the migration
+  with the backfill `DEFAULT` of their choosing. Added nullable columns
+  still emit; the entry first shipped as part of the predicate-2 constraint
+  work.
 - `@ndigo/context`: `ApplicationContextAware` now exposes the injected
   `applicationContext` property in the public type, so an
   `AsApplicationContextAware` entry can resolve context values without a cast.

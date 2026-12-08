@@ -8,12 +8,14 @@ import {
     entityHooksSpec,
     entitySpec,
     generatedColumnsSpec,
+    indexesSpec,
     primarySpec,
     relationsSpec,
 } from './_constants';
 import {
     ColumnDefinition,
     ColumnOptions,
+    IndexDefinition,
     RelationDefinition,
     RelationKind,
     EntityHookDefinition,
@@ -58,8 +60,43 @@ export function column(options?: ColumnOptions) {
             columnName: options?.name ?? String(context.name),
             type: options?.type,
             nullable: options?.nullable,
+            unique: options?.unique,
             schema: options?.schema,
         } satisfies ColumnDefinition);
+    };
+}
+
+/**
+ * Marks a `@column` field as carrying a single-column index.
+ *
+ * The name defaults to `<table>_<column>_idx`; pass one explicitly when the
+ * default collides (SQLite index names are schema-global). The projector
+ * (`@ndigo/orm-drizzle`) renders the index as
+ * `CREATE INDEX IF NOT EXISTS "name" ON "table" ("column")` and diffs it like
+ * any other constraint; runtime queries are unaffected. Composite indexes
+ * stay hand-written migration SQL.
+ *
+ * @param name - The explicit index name override.
+ *
+ * @example
+ * ```typescript
+ * @entity('emails')
+ * class Email {
+ *   @primaryColumn() @generatedColumn()
+ *   id: number;
+ *
+ *   @index()
+ *   @column({ unique: true })
+ *   address: string;
+ * }
+ * ```
+ */
+export function index(name?: string) {
+    return function (_value: undefined, context: ClassFieldDecoratorContext): void {
+        appendMetadata(context.metadata, indexesSpec.key, {
+            fieldName: String(context.name),
+            name,
+        } satisfies IndexDefinition);
     };
 }
 

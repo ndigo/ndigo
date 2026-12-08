@@ -24,13 +24,13 @@ Everything lives behind `ManagementAutoConfiguration`; the endpoints are open by
 default posture: **only `/health` and `/metrics` are served**. The other
 endpoints are opt-in, so nothing new is reachable without operator action:
 
-| Endpoint id   | Serves                                                | Default |
-| :------------ | :---------------------------------------------------- | :------ |
-| `health`      | aggregate + components + groups                       | on      |
-| `metrics`     | the meter snapshot: Prometheus text + JSON projection | on      |
-| `loggers`     | level index, per-logger reads + changes               | off     |
-| `env`         | property sources with origins                         | off     |
-| `configprops` | declared `@configurationProperties` keys              | off     |
+| Endpoint id   | Serves                                                     | Default |
+| :------------ | :--------------------------------------------------------- | :------ |
+| `health`      | aggregate + components + groups                            | on      |
+| `metrics`     | the merged metric plane: Prometheus text + JSON projection | on      |
+| `loggers`     | level index, per-logger reads + changes                    | off     |
+| `env`         | property sources with origins                              | off     |
+| `configprops` | declared `@configurationProperties` keys                   | off     |
 
 Configure exposure in `config/application.json`:
 
@@ -61,13 +61,15 @@ A disabled endpoint answers `404`; it is never half-armed. When an
 > telemetry — the same posture applies once a Prometheus exporter is
 > configured.
 
-## 2. `/metrics` — the meter snapshot
+## 2. `/metrics` — the merged metric plane
 
-`/metrics` is the **pull view over the OpenTelemetry meter provider**: one
-snapshot, two wire forms. Registering
+`/metrics` is the **pull view over every registered metric source**: the
+OpenTelemetry meter snapshot and the management feature aggregator, one
+plane, two wire forms. Registering
 [`ManagementAutoConfiguration`](../../packages/ndigo-management/README.md)
-serves it; configuring `metricExporter: 'prometheus'` ([Telemetry](telemetry.md) §3)
-registers the reader that backs it — neither needs the other to boot.
+serves it and installs the feature-aggregator fallback; configuring
+`metricExporter: 'prometheus'` ([Telemetry](telemetry.md) §3) registers the
+meter reader on top — neither needs the other to boot.
 
 - **Prometheus text by default.** `GET /metrics` returns the exposition
   document (`Content-Type: text/plain; version=0.0.4`) — the contract a
@@ -80,22 +82,28 @@ registers the reader that backs it — neither needs the other to boot.
   `prometheusUnitSuffixes: false` on the auto-configuration) when existing
   dashboards key on the unsuffixed names.
 - **JSON projection on explicit accept.** `Accept: application/json` (or
-  any `application/*+json` type) returns the same snapshot as
+  any `application/*+json` type) returns the same snapshots as
   `{ metrics: { <name>: { type, unit, description?, points } } }`.
-- **No telemetry → feature-aggregator fallback (REV-003).** Without a
-  registered pull reader (no `configureTelemetry` /
-  `metricExporter: 'prometheus'`), the endpoint serves
-  `ManagementAutoConfiguration`'s feature aggregator: counters/gauges/
-  durations from `counted` / `FeatureMetricAggregator` render as
-  `{feature}.{name}` snapshots (durations as the histogram count/sum pair).
-  With neither a reader nor the auto-configuration present, the endpoint
-  answers `{ "error": "No metric source wired" }`.
+- **Feature counters are always merged.** The auto-configuration's feature
+  aggregator renders counters/gauges/durations from `counted` /
+  `FeatureMetricAggregator` as `{feature}.{name}` snapshots (durations as
+  the histogram count/sum pair) underneath every registered source. A pull
+  reader no longer hides them. With neither a source nor the
+  auto-configuration present, the endpoint answers
+  `{ "error": "No metric source wired" }`.
+- **A repeated name merges across sources.** The newest registration
+  outranks earlier ones, and the fallback sits underneath all of them. One
+  declaration survives: every distinct attribute series keeps its point, an
+  exact duplicate series keeps the higher-precedence value, and
+  `type` / `unit` / `description` come from the higher-precedence source.
+  `sum` and `gauge` merge as scalars; histogram + histogram merges
+  point-by-point; a scalar/histogram conflict keeps the higher-precedence
+  kind and drops the incompatible points.
 
-The view is per-request: every scrape re-collects from the
-`MeterProvider`, so the endpoint always shows live aggregated state and
-needs no periodic flush. The pre- `{ features }` aggregator document is
-gone — `/metrics` and the exported stream are the same data by
-construction.
+The view is per-request: every scrape re-collects from each registered
+source (newest first) plus the fallback and merges them, so the endpoint
+always shows live aggregated state and needs no periodic flush. The pre-
+`{ features }` aggregator document is gone.
 
 Example (a scoped scrape):
 
@@ -106,6 +114,8 @@ curl -s localhost:8080/metrics
 http.server.request.duration_seconds_count{http.request.method="GET",http.response.status_code=200} 42
 # TYPE http.server.request.duration_seconds_sum gauge
 http.server.request.duration_seconds_sum{http.request.method="GET",http.response.status_code=200} 1.53
+# TYPE checkout.orders counter
+checkout.orders{} 7
 ```
 
 ## 3. `/health` — groups and components

@@ -98,7 +98,7 @@ describe('ndigo-telemetry-lab scheduled ticker', () => {
         expect(outcome.units).toBe(1);
         expect(ticker.ticks).toBe(1);
 
-        // Pull view: the feature aggregator `GET /metrics` serializes.
+        // Pull view: the feature aggregator `/metrics` merges into the metric plane.
         const feature = aggregator.getFeatureMetrics(LAB_FEATURE);
         expect(feature?.counters.get('scheduled.ticks')).toBe(1);
         expect(feature?.counters.get('work.units')).toBe(1);

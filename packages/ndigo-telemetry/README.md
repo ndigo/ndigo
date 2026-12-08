@@ -77,7 +77,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 [`src/index.ts`](src/index.ts);
 
 - **Logging** — `getLogger`, logger abstraction with threshold filtering
-- **Metrics** — `FeatureMetricAggregator`, `@counted`/`CountedInterceptor`, the metric snapshot model (`MetricSnapshot`/`MetricSnapshotProvider` registry) and the Prometheus-text / JSON renderers the management `/metrics` endpoint serves — exposition names carry the Prometheus unit suffix (`prometheusUnitSuffix`, toggle with `PrometheusTextOptions.unitSuffixes`)
+- **Metrics** — `FeatureMetricAggregator`, `@counted`/`CountedInterceptor`, the metric snapshot model and provider stack (`registerMetricSnapshotProvider` / `unregisterMetricSnapshotProvider` / `getMetricSnapshotProvider`, merged newest-first), and the Prometheus-text / JSON renderers the management `/metrics` endpoint serves — exposition names carry the Prometheus unit suffix (`prometheusUnitSuffix`, toggle with `PrometheusTextOptions.unitSuffixes`)
 - **Context integration** — `FEATURE_METRIC_AGGREGATOR` token and
   `FeatureMetricAggregatorAware` / `AsFeatureMetricAggregatorAware` /
   `likeFeatureMetricAggregatorAware` for receiving the aggregator registered by

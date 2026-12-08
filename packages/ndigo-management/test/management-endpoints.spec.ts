@@ -99,6 +99,10 @@ describe('ManagementAutoConfiguration endpoints', () => {
         expect(body).toContain('http.server.request.duration_seconds_count{method="GET"} 2');
         expect(body).toContain('# TYPE http.server.request.duration_seconds_sum gauge');
         expect(body).toContain('http.server.request.duration_seconds_sum{method="GET"} 0.51');
+        // The management auto-configuration's feature aggregator is merged
+        // underneath the registered snapshot source, not replaced by it.
+        expect(body).toContain('# TYPE todo.mountCount counter');
+        expect(body).toContain('todo.mountCount{} 1');
     });
 
     test('GET /metrics serves the meter-derived JSON projection on an explicit JSON accept', async () => {
@@ -136,6 +140,11 @@ describe('ManagementAutoConfiguration endpoints', () => {
             { count: 2, low: 0, high: 0.005 },
             { count: 0, low: 0.005, high: 0.01 },
         ]);
+        expect(body.metrics['todo.mountCount']).toEqual({
+            type: 'sum',
+            unit: '',
+            points: [{ attributes: {}, value: 1 }],
+        });
     });
 
     test('GET /health reports UP with the telemetry component', async () => {
@@ -206,12 +215,12 @@ describe('GET /metrics unit-suffix opt-out', () => {
     });
 });
 
-describe('GET /metrics with the aggregator-backed fallback (REV-003)', () => {
+describe('GET /metrics with the aggregator-backed fallback', () => {
     let base: string;
 
     beforeAll(async () => {
         // No telemetry pull reader registered: the management auto-config's
-        // feature aggregator is the snapshot source (REV-003).
+        // feature aggregator is the snapshot source.
         unregisterMetricSnapshotProvider();
 
         const context = new MetadataConfigApplicationContext('management-fallback');
@@ -251,8 +260,8 @@ describe('GET /metrics with the aggregator-backed fallback (REV-003)', () => {
         expect(body).toContain('# TYPE gate.latencyMs_sum gauge');
     });
 
-    test('a registered pull reader still wins over the fallback', async () => {
-        registerMetricSnapshotProvider({
+    test('a registered pull reader merges with the fallback instead of hiding it', async () => {
+        const reader = {
             snapshot: async (): Promise<readonly MetricSnapshot[]> => [
                 {
                     name: 'api.request.count',
@@ -262,22 +271,65 @@ describe('GET /metrics with the aggregator-backed fallback (REV-003)', () => {
                     points: [{ attributes: {}, value: { kind: 'scalar', value: 3 } }],
                 },
             ],
-        });
+        };
+        registerMetricSnapshotProvider(reader);
         try {
             const res = await fetch(`${base}/metrics`);
             expect(res.status).toBe(200);
             const body = await res.text();
             expect(body).toContain('# TYPE api.request.count counter');
-            expect(body).not.toContain('gate.opens');
+            expect(body).toContain('# TYPE gate.opens counter');
         } finally {
-            unregisterMetricSnapshotProvider();
+            unregisterMetricSnapshotProvider(reader);
+        }
+
+        // Removing exactly that registration restores the fallback-only plane.
+        const restored = await fetch(`${base}/metrics`);
+        const restoredBody = await restored.text();
+        expect(restoredBody).not.toContain('api.request.count');
+        expect(restoredBody).toContain('# TYPE gate.opens counter');
+    });
+
+    test('a name collision merges points and keeps the reader metadata', async () => {
+        const reader = {
+            snapshot: async (): Promise<readonly MetricSnapshot[]> => [
+                {
+                    name: 'gate.opens',
+                    description: 'Reader view',
+                    unit: '',
+                    type: 'sum',
+                    points: [{ attributes: { source: 'reader' }, value: { kind: 'scalar', value: 9 } }],
+                },
+            ],
+        };
+        registerMetricSnapshotProvider(reader);
+        try {
+            const res = await fetch(`${base}/metrics`);
+            const body = await res.text();
+            // One declaration, both attribute series, reader metadata.
+            expect(body.match(/# TYPE gate\.opens counter/g)).toHaveLength(1);
+            expect(body).toContain('# HELP gate.opens Reader view');
+            expect(body).toContain('gate.opens{source="reader"} 9');
+            expect(body).toContain('gate.opens{} 2');
+
+            const json = await fetch(`${base}/metrics`, { headers: { Accept: 'application/json' } });
+            const projected = (await json.json()) as {
+                metrics: Record<string, { description?: string; points: unknown[] }>;
+            };
+            expect(projected.metrics['gate.opens']?.description).toBe('Reader view');
+            expect(projected.metrics['gate.opens']?.points).toEqual([
+                { attributes: { source: 'reader' }, value: 9 },
+                { attributes: {}, value: 2 },
+            ]);
+        } finally {
+            unregisterMetricSnapshotProvider(reader);
         }
     });
 
     test('the bare controller still answers the error document with no source anywhere', async () => {
-        // No management auto-configuration, no telemetry: the current slot
-        // and the fallback are both clear, so the documented error document
-        // answers instead of a 500.
+        // No management auto-configuration, no telemetry: the stack and the
+        // fallback are both clear, so the documented error document answers
+        // instead of a 500.
         unregisterMetricSnapshotProvider();
         setFallbackMetricSnapshotProvider(undefined);
         const controller = new MetricsController();

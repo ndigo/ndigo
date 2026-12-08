@@ -460,6 +460,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@ndigo/telemetry` / `@ndigo/management`: metric snapshot providers now
+  stack instead of replacing each other — every registered source merges with
+  the management feature-aggregator fallback into one `/metrics` plane, newest
+  registration first. A repeated metric name merges its attribute series, keeps
+  the higher-precedence value for an exact duplicate, and takes
+  `type`/`unit`/`description` from the higher-precedence source.
+  `unregisterMetricSnapshotProvider(provider)` removes one registration and
+  restores the previous source; the no-argument form still clears the stack.
 - `@ndigo/telemetry` / `@ndigo/management`: `/metrics` Prometheus exposition
   names carry the unit suffix Prometheus conventions derive from the meter
   unit — `s` → `_seconds`, `By` → `_bytes`, annotation units add none — so the

@@ -8,6 +8,7 @@
  * the registry per request).
  */
 import type { AttributeValue } from '@opentelemetry/api';
+import { mergeMetricSnapshots } from './_metric-snapshot-merge';
 
 /**
  * One aggregated histogram bucket: `count` occurrences in `[low, high)`.
@@ -97,25 +98,45 @@ export interface MetricSnapshotProvider {
     snapshot(): Promise<readonly MetricSnapshot[]>;
 }
 
-// Single-slot registry, mirroring OTel's global-provider pattern:
+// Provider stack, mirroring OTel's global-provider pattern:
 // `configureTelemetry` registers the SDK reader after `sdk.start()`, and the
-// `/metrics` controller reads it per request — zero wiring between the two
-// auto-configurations, the same story `FeatureMetricAggregator` had via
-// context tokens.
+// `/metrics` controller reads the merged plane per request — zero wiring
+// between the two auto-configurations, the same story
+// `FeatureMetricAggregator` had via context tokens.
 //
-// A *fallback* slot (REV-003) sits underneath the current slot: the
-// management auto-configuration installs its feature aggregator there, so
-// `/metrics` serves feature counters even when no telemetry pipeline (pull
-// reader) is configured. A registered current provider (e.g. the
-// telemetry reader) always wins over the fallback; unregistering the
-// current slot falls back instead of returning `undefined`.
+// Registrations stack newest-first: a later registration outranks earlier
+// ones. A *fallback* slot sits underneath the whole stack:
+// `ManagementAutoConfiguration` installs its feature aggregator there, so
+// `/metrics` serves feature counters and merges any telemetry reader on top
+// instead of hiding one behind the other.
 
-let current: MetricSnapshotProvider | undefined;
+let stack: MetricSnapshotProvider[] = [];
 let fallback: MetricSnapshotProvider | undefined;
 
+const composite: MetricSnapshotProvider = {
+    async snapshot(): Promise<readonly MetricSnapshot[]> {
+        const sources: MetricSnapshotProvider[] = [];
+
+        for (let index = stack.length - 1; index >= 0; index--) {
+            sources.push(stack[index]);
+        }
+
+        if (fallback !== undefined) {
+            sources.push(fallback);
+        }
+
+        if (sources.length === 0) {
+            return [];
+        }
+
+        return mergeMetricSnapshots(await Promise.all(sources.map(async (source) => source.snapshot())));
+    },
+};
+
 /**
- * Registers the process's metric snapshot source, replacing any previous
- * registration (hot reload, tests).
+ * Registers a metric snapshot source on top of the provider stack: the
+ * newest registration outranks earlier ones. Registering the same provider
+ * instance again moves it to the top instead of duplicating it.
  *
  * @param provider - The provider to register (e.g. a bound `PrometheusMetricReader`).
  *
@@ -125,26 +146,46 @@ let fallback: MetricSnapshotProvider | undefined;
  * ```
  */
 export function registerMetricSnapshotProvider(provider: MetricSnapshotProvider): void {
-    current = provider;
+    const index = stack.indexOf(provider);
+
+    if (index >= 0) {
+        stack.splice(index, 1);
+    }
+
+    stack.push(provider);
 }
 
 /**
- * Clears the registered metric snapshot source — the fallback slot (when
- * set) now answers.
+ * Removes a metric snapshot source from the stack. With a provider, exactly
+ * that registration is removed (an unknown provider is ignored) and the
+ * previous registration becomes the highest-precedence source again;
+ * without one, every registration is cleared. The fallback slot is untouched
+ * either way.
+ *
+ * @param provider - The provider to remove, or omitted to clear the stack.
  *
  * @example
  * ```ts
  * unregisterMetricSnapshotProvider();
  * ```
  */
-export function unregisterMetricSnapshotProvider(): void {
-    current = undefined;
+export function unregisterMetricSnapshotProvider(provider?: MetricSnapshotProvider): void {
+    if (provider === undefined) {
+        stack = [];
+        return;
+    }
+
+    const index = stack.indexOf(provider);
+
+    if (index >= 0) {
+        stack.splice(index, 1);
+    }
 }
 
 /**
  * Sets or clears the fallback metric snapshot source: the
  * aggregator-backed provider `ManagementAutoConfiguration` installs as the
- * no-telemetry default. `undefined` clears.
+ * lowest-precedence source. `undefined` clears.
  *
  * @param provider - The fallback provider, or `undefined` to clear.
  *
@@ -158,12 +199,14 @@ export function setFallbackMetricSnapshotProvider(provider: MetricSnapshotProvid
 }
 
 /**
- * Returns the metric snapshot source: the registered current provider when
- * present, else the fallback, else `undefined` (no telemetry configured and
- * no auto-configuration — the `/metrics` endpoint answers its "no metric
- * source" document).
+ * Returns the merged metric snapshot source: one stable provider over the
+ * active registrations (newest first) and the fallback, or `undefined` when
+ * neither exists (no telemetry configured and no auto-configuration — the
+ * `/metrics` endpoint answers its "no metric source" document). The provider
+ * collects every source per scrape, so registrations made later are picked
+ * up without fetching it again.
  *
- * @returns The active snapshot provider, or `undefined`.
+ * @returns The merged snapshot provider, or `undefined`.
  *
  * @example
  * ```ts
@@ -171,5 +214,5 @@ export function setFallbackMetricSnapshotProvider(provider: MetricSnapshotProvid
  * ```
  */
 export function getMetricSnapshotProvider(): MetricSnapshotProvider | undefined {
-    return current ?? fallback;
+    return stack.length === 0 && fallback === undefined ? undefined : composite;
 }

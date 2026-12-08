@@ -1,12 +1,7 @@
 /**
  */
 import { describe, expect, it } from 'vitest';
-import {
-    MetricSnapshot,
-    getMetricSnapshotProvider,
-    registerMetricSnapshotProvider,
-    unregisterMetricSnapshotProvider,
-} from '../src/metrics/metric-snapshot';
+import { MetricSnapshot } from '../src/metrics/metric-snapshot';
 import { renderMetricJson } from '../src/metrics/metric-json';
 import {
     prometheusUnitSuffix,
@@ -292,35 +287,5 @@ describe('renderMetricJson', () => {
             unit: '',
             points: [{ attributes: { name: 'write' }, value: 5 }],
         });
-    });
-});
-
-describe('metric snapshot provider registry', () => {
-    it('returns undefined before any registration and after unregister', () => {
-        unregisterMetricSnapshotProvider();
-
-        expect(getMetricSnapshotProvider()).toBeUndefined();
-
-        const provider = { snapshot: async (): Promise<readonly MetricSnapshot[]> => [counterSnapshot()] };
-        registerMetricSnapshotProvider(provider);
-
-        expect(getMetricSnapshotProvider()).toBe(provider);
-
-        unregisterMetricSnapshotProvider();
-
-        expect(getMetricSnapshotProvider()).toBeUndefined();
-    });
-
-    it('lets a later registration replace an earlier one', () => {
-        unregisterMetricSnapshotProvider();
-
-        const first = { snapshot: async (): Promise<readonly MetricSnapshot[]> => [] };
-        const second = { snapshot: async (): Promise<readonly MetricSnapshot[]> => [] };
-        registerMetricSnapshotProvider(first);
-        registerMetricSnapshotProvider(second);
-
-        expect(getMetricSnapshotProvider()).toBe(second);
-
-        unregisterMetricSnapshotProvider();
     });
 });

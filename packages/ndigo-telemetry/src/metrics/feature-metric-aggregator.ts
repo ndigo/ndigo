@@ -290,8 +290,8 @@ export class FeatureMetricAggregator {
  * The aggregator as a {@link MetricSnapshotProvider}: projects the
  * tracked features into the snapshot model the `/metrics` endpoint serves.
  * Installed by `ManagementAutoConfiguration` as the *fallback* snapshot
- * source, so feature counters are served even when no telemetry pipeline
- * (pull reader) is configured — a registered current provider always wins.
+ * source, so feature counters are merged into `/metrics` even when no
+ * telemetry pipeline (pull reader) is configured.
  *
  * Projection rules:
  * - counters → `sum` snapshots, gauges → `gauge` snapshots, both named
@@ -299,9 +299,10 @@ export class FeatureMetricAggregator {
  * - durations → `histogram` snapshots (count/sum/min/max, no buckets — the
  *   raw samples are summarized, not bucketed), so the Prometheus view
  *   projects the `_count` counter + `_sum` gauge pair;
- * - name collisions within one snapshot (same feature + metric name across
- *   two kinds) keep the first entry — the wire views key by name, so a
- *   duplicate would clobber in the JSON view.
+ * - name collisions within this provider (same feature + metric name across
+ *   two kinds) keep the first entry — the registry's merge is what combines
+ *   names across providers; within one projection a duplicate series would
+ *   otherwise repeat in the merged plane.
  *
  * @example
  * ```ts

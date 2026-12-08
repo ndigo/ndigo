@@ -273,9 +273,10 @@ export function configureTelemetry(config: TelemetryConfig) {
 
     sdk.start();
 
-    // The pull reader becomes the process's metric snapshot source
-    // (single slot, last registration wins) — `@ndigo/management`'s `/metrics`
-    // endpoint reads it per request with zero wiring.
+    // The pull reader joins the process's metric snapshot stack — the newest
+    // registration outranks earlier ones, and `@ndigo/management`'s
+    // `/metrics` endpoint merges it with the feature-aggregator fallback per
+    // request with zero wiring.
     if (prometheusReader !== undefined) {
         registerMetricSnapshotProvider(prometheusReader);
     }

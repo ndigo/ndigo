@@ -3,8 +3,8 @@
  * views the demo contrasts:
  *
  * - **pull** — every observation is mirrored into the context-level
- * `FeatureMetricAggregator`, which is what `GET /metrics`
- *   serializes (`@ndigo/management`).
+ * `FeatureMetricAggregator`, which `GET /metrics` merges into its metric
+ *   plane (`@ndigo/management`).
  * - **push** — the instrumented methods carry `@counted` (see
  *   {@link WorkService}/{@link LabTicker}), which records an OpenTelemetry
  *   counter that the configured metric exporter ships to the collector.
@@ -17,7 +17,7 @@ import type { ApplicationContext, ApplicationContextAware } from '@ndigo/context
 import { METRIC_AGGREGATOR } from '@ndigo/management';
 import type { DurationSummary, FeatureMetricAggregator } from '@ndigo/telemetry';
 
-/** The `/metrics` feature name every lab counter is filed under. */
+/** The feature name every lab metric is filed under; `/metrics` projects it as `telemetry-lab.*`. */
 export const LAB_FEATURE = 'telemetry-lab';
 
 /**

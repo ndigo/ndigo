@@ -132,7 +132,7 @@ Expose the management surface deliberately ([Management Endpoints](management-en
 
 - `GET /health` — liveness/readiness groups; use a component check for the
   database/Redis when the app cannot serve without it.
-- `GET /metrics` — the meter snapshot (Prometheus text if configured); scrape
+- `GET /metrics` — the merged metric plane (Prometheus text by default); scrape
   it from the platform, not the public internet.
 - `GET /loggers`, `/env`, `/configprops` — opt-in operational reads; guard them
   or keep them off the public listener.

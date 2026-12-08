@@ -75,9 +75,10 @@ NDIGO_TELEMETRY_METRIC_EXPORTER=prometheus PORT=3090 pnpm start
 ```
 
 `NDIGO_TELEMETRY_METRIC_EXPORTER=prometheus` overrides the **metric** signal
-only (winning over the OTLP endpoint): the pull reader backs
-`GET /metrics` in the Prometheus text exposition format — the scrape
-contract — with the JSON projection on `Accept: application/json`:
+only (winning over the OTLP endpoint): the pull reader joins the merged
+`GET /metrics` plane, served in the Prometheus text exposition format —
+the scrape contract — with the JSON projection on
+`Accept: application/json`:
 
 ```bash
 curl -s localhost:3090/metrics       # text/plain; version=0.0.4
@@ -86,7 +87,8 @@ curl -s -H 'Accept: application/json' localhost:3090/metrics
 
 The lab reads its own metrics, so a scrape shows the
 `http.server.request.duration` histogram (semconv) plus the lab's custom
-counters.
+counters — and the feature-aggregator fallback merges the same
+`telemetry-lab.*` series into that document.
 
 The SDK is shut down on `SIGINT`/`SIGTERM` (`gracefulShutdown`), so the last
 batch — including the server's `HTTPServer.close` span and the metrics reader —
@@ -155,14 +157,16 @@ With a collector, both halves land in the **same trace**, one span from each
       dataPoints: [ { attributes: {}, startTime: […], endTime: […], value: 12 } ] }
     ```
 
-- **pull** — `GET /metrics` (the `FeatureMetricAggregator` behind
-  `@ndigo/management`) serializes the same observations as a feature:
+- **pull** — `GET /metrics` merges the `FeatureMetricAggregator` feature into
+  the meter plane (`@ndigo/management`), so one scrape carries the semconv
+  histogram and the `telemetry-lab.*` feature series:
 
     ```console
-    $ curl -s localhost:3090/metrics | jq -c '.features["telemetry-lab"] | {counters, gauges, durations}'
-    {"counters":{"socket.pushes":2,"work.units":8,"scheduled.ticks":1,"work.requests.get":2,"work.requests.post":1},
-     "gauges":{"scheduled.ticks.total":1},
-     "durations":{"work.durationMs":{"count":4,"max":0.03,"mean":0.0155,"min":0.008,"p50":0.012}}}
+    $ curl -s localhost:3090/metrics | grep -E '^(# TYPE )?telemetry-lab\.(scheduled\.ticks|work\.durationMs_count)(\{| )'
+    # TYPE telemetry-lab.scheduled.ticks counter
+    telemetry-lab.scheduled.ticks{} 1
+    # TYPE telemetry-lab.work.durationMs_count counter
+    telemetry-lab.work.durationMs_count{} 4
     ```
 
     `GET /lab/state` reports the same numbers plus the wiring (tick count, crons).
@@ -202,7 +206,7 @@ POST /work                   the same, JSON body {"payload":"ndigo","units":2} (
 GET  /lab/config             resolved sampler + exporter targets + socket path (what the page reads)
 GET  /lab/state              counters/gauges/durations, tick count, crons, socket room
 GET  /health                 management health (200 UP) — the boot-smoke probe
-GET  /metrics                management metrics: feature "telemetry-lab"
+GET  /metrics                management metrics: meter plane + feature "telemetry-lab"
 WS   /ws/telemetry           joins the `telemetry` room; a snapshot is pushed every 3 s
 GET  /static/client.js       the built browser bundle (pnpm build:client)
 ```

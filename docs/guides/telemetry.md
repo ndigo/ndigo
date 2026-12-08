@@ -60,12 +60,12 @@ Ratios outside `[0, 1]` and NaN fail loud at configuration time.
 
 Each signal (`traceExporter` / `metricExporter` / `logExporter`) accepts:
 
-| Spec                                              | Effect                                                                                                                                                |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `undefined` or `'console'` or `{ console: true }` | console exporter — the safe dev default; a missing url can no longer silently phone the default collector                                             |
-| `'none'`                                          | the signal's export path is disabled                                                                                                                  |
-| `'prometheus'`                                    | **metric signal only**: registers the pull reader instead of the periodic push exporter; the management `/metrics` endpoint serves the meter snapshot |
-| `{ url, headers? }`                               | OTLP/HTTP; headers (e.g. bearer auth) are forwarded and never logged                                                                                  |
+| Spec                                              | Effect                                                                                                                                                      |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `undefined` or `'console'` or `{ console: true }` | console exporter — the safe dev default; a missing url can no longer silently phone the default collector                                                   |
+| `'none'`                                          | the signal's export path is disabled                                                                                                                        |
+| `'prometheus'`                                    | **metric signal only**: registers the pull reader instead of the periodic push exporter; the management `/metrics` endpoint merges it into the metric plane |
+| `{ url, headers? }`                               | OTLP/HTTP; headers (e.g. bearer auth) are forwarded and never logged                                                                                        |
 
 OTLP urls are validated at configuration time — typos fail loud instead of
 failing at export time.
@@ -88,15 +88,33 @@ configureTelemetry({
 - `GET /metrics` serves the **Prometheus text exposition** document by
   default (`text/plain; version=0.0.4`) — the scraper contract. An
   `Accept: application/json` (or `application/*+json`) header returns the
-  same snapshot as JSON (`{ metrics: { <name>: { type, unit, points } } }`);
-  both views derive from the one meter snapshot, so the exported and the
-  scraped picture can never diverge. Without a telemetry pull reader the
-  endpoint serves the management auto-configuration's **feature-aggregator
-  fallback** (REV-003): counters/gauges/durations from `@counted` /
-  `FeatureMetricAggregator` render as `{feature}.{name}` snapshots (durations
-  as the histogram count/sum pair). With neither a reader nor the
-  auto-configuration present, the endpoint answers
+  same snapshots as JSON (`{ metrics: { <name>: { type, unit, points } } }`).
+  Both wire views derive from one **merged plane**: every registered
+  snapshot source (the Prometheus pull reader registers itself), newest
+  registration first, plus the management auto-configuration's
+  **feature-aggregator fallback** underneath — counters/gauges/durations
+  from `@counted` / `FeatureMetricAggregator` render as `{feature}.{name}`
+  snapshots (durations as the histogram count/sum pair). With only the
+  reader registered the exported and scraped meter data cannot diverge; the
+  fallback adds feature counters that have no exported equivalent. With
+  neither a source nor the auto-configuration present, the endpoint answers
   `{ "error": "No metric source wired" }`.
+- **A repeated name merges across sources.** One declaration survives: every
+  distinct attribute series keeps its point, an exact duplicate series keeps
+  the higher-precedence value, and `type` / `unit` / `description` come from
+  the higher-precedence source. `sum` and `gauge` merge as scalars;
+  histogram + histogram merges point-by-point; a scalar/histogram conflict
+  keeps the higher-precedence kind and drops the incompatible points. Two
+  _different_ names that sanitize to the same exposition name are a separate
+  renderer rule — the text document keeps the first, while the JSON view
+  keeps both.
+- **Registry API.** `registerMetricSnapshotProvider(provider)` stacks a
+  source on top; re-registering the same instance moves it up without
+  duplicating it. `unregisterMetricSnapshotProvider(provider)` removes
+  exactly that registration and restores the previous one;
+  `unregisterMetricSnapshotProvider()` clears the stack (tests, teardown).
+  `getMetricSnapshotProvider()` returns the stable merged provider, or
+  `undefined` when no source and no fallback exist.
 - Histograms render as the `<name>_count` counter + `<name>_sum` gauge pair
   (the exposition format has no histogram type); averages derive the
   usual way (`sum / count`).

@@ -1,6 +1,6 @@
 /**
- * The metric snapshot source registry's fallback semantics (REV-003) and the
- * aggregator-backed provider projection.
+ * The metric snapshot provider stack — precedence, restore-on-unregister,
+ * and the merged composite — and the aggregator-backed provider projection.
  */
 import { describe, test, expect, afterEach } from 'vitest';
 import { FeatureMetricAggregator, FeatureMetricAggregatorProvider } from '../src/metrics/feature-metric-aggregator';
@@ -13,39 +13,141 @@ import {
     type MetricSnapshotProvider,
 } from '../src/metrics/metric-snapshot';
 
-describe('metric snapshot source registry (REV-003)', () => {
-    const makeProvider = (): MetricSnapshotProvider => ({
-        snapshot: async (): Promise<readonly MetricSnapshot[]> => [],
+describe('metric snapshot provider stack', () => {
+    const makeProvider = (name = 'test.metric', value = 1): MetricSnapshotProvider => ({
+        snapshot: async (): Promise<readonly MetricSnapshot[]> => [
+            {
+                name,
+                description: `${name} source`,
+                unit: '',
+                type: 'sum',
+                points: [{ attributes: {}, value: { kind: 'scalar', value } }],
+            },
+        ],
     });
+
+    const currentProvider = (): MetricSnapshotProvider => {
+        const provider = getMetricSnapshotProvider();
+        expect(provider).toBeDefined();
+        if (provider === undefined) {
+            throw new Error('Expected a merged metric snapshot provider');
+        }
+        return provider;
+    };
 
     afterEach(() => {
         unregisterMetricSnapshotProvider();
         setFallbackMetricSnapshotProvider(undefined);
     });
 
-    test('the current slot wins over the fallback', () => {
-        const fallback = makeProvider();
-        const current = makeProvider();
-        setFallbackMetricSnapshotProvider(fallback);
-        registerMetricSnapshotProvider(current);
-        expect(getMetricSnapshotProvider()).toBe(current);
-    });
-
-    test('unregistering the current slot falls back instead of returning undefined', () => {
-        const fallback = makeProvider();
-        setFallbackMetricSnapshotProvider(fallback);
-        registerMetricSnapshotProvider(makeProvider());
-        unregisterMetricSnapshotProvider();
-        expect(getMetricSnapshotProvider()).toBe(fallback);
-    });
-
-    test('with no current and no fallback the source is undefined', () => {
+    test('with no stack and no fallback the source is undefined', () => {
         expect(getMetricSnapshotProvider()).toBeUndefined();
     });
 
-    test('clearing the fallback restores undefined', () => {
+    test('newer registrations outrank older ones in the merged snapshot', async () => {
+        registerMetricSnapshotProvider(makeProvider('first.metric'));
+        registerMetricSnapshotProvider(makeProvider('second.metric'));
+
+        const snapshots = await currentProvider().snapshot();
+
+        expect(snapshots.map((snapshot) => snapshot.name)).toEqual(['second.metric', 'first.metric']);
+    });
+
+    test('re-registering the same instance moves it to the top without duplicating it', async () => {
+        const first = makeProvider('first.metric');
+        registerMetricSnapshotProvider(first);
+        registerMetricSnapshotProvider(makeProvider('second.metric'));
+        registerMetricSnapshotProvider(first);
+
+        expect((await currentProvider().snapshot()).map((snapshot) => snapshot.name)).toEqual([
+            'first.metric',
+            'second.metric',
+        ]);
+    });
+
+    test('unregistering one provider removes exactly that registration and restores the previous one', async () => {
+        const first = makeProvider('first.metric');
+        const second = makeProvider('second.metric');
+        registerMetricSnapshotProvider(first);
+        registerMetricSnapshotProvider(second);
+
+        unregisterMetricSnapshotProvider(second);
+        expect((await currentProvider().snapshot()).map((snapshot) => snapshot.name)).toEqual(['first.metric']);
+
+        unregisterMetricSnapshotProvider(first);
+        expect(getMetricSnapshotProvider()).toBeUndefined();
+    });
+
+    test('unregistering an unknown provider is a no-op', async () => {
+        registerMetricSnapshotProvider(makeProvider('kept.metric'));
+
+        unregisterMetricSnapshotProvider(makeProvider('unknown.metric'));
+
+        expect((await currentProvider().snapshot()).map((snapshot) => snapshot.name)).toEqual(['kept.metric']);
+    });
+
+    test('the no-argument unregister clears every registration', () => {
+        registerMetricSnapshotProvider(makeProvider('first.metric'));
+        registerMetricSnapshotProvider(makeProvider('second.metric'));
+
+        unregisterMetricSnapshotProvider();
+
+        expect(getMetricSnapshotProvider()).toBeUndefined();
+    });
+
+    test('the fallback sits under the stack and merges into the plane', async () => {
+        setFallbackMetricSnapshotProvider(makeProvider('fallback.metric', 2));
+        registerMetricSnapshotProvider(makeProvider('reader.metric', 1));
+
+        const snapshots = await currentProvider().snapshot();
+
+        expect(snapshots).toHaveLength(2);
+        expect(snapshots.map((snapshot) => snapshot.name)).toEqual(['reader.metric', 'fallback.metric']);
+        expect(snapshots[1]?.points[0]?.value).toEqual({ kind: 'scalar', value: 2 });
+    });
+
+    test('the stack wins a name collision against the fallback', async () => {
+        setFallbackMetricSnapshotProvider({
+            snapshot: async () => [
+                {
+                    name: 'shared.metric',
+                    description: 'Fallback view',
+                    unit: '',
+                    type: 'sum',
+                    points: [{ attributes: {}, value: { kind: 'scalar', value: 2 } }],
+                },
+            ],
+        });
+        registerMetricSnapshotProvider(makeProvider('shared.metric', 1));
+
+        const snapshots = await currentProvider().snapshot();
+
+        expect(snapshots).toHaveLength(1);
+        expect(snapshots[0]?.description).toBe('shared.metric source');
+        expect(snapshots[0]?.points[0]?.value).toEqual({ kind: 'scalar', value: 1 });
+    });
+
+    test('the fallback alone is served as one merged source', async () => {
+        const fallback = makeProvider('fallback.metric');
+        setFallbackMetricSnapshotProvider(fallback);
+
+        expect((await currentProvider().snapshot()).map((snapshot) => snapshot.name)).toEqual(['fallback.metric']);
+    });
+
+    test('the composite provider is stable across reads', () => {
+        const first = makeProvider();
+        registerMetricSnapshotProvider(first);
+
+        expect(getMetricSnapshotProvider()).toBe(getMetricSnapshotProvider());
+
+        registerMetricSnapshotProvider(makeProvider());
+        expect(getMetricSnapshotProvider()).toBe(getMetricSnapshotProvider());
+    });
+
+    test('clearing the fallback with an empty stack restores undefined', () => {
         setFallbackMetricSnapshotProvider(makeProvider());
         setFallbackMetricSnapshotProvider(undefined);
+
         expect(getMetricSnapshotProvider()).toBeUndefined();
     });
 });

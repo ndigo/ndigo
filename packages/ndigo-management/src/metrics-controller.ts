@@ -1,5 +1,5 @@
 /**
- * Serves meter snapshots under `/metrics` in Prometheus and JSON form.
+ * Serves the merged metric snapshot under `/metrics` in Prometheus and JSON form.
  */
 import { getMapping, requestMapping, parameters, headerValue } from '@ndigo/dispatcher';
 import { MediaType } from '@ndigo/core';
@@ -69,9 +69,9 @@ export function prefersJsonView(accept: string | undefined): boolean {
 }
 
 /**
- * Serves the meter snapshot under `/metrics`: one source of
- * truth — the process's registered `MetricSnapshotProvider` — in two wire
- * forms. An `Accept: application/json` (or `*+json`) header selects the
+ * Serves the merged metric snapshot under `/metrics`: every registered
+ * `MetricSnapshotProvider` plus the management fallback, one plane in two
+ * wire forms. An `Accept: application/json` (or `*+json`) header selects the
  * JSON projection; every other request receives the Prometheus text
  * exposition document with `Content-Type: text/plain; version=0.0.4`.
  * When no snapshot source is registered (no telemetry configured), the

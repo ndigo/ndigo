@@ -100,6 +100,20 @@ wiring** — the same composition story the aggregator had, minus the
 hand-off. `FeatureMetricAggregator` stays (it feeds `TelemetryHealthIndicator`
 and the `@counted` feature option) but ceases to be the `/metrics` source.
 
+**Amended (2026-12-08, #72):** the single slot is superseded by a provider
+stack. `registerMetricSnapshotProvider` pushes a source (re-registering the
+same instance moves it to the top), `unregisterMetricSnapshotProvider(provider)`
+removes exactly that registration and restores the previous one (the
+no-argument form still clears the stack), and `getMetricSnapshotProvider()`
+returns a stable composite over the registrations newest-first plus the
+management feature-aggregator fallback installed by
+`ManagementAutoConfiguration`. The composite merges snapshots by metric name:
+every distinct attribute series survives, an exact duplicate keeps the
+higher-precedence value, `type` / `unit` / `description` follow the
+higher-precedence source, and a scalar/histogram conflict keeps the
+higher-precedence aggregation kind. D-4's "same snapshot array, two wire
+forms" still holds — over the merged array.
+
 ### D-4 — `/metrics` serves Prometheus text by default; JSON is a projection of the same snapshot
 
 Content negotiation on the `Accept` header: a JSON media type

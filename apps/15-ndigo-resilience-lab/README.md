@@ -142,7 +142,8 @@ POST /lab/reset   upstream back to ok, counters zeroed, clock reset
 
 ```text
 GET  /health     includes a `circuit-breakers` indicator: DOWN (503) while any circuit is open
-GET  /metrics    feature `resilience-lab`: the counters above plus breaker gauges
+GET  /metrics    merged metric plane: `resilience-lab.*` counters, breaker gauges,
+                 and duration histograms
 ```
 
 `/health` returning `503` while a circuit is open is deliberate — a breaker that
@@ -187,7 +188,8 @@ interceptMethods(serviceClient(UpstreamAPI, HTTP.create({ baseURL: UPSTREAM_ORIG
   `responseSchema` rejects.
 - **`@ndigo/management`** gets a custom `HealthIndicator` reading the breaker
   projection; **`@ndigo/telemetry`**'s `FeatureMetricAggregator` gets one counter
-  per observed event plus breaker gauges, and `/metrics` serves them.
+  per observed event plus breaker gauges, and `/metrics` merges them into the
+  metric plane.
 - **The clock.** `CircuitBreakerInterceptor({ now })` and the projection share
   `LabClock` (`Date.now()` + a control-plane offset), so `POST /lab/clock`
   moves the reset window instantly and the test lane never sleeps.
@@ -282,8 +284,10 @@ $ curl -s -X POST 'http://127.0.0.1:3080/lab/mode?mode=pattern&pattern=FFS' >/de
 $ curl -s -X POST 'http://127.0.0.1:3080/lab/mode?mode=delay&delayMs=250' >/dev/null; curl -s -o /dev/null -w 'ok in %{time_total}s\n' http://127.0.0.1:3080/consumer/data
 ok in 0.252876s
 
-$ curl -s http://127.0.0.1:3080/metrics | jq -c '.features["resilience-lab"] | {counters, gauges}'
-{"counters":{"upstream.calls":21,"upstream.failures":16,"consumer.calls":9,"consumer.upstreamAttempts":20,"consumer.successes":5,"consumer.failures":4,"breaker.opened":1,"consumer.failFast":1,"consumer.direct.calls":1,"consumer.direct.upstreamAttempts":1,"consumer.direct.failures":1,"breaker.probes":1,"breaker.closed":1},"gauges":{"breaker.state.data":0,"breaker.open":0}}
+$ curl -s http://127.0.0.1:3080/metrics | grep -E '^resilience-lab\.(upstream\.calls|consumer\.calls|breaker\.open)(\{| )'
+resilience-lab.breaker.open{} 0
+resilience-lab.consumer.calls{} 9
+resilience-lab.upstream.calls{} 21
 
 $ curl -s -X POST http://127.0.0.1:3080/lab/reset | jq -c '{mode: .upstream.mode.mode, calls: .upstream.calls, offsetMs: .clock.offsetMs}'
 {"mode":"ok","calls":0,"offsetMs":0}
@@ -315,7 +319,8 @@ that belongs to `CircuitBreakerInterceptor`.
   a Zod `responseSchema`, and a path-slot-free `baseUrl`, driven by a
   per-method metadata contract.
 - **`@ndigo/management`** — a custom `HealthIndicator` over breaker state and the
-  aggregate `/health` status code; `/metrics` serving the live feature metrics.
+  aggregate `/health` status code; `/metrics` merging the live feature metrics
+  into the metric plane.
 - **`@ndigo/telemetry`** — `FeatureMetricAggregator` counters per
   attempt/success/failure/fail-fast/open/probe/close, breaker gauges, and
   per-path duration summaries.
@@ -351,7 +356,7 @@ the weave → HTTP → upstream → validation round trip. The cases cover:
 | failed probe       | probe failure re-opens (`openCount: 2`) with a fresh window                             |
 | direct bypass      | `policy: "none"`, one attempt, and the circuit stays open                               |
 | pattern mode       | `FFFFS` → per-call attempts of 3 then 2, `patternIndex` advancing                       |
-| metrics            | `/metrics` counters/gauges equal `/lab/state`'s numbers                                 |
+| metrics            | `/metrics` counters/gauges (bridge provider) equal `/lab/state`'s numbers               |
 | control plane      | invalid mode/count/pattern/clock all rejected with `400`                                |
 | reset              | `/lab/reset` restores `ok`, zero counters and a zero clock offset                       |
 

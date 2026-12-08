@@ -6,8 +6,9 @@
 data — OpenTelemetry instruments and `@counted` methods — while management
 _serves_ it as HTTP. `GET /health` reports the aggregate component status as a
 status code an orchestrator probe can route on alone, and `GET /metrics` serves
-the meter snapshot as Prometheus text by default with a JSON projection on an
-explicit `Accept: application/json`.
+the merged metric plane — meter snapshots plus feature counters — as
+Prometheus text by default with a JSON projection on an explicit
+`Accept: application/json`.
 
 ## Installation
 
@@ -31,7 +32,7 @@ const app = new ApplicationBuilder([ManagementAutoConfiguration]).run();
 ## Usage
 
 - `GET /health` → `{ status, components, timestamp }` at `200` when the aggregate is `UP`/`UNKNOWN`, and at **`503 Service Unavailable` when any component is `DOWN`** (the status code tracks the aggregate, so orchestrator probes can route on it alone; the body shape is identical either way)
-- `GET /metrics` → the **meter snapshot**: the Prometheus text exposition document by default (`text/plain; version=0.0.4` — the scraper contract), or the JSON projection `{ metrics: { <name>: { type, unit, description?, points } } }` on an explicit `Accept: application/json`. Exposition names carry the Prometheus unit suffix derived from the meter unit (`_seconds` for `s`, `_bytes` for `By`); disable with `prometheusUnitSuffixes: false` or `management.endpoints.metrics.unitSuffixes: false`. The auto-configuration's feature aggregator backs the endpoint as the fallback snapshot source when no telemetry pull reader is registered (REV-003) — feature counters/gauges/durations render as `{feature}.{name}` snapshots; with neither source present: `{ "error": "No metric source wired" }` (see the [Observability](../../docs/guides/telemetry.md) guide)
+- `GET /metrics` → the **merged metric plane**: the Prometheus text exposition document by default (`text/plain; version=0.0.4` — the scraper contract), or the JSON projection `{ metrics: { <name>: { type, unit, description?, points } } }` on an explicit `Accept: application/json`. Every registered snapshot source merges with the auto-configuration's feature aggregator (counters/gauges/durations render as `{feature}.{name}` snapshots), so a telemetry pull reader never hides feature counters. A repeated name merges its attribute series, with the higher-precedence source owning `type`/`unit`/`description`; with neither source present: `{ "error": "No metric source wired" }`. Exposition names carry the Prometheus unit suffix derived from the meter unit (`_seconds` for `s`, `_bytes` for `By`); disable with `prometheusUnitSuffixes: false` or `management.endpoints.metrics.unitSuffixes: false` (see the [Observability](../../docs/guides/telemetry.md) guide)
 
 > **⚠️ Open by default.** These endpoints carry no authentication: **any caller that can reach the port can read them.** On an untrusted network, pass an _unconditional_ guard to `ManagementAutoConfiguration({ accessGuard })` so every management request is denied before its handler runs — a guard that checks the request itself (a token-presence or token-adapter guard), because the handlers carry no `@authenticated`/`@authorized` metadata and a metadata-driven guard such as `AuthRouteGuard` would always permit them. Also firewall the management routes at the network boundary. Indicator error messages are surfaced in `/health` responses — guard or firewall when they may reveal sensitive subsystem details.
 

@@ -48,7 +48,7 @@ export interface NodeRequest {
     remoteAddress?: string;
     /**
      * Server-side session data keyed by session variable name, populated
-     * **before dispatch** by `NodeSessionInterceptor` when the request
+     * **before dispatch** by `NodeSessionRouteHandlerInterceptor` when the request
      * carries a valid `__Host-ndigo-session` cookie: `principal` (the resolved
      * `@ndigo/auth-core` principal) and `token` (the opaque session id).
      * An absent, unknown, or expired session leaves the bag **empty**

@@ -22,7 +22,7 @@ describe('@ndigo/platform-web barrel (non-DOM import)', () => {
         expect(typeof barrel.changeLocale).toBe('function');
         expect(typeof barrel.HashRouter).toBe('function');
         expect(typeof barrel.BrowserRouter).toBe('function');
-        expect(typeof barrel.RetryOnOfflineInterceptor).toBe('function');
+        expect(typeof barrel.RetryOnOfflineHTTPInterceptor).toBe('function');
     }, 30_000);
 
     test('cookie reads outside a DOM return undefined instead of throwing', async () => {

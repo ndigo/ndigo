@@ -13,7 +13,7 @@ import {
 import {
     CircuitOpenError,
     DEFAULT_RETRY_ATTEMPTS,
-    RetryInterceptor,
+    RetryMethodInterceptor,
     exponentialBackoff,
     fixedBackoff,
     retry,
@@ -64,7 +64,7 @@ function retryInvocation(spec: RetrySpec): MethodInvocation {
     };
 }
 
-describe('RetryInterceptor', () => {
+describe('RetryMethodInterceptor', () => {
     it('selects only methods carrying @retry', () => {
         expect(hasAnnotation(retry).matches(retryInvocation({}))).toBe(true);
 
@@ -81,7 +81,7 @@ describe('RetryInterceptor', () => {
             },
         };
         const { tail, runs } = flakyTail(2, new Error('transient'));
-        const interceptor = new RetryInterceptor();
+        const interceptor = new RetryMethodInterceptor();
 
         const result = await invokeChain([interceptor], retryInvocation({ attempts: 3, backoff }), tail);
 
@@ -93,7 +93,7 @@ describe('RetryInterceptor', () => {
     it('exhausts attempts and rethrows the final error', async () => {
         const boom = new Error('final');
         const { tail, runs } = flakyTail(5, boom);
-        const interceptor = new RetryInterceptor();
+        const interceptor = new RetryMethodInterceptor();
 
         await expect(invokeChain([interceptor], retryInvocation({ attempts: 3 }), tail)).rejects.toBe(boom);
         expect(runs()).toBe(3);
@@ -103,7 +103,7 @@ describe('RetryInterceptor', () => {
         const transient = new Error('transient!');
         const permanent = new Error('permanent');
         const { tail, runs } = flakyTail(5, permanent);
-        const interceptor = new RetryInterceptor();
+        const interceptor = new RetryMethodInterceptor();
 
         await expect(
             invokeChain(
@@ -117,7 +117,7 @@ describe('RetryInterceptor', () => {
 
     it('defaults to retrying ordinary errors for DEFAULT_RETRY_ATTEMPTS', async () => {
         const { tail, runs } = flakyTail(2, new Error('transient'));
-        const interceptor = new RetryInterceptor();
+        const interceptor = new RetryMethodInterceptor();
 
         const result = await invokeChain([interceptor], retryInvocation({}), tail);
 
@@ -128,14 +128,14 @@ describe('RetryInterceptor', () => {
     it('does not retry CircuitOpenError by default — backoff must not beat fail-fast', async () => {
         const open = new CircuitOpenError('call', 'flaky', 5_000);
         const { tail, runs } = flakyTail(5, open);
-        const interceptor = new RetryInterceptor();
+        const interceptor = new RetryMethodInterceptor();
 
         await expect(invokeChain([interceptor], retryInvocation({ attempts: 3 }), tail)).rejects.toBe(open);
         expect(runs()).toBe(1);
     });
 
     it('fails loudly on invalid attempts instead of clamping', async () => {
-        const interceptor = new RetryInterceptor();
+        const interceptor = new RetryMethodInterceptor();
 
         // Plan-time validation, before any call is made.
         expect(() => interceptor.validate(retryInvocation({ attempts: 0 }))).toThrow(TypeError);
@@ -156,7 +156,7 @@ describe('RetryInterceptor', () => {
             }
         }
 
-        const interceptor = new RetryInterceptor();
+        const interceptor = new RetryMethodInterceptor();
         const proxy = interceptMethods(new SyncAdvised(), [{ when: hasAnnotation(retry), use: interceptor }]);
 
         const result = proxy.call();
@@ -170,14 +170,14 @@ describe('RetryInterceptor', () => {
             runs += 1;
             return runs < 3 ? Promise.reject(new Error('down')) : Promise.resolve('recovered');
         };
-        const interceptor = new RetryInterceptor();
+        const interceptor = new RetryMethodInterceptor();
 
         expect(await invokeChain([interceptor], retryInvocation({ attempts: 3 }), tail)).toBe('recovered');
         expect(runs).toBe(3);
     });
 
     it('works end-to-end through the standalone weave', async () => {
-        const interceptor = new RetryInterceptor();
+        const interceptor = new RetryMethodInterceptor();
         // Retry advice is async, so the declared `string` return is a Promise
         // at runtime — the documented annotation/type mismatch.
         const proxy = interceptMethods(new WovenFlaky(), [
@@ -208,7 +208,7 @@ describe('@retry under shadow weaving', () => {
         }
 
         const pipeline = interceptMethods(new Pipeline(), [
-            { when: hasAnnotation(retry), use: new RetryInterceptor() },
+            { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
         ]);
 
         await expect(pipeline.run()).resolves.toBe('ok');
@@ -236,7 +236,7 @@ describe('interceptor bands', () => {
 
         const service = interceptMethods(new Service(), [
             // Registered first, so it keeps the outer position within its band.
-            { when: hasAnnotation(retry), use: new RetryInterceptor() },
+            { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
             {
                 order: AdviceOrder.Observability,
                 use: {

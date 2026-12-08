@@ -52,21 +52,21 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ContentTypeHeader` — Content-Type header category: value parsing on the constant itself.
 - `SetCookieHeader` — Set-Cookie header category: value construction on the constant itself.
 - `AppResetInit` *(type)* — Extends HTTP initialization with app-reset response handling options.
-- `AppResetInterceptor` — HTTP interceptor that reloads the page when a matching reset response is received.
-- `CacheInterceptorConfig` *(type)* — Configuration options for the CacheInterceptor.
-- `CacheInterceptor` — HTTP interceptor that provides in-memory response caching.
-- `ContentTypeInit` *(type)* — Request settings for ContentTypeInterceptor.
-- `ContentTypeInterceptor` — Adds a `Content-Type` header when request settings provide one.
-- `DataInit` *(type)* — Body value accepted by DataParameterInterceptor.
-- `DataParameterInit` *(type)* — Request settings for DataParameterInterceptor.
-- `DataParameterInterceptor` — Moves `data` into the URL for bodyless methods and into `body` otherwise.
-- `ErrorNormalizationInterceptorConfig` *(type)* — Configuration options for the ErrorNormalizationInterceptor.
-- `ErrorNormalizationInterceptor` — HTTP interceptor that standardizes error responses into a consistent shape.
-- `HeaderInterceptorConfig` *(type)* — Configuration options for the HeaderInterceptor.
-- `HeaderInterceptor` — HTTP interceptor that adds standard headers to outgoing requests.
-- `IfModifiedInit` *(type)* — Request settings for IfModifiedInterceptor.
-- `IfModifiedInterceptor` — Adds conditional request headers and caches validators from prior responses.
-- `NotOKInterceptor` — Throws a ResponseError when the response status is outside 200-299.
+- `AppResetHTTPInterceptor` — HTTP interceptor that reloads the page when a matching reset response is received.
+- `CacheHTTPInterceptorConfig` *(type)* — Configuration options for the CacheHTTPInterceptor.
+- `CacheHTTPInterceptor` — HTTP interceptor that provides in-memory response caching.
+- `ContentTypeInit` *(type)* — Request settings for ContentTypeHTTPInterceptor.
+- `ContentTypeHTTPInterceptor` — Adds a `Content-Type` header when request settings provide one.
+- `DataInit` *(type)* — Body value accepted by DataParameterHTTPInterceptor.
+- `DataParameterInit` *(type)* — Request settings for DataParameterHTTPInterceptor.
+- `DataParameterHTTPInterceptor` — Moves `data` into the URL for bodyless methods and into `body` otherwise.
+- `ErrorNormalizationHTTPInterceptorConfig` *(type)* — Configuration options for the ErrorNormalizationHTTPInterceptor.
+- `ErrorNormalizationHTTPInterceptor` — HTTP interceptor that standardizes error responses into a consistent shape.
+- `HeaderHTTPInterceptorConfig` *(type)* — Configuration options for the HeaderHTTPInterceptor.
+- `HeaderHTTPInterceptor` — HTTP interceptor that adds standard headers to outgoing requests.
+- `IfModifiedInit` *(type)* — Request settings for IfModifiedHTTPInterceptor.
+- `IfModifiedHTTPInterceptor` — Adds conditional request headers and caches validators from prior responses.
+- `NotOKHTTPInterceptor` — Throws a ResponseError when the response status is outside 200-299.
 - `InformationAwareHTTPInterceptor` *(type)* — Handles informational responses.
 - `SuccessAwareHTTPInterceptor` *(type)* — Handles successful responses.
 - `RedirectAwareHTTPInterceptor` *(type)* — Handles redirect responses.
@@ -84,19 +84,19 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ResponseBodyParser` *(type)* — Resolved parser that reads a response body into typed data.
 - `ResponseParser` *(type)* — Factory that produces a parser for a specific media type.
 - `ResponseParserMap` *(type)* — Map of media types to response parsers.
-- `ResponseParsers` *(type)* — Supported parser collections accepted by ResponseTypeInterceptor.
-- `ResponseTypeInit` *(type)* — Request settings for ResponseTypeInterceptor.
+- `ResponseParsers` *(type)* — Supported parser collections accepted by ResponseTypeHTTPInterceptor.
+- `ResponseTypeInit` *(type)* — Request settings for ResponseTypeHTTPInterceptor.
 - `ResponseTypeSettings` *(type)* — Normalized request settings used after initialization.
-- `ResponseTypeInterceptor` — Parses response bodies into typed data and attaches the result as `data`.
+- `ResponseTypeHTTPInterceptor` — Parses response bodies into typed data and attaches the result as `data`.
 - `RetryInit` *(type)* — Configuration options for the retry interceptor.
-- `RetryInterceptor` — Retries failed HTTP requests up to a configurable limit.
-- `StatusInterceptorConfig` *(type)* — Configuration options for the StatusInterceptor.
-- `StatusInterceptor` — HTTP interceptor that normalizes HTTP status codes into consistent application-level status representations.
-- `TimeoutInit` *(type)* — Request settings for TimeoutInterceptor.
-- `TimeoutInterceptor` — Aborts slow requests and converts aborts into timeout responses.
-- `TraceHeaderInterceptorOptions` *(type)* — Options for the TraceHeaderInterceptor.
-- `TraceHeaderInterceptor` — HTTP interceptor that injects W3C `traceparent`/`tracestate` headers from the active trace context — the client half of distributed tracing.
-- `TransformInterceptor` — Applies request and response body transforms at the interceptor boundary.
+- `RetryHTTPInterceptor` — Retries failed HTTP requests up to a configurable limit.
+- `StatusHTTPInterceptorConfig` *(type)* — Configuration options for the StatusHTTPInterceptor.
+- `StatusHTTPInterceptor` — HTTP interceptor that normalizes HTTP status codes into consistent application-level status representations.
+- `TimeoutInit` *(type)* — Request settings for TimeoutHTTPInterceptor.
+- `TimeoutHTTPInterceptor` — Aborts slow requests and converts aborts into timeout responses.
+- `TraceHeaderHTTPInterceptorOptions` *(type)* — Options for the TraceHeaderHTTPInterceptor.
+- `TraceHeaderHTTPInterceptor` — HTTP interceptor that injects W3C `traceparent`/`tracestate` headers from the active trace context — the client half of distributed tracing.
+- `TransformHTTPInterceptor` — Applies request and response body transforms at the interceptor boundary.
 - `QueryString`
 - `ResponseStatus`
 - `ResponseStatuses`

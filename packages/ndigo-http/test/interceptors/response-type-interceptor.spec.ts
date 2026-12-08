@@ -7,11 +7,11 @@ import { HTTP, type ResponseAwareHTTPInterceptor } from '../../src/http';
 import {
     ResponseTypeInit,
     ResponseTypeSettings,
-    ResponseTypeInterceptor,
+    ResponseTypeHTTPInterceptor,
 } from '../../src/interceptors/response-type-interceptor';
 import { MediaTypes } from '@ndigo/core';
 
-class TestResponseTypeInterceptor extends ResponseTypeInterceptor {
+class TestResponseTypeInterceptor extends ResponseTypeHTTPInterceptor {
     preInit(url: URL, settings: ResponseTypeInit) {
         const proceed = super.preInit(url, settings);
         expect(proceed).toBe(true);
@@ -23,7 +23,7 @@ class TestResponseTypeInterceptor extends ResponseTypeInterceptor {
     }
 }
 
-describe('ResponseTypeInterceptor', () => {
+describe('ResponseTypeHTTPInterceptor', () => {
     let http: HTTP | undefined;
     let response: (Response & { data?: unknown }) | undefined;
 
@@ -123,7 +123,7 @@ describe('ResponseTypeInterceptor', () => {
         }
 
         const client = new HTTP(
-            [new ResponseTypeInterceptor(), new Reader()],
+            [new ResponseTypeHTTPInterceptor(), new Reader()],
             {},
             async () => new Response('payload-body', { headers: { 'content-type': 'text/plain' } })
         );

@@ -9,9 +9,9 @@ import { ResponseError } from '../response-error';
  *
  * @example
  * ```ts
- * import { NotOKInterceptor } from '@ndigo/http';
+ * import { NotOKHTTPInterceptor } from '@ndigo/http';
  *
- * const interceptor = new NotOKInterceptor();
+ * const interceptor = new NotOKHTTPInterceptor();
  *
  * try {
  *     await interceptor.postResponse(new Response(null, { status: 404 }), {});
@@ -21,20 +21,20 @@ import { ResponseError } from '../response-error';
  * }
  * ```
  */
-export class NotOKInterceptor implements ResponseAwareHTTPInterceptor {
+export class NotOKHTTPInterceptor implements ResponseAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "NotOKInterceptor".
+     * @returns The string "NotOKHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object NotOKInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object NotOKHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'NotOKInterceptor';
+        return 'NotOKHTTPInterceptor';
     }
 
     /**

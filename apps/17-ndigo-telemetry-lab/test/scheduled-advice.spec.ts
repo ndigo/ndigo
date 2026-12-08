@@ -18,7 +18,13 @@ import { configuration, entry, type ConfigurableApplicationContext } from '@ndig
 import { NodeAutoConfiguration } from '@ndigo/platform-node';
 import { scheduled, TASK_SCHEDULER, TaskScheduler } from '@ndigo/scheduler';
 import { hasAnnotation, interception, MethodInterceptorRegistry } from '@ndigo/advice';
-import { CountedInterceptor, countedCounter, traced, TracedInterceptor, tracedSpan } from '@ndigo/telemetry';
+import {
+    CountedMethodInterceptor,
+    countedCounter,
+    traced,
+    TracedMethodInterceptor,
+    tracedSpan,
+} from '@ndigo/telemetry';
 
 const spanExporter = new InMemorySpanExporter();
 
@@ -54,8 +60,8 @@ describe('@scheduled over the container path', () => {
         );
 
         const advice = new MethodInterceptorRegistry()
-            .add({ when: hasAnnotation(tracedSpan), use: new TracedInterceptor() })
-            .add({ when: hasAnnotation(countedCounter), use: new CountedInterceptor() });
+            .add({ when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() })
+            .add({ when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() });
 
         context = await new ApplicationBuilder([NodeAutoConfiguration, ProbeConfiguration])
             .processors(interception(advice))

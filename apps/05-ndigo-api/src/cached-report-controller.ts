@@ -34,7 +34,7 @@ export class CachedReportController extends AsApplicationContextAware(Object) {
     #invocations = 0;
 
     /**
-     * `@cached` only declares; `CachedInterceptor` (registered on the
+     * `@cached` only declares; `CachedMethodInterceptor` (registered on the
      * builder) resolves the platform's `cacheManager` entry from
      * `this.applicationContext`, injected by `AsApplicationContextAware`.
      */

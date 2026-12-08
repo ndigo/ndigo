@@ -57,7 +57,7 @@ cd apps/08-ndigo-views && pnpm dev
        green by booting `ViewsAppConfiguration` alone.
 - `/client` exercises the `@ndigo/http` client with an interceptor chain: an
   auth-style request stamp, the response cache, and
-  `RetryOnOfflineInterceptor` — requests issued while offline are queued and
+  `RetryOnOfflineHTTPInterceptor` — requests issued while offline are queued and
   replayed when the browser comes back online. Credentialed requests bypass
   the cache (cross-user cache hits are a security bug), and the payload
   derivation is memoized for 60 s through `@ndigo/cache`.

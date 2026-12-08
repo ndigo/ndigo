@@ -1,5 +1,5 @@
 /**
- * `@rateLimit` metadata + `RateLimitInterceptor` contracts: the
+ * `@rateLimit` metadata + `RateLimitRouteHandlerInterceptor` contracts: the
  * metadata gate, per-client-address budgets over the platform's limiter
  * entry, and the 429 + `Retry-After` denial. The limiter itself is tested
  * in `@ndigo/rate-limit` (the shared SPI).
@@ -8,7 +8,7 @@ import { describe, test, expect } from 'vitest';
 import type { ServerResponse } from 'node:http';
 import type { Route } from '@ndigo/router';
 import { FixedWindowRateLimiter } from '@ndigo/rate-limit';
-import { RateLimitInterceptor, RATE_LIMIT_KEY, rateLimit } from '../src/rate-limit-interceptor';
+import { RateLimitRouteHandlerInterceptor, RATE_LIMIT_KEY, rateLimit } from '../src/rate-limit-interceptor';
 import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE, type NodeRequest } from '../src/node-request';
 
 /** A route whose request carries `remoteAddress` (the key source). */
@@ -48,13 +48,13 @@ function captureResponse() {
     return { res, head: () => head, body: () => body };
 }
 
-describe('@rateLimit decorator + RateLimitInterceptor', () => {
+describe('@rateLimit decorator + RateLimitRouteHandlerInterceptor', () => {
     test('decorator validates its policy at decoration time', () => {
         expect(() => rateLimit({ limit: 0, windowMs: 1000 })).toThrow(RangeError);
     });
 
     test('requests without metadata pass through untouched', async () => {
-        const interceptor = new RateLimitInterceptor(new FixedWindowRateLimiter());
+        const interceptor = new RateLimitRouteHandlerInterceptor(new FixedWindowRateLimiter());
         await expect(
             interceptor.preHandle(routeFrom('10.0.0.1'), {
                 handler: { constructor: { [Symbol.metadata]: {} } },
@@ -64,7 +64,7 @@ describe('@rateLimit decorator + RateLimitInterceptor', () => {
     });
 
     test('enforces the method policy per client address and writes 429 + Retry-After', async () => {
-        const interceptor = new RateLimitInterceptor(new FixedWindowRateLimiter());
+        const interceptor = new RateLimitRouteHandlerInterceptor(new FixedWindowRateLimiter());
         const policy = { limit: 2, windowMs: 60_000 };
         const handler = limitedHandler('login', policy);
         const { res, head, body } = captureResponse();
@@ -84,7 +84,7 @@ describe('@rateLimit decorator + RateLimitInterceptor', () => {
     });
 
     test('a different client address has its own budget', async () => {
-        const interceptor = new RateLimitInterceptor(new FixedWindowRateLimiter());
+        const interceptor = new RateLimitRouteHandlerInterceptor(new FixedWindowRateLimiter());
         const policy = { limit: 1, windowMs: 60_000 };
         const handler = limitedHandler('login', policy);
         expect(await interceptor.preHandle(routeFrom('10.0.0.1'), handler)).toBe(true);
@@ -95,7 +95,7 @@ describe('@rateLimit decorator + RateLimitInterceptor', () => {
     });
 
     test('method policy overrides a class-wide policy', async () => {
-        const interceptor = new RateLimitInterceptor(new FixedWindowRateLimiter());
+        const interceptor = new RateLimitRouteHandlerInterceptor(new FixedWindowRateLimiter());
         const handler = limitedHandler('login', { limit: 1, windowMs: 60_000 }, { limit: 10, windowMs: 60_000 });
         expect(await interceptor.preHandle(routeFrom('10.0.0.1'), handler)).toBe(true);
         expect((await interceptor.preHandle(routeFrom('10.0.0.1'), handler)) as { statusCode: number }).toMatchObject({
@@ -104,7 +104,7 @@ describe('@rateLimit decorator + RateLimitInterceptor', () => {
     });
 
     test('requests without a client address share the fallback key', async () => {
-        const interceptor = new RateLimitInterceptor(new FixedWindowRateLimiter());
+        const interceptor = new RateLimitRouteHandlerInterceptor(new FixedWindowRateLimiter());
         const handler = limitedHandler('login', { limit: 1, windowMs: 60_000 });
         expect(await interceptor.preHandle(routeFrom(undefined), handler)).toBe(true);
         expect((await interceptor.preHandle(routeFrom(undefined), handler)) as { statusCode: number }).toMatchObject({

@@ -3,7 +3,7 @@
  * windows can be driven deterministically instead of by sleeping.
  */
 /**
- * A monotonic-enough time source for `CircuitBreakerInterceptor({ now })`.
+ * A monotonic-enough time source for `CircuitBreakerMethodInterceptor({ now })`.
  *
  * `now()` is `Date.now()` plus an accumulated offset, so a lab is fully
  * deterministic in tests (`POST /lab/clock {"advanceMs":2000}` moves every

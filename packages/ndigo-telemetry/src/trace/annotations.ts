@@ -2,7 +2,7 @@
  * `@traced` annotation and trace metadata readers.
  *
  * The decorator declares the span name on the class; the span itself is
- * opened by `TracedInterceptor` (see `interceptor.ts`).
+ * opened by `TracedMethodInterceptor` (see `interceptor.ts`).
  */
 import '@tsmetadata/polyfill';
 import { tracedSpan } from './interceptor';

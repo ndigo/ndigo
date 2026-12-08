@@ -15,7 +15,7 @@
 import 'node:process';
 import { ApplicationBuilder } from '@ndigo/boot';
 import { hasAnnotation, interception, MethodInterceptorRegistry } from '@ndigo/advice';
-import { countedCounter, CountedInterceptor, TracedInterceptor, tracedSpan } from '@ndigo/telemetry';
+import { countedCounter, CountedMethodInterceptor, TracedMethodInterceptor, tracedSpan } from '@ndigo/telemetry';
 import { getEnv } from '@ndigo/context';
 import { ManagementAutoConfiguration } from '@ndigo/management';
 import { HTTP_SERVER, NodeAutoConfiguration, gracefulShutdown } from '@ndigo/platform-node';
@@ -43,8 +43,8 @@ async function main() {
     // `@traced` and `@counted` declare only; this is the runtime that runs
     // them. One registry, one processor — the entries keep their identity.
     const advice = new MethodInterceptorRegistry()
-        .add({ when: hasAnnotation(tracedSpan), use: new TracedInterceptor() })
-        .add({ when: hasAnnotation(countedCounter), use: new CountedInterceptor() });
+        .add({ when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() })
+        .add({ when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() });
 
     const context = await new ApplicationBuilder([
         NodeAutoConfiguration,

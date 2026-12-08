@@ -21,7 +21,7 @@ import type { Fetch } from '@ndigo/http';
 import { HEALTH_REGISTRY, METRIC_AGGREGATOR } from '@ndigo/management';
 import type { HealthRegistry } from '@ndigo/management';
 import { hasAnnotation, interceptMethods } from '@ndigo/advice';
-import { CircuitBreakerInterceptor, RetryInterceptor, circuitBreaker, retry } from '@ndigo/resilience';
+import { CircuitBreakerMethodInterceptor, RetryMethodInterceptor, circuitBreaker, retry } from '@ndigo/resilience';
 import { serviceClient } from '@ndigo/service';
 import type { FeatureMetricAggregator } from '@ndigo/telemetry';
 import { BreakerHealthIndicator } from './breaker-health-indicator';
@@ -141,9 +141,9 @@ export class ResilienceLab extends AsApplicationContextAware(Object) implements 
                 { when: hasAnnotation(circuitBreaker), use: this.#tracker },
                 {
                     when: hasAnnotation(circuitBreaker),
-                    use: new CircuitBreakerInterceptor({ now: () => this.#clock.now() }),
+                    use: new CircuitBreakerMethodInterceptor({ now: () => this.#clock.now() }),
                 },
-                { when: hasAnnotation(retry), use: new RetryInterceptor() },
+                { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
             ]
         );
     }
@@ -221,7 +221,7 @@ export class ResilienceLab extends AsApplicationContextAware(Object) implements 
 
     /**
      * Returns the lab to a known starting state: `ok` upstream, zeroed counters,
-     * wall clock. The live circuit inside `CircuitBreakerInterceptor` is not
+     * wall clock. The live circuit inside `CircuitBreakerMethodInterceptor` is not
      * touched — reach its reset window and let a probe close it instead.
      *
      * @returns The state after the reset.

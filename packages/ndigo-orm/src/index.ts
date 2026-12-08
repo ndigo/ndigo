@@ -59,7 +59,7 @@ export {
 export type { RelationOptions } from './decorators';
 
 // Annotations (Ndigo metadata-based)
-export { transactional, transactionalMethod, TransactionalInterceptor } from './annotations';
+export { transactional, transactionalMethod, TransactionalMethodInterceptor } from './annotations';
 
 // Metadata utilities
 export { getEntityMetadata, isEntity } from './metadata';

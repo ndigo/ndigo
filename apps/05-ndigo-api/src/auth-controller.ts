@@ -31,7 +31,7 @@ export class AuthController {
      * otherwise. A cross-site HTML form cannot set that media type (browsers
      * send `application/x-www-form-urlencoded`, `multipart/form-data`, or
      * `text/plain`), so this closes the login-CSRF vector even when a
-     * cookie-session app leaves `CSRFInterceptor` unwired.
+     * cookie-session app leaves `CSRFRouteHandlerInterceptor` unwired.
      *
      * Rate-limited (SEC-6 Wave 3): 5 attempts per minute per client
      * address — credential endpoints are the brute-force surface.

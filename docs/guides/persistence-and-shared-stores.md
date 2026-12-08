@@ -138,7 +138,7 @@ await connection.connect(); // borrowed; readiness is the app's contract
 
 const shared = new RedisRateLimiter({ connection, namespace: 'prod' });
 // …register `shared` under the RATE_LIMITER token (or hand it to the
-// RateLimitInterceptor constructor directly)…
+// RateLimitRouteHandlerInterceptor constructor directly)…
 ```
 
 See [Authentication & Sessions §5](authentication-and-sessions.md) for the

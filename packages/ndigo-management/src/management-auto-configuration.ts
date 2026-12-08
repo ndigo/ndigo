@@ -35,7 +35,7 @@
 import { configuration, entry, AsApplicationContextAware, type ApplicationContext } from '@ndigo/context';
 import { Null } from '@ndigo/core';
 import { type RouteHandlerInterceptor, RadixMetadataHandlerMapping } from '@ndigo/dispatcher';
-import { SecurityHeadersInterceptor } from '@ndigo/platform-node';
+import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
 import {
     FeatureMetricAggregator,
     FeatureMetricAggregatorProvider,
@@ -211,7 +211,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
     @entry()
     handlerMappings(): RadixMetadataHandlerMapping[] {
         const mapping = new RadixMetadataHandlerMapping();
-        mapping.interceptors.unshift(new SecurityHeadersInterceptor());
+        mapping.interceptors.unshift(new SecurityHeadersRouteHandlerInterceptor());
         if (this.#accessGuard) {
             const paths = MANAGEMENT_ENDPOINT_IDS.map((id) => endpointPath(id)).filter(
                 (path): path is string => path !== undefined

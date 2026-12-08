@@ -7,7 +7,7 @@ import { ViewsTargetingConfiguration } from './views-targeting-configuration';
 import './components/shell-component';
 
 // Browser telemetry (browser→server journey): W3C trace context is
-// propagated into outgoing requests by TraceHeaderInterceptor; the client
+// propagated into outgoing requests by TraceHeaderHTTPInterceptor; the client
 // demo's span becomes the parent of ndigo-api's server span. Point `traceUrl`
 // at a local OpenTelemetry Collector (OTLP/HTTP) to export spans there —
 // the console exporter is the default dev posture.

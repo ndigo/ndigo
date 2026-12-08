@@ -4,19 +4,19 @@
 import { HTTP, RequestAwareHTTPInterceptor } from '@ndigo/http';
 
 /**
- * Configuration for the {@link FetchCredentialsInterceptor}.
+ * Configuration for the {@link FetchCredentialsHTTPInterceptor}.
  *
  * This is a CLIENT-side fetch helper: it adjusts `credentials`/`mode` on the
  * outgoing request so the browser performs the cross-origin handshake. It is
  * NOT a server-side CORS boundary — the server must attach the allow headers
- * (see `@ndigo/platform-node` `CORSInterceptor`).
+ * (see `@ndigo/platform-node` `CORSRouteHandlerInterceptor`).
  *
  * @example
  * ```ts
- * const value = {} as FetchCredentialsInterceptorConfig;
+ * const value = {} as FetchCredentialsHTTPInterceptorConfig;
  * ```
  */
-export interface FetchCredentialsInterceptorConfig {
+export interface FetchCredentialsHTTPInterceptorConfig {
     /**
      * Fetch credentials mode for cross-origin requests: `'include'` sends
      * cookies/authentication on cross-origin requests (requires the server's
@@ -35,35 +35,35 @@ export interface FetchCredentialsInterceptorConfig {
  *
  * @example
  * ```ts
- * import { FetchCredentialsInterceptor } from '@ndigo/platform-web';
+ * import { FetchCredentialsHTTPInterceptor } from '@ndigo/platform-web';
  * import { HTTP } from '@ndigo/http';
  *
- * const interceptor = new FetchCredentialsInterceptor({ credentials: 'include' });
+ * const interceptor = new FetchCredentialsHTTPInterceptor({ credentials: 'include' });
  * const request = new Request('https://api.example.com/data');
  * const outgoing = await interceptor.preRequest(request, HTTP.create());
  *
  * if (outgoing instanceof Request) console.log(outgoing.credentials); // 'include'
  * ```
  */
-export class FetchCredentialsInterceptor implements RequestAwareHTTPInterceptor {
+export class FetchCredentialsHTTPInterceptor implements RequestAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "FetchCredentialsInterceptor".
+     * @returns The string "FetchCredentialsHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object FetchCredentialsInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object FetchCredentialsHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'FetchCredentialsInterceptor';
+        return 'FetchCredentialsHTTPInterceptor';
     }
 
     readonly #credentials: RequestCredentials;
 
-    constructor(config: FetchCredentialsInterceptorConfig = {}) {
+    constructor(config: FetchCredentialsHTTPInterceptorConfig = {}) {
         this.#credentials = config.credentials ?? 'omit';
     }
 

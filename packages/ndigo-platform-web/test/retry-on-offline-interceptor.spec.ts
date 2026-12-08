@@ -2,13 +2,13 @@
  */
 import { describe, test, expect, vi, afterEach, beforeEach } from 'vitest';
 import { HTTP } from '@ndigo/http';
-import { RetryOnOfflineInterceptor } from '../src/retry-on-offline-interceptor';
+import { RetryOnOfflineHTTPInterceptor } from '../src/retry-on-offline-interceptor';
 
 function makeRequest(url: string, method = 'GET'): Request {
     return new Request(url, { method });
 }
 
-describe('RetryOnOfflineInterceptor', () => {
+describe('RetryOnOfflineHTTPInterceptor', () => {
     beforeEach(() => {
         vi.stubGlobal('navigator', { onLine: true });
     });
@@ -18,12 +18,12 @@ describe('RetryOnOfflineInterceptor', () => {
     });
 
     test('queuedCount starts at 0', () => {
-        const interceptor = new RetryOnOfflineInterceptor();
+        const interceptor = new RetryOnOfflineHTTPInterceptor();
         expect(interceptor.queuedCount).toBe(0);
     });
 
     test('preRequest returns void when online', async () => {
-        const interceptor = new RetryOnOfflineInterceptor();
+        const interceptor = new RetryOnOfflineHTTPInterceptor();
         const request = makeRequest('http://localhost/test');
 
         const result = await interceptor.preRequest(request, new HTTP());
@@ -33,7 +33,7 @@ describe('RetryOnOfflineInterceptor', () => {
     });
 
     test('postResponse returns response when online and ok', async () => {
-        const interceptor = new RetryOnOfflineInterceptor();
+        const interceptor = new RetryOnOfflineHTTPInterceptor();
         const response = new Response('OK', { status: 200 });
 
         const result = await interceptor.postResponse(response, {});
@@ -43,7 +43,7 @@ describe('RetryOnOfflineInterceptor', () => {
 
     test('postResponse returns response when offline and response is not ok', async () => {
         vi.stubGlobal('navigator', { onLine: false });
-        const interceptor = new RetryOnOfflineInterceptor();
+        const interceptor = new RetryOnOfflineHTTPInterceptor();
         const response = new Response('Error', { status: 500, headers: { 'X-HTTP-Method': 'GET' } });
         Object.defineProperty(response, 'url', { value: 'http://localhost/api', configurable: true });
 
@@ -55,7 +55,7 @@ describe('RetryOnOfflineInterceptor', () => {
 
     test('rejects the newest request with a documented error when the queue is full', async () => {
         vi.stubGlobal('navigator', { onLine: false });
-        const interceptor = new RetryOnOfflineInterceptor({ queueCap: 1 });
+        const interceptor = new RetryOnOfflineHTTPInterceptor({ queueCap: 1 });
         const request = makeRequest('http://localhost/api');
 
         // Do not await `first` — its queued promise only settles on drain.
@@ -74,7 +74,7 @@ describe('RetryOnOfflineInterceptor', () => {
             const fetchMock = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
             vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
 
-            const interceptor = new RetryOnOfflineInterceptor({ retryInterval: 1000 });
+            const interceptor = new RetryOnOfflineHTTPInterceptor({ retryInterval: 1000 });
             const queued = interceptor.preRequest(makeRequest('http://localhost/api'), new HTTP());
             expect(interceptor.queuedCount).toBe(1);
             expect(fetchMock).not.toHaveBeenCalled();
@@ -106,7 +106,7 @@ describe('RetryOnOfflineInterceptor', () => {
 
             // maxRetries counts retries after the initial attempt, so a value
             // of 2 yields exactly 3 attempts (indices 0, 1, 2) before reject.
-            const interceptor = new RetryOnOfflineInterceptor({
+            const interceptor = new RetryOnOfflineHTTPInterceptor({
                 retryInterval: base,
                 maxRetries: 2,
                 maxRetryInterval: 30000,
@@ -150,7 +150,7 @@ describe('RetryOnOfflineInterceptor', () => {
         vi.useFakeTimers();
         try {
             vi.stubGlobal('navigator', { onLine: true });
-            const interceptor = new RetryOnOfflineInterceptor({ retryInterval: 1000 });
+            const interceptor = new RetryOnOfflineHTTPInterceptor({ retryInterval: 1000 });
             const request = new Request('http://localhost/api/items', {
                 method: 'POST',
                 headers: { Authorization: 'Bearer secret', 'Content-Type': 'application/json' },
@@ -210,7 +210,7 @@ describe('RetryOnOfflineInterceptor', () => {
             });
             vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
 
-            const interceptor = new RetryOnOfflineInterceptor({ retryInterval: 1 });
+            const interceptor = new RetryOnOfflineHTTPInterceptor({ retryInterval: 1 });
             const http = new HTTP([interceptor]);
             const pending = http.post('http://localhost/api/items', {
                 headers: { Authorization: 'Bearer secret' },
@@ -236,7 +236,7 @@ describe('RetryOnOfflineInterceptor', () => {
         vi.useFakeTimers();
         try {
             vi.stubGlobal('navigator', { onLine: true });
-            const interceptor = new RetryOnOfflineInterceptor({ retryInterval: 1000, maxRetries: 0 });
+            const interceptor = new RetryOnOfflineHTTPInterceptor({ retryInterval: 1000, maxRetries: 0 });
             const original = new Request('http://localhost/api/items', {
                 method: 'POST',
                 headers: { Authorization: 'Bearer secret', 'Content-Type': 'application/json' },
@@ -283,7 +283,7 @@ describe('RetryOnOfflineInterceptor', () => {
 
     test('rejects a bodyUsed fallback instead of queueing an unreplayable request (PWB-REV-006)', async () => {
         vi.stubGlobal('navigator', { onLine: false });
-        const interceptor = new RetryOnOfflineInterceptor();
+        const interceptor = new RetryOnOfflineHTTPInterceptor();
 
         const request = new Request('http://localhost/api/items', { method: 'POST', body: 'payload' });
         await request.text();
@@ -312,7 +312,7 @@ describe('RetryOnOfflineInterceptor', () => {
             const fetchMock = vi.fn(async () => new Response('ok', { status: 200 }));
             vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
 
-            const interceptor = new RetryOnOfflineInterceptor({ retryInterval: 1000 });
+            const interceptor = new RetryOnOfflineHTTPInterceptor({ retryInterval: 1000 });
             const http = new HTTP([interceptor, observer]);
 
             const pending = http.get('http://localhost/api/data');

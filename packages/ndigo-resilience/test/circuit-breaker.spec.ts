@@ -9,9 +9,9 @@ import {
     type MethodInvocation,
 } from '@ndigo/advice';
 import {
-    CircuitBreakerInterceptor,
+    CircuitBreakerMethodInterceptor,
     CircuitOpenError,
-    RetryInterceptor,
+    RetryMethodInterceptor,
     circuitBreaker,
     retry,
     type CircuitBreakerSpec,
@@ -48,7 +48,7 @@ function failingTail(failures: number, failure = new Error('down')) {
     return { tail, runs: () => runs };
 }
 
-describe('CircuitBreakerInterceptor', () => {
+describe('CircuitBreakerMethodInterceptor', () => {
     function clock() {
         let time = 0;
         return {
@@ -69,7 +69,7 @@ describe('CircuitBreakerInterceptor', () => {
     });
 
     it('fails loudly on invalid failureThreshold/resetMs instead of silently inverting the policy', async () => {
-        const interceptor = new CircuitBreakerInterceptor();
+        const interceptor = new CircuitBreakerMethodInterceptor();
         const invalid: CircuitBreakerSpec[] = [
             { failureThreshold: 0 },
             { failureThreshold: NaN },
@@ -102,7 +102,7 @@ describe('CircuitBreakerInterceptor', () => {
     });
 
     it('accepts valid specs unchanged', async () => {
-        const interceptor = new CircuitBreakerInterceptor();
+        const interceptor = new CircuitBreakerMethodInterceptor();
         expect(() => interceptor.validate(breakerInvocation({ failureThreshold: 1, resetMs: 1 }))).not.toThrow();
 
         const { tail, runs } = failingTail(99);
@@ -114,7 +114,7 @@ describe('CircuitBreakerInterceptor', () => {
 
     it('opens after failureThreshold consecutive failures and fails fast', async () => {
         const { tail, runs } = failingTail(99);
-        const interceptor = new CircuitBreakerInterceptor();
+        const interceptor = new CircuitBreakerMethodInterceptor();
         const invocation = breakerInvocation({ failureThreshold: 2, resetMs: 10_000 });
 
         await expect(invokeChain([interceptor], invocation, tail)).rejects.toThrow('down');
@@ -134,7 +134,7 @@ describe('CircuitBreakerInterceptor', () => {
             }
             return 'ok';
         };
-        const interceptor = new CircuitBreakerInterceptor();
+        const interceptor = new CircuitBreakerMethodInterceptor();
         const invocation = breakerInvocation({ failureThreshold: 3, resetMs: 10_000 });
 
         await expect(invokeChain([interceptor], invocation, tail)).rejects.toThrow('down');
@@ -148,7 +148,7 @@ describe('CircuitBreakerInterceptor', () => {
     it('probes once after the reset window and recovers on success', async () => {
         const { tail, runs } = failingTail(99);
         const time = clock();
-        const interceptor = new CircuitBreakerInterceptor({ now: time.now });
+        const interceptor = new CircuitBreakerMethodInterceptor({ now: time.now });
         const invocation = breakerInvocation({ failureThreshold: 1, resetMs: 1_000 });
 
         await expect(invokeChain([interceptor], invocation, tail)).rejects.toThrow('down');
@@ -164,7 +164,7 @@ describe('CircuitBreakerInterceptor', () => {
     it('re-opens with a fresh window when the probe fails', async () => {
         const { tail, runs } = failingTail(2);
         const time = clock();
-        const interceptor = new CircuitBreakerInterceptor({ now: time.now });
+        const interceptor = new CircuitBreakerMethodInterceptor({ now: time.now });
         const invocation = breakerInvocation({ failureThreshold: 1, resetMs: 1_000 });
 
         await expect(invokeChain([interceptor], invocation, tail)).rejects.toThrow('down');
@@ -178,7 +178,7 @@ describe('CircuitBreakerInterceptor', () => {
 
     it('isolates circuit state per method', async () => {
         const { tail, runs } = failingTail(99);
-        const interceptor = new CircuitBreakerInterceptor();
+        const interceptor = new CircuitBreakerMethodInterceptor();
         const callA = breakerInvocation({ failureThreshold: 1, resetMs: 10_000 }, 'callA');
         const callB = breakerInvocation({ failureThreshold: 1, resetMs: 10_000 }, 'callB');
 
@@ -208,7 +208,7 @@ describe('CircuitBreakerInterceptor', () => {
                 key === circuitBreaker ? ({ failureThreshold: 1, resetMs: 10_000 } as T) : undefined,
         });
 
-        const breaker = new CircuitBreakerInterceptor();
+        const breaker = new CircuitBreakerMethodInterceptor();
         const alpha = invocationFor(Alpha, new Alpha());
         const beta = invocationFor(Beta, new Beta());
         const { tail, runs } = failingTail(99);
@@ -227,8 +227,8 @@ describe('CircuitBreakerInterceptor', () => {
         const boom = new Error('always');
         const { tail, runs } = failingTail(99, boom);
         const time = clock();
-        const circuit = new CircuitBreakerInterceptor({ now: time.now });
-        const retryInterceptor = new RetryInterceptor();
+        const circuit = new CircuitBreakerMethodInterceptor({ now: time.now });
+        const retryInterceptor = new RetryMethodInterceptor();
         const instance = new Downstream();
         const descriptor = createMethodDescriptor(Downstream, 'downstream', 'call');
         const invocation: MethodInvocation = {
@@ -257,7 +257,7 @@ describe('CircuitBreakerInterceptor', () => {
     });
 
     it('accumulates concurrent in-flight failures and opens at the threshold (TEL-02)', async () => {
-        const interceptor = new CircuitBreakerInterceptor();
+        const interceptor = new CircuitBreakerMethodInterceptor();
         const invocation = breakerInvocation({ failureThreshold: 2, resetMs: 10_000 });
         const pending = Array.from({ length: 3 }, () => Promise.withResolvers<string>());
         let started = 0;
@@ -288,7 +288,7 @@ describe('CircuitBreakerInterceptor', () => {
 
     it('lets exactly one half-open probe through after the reset window (TEL-02)', async () => {
         const time = clock();
-        const interceptor = new CircuitBreakerInterceptor({ now: time.now });
+        const interceptor = new CircuitBreakerMethodInterceptor({ now: time.now });
         const invocation = breakerInvocation({ failureThreshold: 1, resetMs: 1_000 });
         const boom = new Error('down');
         let runs = 0;
@@ -322,7 +322,7 @@ describe('CircuitBreakerInterceptor', () => {
     });
 
     it('does not let a stale in-flight success re-close an open circuit (TEL-02)', async () => {
-        const interceptor = new CircuitBreakerInterceptor();
+        const interceptor = new CircuitBreakerMethodInterceptor();
         const invocation = breakerInvocation({ failureThreshold: 1, resetMs: 10_000 });
         const slow = Promise.withResolvers<string>();
         const boom = new Error('down');

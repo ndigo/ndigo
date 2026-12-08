@@ -187,7 +187,7 @@ export class NodeAutoConfiguration extends NodeAutoConfigurationBase {
     }
 
     /**
-     * The shared named-cache manager for `@cached` methods. `CachedInterceptor`
+     * The shared named-cache manager for `@cached` methods. `CachedMethodInterceptor`
      * resolves it off the advised instance's `this.cacheManager` (constructor
      * or aware-injection), so a Node app provisions the store here and only
      * has to register the rule — mirror of the scheduler entries above.

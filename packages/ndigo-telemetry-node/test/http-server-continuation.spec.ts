@@ -13,7 +13,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 /**
  * The server half of the browser→server journey: an inbound request whose
- * `traceparent` header was injected by a client (`TraceHeaderInterceptor`)
+ * `traceparent` header was injected by a client (`TraceHeaderHTTPInterceptor`)
  * must continue the SAME trace — the server span's traceId matches and its
  * parent is the client's span.
  */

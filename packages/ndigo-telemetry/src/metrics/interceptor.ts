@@ -41,7 +41,7 @@ export interface CountedMethodConfig {
  *
  * @example
  * ```ts
- * rules.add({ when: hasAnnotation(countedCounter), use: new CountedInterceptor() });
+ * rules.add({ when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() });
  * ```
  */
 export const countedCounter: MethodAnnotationKey<CountedMethodConfig> =
@@ -112,7 +112,7 @@ function resolveAggregator(
  *
  * @example
  * ```ts
- * import { CountedInterceptor, counted, countedCounter } from '@ndigo/telemetry';
+ * import { CountedMethodInterceptor, counted, countedCounter } from '@ndigo/telemetry';
  * import { hasAnnotation, interceptMethods } from '@ndigo/advice';
  *
  * class CatalogService {
@@ -123,12 +123,12 @@ function resolveAggregator(
  * }
  *
  * const service = interceptMethods(new CatalogService(), [
- *     { when: hasAnnotation(countedCounter), use: new CountedInterceptor() },
+ *     { when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() },
  * ]);
  * console.log(service.list()); // ['books']
  * ```
  */
-export class CountedInterceptor implements MethodInterceptor {
+export class CountedMethodInterceptor implements MethodInterceptor {
     /**
      * The observability band: one increment per call, not one per retry
      * attempt.
@@ -138,10 +138,10 @@ export class CountedInterceptor implements MethodInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
-     * @returns The string "CountedInterceptor".
+     * @returns The string "CountedMethodInterceptor".
      */
     get [Symbol.toStringTag](): string {
-        return 'CountedInterceptor';
+        return 'CountedMethodInterceptor';
     }
 
     /**

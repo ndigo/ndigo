@@ -2,7 +2,7 @@
  * OpenTelemetry instrumentation for `@ndigo/resilience`.
  */
 import { SpanKind } from '@opentelemetry/api';
-import { CircuitBreakerInterceptor, RetryInterceptor } from '@ndigo/resilience';
+import { CircuitBreakerMethodInterceptor, RetryMethodInterceptor } from '@ndigo/resilience';
 import { AbstractBaseInstrumentation } from '../base';
 
 /**
@@ -46,12 +46,12 @@ export class ResilienceInstrumentation extends AbstractBaseInstrumentation {
      */
     enable(): void {
         this._wrap(
-            CircuitBreakerInterceptor.prototype,
+            CircuitBreakerMethodInterceptor.prototype,
             'invoke',
             this._patch({ name: 'CircuitBreaker.invoke', kind: SpanKind.INTERNAL })
         );
         this._wrap(
-            RetryInterceptor.prototype,
+            RetryMethodInterceptor.prototype,
             'invoke',
             this._patch({ name: 'Retry.invoke', kind: SpanKind.INTERNAL })
         );
@@ -61,7 +61,7 @@ export class ResilienceInstrumentation extends AbstractBaseInstrumentation {
      * Restores the original methods.
      */
     disable(): void {
-        this._unwrap(CircuitBreakerInterceptor.prototype, 'invoke');
-        this._unwrap(RetryInterceptor.prototype, 'invoke');
+        this._unwrap(CircuitBreakerMethodInterceptor.prototype, 'invoke');
+        this._unwrap(RetryMethodInterceptor.prototype, 'invoke');
     }
 }

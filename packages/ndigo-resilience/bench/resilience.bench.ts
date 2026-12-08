@@ -11,9 +11,9 @@ import { test } from 'vitest';
 import {
     circuitBreaker,
     CircuitOpenError,
-    CircuitBreakerInterceptor,
+    CircuitBreakerMethodInterceptor,
     retry,
-    RetryInterceptor,
+    RetryMethodInterceptor,
     fixedBackoff,
 } from '../src';
 import { hasAnnotation, interceptMethods } from '@ndigo/advice';
@@ -46,12 +46,14 @@ class BreakerOnly {
 
 const plain = new Service();
 const woven = interceptMethods(new Service(), [
-    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
-    { when: hasAnnotation(retry), use: new RetryInterceptor() },
+    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerMethodInterceptor() },
+    { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
 ]);
-const exhausting = interceptMethods(new Exhausting(), [{ when: hasAnnotation(retry), use: new RetryInterceptor() }]);
+const exhausting = interceptMethods(new Exhausting(), [
+    { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
+]);
 const breaker = interceptMethods(new BreakerOnly(), [
-    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
+    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerMethodInterceptor() },
 ]);
 
 test('resilience — unwoven baseline', async ({ bench }) => {

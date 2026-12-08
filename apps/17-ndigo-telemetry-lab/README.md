@@ -14,7 +14,7 @@ dispatcher instrumentations), `@ndigo/management` serves `/health` and
 endpoint plus the session registry push snapshots to connected clients.
 The page is a Vite bundle that configures the browser providers
 (`@ndigo/telemetry-web`), traces its own actions through `@ndigo/http`'s
-`TraceHeaderInterceptor`, and subscribes with `@ndigo/socket`'s
+`TraceHeaderHTTPInterceptor`, and subscribes with `@ndigo/socket`'s
 `WebSocketClient`.
 
 ## Run
@@ -220,7 +220,7 @@ Inbound socket frames are counted (`socket.inboundMessages`); the page's
   `configureTelemetry` (sampler presets, console/OTLP exporters, once-per-process
   providers), `HTTPServerInstrumentation`, `WebSocketServerInstrumentation`.
 - [`@ndigo/telemetry`](../../packages/ndigo-telemetry/README.md) — `@traced` /
-  `@counted` and the `TracedInterceptor` / `CountedInterceptor` pair that runs
+  `@counted` and the `TracedMethodInterceptor` / `CountedMethodInterceptor` pair that runs
   them, `currentTraceContext()`, `DispatcherInstrumentation`,
   `FeatureMetricAggregator`.
 - [`@ndigo/advice`](../../packages/ndigo-advice/README.md) — the two rules
@@ -229,7 +229,7 @@ Inbound socket frames are counted (`socket.inboundMessages`); the page's
 - [`@ndigo/telemetry-web`](../../packages/ndigo-telemetry-web/README.md) —
   `configureBrowserTelemetry` (console by default, OTLP when the page is handed
   a collector URL).
-- [`@ndigo/http`](../../packages/ndigo-http/README.md) — `TraceHeaderInterceptor`
+- [`@ndigo/http`](../../packages/ndigo-http/README.md) — `TraceHeaderHTTPInterceptor`
   (the client half of distributed tracing, reading a span the browser hands it).
 - [`@ndigo/socket`](../../packages/ndigo-socket/README.md) — `WebSocketClient`
   (signal status, async-iterable messages, reconnect) against a
@@ -240,7 +240,7 @@ Inbound socket frames are counted (`socket.inboundMessages`); the page's
   and `/metrics` on the same process.
 - [`@ndigo/platform-node`](../../packages/ndigo-platform-node/README.md) —
   `HTTPServer`, `StaticController` (the Vite bundle), `gracefulShutdown`,
-  `SecurityHeadersInterceptor` (CSP widened per environment).
+  `SecurityHeadersRouteHandlerInterceptor` (CSP widened per environment).
 
 ## Tests
 
@@ -277,6 +277,6 @@ pnpm --filter @ndigo/telemetry-lab test        # vitest, 4 files, 21 tests
   [The HTTP client](../../docs/guides/http-client.md).
 - [`apps/05-ndigo-api`](../05-ndigo-api/README.md) — the same collector wiring in a
   larger app; `apps/08-ndigo-views`' client demo for the browser-side
-  `TraceHeaderInterceptor` pattern.
+  `TraceHeaderHTTPInterceptor` pattern.
 
 [ISC](../../LICENSE)

@@ -5,14 +5,14 @@ import { HTTP, RequestAwareHTTPInterceptor } from '../http';
 import * as HTTPHeaders from '../http-headers';
 
 /**
- * Configuration options for the HeaderInterceptor.
+ * Configuration options for the HeaderHTTPInterceptor.
  *
  * @example
  * ```ts
- * const value = {} as HeaderInterceptorConfig;
+ * const value = {} as HeaderHTTPInterceptorConfig;
  * ```
  */
-export interface HeaderInterceptorConfig {
+export interface HeaderHTTPInterceptorConfig {
     /**
      * The CSRF token to include in the X-CSRF-Token header.
      */
@@ -38,39 +38,39 @@ export interface HeaderInterceptorConfig {
  *
  * @example
  * ```ts
- * import { HeaderInterceptor, HTTP } from '@ndigo/http';
+ * import { HeaderHTTPInterceptor, HTTP } from '@ndigo/http';
  *
- * const interceptor = new HeaderInterceptor({ csrfToken: 'tok-123', channelId: 'web' });
+ * const interceptor = new HeaderHTTPInterceptor({ csrfToken: 'tok-123', channelId: 'web' });
  * const request = await interceptor.preRequest(new Request('https://api.example.com/users'), new HTTP());
  *
  * console.log(request.headers.get('X-CSRF-Token')); // 'tok-123'
  * console.log(request.headers.get('X-Channel-ID')); // 'web'
  * ```
  */
-export class HeaderInterceptor implements RequestAwareHTTPInterceptor {
+export class HeaderHTTPInterceptor implements RequestAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "HeaderInterceptor".
+     * @returns The string "HeaderHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object HeaderInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object HeaderHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'HeaderInterceptor';
+        return 'HeaderHTTPInterceptor';
     }
 
-    #config: HeaderInterceptorConfig;
+    #config: HeaderHTTPInterceptorConfig;
 
     /**
      * Creates a new header interceptor.
      *
      * @param config - Header interceptor configuration.
      */
-    constructor(config: HeaderInterceptorConfig = {}) {
+    constructor(config: HeaderHTTPInterceptorConfig = {}) {
         this.#config = config;
     }
 

@@ -2,9 +2,9 @@
  * The `@ndigo/http` client this app drives the HN API with, and the interceptor
  * chain that carries the client story:
  *
- *  - {@link RetryOnOfflineInterceptor} queues a request made while offline and
+ *  - {@link RetryOnOfflineHTTPInterceptor} queues a request made while offline and
  *    replays it through the same client when the browser reconnects.
- *  - {@link CacheInterceptor} serves a stored response inside a TTL, so a
+ *  - {@link CacheHTTPInterceptor} serves a stored response inside a TTL, so a
  *    repeat visit to a feed costs no network round trip.
  *
  * The client also wraps its `fetch` in a counter so the caller can tell a
@@ -15,8 +15,8 @@
  * @since 1.0.0
  * @author Jeff Rose
  */
-import { CacheInterceptor, HTTP, type Fetch } from '@ndigo/http';
-import { RetryOnOfflineInterceptor } from '@ndigo/platform-web';
+import { CacheHTTPInterceptor, HTTP, type Fetch } from '@ndigo/http';
+import { RetryOnOfflineHTTPInterceptor } from '@ndigo/platform-web';
 
 /** Default time-to-live for a cached HN response (five minutes). */
 export const DEFAULT_CACHE_TTL = 300_000;
@@ -33,9 +33,9 @@ export interface HNHTTP {
 export interface CreateHNHTTPOptions {
     /** Absolute API base; relative inputs resolve against it. */
     base: string;
-    /** Response-cache TTL in milliseconds (`CacheInterceptor`). */
+    /** Response-cache TTL in milliseconds (`CacheHTTPInterceptor`). */
     cacheTtl?: number;
-    /** Offline retry cadence in milliseconds (`RetryOnOfflineInterceptor`). */
+    /** Offline retry cadence in milliseconds (`RetryOnOfflineHTTPInterceptor`). */
     retryInterval?: number;
     /** Custom Fetch (tests); defaults to `globalThis.fetch`. */
     fetch?: Fetch;
@@ -62,8 +62,8 @@ export function createHnHttp(options: CreateHNHTTPOptions): HNHTTP {
         // Offline first: while offline the request is queued and never reaches
         // the cache; when online the cache answers before the wire.
         interceptors: [
-            new RetryOnOfflineInterceptor({ retryInterval: options.retryInterval }),
-            new CacheInterceptor({ defaultTtl: options.cacheTtl ?? DEFAULT_CACHE_TTL }),
+            new RetryOnOfflineHTTPInterceptor({ retryInterval: options.retryInterval }),
+            new CacheHTTPInterceptor({ defaultTtl: options.cacheTtl ?? DEFAULT_CACHE_TTL }),
         ],
     });
 

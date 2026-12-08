@@ -52,7 +52,7 @@ SameSite=Lax + Path=/ + **Secure by default**. The `__Host-` prefix
 _mandates_ `Secure` (alongside `Path=/` and no `Domain`), so
 `{ secure: false }` with the default name fails loudly; for plain-HTTP dev
 pass an explicit unprefixed `name` and read it back with the same name.
-`NodeSessionInterceptor(sessionStore)` fills the
+`NodeSessionRouteHandlerInterceptor(sessionStore)` fills the
 `request.session` bag (`principal`/`token`) before dispatch so
 `requestSessionValue('principal')` binds for cookie-authenticated
 requests.
@@ -173,7 +173,7 @@ Login is **JSON-body only**: the handler requires
 cannot send that media type, so this is the CSRF defense when the
 interceptor is unwired (see §6).
 
-`@rateLimit` is passive metadata; `RateLimitInterceptor` (default-on in
+`@rateLimit` is passive metadata; `RateLimitRouteHandlerInterceptor` (default-on in
 `NodeAutoConfiguration.handlerMapping`, like security headers) enforces it
 — routes without metadata are untouched. Denial: **429** +
 `Retry-After` (seconds) problem document (`urn:ndigo:rate-limited`). The
@@ -201,7 +201,7 @@ auto-config, so it wires CSRF in a dedicated boot; see the plan's Wave-2
 notes):
 
 ```ts
-mapping.interceptors.push(new CSRFInterceptor());
+mapping.interceptors.push(new CSRFRouteHandlerInterceptor());
 ```
 
 Every POST/PUT/DELETE/PATCH then requires a matching `X-CSRF-Token` header
@@ -214,7 +214,7 @@ interceptor denies before the handler.
 
 **Posture note:** the interceptor is
 opt-in and **unwired by default**, so a cookie-session app **must** wire
-`CSRFInterceptor` (or keep every mutating route JSON-only). A cross-site
+`CSRFRouteHandlerInterceptor` (or keep every mutating route JSON-only). A cross-site
 HTML form always sends `application/x-www-form-urlencoded` (or
 `multipart/form-data` / `text/plain`) — it can never send
 `application/json` — so `POST /auth/login`'s mandatory

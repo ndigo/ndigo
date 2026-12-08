@@ -15,7 +15,7 @@ import {
     HANDLER_MAPPING,
     type RadixMetadataHandlerMapping,
 } from '@ndigo/dispatcher';
-import { CORSInterceptor } from '@ndigo/platform-node';
+import { CORSRouteHandlerInterceptor } from '@ndigo/platform-node';
 import { IslandView } from '@ndigo/view';
 import { bootNodeApp, MockHTTP } from '../src/index';
 
@@ -162,7 +162,7 @@ describe('MockHTTP', () => {
     test('unmatched OPTIONS dispatches through interceptors so preflights finalize (IN-5)', async () => {
         const app = bootNodeApp([GreetingController]);
         const mapping = app.context.getValue<RadixMetadataHandlerMapping>(HANDLER_MAPPING);
-        mapping.interceptors.push(new CORSInterceptor({ allowedOrigins: ['https://example.com'] }));
+        mapping.interceptors.push(new CORSRouteHandlerInterceptor({ allowedOrigins: ['https://example.com'] }));
         try {
             const mock = new MockHTTP(app);
             const res = await mock.request({

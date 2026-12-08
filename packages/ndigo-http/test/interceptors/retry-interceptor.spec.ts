@@ -4,12 +4,12 @@ import { describe, test, expect, beforeAll, afterEach, afterAll, vi } from 'vite
 import { http as mswHttp, HttpResponse } from 'msw';
 import { server } from '../_worker';
 import { HTTP } from '../../src/http';
-import { RetryInterceptor } from '../../src/interceptors/retry-interceptor';
-import { NotOKInterceptor } from '../../src/interceptors/not-ok-interceptor';
-import { HeaderInterceptor } from '../../src/interceptors/header-interceptor';
+import { RetryHTTPInterceptor } from '../../src/interceptors/retry-interceptor';
+import { NotOKHTTPInterceptor } from '../../src/interceptors/not-ok-interceptor';
+import { HeaderHTTPInterceptor } from '../../src/interceptors/header-interceptor';
 import { ResponseError } from '../../src/response-error';
 
-describe('RetryInterceptor', () => {
+describe('RetryHTTPInterceptor', () => {
     beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 
     afterEach(() => {
@@ -20,8 +20,8 @@ describe('RetryInterceptor', () => {
     afterAll(() => server.close());
 
     test('should not retry when retryLimit is 0 (default)', async () => {
-        const interceptor = new RetryInterceptor();
-        const http = new HTTP([interceptor, new NotOKInterceptor()]);
+        const interceptor = new RetryHTTPInterceptor();
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()]);
 
         // base handler at /retry/always-fails already returns 503
         let response: unknown;
@@ -36,8 +36,8 @@ describe('RetryInterceptor', () => {
     });
 
     test('should retry once when retryLimit = 1', async () => {
-        const interceptor = new RetryInterceptor({ retryLimit: 1 });
-        const http = new HTTP([interceptor, new NotOKInterceptor()]);
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1 });
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()]);
 
         let callCount = 0;
         server.use(
@@ -57,8 +57,8 @@ describe('RetryInterceptor', () => {
     });
 
     test('should stop after retryLimit exhausted', async () => {
-        const interceptor = new RetryInterceptor({ retryLimit: 2 });
-        const http = new HTTP([interceptor, new NotOKInterceptor()]);
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 2 });
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()]);
 
         // base handler already returns 503 for every call — no override needed
         let response: unknown;
@@ -73,8 +73,8 @@ describe('RetryInterceptor', () => {
     });
 
     test('should respect retryStatusCodes filter', async () => {
-        const interceptor = new RetryInterceptor({ retryStatusCodes: [503] });
-        const http = new HTTP([interceptor, new NotOKInterceptor()]);
+        const interceptor = new RetryHTTPInterceptor({ retryStatusCodes: [503] });
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()]);
 
         // 404 — not in retryStatusCodes, should not retry (base handler returns 404)
         let response: unknown;
@@ -110,7 +110,7 @@ describe('RetryInterceptor', () => {
     test('should use retryBufferInterval', async () => {
         vi.useFakeTimers();
 
-        const interceptor = new RetryInterceptor({ retryLimit: 1, retryBufferInterval: 1 });
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1, retryBufferInterval: 1 });
         const mockHTTP = {
             request: vi.fn().mockResolvedValue(new Response('success')),
         } as unknown as HTTP;
@@ -134,7 +134,7 @@ describe('RetryInterceptor', () => {
     test('should use retryHeader override', async () => {
         vi.useFakeTimers();
 
-        const interceptor = new RetryInterceptor({ retryLimit: 1, retryHeader: 'Retry-After' });
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1, retryHeader: 'Retry-After' });
         const mockHTTP = {
             request: vi.fn().mockResolvedValue(new Response('success')),
         } as unknown as HTTP;
@@ -161,8 +161,8 @@ describe('RetryInterceptor', () => {
 
     test('should preserve the request body across retries (COR-7)', async () => {
         // POST is not idempotent, so replaying it is opt-in (HTT-REV-006).
-        const interceptor = new RetryInterceptor({ retryLimit: 1, retryMethods: ['POST'] });
-        const http = new HTTP([interceptor, new NotOKInterceptor()]);
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1, retryMethods: ['POST'] });
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()]);
 
         let callCount = 0;
         const bodies: string[] = [];
@@ -192,15 +192,15 @@ describe('RetryInterceptor', () => {
     });
 
     test('retries a bodied POST when a later interceptor replaces the Request (HTT-REV-001)', async () => {
-        // [Retry, HeaderLike, NotOK]: HeaderInterceptor rebuilds the Request,
+        // [Retry, HeaderLike, NotOK]: HeaderHTTPInterceptor rebuilds the Request,
         // so a clone keyed on the Request the retry saw would miss and the
         // retried body would throw "body object should not be disturbed or
         // locked". Retry state is keyed on the per-request settings instead.
-        const interceptor = new RetryInterceptor({ retryLimit: 1, retryMethods: ['POST'] });
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1, retryMethods: ['POST'] });
         const http = new HTTP([
             interceptor,
-            new HeaderInterceptor({ csrfToken: 'csrf-token' }),
-            new NotOKInterceptor(),
+            new HeaderHTTPInterceptor({ csrfToken: 'csrf-token' }),
+            new NotOKHTTPInterceptor(),
         ]);
 
         let callCount = 0;
@@ -228,8 +228,8 @@ describe('RetryInterceptor', () => {
     });
 
     test('does not retry a non-idempotent method by default (HTT-REV-006)', async () => {
-        const interceptor = new RetryInterceptor({ retryLimit: 2 });
-        const http = new HTTP([interceptor, new NotOKInterceptor()]);
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 2 });
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()]);
 
         let callCount = 0;
         server.use(
@@ -246,8 +246,8 @@ describe('RetryInterceptor', () => {
     });
 
     test('does not retry a non-retryable status by default (HTT-REV-006)', async () => {
-        const interceptor = new RetryInterceptor({ retryLimit: 2 });
-        const http = new HTTP([interceptor, new NotOKInterceptor()]);
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 2 });
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()]);
 
         let callCount = 0;
         server.use(
@@ -264,8 +264,8 @@ describe('RetryInterceptor', () => {
     });
 
     test('carries the attempt counter out of band, never on the wire (HTT-REV-006)', async () => {
-        const interceptor = new RetryInterceptor({ retryLimit: 1 });
-        const http = new HTTP([interceptor, new NotOKInterceptor()]);
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1 });
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()]);
 
         const seenAttemptHeaders: Array<string | null> = [];
         let callCount = 0;
@@ -286,10 +286,10 @@ describe('RetryInterceptor', () => {
     });
 
     test('an abort during the retry backoff cancels the pending retry (HTT-REV-007)', async () => {
-        const interceptor = new RetryInterceptor({ retryLimit: 1, retryBufferInterval: 1 });
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1, retryBufferInterval: 1 });
         const controller = new AbortController();
         let attempts = 0;
-        const http = new HTTP([interceptor, new NotOKInterceptor()], {}, async () => {
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()], {}, async () => {
             attempts++;
             // Abort while the 1s backoff window is open.
             setTimeout(() => controller.abort(new DOMException('caller cancelled', 'AbortError')), 20);

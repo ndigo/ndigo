@@ -5,14 +5,14 @@ import { EventEmitter } from '@ndigo/context';
 import { HTTPInit, ResponseAwareHTTPInterceptor } from '@ndigo/http';
 
 /**
- * Configuration options for the OfflineInterceptor.
+ * Configuration options for the OfflineHTTPInterceptor.
  *
  * @example
  * ```ts
- * const value = {} as OfflineInterceptorConfig;
+ * const value = {} as OfflineHTTPInterceptorConfig;
  * ```
  */
-export interface OfflineInterceptorConfig {
+export interface OfflineHTTPInterceptorConfig {
     /**
      * The interval in milliseconds to check for online status.
      * @defaultValue 5000
@@ -27,36 +27,36 @@ export interface OfflineInterceptorConfig {
  * be used to trigger retry logic or notify the application.
  *
  * The window listeners and heartbeat interval run until
- * {@link OfflineInterceptor.dispose | dispose()} is called.
+ * {@link OfflineHTTPInterceptor.dispose | dispose()} is called.
  *
  * @example
  * ```ts
- * import { OfflineInterceptor } from '@ndigo/platform-web';
+ * import { OfflineHTTPInterceptor } from '@ndigo/platform-web';
  * import { Emitter } from '@ndigo/context';
  *
- * const interceptor = new OfflineInterceptor({ checkInterval: 1000 }, new Emitter());
+ * const interceptor = new OfflineHTTPInterceptor({ checkInterval: 1000 }, new Emitter());
  *
  * console.log(interceptor.isOnline); // true
  * interceptor.dispose();
  * ```
  */
-export class OfflineInterceptor implements ResponseAwareHTTPInterceptor {
+export class OfflineHTTPInterceptor implements ResponseAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "OfflineInterceptor".
+     * @returns The string "OfflineHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(interceptor)); // "[object OfflineInterceptor]"
+     * console.log(Object.prototype.toString.call(interceptor)); // "[object OfflineHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'OfflineInterceptor';
+        return 'OfflineHTTPInterceptor';
     }
 
-    #config: OfflineInterceptorConfig;
+    #config: OfflineHTTPInterceptorConfig;
     #emitter: EventEmitter;
     #isOnline: boolean = navigator.onLine;
     #heartbeat: ReturnType<typeof setInterval> | undefined;
@@ -70,7 +70,7 @@ export class OfflineInterceptor implements ResponseAwareHTTPInterceptor {
      * @param config - Offline interceptor configuration.
      * @param emitter - Event emitter to notify about status changes.
      */
-    constructor(config: OfflineInterceptorConfig = {}, emitter: EventEmitter) {
+    constructor(config: OfflineHTTPInterceptorConfig = {}, emitter: EventEmitter) {
         this.#config = config;
         this.#emitter = emitter;
         this.#onOnline = () => this.#updateStatus(true);

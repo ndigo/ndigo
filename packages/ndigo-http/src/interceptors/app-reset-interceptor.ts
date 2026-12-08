@@ -43,10 +43,10 @@ const defaults: AppResetInit = {
  *
  * @example
  * ```ts
- * import { AppResetInterceptor } from '@ndigo/http';
+ * import { AppResetHTTPInterceptor } from '@ndigo/http';
  *
  * let reloads = 0;
- * const interceptor = new AppResetInterceptor(() => reloads++);
+ * const interceptor = new AppResetHTTPInterceptor(() => reloads++);
  * const response = new Response(null, { status: 303, headers: { 'Alt-Location': '/login' } });
  * // A fetched response carries its URL; a constructed one must attach it.
  * Object.defineProperty(response, 'url', { value: 'https://app.example.com/dashboard' });
@@ -55,20 +55,20 @@ const defaults: AppResetInit = {
  * console.log(reloads); // 1
  * ```
  */
-export class AppResetInterceptor implements ResponseAwareHTTPInterceptor<AppResetInit> {
+export class AppResetHTTPInterceptor implements ResponseAwareHTTPInterceptor<AppResetInit> {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "AppResetInterceptor".
+     * @returns The string "AppResetHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object AppResetInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object AppResetHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'AppResetInterceptor';
+        return 'AppResetHTTPInterceptor';
     }
 
     #reloadCallback: () => void;

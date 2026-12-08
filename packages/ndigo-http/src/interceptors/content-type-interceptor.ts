@@ -6,7 +6,7 @@ import { HTTPInit, InitializationAwareHTTPInterceptor } from '../http';
 import { CONTENT_TYPE } from '../http-headers';
 
 /**
- * Request settings for {@link ContentTypeInterceptor}.
+ * Request settings for {@link ContentTypeHTTPInterceptor}.
  *
  * @example
  * ```ts
@@ -20,29 +20,29 @@ export type ContentTypeInit = HTTPInit & { contentType?: string | MediaType };
  *
  * @example
  * ```ts
- * import { ContentTypeInterceptor } from '@ndigo/http';
+ * import { ContentTypeHTTPInterceptor } from '@ndigo/http';
  *
- * const interceptor = new ContentTypeInterceptor();
+ * const interceptor = new ContentTypeHTTPInterceptor();
  * const settings = { contentType: 'application/json', headers: new Headers() };
  *
  * interceptor.preInit(new URL('https://api.example.com/users'), settings);
  * console.log(settings.headers.get('Content-Type')); // 'application/json'
  * ```
  */
-export class ContentTypeInterceptor implements InitializationAwareHTTPInterceptor<ContentTypeInit> {
+export class ContentTypeHTTPInterceptor implements InitializationAwareHTTPInterceptor<ContentTypeInit> {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "ContentTypeInterceptor".
+     * @returns The string "ContentTypeHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object ContentTypeInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object ContentTypeHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'ContentTypeInterceptor';
+        return 'ContentTypeHTTPInterceptor';
     }
 
     /**

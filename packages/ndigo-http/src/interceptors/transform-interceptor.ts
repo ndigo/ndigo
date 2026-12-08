@@ -15,29 +15,29 @@ import * as HTTPHeaders from '../http-headers';
  *
  * @example
  * ```ts
- * import { TransformInterceptor } from '@ndigo/http';
+ * import { TransformHTTPInterceptor } from '@ndigo/http';
  *
- * const interceptor = new TransformInterceptor([], [(body) => ({ ...(body as Record<string, unknown>), seen: true })]);
+ * const interceptor = new TransformHTTPInterceptor([], [(body) => ({ ...(body as Record<string, unknown>), seen: true })]);
  * const response = new Response('{"id":1}', { headers: { 'Content-Type': 'application/json' } });
  * const result = await interceptor.postResponse(response);
  *
  * console.log(result instanceof Response ? await result.text() : null); // '{"id":1,"seen":true}'
  * ```
  */
-export class TransformInterceptor implements RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor {
+export class TransformHTTPInterceptor implements RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "TransformInterceptor".
+     * @returns The string "TransformHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object TransformInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object TransformHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'TransformInterceptor';
+        return 'TransformHTTPInterceptor';
     }
 
     readonly #requestTransforms: Transform[];

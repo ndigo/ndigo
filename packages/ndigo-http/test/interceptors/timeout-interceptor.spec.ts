@@ -8,11 +8,11 @@ import {
     type ErrorAwareHTTPInterceptor,
     type InitializationAwareHTTPInterceptor,
 } from '../../src/http';
-import { TimeoutInit, TimeoutInterceptor } from '../../src/interceptors/timeout-interceptor';
-import { RetryInterceptor } from '../../src/interceptors/retry-interceptor';
+import { TimeoutInit, TimeoutHTTPInterceptor } from '../../src/interceptors/timeout-interceptor';
+import { RetryHTTPInterceptor } from '../../src/interceptors/retry-interceptor';
 import { ResponseError } from '../../src/response-error';
 
-class TestTimeoutInterceptor extends TimeoutInterceptor {
+class TestTimeoutInterceptor extends TimeoutHTTPInterceptor {
     preInit(url: URL, settings: TimeoutInit) {
         const proceed = super.preInit(url, settings);
         expect(proceed).toBe(true);
@@ -32,7 +32,7 @@ class TestTimeoutInterceptor extends TimeoutInterceptor {
     }
 }
 
-describe('TimeoutInterceptor', () => {
+describe('TimeoutHTTPInterceptor', () => {
     let http: HTTP | undefined;
     let response: Response | undefined;
 
@@ -102,7 +102,7 @@ describe('TimeoutInterceptor', () => {
     test('it should allow [Timeout, Retry] to retry after a timeout (COR-6)', async () => {
         let callCount = 0;
         const httpWithRetry = new HTTP(
-            [new TimeoutInterceptor(1000), new RetryInterceptor({ retryLimit: 1 })],
+            [new TimeoutHTTPInterceptor(1000), new RetryHTTPInterceptor({ retryLimit: 1 })],
             {},
             async () => {
                 callCount++;
@@ -123,7 +123,7 @@ describe('TimeoutInterceptor', () => {
     test('it should still yield 408 on abort with [Retry, Timeout] order (COR-6)', async () => {
         let callCount = 0;
         const httpWithRetry = new HTTP(
-            [new RetryInterceptor({ retryLimit: 1 }), new TimeoutInterceptor(1000)],
+            [new RetryHTTPInterceptor({ retryLimit: 1 }), new TimeoutHTTPInterceptor(1000)],
             {},
             async () => {
                 callCount++;
@@ -140,7 +140,7 @@ describe('TimeoutInterceptor', () => {
     test('it releases each timer when its request completes (HT-2)', async () => {
         // A completed request must clear its timeout: an unresolved timer
         // counts as a live `Timeout` resource and keeps the event loop alive.
-        const completing = new HTTP([new TimeoutInterceptor(1000)], {}, async () => new Response('ok'));
+        const completing = new HTTP([new TimeoutHTTPInterceptor(1000)], {}, async () => new Response('ok'));
         const baseline = process.getActiveResourcesInfo().filter((resource) => resource === 'Timeout').length;
 
         await Promise.all(
@@ -156,12 +156,12 @@ describe('TimeoutInterceptor', () => {
     });
 
     test('it releases each timer when a request transform replaces the request (HT-2)', async () => {
-        // HTTP.create appends its TransformInterceptor after the timeout, so
+        // HTTP.create appends its TransformHTTPInterceptor after the timeout, so
         // the request handed to fetch is a different object; cleanup must not
         // depend on that identity.
         const transforming = HTTP.create({
             baseURL: 'http://localhost/',
-            interceptors: [new TimeoutInterceptor(1000)],
+            interceptors: [new TimeoutHTTPInterceptor(1000)],
             requestTransforms: [(body: unknown) => body],
             fetch: async () => new Response('ok'),
         });
@@ -183,7 +183,7 @@ describe('TimeoutInterceptor', () => {
     });
 
     test('it releases the timer when a request fails (HT-2)', async () => {
-        const failing = new HTTP([new TimeoutInterceptor(1000)], {}, async () => {
+        const failing = new HTTP([new TimeoutHTTPInterceptor(1000)], {}, async () => {
             throw new TypeError('fetch failed');
         });
         const baseline = process.getActiveResourcesInfo().filter((resource) => resource === 'Timeout').length;
@@ -198,7 +198,7 @@ describe('TimeoutInterceptor', () => {
 
     test('it propagates a pre-aborted caller signal as a cancel (HT-5)', async () => {
         const caller = new AbortController();
-        const aborting = new HTTP([new TimeoutInterceptor(1000)], {}, async (input) => {
+        const aborting = new HTTP([new TimeoutHTTPInterceptor(1000)], {}, async (input) => {
             const request = input as Request;
             const { promise, resolve, reject } = Promise.withResolvers<Response>();
             const lateResponse = setTimeout(() => resolve(new Response('completed')), 25);
@@ -227,7 +227,7 @@ describe('TimeoutInterceptor', () => {
 
     test('it aborts in-flight requests when the caller aborts (HT-5)', async () => {
         const caller = new AbortController();
-        const aborting = new HTTP([new TimeoutInterceptor(1000)], {}, async (input) => {
+        const aborting = new HTTP([new TimeoutHTTPInterceptor(1000)], {}, async (input) => {
             const request = input as Request;
             const { promise, resolve, reject } = Promise.withResolvers<Response>();
             const lateResponse = setTimeout(() => resolve(new Response('completed')), 100);
@@ -274,7 +274,7 @@ describe('TimeoutInterceptor', () => {
             }
             // Thrower runs first, so Timeout's own postError never executes —
             // only the completion path can release the timer.
-            const client = new HTTP([new Thrower(), new TimeoutInterceptor(1000)], {}, async () => {
+            const client = new HTTP([new Thrower(), new TimeoutHTTPInterceptor(1000)], {}, async () => {
                 throw new TypeError('fetch failed');
             });
 
@@ -297,7 +297,7 @@ describe('TimeoutInterceptor', () => {
                 }
             }
             const client = new HTTP(
-                [new TimeoutInterceptor(1000), new Canceller()],
+                [new TimeoutHTTPInterceptor(1000), new Canceller()],
                 {},
                 async () => new Response('never')
             );

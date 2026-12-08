@@ -3,10 +3,10 @@
 import { describe, test, expect, beforeAll, afterEach, afterAll } from 'vitest';
 import { server } from '../_worker';
 import { HTTP, type ErrorAwareHTTPInterceptor } from '../../src/http';
-import { ErrorNormalizationInterceptor } from '../../src/interceptors/error-normalization-interceptor';
+import { ErrorNormalizationHTTPInterceptor } from '../../src/interceptors/error-normalization-interceptor';
 import { ResponseError } from '../../src/response-error';
 
-describe('ErrorNormalizationInterceptor', () => {
+describe('ErrorNormalizationHTTPInterceptor', () => {
     beforeAll(() => server.listen());
     afterAll(() => server.close());
     afterEach(() => server.resetHandlers());
@@ -18,21 +18,21 @@ describe('ErrorNormalizationInterceptor', () => {
     });
 
     test('should throw ResponseError for HTTP error responses', async () => {
-        const http = new HTTP([new ErrorNormalizationInterceptor()]);
+        const http = new HTTP([new ErrorNormalizationHTTPInterceptor()]);
         const response = await http.request('http://localhost/notOK');
         expect(response).toBeInstanceOf(ResponseError);
         expect((response as ResponseError).message).toContain('HTTP Error: 404 Not Found');
     });
 
     test('should normalize network errors to ResponseError with default type', async () => {
-        const interceptor = new ErrorNormalizationInterceptor();
+        const interceptor = new ErrorNormalizationHTTPInterceptor();
         const result = await interceptor.postError(new Error('fail'), new Request('http://localhost/test'), new HTTP());
         expect(result).toBeInstanceOf(ResponseError);
         expect((result as ResponseError).message).toBe('NETWORK_ERROR');
     });
 
     test('should normalize network errors with custom default error type', async () => {
-        const interceptor = new ErrorNormalizationInterceptor({
+        const interceptor = new ErrorNormalizationHTTPInterceptor({
             defaultErrorType: 'CUSTOM_ERROR',
         });
         const result = await interceptor.postError(new Error('fail'), new Request('http://localhost/test'), new HTTP());
@@ -41,7 +41,7 @@ describe('ErrorNormalizationInterceptor', () => {
     });
 
     test('should return undefined for existing ResponseErrors', async () => {
-        const interceptor = new ErrorNormalizationInterceptor();
+        const interceptor = new ErrorNormalizationHTTPInterceptor();
         const result = await interceptor.postError(
             new ResponseError(undefined, 'EXISTING_ERROR'),
             new Request('http://localhost/test'),
@@ -51,7 +51,7 @@ describe('ErrorNormalizationInterceptor', () => {
     });
 
     test('preserves the original failure as the cause (HTT-REV-008)', async () => {
-        const interceptor = new ErrorNormalizationInterceptor();
+        const interceptor = new ErrorNormalizationHTTPInterceptor();
         const cause = new TypeError('fetch failed');
         const result = (await interceptor.postError(
             cause,
@@ -70,7 +70,7 @@ describe('ErrorNormalizationInterceptor', () => {
                 return undefined;
             }
         }
-        const http = new HTTP([new ErrorNormalizationInterceptor(), new Observer()], {}, async () => {
+        const http = new HTTP([new ErrorNormalizationHTTPInterceptor(), new Observer()], {}, async () => {
             throw new TypeError('fetch failed');
         });
 
@@ -83,7 +83,7 @@ describe('ErrorNormalizationInterceptor', () => {
     });
 
     test('leaves AbortError and TimeoutError for the rest of the chain (HTT-REV-008)', async () => {
-        const interceptor = new ErrorNormalizationInterceptor();
+        const interceptor = new ErrorNormalizationHTTPInterceptor();
         const request = new Request('http://localhost/test');
         expect(
             await interceptor.postError(new DOMException('aborted', 'AbortError'), request, new HTTP())

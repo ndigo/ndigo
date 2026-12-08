@@ -15,7 +15,7 @@ export const DEFAULT_RETRY_ATTEMPTS = 3;
 
 /**
  * `@retry` annotation key: methods carrying a {@link RetrySpec} are retried
- * by a registered {@link RetryInterceptor}.
+ * by a registered {@link RetryMethodInterceptor}.
  *
  * The advice is async: through a woven proxy a `@retry`-advised **sync**
  * method returns a Promise even though its declared type is not (the
@@ -93,7 +93,7 @@ function validateRetrySpec(spec: RetrySpec): void {
  *
  * @example
  * ```ts
- * import { RetryInterceptor, retry } from '@ndigo/resilience';
+ * import { RetryMethodInterceptor, retry } from '@ndigo/resilience';
  * import { createIntercepted, hasAnnotation } from '@ndigo/advice';
  *
  * class Push {
@@ -106,11 +106,11 @@ function validateRetrySpec(spec: RetrySpec): void {
  *     }
  * }
  *
- * const push = createIntercepted(Push, [{ when: hasAnnotation(retry), use: new RetryInterceptor() }]);
+ * const push = createIntercepted(Push, [{ when: hasAnnotation(retry), use: new RetryMethodInterceptor() }]);
  * console.log(await push.push()); // 'delivered' — two failures, then success
  * ```
  */
-export class RetryInterceptor implements MethodInterceptor {
+export class RetryMethodInterceptor implements MethodInterceptor {
     /**
      * The resilience band: retry re-runs the inner chain, so it wraps the
      * transaction boundary rather than sitting inside it.
@@ -123,13 +123,13 @@ export class RetryInterceptor implements MethodInterceptor {
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "RetryInterceptor".
+     * @returns The string "RetryMethodInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object RetryInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object RetryMethodInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'RetryInterceptor';
+        return 'RetryMethodInterceptor';
     }
 
     /**

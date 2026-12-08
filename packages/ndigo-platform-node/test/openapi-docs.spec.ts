@@ -164,7 +164,7 @@ describe('OpenAPIDocsAutoConfiguration — security headers on docs endpoints (S
     });
 
     test('spec, UI page and assets carry the default security-header set', async () => {
-        // The docs mapping carries its own SecurityHeadersInterceptor (the
+        // The docs mapping carries its own SecurityHeadersRouteHandlerInterceptor (the
         // platform mapping's interceptor never sees these routes) — the
         // default set: CSP with Helmet 8's `script-src 'self'` (no inline
         // scripts on the page), nosniff, XFO, HSTS.

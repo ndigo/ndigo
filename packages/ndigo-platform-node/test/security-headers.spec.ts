@@ -8,8 +8,8 @@ import type { RadixMetadataHandlerMapping } from '@ndigo/dispatcher';
 import { NodeDispatcher } from '../src/node-dispatcher';
 import { NodeHTTPServerAdapter } from '../src/node-http-server-adapter';
 import { NodeAutoConfiguration } from '../src/node-auto-configuration';
-import { SecurityHeadersInterceptor } from '../src/security-headers-interceptor';
-import type { SecurityHeadersInterceptorOptions } from '../src/security-headers-interceptor';
+import { SecurityHeadersRouteHandlerInterceptor } from '../src/security-headers-interceptor';
+import type { SecurityHeadersRouteHandlerInterceptorOptions } from '../src/security-headers-interceptor';
 
 /**
  * Security headers over a real socket: the default-on set, fallback
@@ -25,7 +25,7 @@ class APIController {
     }
 }
 
-async function boot(options?: SecurityHeadersInterceptorOptions): Promise<{
+async function boot(options?: SecurityHeadersRouteHandlerInterceptorOptions): Promise<{
     base: string;
     dispatcher: NodeDispatcher;
     adapter: NodeHTTPServerAdapter;
@@ -42,7 +42,7 @@ async function boot(options?: SecurityHeadersInterceptorOptions): Promise<{
     // customized one (the documented entry-replacement posture; the array
     // entry is the default-on instance).
     if (options) {
-        handlerMapping.interceptors.splice(0, 1, new SecurityHeadersInterceptor(options));
+        handlerMapping.interceptors.splice(0, 1, new SecurityHeadersRouteHandlerInterceptor(options));
     }
 
     const adapter = new NodeHTTPServerAdapter(dispatcher);
@@ -56,7 +56,7 @@ async function boot(options?: SecurityHeadersInterceptorOptions): Promise<{
     };
 }
 
-describe('SecurityHeadersInterceptor (default-on)', () => {
+describe('SecurityHeadersRouteHandlerInterceptor (default-on)', () => {
     test('sets the full framework default set on a normal dispatch', async () => {
         const { base, close } = await boot();
         try {

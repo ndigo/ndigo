@@ -88,12 +88,12 @@ type RetrySettings = HTTPInit & { [RETRY_ATTEMPT]?: number };
  *
  * @example
  * ```ts
- * import { HTTP, NotOKInterceptor, RetryInterceptor } from '@ndigo/http';
+ * import { HTTP, NotOKHTTPInterceptor, RetryHTTPInterceptor } from '@ndigo/http';
  *
  * let attempts = 0;
  * const http = HTTP.create({
  *     baseURL: 'https://api.example.com/',
- *     interceptors: [new NotOKInterceptor(), new RetryInterceptor({ retryLimit: 3 })],
+ *     interceptors: [new NotOKHTTPInterceptor(), new RetryHTTPInterceptor({ retryLimit: 3 })],
  *     fetch: async () => {
  *         attempts += 1;
  *         return new Response(null, { status: 404 });
@@ -105,20 +105,20 @@ type RetrySettings = HTTPInit & { [RETRY_ATTEMPT]?: number };
  * console.log(response.status); // 404
  * ```
  */
-export class RetryInterceptor implements ErrorAwareHTTPInterceptor, RequestAwareHTTPInterceptor {
+export class RetryHTTPInterceptor implements ErrorAwareHTTPInterceptor, RequestAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "RetryInterceptor".
+     * @returns The string "RetryHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object RetryInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object RetryHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'RetryInterceptor';
+        return 'RetryHTTPInterceptor';
     }
 
     readonly #config: RetryInit;

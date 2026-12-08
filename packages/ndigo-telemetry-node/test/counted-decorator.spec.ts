@@ -19,7 +19,7 @@ import {
     PeriodicExportingMetricReader,
 } from '@opentelemetry/sdk-metrics';
 import { metrics } from '@opentelemetry/api';
-import { CountedInterceptor, counted, countedCounter } from '@ndigo/telemetry';
+import { CountedMethodInterceptor, counted, countedCounter } from '@ndigo/telemetry';
 import { hasAnnotation, interceptMethods } from '@ndigo/advice';
 
 class CountedProbeService {
@@ -71,7 +71,7 @@ describe('@counted counter resolution', () => {
 
     test('exports datapoints even though the decorated class precedes the global meter provider', async () => {
         const service = interceptMethods(new CountedProbeService(), [
-            { when: hasAnnotation(countedCounter), use: new CountedInterceptor() },
+            { when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() },
         ]);
 
         expect(service.invoke()).toBe('done');

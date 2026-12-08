@@ -101,7 +101,7 @@ Add cookie-session authentication to this app.
 
 Follow the @ndigo/auth-server "Cookie session quickstart". Seed observer,
 responder, and commander accounts with the scrypt encoder. Add login, logout,
-and me; install NodeSessionInterceptor then AuthRouteGuard in the application
+and me; install NodeSessionRouteHandlerInterceptor then AuthRouteGuard in the application
 assembly. Protect mutations with the role ladder; leave reads public.
 
 Acceptance: login sets the __Host- cookie, logout revokes it, me returns the

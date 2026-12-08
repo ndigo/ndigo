@@ -24,13 +24,13 @@ Your app will call another service — an API, a webhook, a file host. The HTTP 
 default Fetch `RequestInit` surface plus three client-specific keys:
 
 ```ts
-import { HTTP, TimeoutInterceptor, ContentTypeInterceptor } from '@ndigo/http';
+import { HTTP, TimeoutHTTPInterceptor, ContentTypeHTTPInterceptor } from '@ndigo/http';
 
 const api = HTTP.create({
     baseURL: 'https://api.example.com/',
     headers: { 'Content-Type': 'application/json' },
     params: { version: 'v2' }, // merged into every request's query string
-    interceptors: [new TimeoutInterceptor(5000), new ContentTypeInterceptor()],
+    interceptors: [new TimeoutHTTPInterceptor(5000), new ContentTypeHTTPInterceptor()],
 });
 ```
 
@@ -39,7 +39,7 @@ const api = HTTP.create({
 - `headers` / `params` — instance defaults, merged with per-request values.
 - `fetch` — a custom Fetch implementation (defaults to `globalThis.fetch`).
 - `requestTransforms` / `responseTransforms` — body transform pipelines (added
-  as an internal `TransformInterceptor`).
+  as an internal `TransformHTTPInterceptor`).
 
 Under dependency injection, either construct `new HTTP(interceptors, init, fetch)`
 directly or implement `HttpAware` and let the application context's `http`
@@ -75,18 +75,18 @@ order:
 | `postError`    | on a thrown fetch/transform error — can normalize it    |
 | `postComplete` | always, after the response/error is settled             |
 
-Built-in interceptors cover the common cases: `TimeoutInterceptor`,
-`ContentTypeInterceptor`, `HeaderInterceptor`, `RetryInterceptor`,
-`CacheInterceptor`, `TraceHeaderInterceptor`, `AppResetInterceptor`,
-`ErrorNormalizationInterceptor`, `NotOKInterceptor`, `ResponseTypeInterceptor`,
+Built-in interceptors cover the common cases: `TimeoutHTTPInterceptor`,
+`ContentTypeHTTPInterceptor`, `HeaderHTTPInterceptor`, `RetryHTTPInterceptor`,
+`CacheHTTPInterceptor`, `TraceHeaderHTTPInterceptor`, `AppResetHTTPInterceptor`,
+`ErrorNormalizationHTTPInterceptor`, `NotOKHTTPInterceptor`, `ResponseTypeHTTPInterceptor`,
 and the response-code/class mappers. Compose them in `interceptors`:
 
 ```ts
-import { HTTP, RetryInterceptor, ErrorNormalizationInterceptor } from '@ndigo/http';
+import { HTTP, RetryHTTPInterceptor, ErrorNormalizationHTTPInterceptor } from '@ndigo/http';
 
 const api = HTTP.create({
     baseURL: 'https://api.example.com/',
-    interceptors: [new ErrorNormalizationInterceptor(), new RetryInterceptor()],
+    interceptors: [new ErrorNormalizationHTTPInterceptor(), new RetryHTTPInterceptor()],
 });
 ```
 
@@ -97,7 +97,7 @@ see the review register in the project issue tracker.
 ## 4. Body transforms and parsers
 
 `requestTransforms` / `responseTransforms` run on the way out and back in
-(JSON encode/decode, shaping) behind a single `TransformInterceptor`:
+(JSON encode/decode, shaping) behind a single `TransformHTTPInterceptor`:
 
 ```ts
 const api = HTTP.create({

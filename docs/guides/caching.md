@@ -54,14 +54,14 @@ All `Cache` operations are asynchronous, including the in-memory implementation:
 ## 2. Server: `@cached`
 
 `@cached` **declares** that a method is cached (cache-aside); it never wraps
-the method. `CachedInterceptor` serves the cache, and it runs where you
+the method. `CachedMethodInterceptor` serves the cache, and it runs where you
 register it — one rule on the builder covers the whole application:
 
 ```ts
 import { hasAnnotation, interception } from '@ndigo/advice';
-import { CachedInterceptor, cachedSpec } from '@ndigo/cache';
+import { CachedMethodInterceptor, cachedSpec } from '@ndigo/cache';
 
-builder.processors(interception([{ when: hasAnnotation(cachedSpec), use: new CachedInterceptor() }]));
+builder.processors(interception([{ when: hasAnnotation(cachedSpec), use: new CachedMethodInterceptor() }]));
 ```
 
 A decorated method on an instance that was never advised simply runs — the
@@ -79,7 +79,7 @@ import { getMapping, requestMapping } from '@ndigo/dispatcher';
 export class ProductController {
     // Server apps: NodeAutoConfiguration provisions the `cacheManager` entry.
     // With `AsApplicationContextAware` (or `AsCacheManagerAware`) the processor
-    // injects it; CachedInterceptor also resolves it lazily from
+    // injects it; CachedMethodInterceptor also resolves it lazily from
     // `this.applicationContext`.
     cacheManager?: CacheManager;
 

@@ -40,7 +40,7 @@ const logger = getLogger('ndigo-advice:processor');
  * @example
  * ```ts
  * const advice = new MethodInterceptorRegistry()
- *     .add({ when: hasAnnotation(cached), use: new CacheInterceptor() });
+ *     .add({ when: hasAnnotation(cached), use: new CachedMethodInterceptor() });
  *
  * builder.processors(interception(advice));
  * ```

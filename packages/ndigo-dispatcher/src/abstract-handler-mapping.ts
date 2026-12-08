@@ -6,7 +6,7 @@ import { Null, PathMatcher, URLGlobPathMatcher } from '@ndigo/core';
 import { AsNameAware } from '@ndigo/factory';
 import { ApplicationContext, AsApplicationContextAware } from '@ndigo/context';
 import { Route } from '@ndigo/router';
-import { RouteHandlerInterceptor, MappedHandlerInterceptor } from './route-handler-interceptor';
+import { RouteHandlerInterceptor, MappedRouteHandlerInterceptor } from './route-handler-interceptor';
 import RouteHandlerExecutionChain from './route-handler-execution-chain';
 import { RouteMatchResult } from './route-match-result';
 import { resolveHandlerWithContext } from './_shared';
@@ -181,7 +181,7 @@ export abstract class AbstractHandlerMapping
         if (length) {
             for (let index = 0; index < length; index++) {
                 const interceptor = interceptors[index];
-                if (interceptor instanceof MappedHandlerInterceptor) {
+                if (interceptor instanceof MappedRouteHandlerInterceptor) {
                     if (interceptor.matches(route.path, pathMatcher)) {
                         chain.addInterceptor(interceptor.interceptor);
                     }

@@ -5,7 +5,7 @@
 `@ndigo/cache` covers both halves of the caching story: `MemoryCache` and
 `MemoryCacheManager` for server-side stores (the default framework cache),
 `memoize` for browsers and Node clients, and `@cached` — a declaration that says
-a method is cacheable, paired with the `CachedInterceptor` that serves it by
+a method is cacheable, paired with the `CachedMethodInterceptor` that serves it by
 resolving a `CacheManager` off the instance.
 
 - **`Cache` / `CacheMiss` / `MemoryCache`** — awaitable store: TTL expiry
@@ -20,7 +20,7 @@ resolving a `CacheManager` off the instance.
   memoization for browsers and Node, no DI: JSON-arg keys, async
   single-flight coalescing, fulfilled-results-only caching.
 - **`@cached({ cacheName, key, ttl })`** — the server-side declaration, run by
-  `CachedInterceptor`: it resolves the `CacheManager` from `this.cacheManager`
+  `CachedMethodInterceptor`: it resolves the `CacheManager` from `this.cacheManager`
   or lazily from `this.applicationContext` (the platform's `cacheManager`
   entry), calls through when neither is reachable, and caches fulfilled results
   only. The declaration is recorded under `cache:cached:<method>` and read with
@@ -121,9 +121,9 @@ entries the context creates is served from the cache:
 
 ```ts
 import { hasAnnotation, interception } from '@ndigo/advice';
-import { CachedInterceptor, cachedSpec } from '@ndigo/cache';
+import { CachedMethodInterceptor, cachedSpec } from '@ndigo/cache';
 
-builder.processors(interception([{ when: hasAnnotation(cachedSpec), use: new CachedInterceptor() }]));
+builder.processors(interception([{ when: hasAnnotation(cachedSpec), use: new CachedMethodInterceptor() }]));
 ```
 
 Hand-built objects use the same rule through `interceptMethods(instance, rules)`.
@@ -151,7 +151,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 - `Cache`, `CacheOptions`, `CacheMiss`, `isCacheMiss`, `MemoryCache`
 - `CacheManager`, `CacheManagerOptions`, `MemoryCacheManager`, `CACHE_MANAGER`
 - `memoize`, `MemoizeOptions`
-- `cached`, `cachedSpec`, `CachedInterceptor`, `CachedSpec`,
+- `cached`, `cachedSpec`, `CachedMethodInterceptor`, `CachedSpec`,
   `NormalizedCachedSpec`, `resolveCachedSpec`, `getCachedSpec`,
   `DEFAULT_CACHE_NAME`
 - `serializeCacheKey`, `serializeCacheKeyStrict`

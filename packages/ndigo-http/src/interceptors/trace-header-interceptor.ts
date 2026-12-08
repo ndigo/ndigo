@@ -5,14 +5,14 @@ import { context as otelContext, propagation, trace, type Context } from '@opent
 import { HTTP, RequestAwareHTTPInterceptor } from '../http';
 
 /**
- * Options for the {@link TraceHeaderInterceptor}.
+ * Options for the {@link TraceHeaderHTTPInterceptor}.
  *
  * @example
  * ```ts
- * const value = {} as TraceHeaderInterceptorOptions;
+ * const value = {} as TraceHeaderHTTPInterceptorOptions;
  * ```
  */
-export interface TraceHeaderInterceptorOptions {
+export interface TraceHeaderHTTPInterceptorOptions {
     /**
      * Explicit context provider for the trace header.
      *
@@ -35,9 +35,9 @@ export interface TraceHeaderInterceptorOptions {
  *
  * @example
  * ```ts
- * import { HTTP, TraceHeaderInterceptor } from '@ndigo/http';
+ * import { HTTP, TraceHeaderHTTPInterceptor } from '@ndigo/http';
  *
- * const interceptor = new TraceHeaderInterceptor();
+ * const interceptor = new TraceHeaderHTTPInterceptor();
  * const request = new Request('https://api.example.com/data.json');
  *
  * // Without an active span the request is left untouched.
@@ -45,20 +45,20 @@ export interface TraceHeaderInterceptorOptions {
  * console.log(request.headers.has('traceparent')); // false
  * ```
  */
-export class TraceHeaderInterceptor implements RequestAwareHTTPInterceptor {
+export class TraceHeaderHTTPInterceptor implements RequestAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "TraceHeaderInterceptor".
+     * @returns The string "TraceHeaderHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object TraceHeaderInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object TraceHeaderHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'TraceHeaderInterceptor';
+        return 'TraceHeaderHTTPInterceptor';
     }
 
     readonly #getContext: () => Context;
@@ -68,7 +68,7 @@ export class TraceHeaderInterceptor implements RequestAwareHTTPInterceptor {
      *
      * @param options - Optional explicit context provider.
      */
-    constructor(options: TraceHeaderInterceptorOptions = {}) {
+    constructor(options: TraceHeaderHTTPInterceptorOptions = {}) {
         this.#getContext = options.getContext ?? (() => otelContext.active());
     }
 

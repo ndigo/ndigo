@@ -4,8 +4,8 @@
  * The decorator is **passive metadata** — the `@scheduled` / `@rateLimit`
  * pattern: decoration-time validation, a `Symbol.metadata` key, and a
  * reader for the enforcing interceptor. The route-level enforcement is
- * `FeatureGateInterceptor` in `@ndigo/platform-node` (default-on in the
- * node mapping, mirror of `RateLimitInterceptor`); service-method usage
+ * `FeatureGateRouteHandlerInterceptor` in `@ndigo/platform-node` (default-on in the
+ * node mapping, mirror of `RateLimitRouteHandlerInterceptor`); service-method usage
  * composes as an explicit `evaluator.evaluate()` check or an
  * interceptor.
  */

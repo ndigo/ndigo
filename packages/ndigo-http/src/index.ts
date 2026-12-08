@@ -6,9 +6,9 @@
  *
  * @example
  * ```ts
- * import { HeaderInterceptor, HTTP } from '@ndigo/http';
+ * import { HeaderHTTPInterceptor, HTTP } from '@ndigo/http';
  *
- * const interceptor = new HeaderInterceptor({ csrfToken: 'tok-123', channelId: 'web' });
+ * const interceptor = new HeaderHTTPInterceptor({ csrfToken: 'tok-123', channelId: 'web' });
  * const http = HTTP.create({
  *     baseURL: 'https://api.example.com/',
  *     interceptors: [interceptor],

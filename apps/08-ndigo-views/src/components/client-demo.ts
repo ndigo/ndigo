@@ -1,9 +1,9 @@
 /**
  */
 import { ROOT_CONTEXT, trace, type Span } from '@opentelemetry/api';
-import { CacheInterceptor, HTTP, TraceHeaderInterceptor } from '@ndigo/http';
+import { CacheHTTPInterceptor, HTTP, TraceHeaderHTTPInterceptor } from '@ndigo/http';
 import { memoize } from '@ndigo/cache';
-import { RetryOnOfflineInterceptor } from '@ndigo/platform-web';
+import { RetryOnOfflineHTTPInterceptor } from '@ndigo/platform-web';
 import { tagMapping } from '@ndigo/view-webcomponent';
 import { getErrorMessage } from '@ndigo/util';
 
@@ -94,12 +94,12 @@ export class ClientDemoComponent extends HTMLElement {
             // URL parser even for absolute inputs.
             headers: { Authorization: 'Bearer demo' },
             interceptors: [
-                new RetryOnOfflineInterceptor(),
-                new CacheInterceptor({ defaultTtl: 60_000 }),
+                new RetryOnOfflineHTTPInterceptor(),
+                new CacheHTTPInterceptor({ defaultTtl: 60_000 }),
                 // Browser→server journey: the active component span (see
                 // #load) is injected as `traceparent`; ndigo-api's
                 // HTTPServerInstrumentation continues the trace.
-                new TraceHeaderInterceptor({
+                new TraceHeaderHTTPInterceptor({
                     getContext: () => (this.#activeSpan ? trace.setSpan(ROOT_CONTEXT, this.#activeSpan) : ROOT_CONTEXT),
                 }),
                 stampInterceptor,

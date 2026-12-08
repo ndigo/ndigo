@@ -1,5 +1,5 @@
 /**
- * The lab's projection of the `CircuitBreakerInterceptor` state machine.
+ * The lab's projection of the `CircuitBreakerMethodInterceptor` state machine.
  *
  * `@ndigo/resilience` keeps circuit cells private, so the lab weaves this
  * interceptor *outside* the breaker (lowest `order` — closest to the caller)

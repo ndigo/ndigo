@@ -14,7 +14,7 @@
 import '@tsmetadata/polyfill';
 import { configuration, entry, type ApplicationContext } from '@ndigo/context';
 import { HANDLER_MAPPING } from '@ndigo/dispatcher';
-import { SecurityHeadersInterceptor, StaticController } from '@ndigo/platform-node';
+import { SecurityHeadersRouteHandlerInterceptor, StaticController } from '@ndigo/platform-node';
 import { fileURLToPath } from 'node:url';
 import { LabController } from './lab-controller';
 import { LabMetrics } from './lab-metrics';
@@ -60,7 +60,7 @@ export function applyLabSecurityHeaders(context: ApplicationContext, telemetry: 
     mapping.interceptors.splice(
         0,
         1,
-        new SecurityHeadersInterceptor({
+        new SecurityHeadersRouteHandlerInterceptor({
             headers: {
                 contentSecurityPolicy: {
                     useDefaults: true,

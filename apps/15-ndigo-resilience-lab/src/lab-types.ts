@@ -66,7 +66,7 @@ export type CircuitState = 'closed' | 'open' | 'half-open';
 
 /**
  * The lab's projection of one method's circuit, mirroring the state machine
- * `CircuitBreakerInterceptor` documents.
+ * `CircuitBreakerMethodInterceptor` documents.
  */
 export interface CircuitSnapshot {
     /** The advised method name. */

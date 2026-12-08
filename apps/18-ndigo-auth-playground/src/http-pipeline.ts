@@ -7,7 +7,7 @@
  * *adds* to that chain instead of replacing it, the same way
  * `04-ndigo-todo-api` splices in its CORS/JSON gates. Order matters:
  *
- * 1. {@link NodeSessionInterceptor} — resolves the session cookie through the
+ * 1. {@link NodeSessionRouteHandlerInterceptor} — resolves the session cookie through the
  *    durable store into the documented `request.session` bag *before* dispatch,
  *    so cookie-authenticated handlers can bind `requestSessionValue('principal')`
  *    without touching the store themselves. Fail-closed: unknown/expired
@@ -28,12 +28,12 @@
 import { HANDLER_MAPPING } from '@ndigo/dispatcher';
 import type { ApplicationContext } from '@ndigo/context';
 import { HTTPHeaders } from '@ndigo/http';
-import { getNodeRequest, hasDuplicateCookie, NodeSessionInterceptor } from '@ndigo/platform-node';
+import { getNodeRequest, hasDuplicateCookie, NodeSessionRouteHandlerInterceptor } from '@ndigo/platform-node';
 import { AuthMatrixGuard } from '@ndigo/auth-server';
 import { AUTH_SCHEME_ORDER, type AuthStack } from './auth-stack';
 import type { PlaygroundConfig } from './config';
 
-/** Session-bag key holding the authenticated principal (matches NodeSessionInterceptor). */
+/** Session-bag key holding the authenticated principal (matches NodeSessionRouteHandlerInterceptor). */
 export const REQUEST_PRINCIPAL_KEY = 'principal';
 
 /** Session-bag key holding the credential the principal was resolved from. */
@@ -50,7 +50,7 @@ export const REQUEST_TOKEN_KEY = 'token';
 export function applyAuthPipeline(context: ApplicationContext, stack: AuthStack, config: PlaygroundConfig): void {
     const mapping = context.getValue(HANDLER_MAPPING);
     mapping.interceptors.push(
-        new NodeSessionInterceptor(stack.sessions, config.cookieName),
+        new NodeSessionRouteHandlerInterceptor(stack.sessions, config.cookieName),
         new AuthMatrixGuard(stack.server, {
             // Cookie session id first (AUTH_SCHEME_ORDER[0]), Bearer access token
             // second — extraction priority follows AUTH_SCHEME_ORDER, and the guard
@@ -86,7 +86,7 @@ export function applyAuthPipeline(context: ApplicationContext, stack: AuthStack,
                     },
                 },
             ],
-            // Stash the resolved principal + token in the same bag NodeSessionInterceptor
+            // Stash the resolved principal + token in the same bag NodeSessionRouteHandlerInterceptor
             // fills for cookies, so both schemes reach handlers through one seam.
             onAuthenticated: (route, principal, token) => {
                 const request = getNodeRequest(route);

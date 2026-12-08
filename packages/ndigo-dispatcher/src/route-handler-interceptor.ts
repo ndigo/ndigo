@@ -73,7 +73,7 @@ export interface RouteHandlerInterceptor {
  *
  * @example
  * ```ts
- * import { MappedHandlerInterceptor } from '@ndigo/dispatcher';
+ * import { MappedRouteHandlerInterceptor } from '@ndigo/dispatcher';
  * import { URLGlobPathMatcher } from '@ndigo/core';
  *
  * const inner = {
@@ -81,26 +81,26 @@ export interface RouteHandlerInterceptor {
  *     postHandle: async () => {},
  *     completeHandle: async () => {},
  * };
- * const interceptor = new MappedHandlerInterceptor(inner, ['/orders/**']);
+ * const interceptor = new MappedRouteHandlerInterceptor(inner, ['/orders/**']);
  *
  * console.log(interceptor.matches('/orders/42', new URLGlobPathMatcher())); // true
  * console.log(interceptor.interceptor === inner); // true
  * ```
  */
-export class MappedHandlerInterceptor extends AsPathMatcherFilter(Null) implements RouteHandlerInterceptor {
+export class MappedRouteHandlerInterceptor extends AsPathMatcherFilter(Null) implements RouteHandlerInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "MappedHandlerInterceptor".
+     * @returns The string "MappedRouteHandlerInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object MappedHandlerInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object MappedRouteHandlerInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'MappedHandlerInterceptor';
+        return 'MappedRouteHandlerInterceptor';
     }
 
     #interceptor: RouteHandlerInterceptor;

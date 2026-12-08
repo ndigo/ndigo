@@ -16,13 +16,13 @@ import { hasAnnotation, interception } from '@ndigo/advice';
 import type { ConfigurableApplicationContext } from '@ndigo/context';
 import { NodeAppConfiguration } from '../src/node-app-configuration';
 import { ServerConfig } from '../src/server-config';
-import { AuditInterceptor, audited } from '../src/audit-interceptor';
+import { AuditMethodInterceptor, audited } from '../src/audit-interceptor';
 import { OrderService } from '../src/order-service';
 import { initAuth } from '../src/auth-store';
 
 describe('ndigo-api method interception demo gate', () => {
     let context: ConfigurableApplicationContext;
-    let audit: AuditInterceptor;
+    let audit: AuditMethodInterceptor;
     let orders: OrderService;
 
     beforeAll(async () => {
@@ -31,7 +31,7 @@ describe('ndigo-api method interception demo gate', () => {
         // registered on the builder, so the context applies it before
         // refresh — `orderService` (a constructor entry, eagerly created at
         // refresh end) is woven at creation.
-        audit = new AuditInterceptor();
+        audit = new AuditMethodInterceptor();
         const builder = new ApplicationBuilder([
             NodeAutoConfiguration,
             ManagementAutoConfiguration,

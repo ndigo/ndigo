@@ -3,15 +3,15 @@
 import { describe, test, expect, beforeAll, afterEach, afterAll } from 'vitest';
 import { server } from '../_worker';
 import { HTTP } from '../../src/http';
-import { StatusInterceptor } from '../../src/interceptors/status-interceptor';
+import { StatusHTTPInterceptor } from '../../src/interceptors/status-interceptor';
 
 beforeAll(() => server.listen());
 afterAll(() => server.close());
 afterEach(() => server.resetHandlers());
 
-describe('StatusInterceptor', () => {
+describe('StatusHTTPInterceptor', () => {
     test('should map status codes to custom statuses', async () => {
-        const interceptor = new StatusInterceptor({
+        const interceptor = new StatusHTTPInterceptor({
             statusMappings: {
                 200: 'SUCCESS',
                 404: 'NOT_FOUND',
@@ -30,7 +30,7 @@ describe('StatusInterceptor', () => {
     });
 
     test('should apply default status for unmapped responses', async () => {
-        const interceptor = new StatusInterceptor({
+        const interceptor = new StatusHTTPInterceptor({
             defaultStatus: 'MY_DEFAULT',
         });
 
@@ -41,7 +41,7 @@ describe('StatusInterceptor', () => {
     });
 
     test('should apply fallback status for unmapped responses with no config', async () => {
-        const interceptor = new StatusInterceptor({});
+        const interceptor = new StatusHTTPInterceptor({});
 
         // Test unmapped response (503)
         const response503 = new Response('Service unavailable body', {
@@ -53,7 +53,7 @@ describe('StatusInterceptor', () => {
     });
 
     test('should preserve existing headers in response', async () => {
-        const interceptor = new StatusInterceptor({});
+        const interceptor = new StatusHTTPInterceptor({});
 
         // Create mock response with existing headers
         const originalHeaders = new Headers();
@@ -74,7 +74,7 @@ describe('StatusInterceptor', () => {
     });
 
     test('should work with empty config', async () => {
-        const interceptor = new StatusInterceptor();
+        const interceptor = new StatusHTTPInterceptor();
 
         // Test unmapped response (400)
         const response400 = new Response('Bad request body', { status: 400, statusText: 'Bad Request' });
@@ -83,7 +83,7 @@ describe('StatusInterceptor', () => {
     });
 
     test('preserves url/redirected metadata on rebuild (HTT-REV-011)', async () => {
-        const interceptor = new StatusInterceptor({ statusMappings: { 302: 'REDIRECT' } });
+        const interceptor = new StatusHTTPInterceptor({ statusMappings: { 302: 'REDIRECT' } });
         const source = new Response('redirecting', {
             status: 302,
             headers: { location: 'http://localhost/final' },

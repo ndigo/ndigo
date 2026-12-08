@@ -4,11 +4,11 @@ import { describe, test, expect, beforeAll, afterEach, afterAll } from 'vitest';
 import { server } from '../_worker';
 import { HTTP } from '../../src/http';
 import type { RequestAwareHTTPInterceptor } from '../../src/http';
-import { CacheInterceptor } from '../../src/interceptors/cache-interceptor';
+import { CacheHTTPInterceptor } from '../../src/interceptors/cache-interceptor';
 import { http, HttpResponse } from 'msw';
 
 /**
- * Request-time credential injection mirroring `AuthHeaderInterceptor`: the
+ * Request-time credential injection mirroring `AuthHeaderHTTPInterceptor`: the
  * `Authorization` header is attached after request settings have been frozen,
  * so the executed request — not the settings snapshot — carries the credential.
  */
@@ -37,7 +37,7 @@ class CredentialInterceptor implements RequestAwareHTTPInterceptor {
 async function expectCredentialedResponseNotCached(cacheFirst: boolean): Promise<void> {
     const credentials = new CredentialInterceptor();
     const httpClient = new HTTP(
-        cacheFirst ? [new CacheInterceptor(), credentials] : [credentials, new CacheInterceptor()]
+        cacheFirst ? [new CacheHTTPInterceptor(), credentials] : [credentials, new CacheHTTPInterceptor()]
     );
 
     let callCount = 0;
@@ -65,13 +65,13 @@ async function expectCredentialedResponseNotCached(cacheFirst: boolean): Promise
     expect(await cached.json()).toEqual({ user: null });
 }
 
-describe('CacheInterceptor', () => {
+describe('CacheHTTPInterceptor', () => {
     beforeAll(() => server.listen());
     afterAll(() => server.close());
     afterEach(() => server.resetHandlers());
 
     test('should cache GET requests and serve from cache on subsequent requests', async () => {
-        const interceptor = new CacheInterceptor();
+        const interceptor = new CacheHTTPInterceptor();
         const httpClient = new HTTP([interceptor]);
 
         let callCount = 0;
@@ -94,7 +94,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('should not cache POST requests', async () => {
-        const interceptor = new CacheInterceptor();
+        const interceptor = new CacheHTTPInterceptor();
         const httpClient = new HTTP([interceptor]);
 
         let callCount = 0;
@@ -115,7 +115,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('should expire cache entries after TTL', async () => {
-        const interceptor = new CacheInterceptor({ defaultTtl: 10 });
+        const interceptor = new CacheHTTPInterceptor({ defaultTtl: 10 });
         const httpClient = new HTTP([interceptor]);
 
         let callCount = 0;
@@ -139,7 +139,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('should bypass cache when Cache-Control: no-cache header is present', async () => {
-        const interceptor = new CacheInterceptor();
+        const interceptor = new CacheHTTPInterceptor();
         const httpClient = new HTTP([interceptor]);
 
         let callCount = 0;
@@ -164,7 +164,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('should enforce max cache size with LRU eviction', async () => {
-        const interceptor = new CacheInterceptor({ maxCacheSize: 2 });
+        const interceptor = new CacheHTTPInterceptor({ maxCacheSize: 2 });
         const httpClient = new HTTP([interceptor]);
 
         let callCount = 0;
@@ -205,7 +205,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('should not cache non-200 responses', async () => {
-        const interceptor = new CacheInterceptor();
+        const interceptor = new CacheHTTPInterceptor();
         const httpClient = new HTTP([interceptor]);
 
         let callCount = 0;
@@ -224,7 +224,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('should never serve a POST response to a later GET (SEC-8)', async () => {
-        const interceptor = new CacheInterceptor();
+        const interceptor = new CacheHTTPInterceptor();
         const httpClient = new HTTP([interceptor]);
 
         let postCount = 0;
@@ -256,7 +256,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('should not cache credentialed responses or serve them cross-user (SEC-8)', async () => {
-        const interceptor = new CacheInterceptor();
+        const interceptor = new CacheHTTPInterceptor();
         const httpClient = new HTTP([interceptor]);
 
         let callCount = 0;
@@ -280,7 +280,7 @@ describe('CacheInterceptor', () => {
 
         // And a credentialed request is never served a prior cached response:
         // a client with a warm cache still goes to the network.
-        const warm = new HTTP([new CacheInterceptor()]);
+        const warm = new HTTP([new CacheHTTPInterceptor()]);
         await warm.get('http://localhost/me');
         const authed = await warm.get('http://localhost/me', {
             headers: { Authorization: 'Bearer user-a' },
@@ -307,7 +307,7 @@ describe('CacheInterceptor', () => {
         );
         const httpClient = HTTP.create({
             baseURL: 'http://localhost/',
-            interceptors: [new CacheInterceptor()],
+            interceptors: [new CacheHTTPInterceptor()],
             responseTransforms: [(body: unknown) => ({ ...(body as Record<string, unknown>), transformed: true })],
         });
 
@@ -323,7 +323,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('never stores a response carrying Set-Cookie (HTT-REV-004)', async () => {
-        const httpClient = new HTTP([new CacheInterceptor()]);
+        const httpClient = new HTTP([new CacheHTTPInterceptor()]);
         let callCount = 0;
         server.use(
             http.get('*/set-cookie', () => {
@@ -343,7 +343,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('never stores a response with Cache-Control private/no-store (HTT-REV-004/005)', async () => {
-        const httpClient = new HTTP([new CacheInterceptor()]);
+        const httpClient = new HTTP([new CacheHTTPInterceptor()]);
         let privateCount = 0;
         let noStoreCount = 0;
         server.use(
@@ -367,7 +367,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('keys cached responses on Vary request headers (HTT-REV-005)', async () => {
-        const httpClient = new HTTP([new CacheInterceptor()]);
+        const httpClient = new HTTP([new CacheHTTPInterceptor()]);
         let callCount = 0;
         server.use(
             http.get('*/vary', ({ request }) => {
@@ -395,7 +395,7 @@ describe('CacheInterceptor', () => {
     });
 
     test('a request Cache-Control: no-store neither reads nor writes the cache (HTT-REV-005)', async () => {
-        const httpClient = new HTTP([new CacheInterceptor()]);
+        const httpClient = new HTTP([new CacheHTTPInterceptor()]);
         let callCount = 0;
         server.use(
             http.get('*/no-store-request', () => {

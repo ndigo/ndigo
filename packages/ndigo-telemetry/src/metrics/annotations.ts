@@ -2,7 +2,7 @@
  * `@counted` annotation and its metadata readers.
  *
  * The decorator declares the counter; the increment itself is recorded by
- * `CountedInterceptor` (see `interceptor.ts`).
+ * `CountedMethodInterceptor` (see `interceptor.ts`).
  */
 import '@tsmetadata/polyfill';
 import type { LogAttributes } from '@ndigo/log';
@@ -10,7 +10,7 @@ import type { FeatureMetricAggregator } from './feature-metric-aggregator';
 import { countedCounter, type CountedMethodConfig } from './interceptor';
 
 export type { CountedMethodConfig } from './interceptor';
-export { CountedInterceptor, countedCounter } from './interceptor';
+export { CountedMethodInterceptor, countedCounter } from './interceptor';
 
 /**
  * Retrieves the declaration for a counted method.

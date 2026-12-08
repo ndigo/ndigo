@@ -41,10 +41,10 @@ const CSRF_HEADER = String(HTTPHeaders.X_CSRF_TOKEN);
  *
  * @example
  * ```ts
- * const value = {} as CSRFInterceptorOptions;
+ * const value = {} as CSRFRouteHandlerInterceptorOptions;
  * ```
  */
-export interface CSRFInterceptorOptions {
+export interface CSRFRouteHandlerInterceptorOptions {
     /**
      * Cookie name; defaults to `'__Host-ndigo-csrf'`. A name without the
      * `__Host-` prefix gives up the sibling-subdomain cookie-tossing
@@ -68,14 +68,14 @@ export interface CSRFInterceptorOptions {
  *
  * ```ts
  * const mapping = new RadixMetadataHandlerMapping();
- * mapping.interceptors.push(new CSRFInterceptor());
+ * mapping.interceptors.push(new CSRFRouteHandlerInterceptor());
  * ```
  *
  * @example
  * ```ts
  * import { IncomingMessage, ServerResponse } from 'node:http';
  * import { Socket } from 'node:net';
- * import { CSRFInterceptor, NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE } from '@ndigo/platform-node';
+ * import { CSRFRouteHandlerInterceptor, NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE } from '@ndigo/platform-node';
  * import { PathRoute } from '@ndigo/router';
  *
  * const res = new ServerResponse(new IncomingMessage(new Socket()));
@@ -84,24 +84,24 @@ export interface CSRFInterceptorOptions {
  * route.attributes[NODE_REQUEST_ATTRIBUTE] = { headers: {}, body: {}, cookies: {}, session: {} };
  * route.attributes[NODE_RESPONSE_ATTRIBUTE] = res;
  *
- * console.log(new CSRFInterceptor().preHandle(route)); // true
+ * console.log(new CSRFRouteHandlerInterceptor().preHandle(route)); // true
  * console.log(String(res.getHeader('set-cookie')).startsWith('__Host-ndigo-csrf=')); // true
  * ```
  */
-export class CSRFInterceptor implements RouteHandlerInterceptor {
+export class CSRFRouteHandlerInterceptor implements RouteHandlerInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "CSRFInterceptor".
+     * @returns The string "CSRFRouteHandlerInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object CSRFInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object CSRFRouteHandlerInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'CSRFInterceptor';
+        return 'CSRFRouteHandlerInterceptor';
     }
 
     #cookieName: string;
@@ -115,7 +115,7 @@ export class CSRFInterceptor implements RouteHandlerInterceptor {
      *
      * @param options - Interceptor options.
      */
-    constructor(options: CSRFInterceptorOptions = {}) {
+    constructor(options: CSRFRouteHandlerInterceptorOptions = {}) {
         this.#cookieName = options.cookieName ?? CSRF_COOKIE;
         this.#fieldName = options.fieldName ?? 'csrf_token';
         this.#headerName = options.headerName ?? CSRF_HEADER;
@@ -125,7 +125,7 @@ export class CSRFInterceptor implements RouteHandlerInterceptor {
         this.#tokenBytes = options.tokenBytes ?? 32;
         if (!Number.isInteger(this.#tokenBytes) || this.#tokenBytes < 16 || this.#tokenBytes > 1024) {
             throw new RangeError(
-                `CSRFInterceptor tokenBytes must be an integer between 16 and 1024, received ${String(this.#tokenBytes)}`
+                `CSRFRouteHandlerInterceptor tokenBytes must be an integer between 16 and 1024, received ${String(this.#tokenBytes)}`
             );
         }
     }

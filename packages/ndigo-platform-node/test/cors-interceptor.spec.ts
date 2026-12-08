@@ -10,7 +10,7 @@ import type { Route } from '@ndigo/router';
 import { NodeAutoConfiguration } from '../src/node-auto-configuration';
 import { NodeDispatcher } from '../src/node-dispatcher';
 import { NodeHTTPServerAdapter } from '../src/node-http-server-adapter';
-import { CORSInterceptor } from '../src/cors-interceptor';
+import { CORSRouteHandlerInterceptor } from '../src/cors-interceptor';
 import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE } from '../src/node-request';
 
 /**
@@ -30,7 +30,7 @@ class APIController {
 
 const DISALLOWED_ORIGIN = 'https://attacker.example';
 
-async function boot(options: ConstructorParameters<typeof CORSInterceptor>[0]): Promise<{
+async function boot(options: ConstructorParameters<typeof CORSRouteHandlerInterceptor>[0]): Promise<{
     base: string;
     dispatcher: NodeDispatcher;
     adapter: NodeHTTPServerAdapter;
@@ -45,7 +45,7 @@ async function boot(options: ConstructorParameters<typeof CORSInterceptor>[0]): 
 
     // Attach the CORS interceptor to every dispatch (the documented wiring:
     // push onto the handler mapping's interceptor list).
-    handlerMapping.interceptors.push(new CORSInterceptor(options));
+    handlerMapping.interceptors.push(new CORSRouteHandlerInterceptor(options));
 
     const adapter = new NodeHTTPServerAdapter(dispatcher);
     await adapter.listen(0, '127.0.0.1');
@@ -58,9 +58,11 @@ async function boot(options: ConstructorParameters<typeof CORSInterceptor>[0]): 
     };
 }
 
-describe('CORSInterceptor (server side)', () => {
+describe('CORSRouteHandlerInterceptor (server side)', () => {
     test('rejects wildcard origins combined with credentials at construction', () => {
-        expect(() => new CORSInterceptor({ allowedOrigins: ['*'], allowCredentials: true })).toThrow(TypeError);
+        expect(() => new CORSRouteHandlerInterceptor({ allowedOrigins: ['*'], allowCredentials: true })).toThrow(
+            TypeError
+        );
     });
 
     test('echoes the allow-origin and Vary for an allowed origin', async () => {
@@ -168,7 +170,7 @@ describe('CORSInterceptor (server side)', () => {
             },
         } as unknown as Route;
 
-        const interceptor = new CORSInterceptor({ allowedOrigins: ['https://app.example.com'] });
+        const interceptor = new CORSRouteHandlerInterceptor({ allowedOrigins: ['https://app.example.com'] });
         await interceptor.preHandle(route, undefined);
         expect(headers.get('vary')).toBe('Origin');
 

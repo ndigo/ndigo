@@ -20,7 +20,7 @@ import { SESSION_COOKIE } from './session-cookie';
  *
  * ```ts
  * const sessionToken = (route: Route) => getNodeRequest(route)?.cookies[SESSION_COOKIE] ?? null;
- * mapping.interceptors.push(new NodeSessionInterceptor(sessionStore));
+ * mapping.interceptors.push(new NodeSessionRouteHandlerInterceptor(sessionStore));
  * mapping.interceptors.push(new AuthRouteGuard(authServer, sessionToken, 'credentials'));
  * ```
  *
@@ -36,7 +36,7 @@ import { SESSION_COOKIE } from './session-cookie';
  * @example
  * ```ts
  * import { DefaultPrincipal } from '@ndigo/auth-core';
- * import { NODE_REQUEST_ATTRIBUTE, NodeSessionInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
+ * import { NODE_REQUEST_ATTRIBUTE, NodeSessionRouteHandlerInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
  * import { PathRoute } from '@ndigo/router';
  *
  * const principal = new DefaultPrincipal('user-42', 'Ada', ['admin']);
@@ -48,24 +48,24 @@ import { SESSION_COOKIE } from './session-cookie';
  * const request = { headers: {}, body: {}, cookies: { [SESSION_COOKIE]: 'token-1' }, session: {} as Record<string, unknown> };
  * route.attributes[NODE_REQUEST_ATTRIBUTE] = request;
  *
- * console.log(await new NodeSessionInterceptor(store).preHandle(route)); // true
+ * console.log(await new NodeSessionRouteHandlerInterceptor(store).preHandle(route)); // true
  * console.log(request.session['token']); // 'token-1'
  * ```
  */
-export class NodeSessionInterceptor implements RouteHandlerInterceptor {
+export class NodeSessionRouteHandlerInterceptor implements RouteHandlerInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "NodeSessionInterceptor".
+     * @returns The string "NodeSessionRouteHandlerInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object NodeSessionInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object NodeSessionRouteHandlerInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'NodeSessionInterceptor';
+        return 'NodeSessionRouteHandlerInterceptor';
     }
 
     readonly #sessionStore: SessionStore;

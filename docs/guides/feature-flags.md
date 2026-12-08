@@ -56,7 +56,7 @@ class ReportController {
 }
 ```
 
-`FeatureGateInterceptor` (default-on in the node platform mapping, after
+`FeatureGateRouteHandlerInterceptor` (default-on in the node platform mapping, after
 security headers, before rate limiting) evaluates the flag per request:
 truthy → the handler runs; **off, absent, or error → 404** problem
 document (`urn:ndigo:not-found`) — the kill switch reads. Un-gated routes

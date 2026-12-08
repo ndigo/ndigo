@@ -122,7 +122,7 @@ export interface MethodInterceptor {
  * ```ts
  * const retryRule: MethodInterceptorRule = {
  *     when: hasAnnotation(retry),
- *     use: new RetryInterceptor(),
+ *     use: new RetryMethodInterceptor(),
  * };
  * ```
  */

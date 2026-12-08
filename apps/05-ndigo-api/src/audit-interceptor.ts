@@ -8,7 +8,7 @@ import type { MethodInvocation, MethodInterceptor } from '@ndigo/advice';
 /**
  * Annotation key for the audit policy: methods carrying
  * `@audited({ action })` are recorded by the registered
- * {@link AuditInterceptor}.
+ * {@link AuditMethodInterceptor}.
  */
 export const audited = methodAnnotation<{ action: string }>('audit:action');
 
@@ -17,7 +17,7 @@ export const audited = methodAnnotation<{ action: string }>('audit:action');
  * instance with `interception([{ when: hasAnnotation(audited), use: audit }])`
  * via `context.addProcessor(...)`.
  */
-export class AuditInterceptor implements MethodInterceptor {
+export class AuditMethodInterceptor implements MethodInterceptor {
     #entries: string[] = [];
 
     invoke(invocation: MethodInvocation, next: () => unknown): unknown {

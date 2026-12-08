@@ -3,7 +3,7 @@
  *
  * The client owns the two-layer cache story the app demonstrates:
  *
- *  1. **Fresh cache** — `@ndigo/http`'s `CacheInterceptor` (inside the
+ *  1. **Fresh cache** — `@ndigo/http`'s `CacheHTTPInterceptor` (inside the
  *     {@link HNHTTP} chain) answers a repeat request within its TTL. The
  *     wrapper's network counter reveals whether the wire was touched, so a
  *     result carries `source: 'cache'` instead of `source: 'network'`.
@@ -14,7 +14,7 @@
  *
  * A caller that wants the offline-replay path can pass `allowStale: false`: the
  * offline short-circuit is skipped and the request flows into
- * `RetryOnOfflineInterceptor`, which queues it and replays it on reconnect.
+ * `RetryOnOfflineHTTPInterceptor`, which queues it and replays it on reconnect.
  *
  * @module ndigo-hn
  * @since 1.0.0
@@ -46,7 +46,7 @@ export interface HnRequestOptions {
      * What an offline read with no cached snapshot does. `'fail'` (default)
      * throws immediately — the caller shows an error/retry instead of holding
      * the page open. `'queue'` routes the request through the
-     * {@link RetryOnOfflineInterceptor} queue, so it replays on reconnect; use
+     * {@link RetryOnOfflineHTTPInterceptor} queue, so it replays on reconnect; use
      * it for a background revalidation, never for a route's first paint.
      */
     whenOffline?: 'queue' | 'fail';
@@ -298,9 +298,9 @@ export interface CreateHNAPIClientOptions {
     base?: string;
     /** Snapshot storage; defaults to `localStorage`-backed. */
     snapshots?: SnapshotStore;
-    /** Response-cache TTL (`CacheInterceptor`). */
+    /** Response-cache TTL (`CacheHTTPInterceptor`). */
     cacheTtl?: number;
-    /** Offline retry cadence (`RetryOnOfflineInterceptor`). */
+    /** Offline retry cadence (`RetryOnOfflineHTTPInterceptor`). */
     retryInterval?: number;
     /** Custom Fetch (tests). */
     fetch?: Fetch;

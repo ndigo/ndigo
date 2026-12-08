@@ -71,7 +71,7 @@ GET  /swagger-ui/              Swagger UI (Bearer-gated, SEC-4)
 - RFC 9457 problem+json error envelope
 - Scheduled heartbeat task (`@scheduled`, auto-discovered and auto-started; see the [scheduling guide](../../docs/guides/scheduling.md))
 - Method advice through a single builder registration: the `audited` annotation
-  feeds `AuditInterceptor` and `@cached` feeds `CachedInterceptor`, both selected
+  feeds `AuditMethodInterceptor` and `@cached` feeds `CachedMethodInterceptor`, both selected
   by `@ndigo/advice` rules (`src/index.ts`). See the
   [advice guide](../../docs/guides/method-interception-and-resilience.md).
 

@@ -118,7 +118,7 @@ surface ([Management Endpoints](management-endpoints.md)) exposes `/health`, `/m
 error and trace id by design.
 
 **Why does `@rateLimit` not apply?** It is passive metadata; the platform's
-`RateLimitInterceptor` enforces it. A custom mapping must include the
+`RateLimitRouteHandlerInterceptor` enforces it. A custom mapping must include the
 interceptor.
 
 **Why does my scheduled task run on every node?** In-process schedulers are

@@ -99,7 +99,7 @@ time; rotate by restarting the process.
 
 ### CSRF Protection
 
-`CSRFInterceptor` enforces double-submit-cookie validation on mutating
+`CSRFRouteHandlerInterceptor` enforces double-submit-cookie validation on mutating
 requests (`POST`/`PUT`/`DELETE`/`PATCH`/`QUERY`): the `X-CSRF-Token` header
 (or `csrf_token` body field) must match the `__Host-ndigo-csrf` cookie,
 compared in constant time. Safe requests mint the cookie when it is absent.
@@ -115,7 +115,7 @@ set the cookie and forge a matching submission — do that only when every
 subdomain is trusted. Dropping `Secure`/`Path=/` (or adding a `Domain`)
 while keeping the prefix makes browsers reject the cookie, so mutating
 requests fail closed. Pair the interceptor with
-`NodeSessionInterceptor` and `AuthRouteGuard` for cookie-authenticated
+`NodeSessionRouteHandlerInterceptor` and `AuthRouteGuard` for cookie-authenticated
 routes; see the [authentication guide](../../docs/guides/authentication-and-sessions.md#6-csrf-on-auth-mutations).
 
 ### Controller Example

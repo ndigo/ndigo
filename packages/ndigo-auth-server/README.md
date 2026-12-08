@@ -209,7 +209,7 @@ class AdminController {
 
 #### 3. Install the interceptors
 
-`NodeSessionInterceptor` restores the principal from the cookie into the
+`NodeSessionRouteHandlerInterceptor` restores the principal from the cookie into the
 request session; `AuthRouteGuard` enforces the decorators. Register the session
 interceptor first.
 
@@ -217,13 +217,13 @@ interceptor first.
 import type { ApplicationContext } from '@ndigo/context';
 import { HANDLER_MAPPING } from '@ndigo/dispatcher';
 import { AuthRouteGuard } from '@ndigo/auth-server';
-import { getNodeRequest, NodeSessionInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
+import { getNodeRequest, NodeSessionRouteHandlerInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
 import type { Route } from '@ndigo/router';
 import { authServer, sessionStore } from './auth'; // step 1
 
 export function installAuthInterceptors(context: ApplicationContext): void {
     const mapping = context.getValue(HANDLER_MAPPING);
-    mapping.interceptors.push(new NodeSessionInterceptor(sessionStore));
+    mapping.interceptors.push(new NodeSessionRouteHandlerInterceptor(sessionStore));
 
     // Fail closed: a missing cookie is `null`, not `undefined`.
     const sessionToken = (route: Route): string | null => getNodeRequest(route)?.cookies?.[SESSION_COOKIE] ?? null;

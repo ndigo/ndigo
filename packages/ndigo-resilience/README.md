@@ -3,8 +3,8 @@
 > Retry, backoff, and circuit-breaking policies for Ndigo, applied through `@ndigo/advice` rules.
 
 `@retry` and `@circuitBreaker` are method annotations executed by two
-interceptors: `RetryInterceptor` re-invokes the chain on failure with a backoff
-policy, and `CircuitBreakerInterceptor` keeps per-method circuit state and
+interceptors: `RetryMethodInterceptor` re-invokes the chain on failure with a backoff
+policy, and `CircuitBreakerMethodInterceptor` keeps per-method circuit state and
 fails fast while a circuit is open. Both await `next()`, so they observe the
 final outcome of the inner chain, and both are selected by a `@ndigo/advice`
 rule — either through the `interception(...)` container processor or standalone
@@ -22,7 +22,7 @@ Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 
 ```ts
 import { hasAnnotation, interceptMethods } from '@ndigo/advice';
-import { retry, exponentialBackoff, RetryInterceptor } from '@ndigo/resilience';
+import { retry, exponentialBackoff, RetryMethodInterceptor } from '@ndigo/resilience';
 
 class PushAPI {
     #attempts = 0;
@@ -35,7 +35,7 @@ class PushAPI {
     }
 }
 
-const api = interceptMethods(new PushAPI(), [{ when: hasAnnotation(retry), use: new RetryInterceptor() }]);
+const api = interceptMethods(new PushAPI(), [{ when: hasAnnotation(retry), use: new RetryMethodInterceptor() }]);
 await api.push('hello'); // succeeds on the third attempt
 ```
 
@@ -86,7 +86,7 @@ consecutive failures the circuit opens and calls fail fast with
 elapsed, the next call becomes a single probe: success closes the circuit,
 failure re-opens it with a fresh window. Cells are keyed by the target class
 in a `WeakMap`, so two classes sharing a name never share a circuit.
-`CircuitBreakerInterceptor({ now })` accepts a time source for deterministic
+`CircuitBreakerMethodInterceptor({ now })` accepts a time source for deterministic
 tests.
 
 ### Composing policies
@@ -98,8 +98,8 @@ rather than one per retry attempt. Both interceptors sit in the same band
 
 ```ts
 const api = interceptMethods(client, [
-    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
-    { when: hasAnnotation(retry), use: new RetryInterceptor() },
+    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerMethodInterceptor() },
+    { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
 ]);
 ```
 

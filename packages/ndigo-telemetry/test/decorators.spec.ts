@@ -2,9 +2,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import '@tsmetadata/polyfill';
-import { counted, CountedInterceptor, countedCounter, getCounted, hasCounted } from '../src/metrics/annotations';
+import { counted, CountedMethodInterceptor, countedCounter, getCounted, hasCounted } from '../src/metrics/annotations';
 import { FeatureMetricAggregator } from '../src/metrics/feature-metric-aggregator';
-import { TracedInterceptor, tracedSpan } from '../src/trace/interceptor';
+import { TracedMethodInterceptor, tracedSpan } from '../src/trace/interceptor';
 import { getTraced, hasTraced, traced } from '../src/trace/annotations';
 import { hasAnnotation, interceptMethods } from '@ndigo/advice';
 
@@ -46,7 +46,7 @@ describe('telemetry decorators (TC39)', () => {
     });
 
     it('is inert until advised', async () => {
-        const tracedRules = [{ when: hasAnnotation(tracedSpan), use: new TracedInterceptor() }];
+        const tracedRules = [{ when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() }];
         const instance = interceptMethods(new TraceAsyncService(), tracedRules);
 
         // Still returns the method's own value, and the interceptor does not
@@ -81,7 +81,7 @@ describe('telemetry decorators (TC39)', () => {
         expect(getCounted(bare, 'invoke')?.name).toBe('invoke.count');
 
         const instance = interceptMethods(new WrappedService(), [
-            { when: hasAnnotation(countedCounter), use: new CountedInterceptor() },
+            { when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() },
         ]);
         expect(instance.invoke()).toBe('done');
         expect(instance.invoke()).toBe('done');
@@ -105,7 +105,7 @@ describe('telemetry decorators (TC39)', () => {
         }
 
         const instance = interceptMethods(new FeatureService(), [
-            { when: hasAnnotation(countedCounter), use: new CountedInterceptor() },
+            { when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() },
         ]);
 
         instance.invoke();

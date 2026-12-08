@@ -25,7 +25,7 @@
  * ```ts
  * registry.add({
  *     when: hasAnnotation(retry),
- *     use: new RetryInterceptor(),
+ *     use: new RetryMethodInterceptor(),
  *     order: AdviceOrder.Resilience,
  * });
  * ```

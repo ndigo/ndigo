@@ -156,8 +156,8 @@ boot probe runs with every circuit closed, so it answers `200`.
 // src/resilience-lab.ts
 interceptMethods(serviceClient(UpstreamAPI, HTTP.create({ baseURL: UPSTREAM_ORIGIN, fetch: transport })), [
     { when: hasAnnotation(circuitBreaker), use: breakerTracker },
-    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor({ now }) },
-    { when: hasAnnotation(retry), use: new RetryInterceptor() },
+    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerMethodInterceptor({ now }) },
+    { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
 ]);
 ```
 
@@ -173,7 +173,7 @@ interceptMethods(serviceClient(UpstreamAPI, HTTP.create({ baseURL: UPSTREAM_ORIG
 - The breaker's `CircuitOpenError` stays the authority. `/lab/state.circuits`
   is a _projection_ maintained by the lab's own outermost interceptor
   (`src/breaker-state-tracker.ts`), mirroring the documented state machine —
-  because `CircuitBreakerInterceptor` keeps its cells private. The tests assert
+  because `CircuitBreakerMethodInterceptor` keeps its cells private. The tests assert
   both the projection and the real fail-fast error class.
 - **The transport.** The consumer's service declares the logical origin
   `http://upstream-lab.local`; the lab's transport maps that onto its own
@@ -190,7 +190,7 @@ interceptMethods(serviceClient(UpstreamAPI, HTTP.create({ baseURL: UPSTREAM_ORIG
   projection; **`@ndigo/telemetry`**'s `FeatureMetricAggregator` gets one counter
   per observed event plus breaker gauges, and `/metrics` merges them into the
   metric plane.
-- **The clock.** `CircuitBreakerInterceptor({ now })` and the projection share
+- **The clock.** `CircuitBreakerMethodInterceptor({ now })` and the projection share
   `LabClock` (`Date.now()` + a control-plane offset), so `POST /lab/clock`
   moves the reset window instantly and the test lane never sleeps.
 
@@ -302,7 +302,7 @@ upstream was not touched, `/health` dropping to `503` with the circuit,
 fast, then the clock advance + `ok` mode turning the next call into the single
 probe that closes the circuit (`probeCount: 1`, `breaker.closed: 1`, health back
 to `200`). `/lab/reset` zeroes the counters but cannot close a circuit early —
-that belongs to `CircuitBreakerInterceptor`.
+that belongs to `CircuitBreakerMethodInterceptor`.
 
 ## Demonstrates
 

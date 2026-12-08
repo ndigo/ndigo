@@ -18,7 +18,7 @@ import { Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
 import { HTTP_CLIENT } from './context-tokens';
 import { like } from '@ndigo/util/types';
 import { assign, defaults, freeze } from './http-shared';
-import { TransformInterceptor } from './interceptors/transform-interceptor';
+import { TransformHTTPInterceptor } from './interceptors/transform-interceptor';
 import { ResponseError } from './response-error';
 import { likeResponse } from './like-response';
 import { isMappedHTTPInterceptor } from './http-mapped-interceptor';
@@ -93,7 +93,7 @@ export class HTTP {
      * const api = HTTP.create({
      *     baseURL: 'https://api.example.com/',
      *     interceptors: [
-     *         new TimeoutInterceptor(5000),
+     *         new TimeoutHTTPInterceptor(5000),
      *         new LoggingInterceptor()
      *     ]
      * });
@@ -107,7 +107,7 @@ export class HTTP {
         const resolvedInterceptors: HTTPInterceptor[] = [...interceptors];
 
         if (requestTransforms.length || responseTransforms.length) {
-            resolvedInterceptors.push(new TransformInterceptor(requestTransforms, responseTransforms));
+            resolvedInterceptors.push(new TransformHTTPInterceptor(requestTransforms, responseTransforms));
         }
 
         return new HTTP(resolvedInterceptors, init, fetch);
@@ -141,7 +141,7 @@ export class HTTP {
      * ```ts
      * // Direct construction (when DI is not used)
      * const http = new HTTP(
-     *     [new TimeoutInterceptor(5000)],
+     *     [new TimeoutHTTPInterceptor(5000)],
      *     { baseURL: 'https://api.example.com/' }
      * );
      * ```

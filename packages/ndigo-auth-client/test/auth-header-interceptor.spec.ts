@@ -3,16 +3,16 @@
 import { describe, test, expect, vi } from 'vitest';
 import { DefaultAuthSession, AnonymousPrincipal } from '@ndigo/auth-core';
 import { HTTP } from '@ndigo/http';
-import { AuthHeaderInterceptor } from '../src/auth-header-interceptor';
+import { AuthHeaderHTTPInterceptor } from '../src/auth-header-interceptor';
 
 function makeRequest(url: string, method = 'GET'): Request {
     return new Request(new URL(url, 'http://localhost'), { method });
 }
 
-describe('AuthHeaderInterceptor', () => {
+describe('AuthHeaderHTTPInterceptor', () => {
     test('does not add header when session is not authenticated', async () => {
         const session = new DefaultAuthSession();
-        const interceptor = new AuthHeaderInterceptor(session);
+        const interceptor = new AuthHeaderHTTPInterceptor(session);
         const request = makeRequest('/api/data');
 
         const result = await interceptor.preRequest(request, new HTTP());
@@ -24,7 +24,7 @@ describe('AuthHeaderInterceptor', () => {
         const session = new DefaultAuthSession();
         session.setPrincipal(new AnonymousPrincipal(), 'test-token');
 
-        const interceptor = new AuthHeaderInterceptor(session);
+        const interceptor = new AuthHeaderHTTPInterceptor(session);
         const request = makeRequest('/api/data');
 
         const result = await interceptor.preRequest(request, new HTTP());
@@ -37,7 +37,7 @@ describe('AuthHeaderInterceptor', () => {
         const session = new DefaultAuthSession();
         session.setPrincipal(new AnonymousPrincipal(), 'token-789');
 
-        const interceptor = new AuthHeaderInterceptor(session);
+        const interceptor = new AuthHeaderHTTPInterceptor(session);
         const request = new Request(new URL('http://localhost/api'), {
             method: 'GET',
             headers: { 'X-Custom': 'value' },
@@ -54,7 +54,7 @@ describe('AuthHeaderInterceptor', () => {
         // Session starts unauthenticated — no token set
         expect(session.isAuthenticated).toBe(false);
 
-        const interceptor = new AuthHeaderInterceptor(session);
+        const interceptor = new AuthHeaderHTTPInterceptor(session);
         const request = makeRequest('/api/data');
 
         const result = await interceptor.preRequest(request, new HTTP());
@@ -70,7 +70,7 @@ describe('AuthHeaderInterceptor', () => {
         }
 
         test('injects into a configured origin', async () => {
-            const interceptor = new AuthHeaderInterceptor(authenticatedSession(), {
+            const interceptor = new AuthHeaderHTTPInterceptor(authenticatedSession(), {
                 origins: ['https://api.example.com'],
             });
 
@@ -80,7 +80,7 @@ describe('AuthHeaderInterceptor', () => {
         });
 
         test('does not inject into an origin outside the allowlist', async () => {
-            const interceptor = new AuthHeaderInterceptor(authenticatedSession(), {
+            const interceptor = new AuthHeaderHTTPInterceptor(authenticatedSession(), {
                 origins: ['https://api.example.com'],
             });
 
@@ -93,7 +93,7 @@ describe('AuthHeaderInterceptor', () => {
         });
 
         test('a non-configured interceptor keeps injecting everywhere (existing contract)', async () => {
-            const interceptor = new AuthHeaderInterceptor(authenticatedSession());
+            const interceptor = new AuthHeaderHTTPInterceptor(authenticatedSession());
 
             const result = await interceptor.preRequest(
                 new Request('https://third-party.example.net/feed'),

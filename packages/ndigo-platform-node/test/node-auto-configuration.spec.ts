@@ -7,7 +7,7 @@ import { AcceptHeaderLanguageResolver, AttributeThemeResolver } from '@ndigo/dis
 import { NodeAutoConfiguration } from '../src/node-auto-configuration';
 import { ResponseViewTargeter } from '../src/response-view-targeter';
 import type { ServerResponse } from 'node:http';
-import { CORSInterceptor } from '../src/cors-interceptor';
+import { CORSRouteHandlerInterceptor } from '../src/cors-interceptor';
 import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE } from '../src/node-request';
 import { NodeMultipartFileMethodArgumentResolver } from '../src/multipart-file-argument-resolver';
 import { NodeRequestPartMethodArgumentResolver } from '../src/request-part-argument-resolver';
@@ -97,8 +97,8 @@ describe('NodeAutoConfiguration', () => {
         };
 
         const mapping = config.handlerMapping();
-        const cors = mapping.interceptors.find((interceptor) => interceptor instanceof CORSInterceptor);
-        expect(cors).toBeInstanceOf(CORSInterceptor);
+        const cors = mapping.interceptors.find((interceptor) => interceptor instanceof CORSRouteHandlerInterceptor);
+        expect(cors).toBeInstanceOf(CORSRouteHandlerInterceptor);
 
         // Fail-closed: an Origin header is not permitted without cors.allowedOrigins.
         const headers = new Map<string, string | string[]>();
@@ -117,7 +117,7 @@ describe('NodeAutoConfiguration', () => {
                 [NODE_RESPONSE_ATTRIBUTE]: res,
             },
         } as unknown as Route;
-        await (cors as CORSInterceptor).preHandle(route, undefined);
+        await (cors as CORSRouteHandlerInterceptor).preHandle(route, undefined);
         expect(headers.get('access-control-allow-origin')).toBeUndefined();
     });
 
@@ -131,8 +131,8 @@ describe('NodeAutoConfiguration', () => {
         };
 
         const mapping = config.handlerMapping();
-        const cors = mapping.interceptors.find((interceptor) => interceptor instanceof CORSInterceptor);
-        expect(cors).toBeInstanceOf(CORSInterceptor);
+        const cors = mapping.interceptors.find((interceptor) => interceptor instanceof CORSRouteHandlerInterceptor);
+        expect(cors).toBeInstanceOf(CORSRouteHandlerInterceptor);
 
         const headers = new Map<string, string | string[]>();
         const res = {
@@ -150,7 +150,7 @@ describe('NodeAutoConfiguration', () => {
                 [NODE_RESPONSE_ATTRIBUTE]: res,
             },
         } as unknown as Route;
-        await (cors as CORSInterceptor).preHandle(route, undefined);
+        await (cors as CORSRouteHandlerInterceptor).preHandle(route, undefined);
         expect(headers.get('access-control-allow-origin')).toBe('https://app.example.com');
     });
     test('honors documented server.port config when PORT is unset', () => {

@@ -7,14 +7,14 @@ import { ResponseError } from '../response-error';
 const { defineProperty } = Reflect;
 
 /**
- * Configuration options for the ErrorNormalizationInterceptor.
+ * Configuration options for the ErrorNormalizationHTTPInterceptor.
  *
  * @example
  * ```ts
- * const value = {} as ErrorNormalizationInterceptorConfig;
+ * const value = {} as ErrorNormalizationHTTPInterceptorConfig;
  * ```
  */
-export interface ErrorNormalizationInterceptorConfig {
+export interface ErrorNormalizationHTTPInterceptorConfig {
     /**
      * The default error type to use when a specific type cannot be determined.
      * @defaultValue 'HTTP_ERROR'
@@ -32,9 +32,9 @@ export interface ErrorNormalizationInterceptorConfig {
  *
  * @example
  * ```ts
- * import { ErrorNormalizationInterceptor, HTTP } from '@ndigo/http';
+ * import { ErrorNormalizationHTTPInterceptor, HTTP } from '@ndigo/http';
  *
- * const interceptor = new ErrorNormalizationInterceptor();
+ * const interceptor = new ErrorNormalizationHTTPInterceptor();
  * const response = await interceptor.postError(
  *     new TypeError('Failed to fetch'),
  *     new Request('https://api.example.com/users'),
@@ -46,30 +46,30 @@ export interface ErrorNormalizationInterceptorConfig {
  * console.log(response?.status); // 418
  * ```
  */
-export class ErrorNormalizationInterceptor implements ResponseAwareHTTPInterceptor, ErrorAwareHTTPInterceptor {
+export class ErrorNormalizationHTTPInterceptor implements ResponseAwareHTTPInterceptor, ErrorAwareHTTPInterceptor {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "ErrorNormalizationInterceptor".
+     * @returns The string "ErrorNormalizationHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object ErrorNormalizationInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object ErrorNormalizationHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'ErrorNormalizationInterceptor';
+        return 'ErrorNormalizationHTTPInterceptor';
     }
 
-    #config: ErrorNormalizationInterceptorConfig;
+    #config: ErrorNormalizationHTTPInterceptorConfig;
 
     /**
      * Creates a new error normalization interceptor.
      *
      * @param config - Error normalization configuration.
      */
-    constructor(config: ErrorNormalizationInterceptorConfig = {}) {
+    constructor(config: ErrorNormalizationHTTPInterceptorConfig = {}) {
         this.#config = config;
     }
 
@@ -86,7 +86,7 @@ export class ErrorNormalizationInterceptor implements ResponseAwareHTTPIntercept
         }
 
         // If it's not OK, we wrap it in a ResponseError if it isn't already
-        // Note: NotOKInterceptor usually does this, but we ensure it here.
+        // Note: NotOKHTTPInterceptor usually does this, but we ensure it here.
         throw new ResponseError(response, `HTTP Error: ${response.status} ${response.statusText}`);
     }
 
@@ -101,7 +101,7 @@ export class ErrorNormalizationInterceptor implements ResponseAwareHTTPIntercept
     async postError(error: Error, request: Request, http: HTTP): Promise<Response | undefined> {
         // Cancellation and timeouts are control flow, not network failures:
         // leave them for the rest of the error-aware chain (e.g. the
-        // TimeoutInterceptor) so an abort is never relabeled a network error
+        // TimeoutHTTPInterceptor) so an abort is never relabeled a network error
         // (HTT-REV-008).
         if (error.name === 'AbortError' || error.name === 'TimeoutError') {
             return undefined;

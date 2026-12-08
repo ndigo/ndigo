@@ -13,7 +13,7 @@ import {
 import { REQUEST_TIMEOUT } from '../response-statuses';
 
 /**
- * Request settings for {@link TimeoutInterceptor}.
+ * Request settings for {@link TimeoutHTTPInterceptor}.
  *
  * @example
  * ```ts
@@ -83,9 +83,9 @@ function composeSignals(caller: AbortSignal | null | undefined, timeout: AbortSi
  *
  * @example
  * ```ts
- * import { TimeoutInterceptor, type TimeoutInit } from '@ndigo/http';
+ * import { TimeoutHTTPInterceptor, type TimeoutInit } from '@ndigo/http';
  *
- * const interceptor = new TimeoutInterceptor(5000);
+ * const interceptor = new TimeoutHTTPInterceptor(5000);
  * const settings: TimeoutInit = {};
  *
  * interceptor.preInit(new URL('https://api.example.com/slow'), settings);
@@ -94,7 +94,7 @@ function composeSignals(caller: AbortSignal | null | undefined, timeout: AbortSi
  * console.log(settings.signal?.aborted); // false
  * ```
  */
-export class TimeoutInterceptor
+export class TimeoutHTTPInterceptor
     implements
         InitializationAwareHTTPInterceptor<TimeoutInit>,
         ErrorAwareHTTPInterceptor,
@@ -106,13 +106,13 @@ export class TimeoutInterceptor
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "TimeoutInterceptor".
+     * @returns The string "TimeoutHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object TimeoutInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object TimeoutHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'TimeoutInterceptor';
+        return 'TimeoutHTTPInterceptor';
     }
 
     /**

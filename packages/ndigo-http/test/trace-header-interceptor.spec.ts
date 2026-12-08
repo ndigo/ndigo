@@ -7,14 +7,14 @@ import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-ho
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import { BasicTracerProvider } from '@opentelemetry/sdk-trace-base';
 import { HTTP } from '../src/http';
-import { TraceHeaderInterceptor } from '../src/interceptors/trace-header-interceptor';
+import { TraceHeaderHTTPInterceptor } from '../src/interceptors/trace-header-interceptor';
 
 /**
  * The client half of the browser→server journey: traceparent injection from
  * the active (or explicitly provided) trace context. The server half is
  * proven by ndigo-telemetry-node's continuation spec.
  */
-describe('TraceHeaderInterceptor', () => {
+describe('TraceHeaderHTTPInterceptor', () => {
     const traceparentPattern = /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/;
 
     test('injects traceparent from the ambient active span (node pattern)', async () => {
@@ -28,7 +28,7 @@ describe('TraceHeaderInterceptor', () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
         vi.stubGlobal('fetch', fetchMock);
 
-        const http = HTTP.create({ interceptors: [new TraceHeaderInterceptor()] });
+        const http = HTTP.create({ interceptors: [new TraceHeaderHTTPInterceptor()] });
         const span = trace.getTracer('probe').startSpan('root');
         try {
             await otelContext.with(trace.setSpan(ROOT_CONTEXT, span), () => http.get('http://localhost:1/data.json'));
@@ -54,7 +54,7 @@ describe('TraceHeaderInterceptor', () => {
         // the span across await boundaries (the pattern ndigo-views uses).
         const span = trace.getTracer('probe').startSpan('client-request');
         const http = HTTP.create({
-            interceptors: [new TraceHeaderInterceptor({ getContext: () => trace.setSpan(ROOT_CONTEXT, span) })],
+            interceptors: [new TraceHeaderHTTPInterceptor({ getContext: () => trace.setSpan(ROOT_CONTEXT, span) })],
         });
         await http.get('http://localhost:1/data.json');
         span.end();
@@ -71,7 +71,7 @@ describe('TraceHeaderInterceptor', () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
         vi.stubGlobal('fetch', fetchMock);
 
-        const http = HTTP.create({ interceptors: [new TraceHeaderInterceptor()] });
+        const http = HTTP.create({ interceptors: [new TraceHeaderHTTPInterceptor()] });
         await http.get('http://localhost:1/data.json');
 
         const request = fetchMock.mock.calls[0]?.[0] as Request;

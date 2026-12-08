@@ -39,7 +39,7 @@ import { type OpenAPIGeneratorOptions } from '@ndigo/openapi';
 import type { Route } from '@ndigo/router';
 import { OpenAPIDocsController } from './openapi-docs-controller';
 import { SwaggerUIController } from './swagger-ui-controller';
-import { SecurityHeadersInterceptor } from './security-headers-interceptor';
+import { SecurityHeadersRouteHandlerInterceptor } from './security-headers-interceptor';
 
 /**
  * Options for {@link OpenAPIDocsAutoConfiguration}.
@@ -234,7 +234,7 @@ export class OpenAPIDocsAutoConfiguration {
         // (same instance shape as the main mapping in NodeAutoConfiguration) —
         // /v3/api-docs, the UI page and its assets otherwise bypass the
         // interceptor attached to the *platform* mapping.
-        mapping.interceptors.unshift(new SecurityHeadersInterceptor());
+        mapping.interceptors.unshift(new SecurityHeadersRouteHandlerInterceptor());
         if (this.#options.accessGuard) {
             mapping.interceptors.push(scopedToDocsPaths(this.#options.accessGuard, this.#options));
         }

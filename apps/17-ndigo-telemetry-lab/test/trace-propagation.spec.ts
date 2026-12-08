@@ -1,7 +1,7 @@
 /**
  * Trace-context propagation, end to end through a real socket.
  *
- * The client half of the journey is `@ndigo/http`'s `TraceHeaderInterceptor`,
+ * The client half of the journey is `@ndigo/http`'s `TraceHeaderHTTPInterceptor`,
  * which injects the active span as a W3C `traceparent` header (browsers have no
  * async-local storage, so it reads a span the caller started — see
  * `apps/08-ndigo-views`' client demo). This lane plays that client with a raw
@@ -33,7 +33,7 @@ import {
 } from '@opentelemetry/sdk-trace-base';
 import { hasAnnotation, interception, MethodInterceptorRegistry } from '@ndigo/advice';
 import { ManagementAutoConfiguration } from '@ndigo/management';
-import { CountedInterceptor, countedCounter, TracedInterceptor, tracedSpan } from '@ndigo/telemetry';
+import { CountedMethodInterceptor, countedCounter, TracedMethodInterceptor, tracedSpan } from '@ndigo/telemetry';
 import { HTTPServer } from '@ndigo/platform-node';
 import { bootNodeApp, delay } from '@ndigo/test';
 import type { NdigoTestApp } from '@ndigo/test';
@@ -90,8 +90,8 @@ describe('browser → server trace continuation', () => {
         // The same rules `src/index.ts` registers at boot: `@traced` on
         // `WorkService.compute` opens the span this lane asserts on.
         const advice = new MethodInterceptorRegistry()
-            .add({ when: hasAnnotation(tracedSpan), use: new TracedInterceptor() })
-            .add({ when: hasAnnotation(countedCounter), use: new CountedInterceptor() });
+            .add({ when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() })
+            .add({ when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() });
 
         app = bootNodeApp([ManagementAutoConfiguration, TelemetryLabConfiguration], {
             processors: [interception(advice)],

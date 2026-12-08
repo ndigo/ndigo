@@ -879,7 +879,7 @@ const api = HTTP.create({
     baseURL: 'https://api.example.com/',
     headers: { Authorization: 'Bearer token' },
     params: { version: 'v2' },
-    interceptors: [new TimeoutInterceptor(5000), new LoggingInterceptor()],
+    interceptors: [new TimeoutHTTPInterceptor(5000), new TraceHeaderHTTPInterceptor()],
 });
 ```
 

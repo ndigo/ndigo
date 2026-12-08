@@ -42,7 +42,7 @@ import { ApplicationBuilder } from '@ndigo/boot';
 import { hasAnnotation, interception, MethodInterceptorRegistry } from '@ndigo/advice';
 import type { MethodInvocation, MethodInterceptor } from '@ndigo/advice';
 
-class AuditInterceptor implements MethodInterceptor {
+class AuditMethodInterceptor implements MethodInterceptor {
     #entries: string[] = [];
 
     invoke(invocation: MethodInvocation, next: () => unknown) {
@@ -56,7 +56,7 @@ class AuditInterceptor implements MethodInterceptor {
 
 const rules = new MethodInterceptorRegistry().add({
     when: hasAnnotation(audited),
-    use: new AuditInterceptor(),
+    use: new AuditMethodInterceptor(),
 });
 
 const builder = new ApplicationBuilder([NodeAppConfiguration]).processors(interception(rules));
@@ -181,11 +181,11 @@ Standalone example:
 
 ```ts
 import { hasAnnotation, interceptMethods } from '@ndigo/advice';
-import { circuitBreaker, CircuitBreakerInterceptor, retry, RetryInterceptor } from '@ndigo/resilience';
+import { circuitBreaker, CircuitBreakerMethodInterceptor, retry, RetryMethodInterceptor } from '@ndigo/resilience';
 
 const api = interceptMethods(serviceClient(IslandPushAPI, new HTTP()), [
-    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerInterceptor() },
-    { when: hasAnnotation(retry), use: new RetryInterceptor() },
+    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerMethodInterceptor() },
+    { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
 ]);
 ```
 
@@ -210,15 +210,15 @@ registration order and later registrations nest inside earlier ones.
 `matchAll`, `matchAny`, and `matchNot` compose matchers.
 
 The shipped capabilities name their own band, so registering them needs no
-numbers: `TracedInterceptor` and `CountedInterceptor` sit in `Observability`,
-`RetryInterceptor` and `CircuitBreakerInterceptor` in `Resilience`,
-`TransactionalInterceptor` in `Transaction`, and `CachedInterceptor` in
+numbers: `TracedMethodInterceptor` and `CountedMethodInterceptor` sit in `Observability`,
+`RetryMethodInterceptor` and `CircuitBreakerMethodInterceptor` in `Resilience`,
+`TransactionalMethodInterceptor` in `Transaction`, and `CachedMethodInterceptor` in
 `Application`.
 
 ## 6. Resilience policies (`@ndigo/resilience`)
 
 ```ts
-import { retry, circuitBreaker, RetryInterceptor, CircuitBreakerInterceptor } from '@ndigo/resilience';
+import { retry, circuitBreaker, RetryMethodInterceptor, CircuitBreakerMethodInterceptor } from '@ndigo/resilience';
 import { fixedBackoff, exponentialBackoff } from '@ndigo/resilience';
 
 class PushAPI {
@@ -267,18 +267,18 @@ numbers: register the circuit first and it wraps retry.
 `@cached`, `@traced`, `@counted`, and `@transactional` used to replace the
 method they decorated. They now declare, and an interceptor runs them:
 
-| Annotation       | Interceptor                | Note                                                                                                              |
-| ---------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `@cached`        | `CachedInterceptor`        | Single-flight; needs a `cacheManager` on the instance, else it calls through                                      |
-| `@traced`        | `TracedInterceptor`        | Stays synchronous — opens a span and returns the method's own result                                              |
-| `@counted`       | `CountedInterceptor`       | Stays synchronous — records, then runs the method                                                                 |
-| `@transactional` | `TransactionalInterceptor` | Joins an open boundary instead of nesting, because both transaction managers reject an already-active transaction |
+| Annotation       | Interceptor                      | Note                                                                                                              |
+| ---------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `@cached`        | `CachedMethodInterceptor`        | Single-flight; needs a `cacheManager` on the instance, else it calls through                                      |
+| `@traced`        | `TracedMethodInterceptor`        | Stays synchronous — opens a span and returns the method's own result                                              |
+| `@counted`       | `CountedMethodInterceptor`       | Stays synchronous — records, then runs the method                                                                 |
+| `@transactional` | `TransactionalMethodInterceptor` | Joins an open boundary instead of nesting, because both transaction managers reject an already-active transaction |
 
 A plain `new Service()` with any of them is inert. That is the point: the
 declaration and the runtime are separable, so a unit test can construct the
 class without a container and a production bootstrap can advise it. The rule
 each one needs is a two-liner — `{ when: hasAnnotation(tracedSpan), use: new
-TracedInterceptor() }` and so on; §5 lists the bands they occupy.
+TracedMethodInterceptor() }` and so on; §5 lists the bands they occupy.
 
 `@transactional` is the one whose semantics change beyond registration: a
 transactional method that calls another transactional method **joins** the open

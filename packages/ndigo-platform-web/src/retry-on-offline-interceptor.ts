@@ -49,7 +49,7 @@ export const DEFAULT_QUEUE_CAP = 100;
 export const DEFAULT_MAX_RETRY_INTERVAL = 30000;
 
 /**
- * Configuration options for the RetryOnOfflineInterceptor.
+ * Configuration options for the RetryOnOfflineHTTPInterceptor.
  *
  * @example
  * ```ts
@@ -114,17 +114,17 @@ type OfflineQueueEntry = {
  *
  * @example
  * ```ts
- * import { RetryOnOfflineInterceptor } from '@ndigo/platform-web';
+ * import { RetryOnOfflineHTTPInterceptor } from '@ndigo/platform-web';
  * import { HTTP } from '@ndigo/http';
  *
- * const interceptor = new RetryOnOfflineInterceptor({ maxRetries: 3 });
+ * const interceptor = new RetryOnOfflineHTTPInterceptor({ maxRetries: 3 });
  * const http = new HTTP([interceptor]);
  * await interceptor.preRequest(new Request('https://api.example.com/items'), http);
  *
  * console.log(interceptor.queuedCount); // 0 — online, nothing queued
  * ```
  */
-export class RetryOnOfflineInterceptor
+export class RetryOnOfflineHTTPInterceptor
     implements RequestAwareHTTPInterceptor, ResponseAwareHTTPInterceptor, CompletionAwareHTTPInterceptor
 {
     /**
@@ -133,13 +133,13 @@ export class RetryOnOfflineInterceptor
      * `Object.prototype.toString()` reads this symbol to render the
      * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
      *
-     * @returns The string "RetryOnOfflineInterceptor".
+     * @returns The string "RetryOnOfflineHTTPInterceptor".
      *
      * @example
-     * console.log(Object.prototype.toString.call(instance)); // "[object RetryOnOfflineInterceptor]"
+     * console.log(Object.prototype.toString.call(instance)); // "[object RetryOnOfflineHTTPInterceptor]"
      */
     get [Symbol.toStringTag](): string {
-        return 'RetryOnOfflineInterceptor';
+        return 'RetryOnOfflineHTTPInterceptor';
     }
 
     readonly #config: RetryOnOfflineConfig;

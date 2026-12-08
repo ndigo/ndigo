@@ -1,7 +1,7 @@
 /**
  * Health indicators and the registry that aggregates them for a management.
  */
-import type { Enumerable } from '@ndigo/core';
+import { WildcardExp, type Enumerable } from '@ndigo/core';
 import { getErrorMessage } from '@ndigo/util';
 
 /**
@@ -76,6 +76,33 @@ export interface HealthIndicator {
      * @returns A promise resolving to the health result.
      */
     check(): Promise<HealthResult> | HealthResult;
+}
+
+/**
+ * Expands a health group's `include` entries against the registered
+ * indicator names.
+ *
+ * Each entry is a wildcard pattern (`*` matches any sequence), so `'*'`
+ * selects every registered indicator and `'db*'` selects a prefix. Patterns
+ * are evaluated at request time, so indicators registered after the
+ * configuration was read are included; the result keeps registration order
+ * and contains no duplicates.
+ *
+ * @param include - The group's include entries.
+ * @param registered - The registered indicator names.
+ * @returns The matching names, in registration order.
+ *
+ * @example
+ * ```ts
+ * resolveHealthGroupMembers(['db*'], ['cache', 'db-a', 'db-b']); // ['db-a', 'db-b']
+ * ```
+ */
+export function resolveHealthGroupMembers(include: readonly string[], registered: readonly string[]): string[] {
+    if (include.length === 0) {
+        return [];
+    }
+    const patterns = include.map((entry) => new WildcardExp(entry));
+    return registered.filter((name) => patterns.some((pattern) => pattern.test(name)));
 }
 
 /**

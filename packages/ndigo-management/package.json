@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/management",
   "version": "0.0.1",
-  "description": "Ndigo management endpoints — /health and /metrics (actuator-style)",
+  "description": "Ndigo management endpoints — health, metrics, info, loggers, env, and configprops (actuator-style)",
   "type": "module",
   "files": [
     "api",

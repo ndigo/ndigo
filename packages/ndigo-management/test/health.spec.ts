@@ -2,7 +2,7 @@
  */
 // @vitest-environment node
 import { describe, test, expect } from 'vitest';
-import { HealthRegistry, HealthIndicator, HealthResult } from '../src/health';
+import { HealthRegistry, HealthIndicator, HealthResult, resolveHealthGroupMembers } from '../src/health';
 import { TelemetryHealthIndicator } from '../src/telemetry-health-indicator';
 import { FeatureMetricAggregator } from '@ndigo/telemetry';
 
@@ -45,6 +45,30 @@ describe('HealthRegistry', () => {
         const registry = new HealthRegistry().register(up).register(down);
         expect(registry.unregister('down')).toBe(true);
         expect((await registry.checkAll()).components['down']).toBeUndefined();
+    });
+});
+
+describe('resolveHealthGroupMembers', () => {
+    const names = ['cache', 'database', 'db-pool'];
+
+    test('the wildcard selects every registered name', () => {
+        expect(resolveHealthGroupMembers(['*'], names)).toEqual(names);
+    });
+
+    test('a trailing wildcard selects a prefix', () => {
+        expect(resolveHealthGroupMembers(['db*'], names)).toEqual(['db-pool']);
+    });
+
+    test('exact entries keep registration order and drop duplicates', () => {
+        expect(resolveHealthGroupMembers(['db-pool', 'cache', 'cache'], names)).toEqual(['cache', 'db-pool']);
+    });
+
+    test('unmatched patterns resolve to no names', () => {
+        expect(resolveHealthGroupMembers(['missing*'], names)).toEqual([]);
+    });
+
+    test('an empty include resolves to no names', () => {
+        expect(resolveHealthGroupMembers([], names)).toEqual([]);
     });
 });
 

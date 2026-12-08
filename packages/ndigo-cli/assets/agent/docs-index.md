@@ -46,7 +46,7 @@ matches the task; do not guess APIs from memory.
 - `micro-frontends` — Micro Frontends: A Ndigo shell can compose independently built application slices without sharing source code. Each slice is a child application context, mounted under a route prefix, with its own services and lifecyc
 - `accessibility` — Accessibility: Accessibility is a property of the rendered page, not a library feature. Ndigo supplies the primitives — semantic HTML, form-associated custom elements, declarative-shadow first paint, and an ndigo-ui
 - `telemetry` — Telemetry: When a request is slow or failing in production, you need to see where it went and what it touched. Telemetry records traces, metrics, and logs across Node and the browser, with log/trace correlation
-- `management-endpoints` — Management Endpoints: When an app is running in production, operators need to answer: is it healthy? what are the metrics? can I change a log level without restarting? Ndigo serves health, metrics, logger, and environment
+- `management-endpoints` — Management Endpoints: When an app is running in production, operators need to answer: is it healthy? what are the metrics? what version is deployed? can I change a log level without restarting? Ndigo serves health, metrics
 - `feature-flags` — Feature Flags: Feature flags are runtime, refreshable switches. They are not boot-time conditions: boot conditions decide whether a configuration class registers; feature gates decide at request time whether a route
 - `method-interception-and-resilience` — Resilience & Retries: Remote calls fail, and retries are the easy part. The hard part is applying them consistently to the methods that need them, without wrapping every call site by hand. Ndigo lets you declare policy as
 - `testing` — Integration Testing: Unit tests prove a function works; integration tests prove the request pipeline works. The test harness boots a real application context and dispatcher, then sends requests without opening a port — in
@@ -105,7 +105,7 @@ matches the task; do not guess APIs from memory.
 - `@ndigo/jobs` — Durable job queues, worker execution, and the transactional outbox for Node.js
 - `@ndigo/locks` — Distributed locks with fencing tokens for Node.js — the single-executor primitive behind multi-node @scheduled and cluster work
 - `@ndigo/log` — Isomorphic logging core for Ndigo — logger abstraction, severity mappings, and threshold filtering on the OpenTelemetry API
-- `@ndigo/management` — Ndigo management endpoints — /health and /metrics (actuator-style)
+- `@ndigo/management` — Ndigo management endpoints — health, metrics, info, loggers, env, and configprops (actuator-style)
 - `@ndigo/mcp` — Model Context Protocol tools projected from Ndigo dispatch metadata
 - `@ndigo/openapi` — OpenAPI 3.0 documentation for Ndigo apps — spec generation from dispatch metadata + Swagger UI
 - `@ndigo/orm` — Ndigo ORM - Repository and Data Mapper persistence abstractions

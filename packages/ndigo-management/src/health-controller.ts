@@ -5,7 +5,7 @@ import { getMapping, requestMapping, parameters, pathVariable } from '@ndigo/dis
 import { ApplicationContext, AsApplicationContextAware } from '@ndigo/context';
 import { Null } from '@ndigo/core';
 import { ResponseEntity } from '@ndigo/platform-node';
-import { HealthRegistry, type HealthStatus } from './health';
+import { HealthRegistry, resolveHealthGroupMembers, type HealthStatus } from './health';
 import { HEALTH_REGISTRY } from './health-registry-tokens';
 import { readManagementSettings } from './management-properties';
 
@@ -150,10 +150,10 @@ export class HealthController extends AsApplicationContextAware(Null) {
      *
      * A configured group (from `management.health.groups.<name>.include`)
      * shadows a same-named component and answers with the aggregate over
-     * the members that are registered; a bare component answers with its
-     * own result document. Unknown names 404; a group with no registered
-     * members 404 too. A `DOWN` aggregate answers `503` exactly like the
-     * root document.
+     * the indicators its wildcard patterns match; a bare component answers
+     * with its own result document. Unknown names 404; a group matching no
+     * registered indicator 404s too. A `DOWN` aggregate answers `503`
+     * exactly like the root document.
      *
      * @param name - The group or component name.
      * @returns The health document at the aggregate status, or 404.
@@ -168,7 +168,8 @@ export class HealthController extends AsApplicationContextAware(Null) {
         const groups = readManagementSettings(this.applicationContext?.environment).health.groups;
         const group = groups[name];
         if (group && group.include.length > 0) {
-            const status = await registry.check(group.include);
+            const members = resolveHealthGroupMembers(group.include, registry.names);
+            const status = await registry.check(members);
             if (Object.keys(status.components).length === 0) {
                 return ResponseEntity.notFound();
             }

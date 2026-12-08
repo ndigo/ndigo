@@ -1,6 +1,6 @@
 /**
  * Ndigo management endpoints — actuator-style `/health`, `/metrics`,
- * `/loggers`, `/env` and `/configprops`.
+ * `/info`, `/loggers`, `/env` and `/configprops`.
  *
  * @example
  * ```ts
@@ -24,6 +24,9 @@
 export { HealthRegistry } from './health';
 export type { HealthRegistryOptions, HealthState, HealthResult, HealthIndicator, HealthStatus } from './health';
 export { HealthController, HealthResponseView } from './health-controller';
+export { InfoRegistry } from './info';
+export type { InfoContributor, InfoDocument } from './info';
+export { InfoController } from './info-controller';
 export { EnvironmentController } from './environment-controller';
 export { ConfigurationPropertiesController } from './configuration-properties-controller';
 export { LoggersController } from './loggers-controller';
@@ -31,6 +34,7 @@ export { MetricsController } from './metrics-controller';
 export type { MetricsControllerOptions } from './metrics-controller';
 export { METRIC_AGGREGATOR } from './metric-aggregator-tokens';
 export { HEALTH_REGISTRY } from './health-registry-tokens';
+export { INFO_REGISTRY } from './info-registry-tokens';
 export { TelemetryHealthIndicator } from './telemetry-health-indicator';
 export { ManagementAutoConfiguration } from './management-auto-configuration';
 export type { ManagementAutoConfigurationOptions } from './management-auto-configuration';

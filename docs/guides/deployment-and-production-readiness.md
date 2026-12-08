@@ -134,6 +134,8 @@ Expose the management surface deliberately ([Management Endpoints](management-en
   database/Redis when the app cannot serve without it.
 - `GET /metrics` — the merged metric plane (Prometheus text by default); scrape
   it from the platform, not the public internet.
+- `GET /info` — opt-in deployment metadata (runtime, framework, optional
+  `build-info.json`); metadata only, never environment values.
 - `GET /loggers`, `/env`, `/configprops` — opt-in operational reads; guard them
   or keep them off the public listener.
 - **Probes** — point readiness at `/health/readiness` (or the group that
@@ -183,7 +185,7 @@ and `X-Forwarded-Proto`; keep the proxy's hop count minimal.
 - [ ] Process model chosen; shared cache/locks/jobs/fan-out wired if clustered.
 - [ ] Graceful shutdown timeout < platform termination grace period.
 - [ ] `/health` readiness includes dependencies; probes configured.
-- [ ] `/metrics`, `/loggers`, `/env`, `/configprops` guarded or not exposed.
+- [ ] `/metrics`, `/info`, `/loggers`, `/env`, `/configprops` guarded or not exposed.
 - [ ] TLS at the edge or `NDIGO_TLS_*` on the listener; trusted proxies set.
 - [ ] Static assets cached/precompressed; uploads on a durable volume.
 - [ ] Rate limits, CORS, CSRF, and security headers verified in the deployed

@@ -79,7 +79,9 @@ under `apps/` are reference implementations, not production-hardened templates.
 - **`/env` is redacted** (`<redacted>`) unless
   `management.endpoints.env.showValues: true`, and even then only the raw
   stored text is emitted — never decrypted plaintext. `/configprops` reports
-  declared keys, never values.
+  declared keys, never values. `/info` serves contributor metadata only (runtime,
+  framework, and an optional `build-info.json` projected to known keys) — it
+  never dumps environment or configuration values.
 - Never place provider keys or other secrets in client-bound files or prompts.
 
 ### Agent-facing surfaces

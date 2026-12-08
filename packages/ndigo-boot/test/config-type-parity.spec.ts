@@ -39,7 +39,7 @@ const TELEMETRY_TYPE_KEYS: Array<keyof TelemetryConfig> = [
     'instrumentations',
     'minimumSeverity',
 ];
-const MANAGEMENT_TYPE_KEYS: Array<keyof ManagementOptions> = ['accessGuard', 'redactHealthErrors'];
+const MANAGEMENT_TYPE_KEYS: Array<keyof ManagementOptions> = ['accessGuard', 'redactHealthErrors', 'buildInfoPath'];
 
 const schemaKeysOf = (namespace: string): string[] => Object.keys(schema.properties?.[namespace]?.properties ?? {});
 

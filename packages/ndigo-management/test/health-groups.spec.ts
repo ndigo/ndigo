@@ -19,7 +19,15 @@ describe('health groups and components', () => {
         const sources = (context.environment as ConfigurableEnvironment).getPropertySources();
         sources.addLast('application', {
             management: {
-                health: { groups: { core: { include: ['telemetry', 'probe'] }, empty: { include: [] } } },
+                health: {
+                    groups: {
+                        core: { include: ['telemetry', 'probe'] },
+                        empty: { include: [] },
+                        all: { include: ['*'] },
+                        prefix: { include: ['pro*'] },
+                        none: { include: ['missing*'] },
+                    },
+                },
             },
         });
         context.register(NodeAutoConfiguration);
@@ -71,6 +79,25 @@ describe('health groups and components', () => {
 
     test('a group with no registered members answers 404', async () => {
         expect((await fetch(`${base}/health/empty`)).status).toBe(404);
+    });
+
+    test('a wildcard include aggregates every registered indicator', async () => {
+        const res = await fetch(`${base}/health/all`);
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { status: string; components: Record<string, unknown> };
+        expect(body.status).toBe('UP');
+        expect(Object.keys(body.components).sort()).toEqual(['probe', 'telemetry']);
+    });
+
+    test('a trailing wildcard selects the prefix', async () => {
+        const res = await fetch(`${base}/health/prefix`);
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { status: string; components: Record<string, unknown> };
+        expect(Object.keys(body.components)).toEqual(['probe']);
+    });
+
+    test('a wildcard matching nothing answers 404', async () => {
+        expect((await fetch(`${base}/health/none`)).status).toBe(404);
     });
 
     test('a single component is served as a one-component aggregate', async () => {

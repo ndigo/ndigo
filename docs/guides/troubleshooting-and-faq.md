@@ -109,7 +109,7 @@ curl -i localhost:3000/health        # liveness/readiness
 
 `ndigo inspect` is the fastest answer to “is the route registered?” without
 starting the app. `ndigo doctor` checks the workspace/toolchain. The management
-surface ([Management Endpoints](management-endpoints.md)) exposes `/health`, `/metrics`, `/loggers`, `/env`, and
+surface ([Management Endpoints](management-endpoints.md)) exposes `/health`, `/metrics`, `/info`, `/loggers`, `/env`, and
 `/configprops` when enabled.
 
 ## 7. FAQ

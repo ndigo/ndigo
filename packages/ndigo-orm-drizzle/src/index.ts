@@ -21,10 +21,18 @@
  */
 export { DrizzleDataSource, createTableStatements } from './drizzle-data-source';
 export type { DrizzleDataSourceOptions } from './drizzle-data-source';
-export { DrizzleMigrator } from './drizzle-migrator';
-export type { Migration, MigrationContext, MigrationState, MigrationStatus } from './drizzle-migrator';
 export { loadMigrations, nextMigrationVersion, migrateOnBoot } from './migration-loader';
 export type { MigrateOnBootOptions } from './migration-loader';
+export { DrizzleMigrator } from './drizzle-migrator';
+export type {
+    Migration,
+    MigrationContext,
+    MigrationState,
+    MigrationStatus,
+    MigrateOptions,
+    MigrationPlan,
+    MigrationPlanEntry,
+} from './drizzle-migrator';
 export { projectEntities, diffProjections, renderMigrationFile, renderSnapshot, readSnapshot } from './schema-snapshot';
 export type {
     SchemaSnapshot,

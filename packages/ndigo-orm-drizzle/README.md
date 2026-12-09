@@ -59,6 +59,13 @@ Two layers, both additive on the runner:
   `migrateOnBoot({ dataSource, dir })` applies pending ones at startup —
   failing closed (a boot that would serve against a stale schema stops).
   The `DrizzleMigrator` contract itself is unchanged.
+- **The lifecycle around the runner** — runs hold a SQLite-native lease (a
+  concurrent migrator fails loud with the holder id instead of racing),
+  declared checksums are verified against the journal before any SQL (a
+  migration edited after it applied fails the run), `migrate(migrations,
+  { to })` stages a rollout by applying only pending versions up to the
+  target, and `migrator.plan()` previews a run without executing. The
+  runner stays forward-fix: no `down()`, downgrade is restore-from-backup.
 - **Generation from entity metadata** — `projectEntities(entities)` renders
   the snapshot shape (`db/schema.json`, `predicate`-versioned);
   `diffProjections(before, after)` renders the SQL delta (create/alter/drop)

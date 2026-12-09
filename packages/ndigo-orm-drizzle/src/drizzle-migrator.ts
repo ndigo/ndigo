@@ -1,9 +1,11 @@
 /**
  * Versioned schema migrations for Drizzle data sources: applies
  * code-composed `Migration[]` in ascending version order, journaled in
- * `_ndigo_migrations`, applied outside any explicit transaction (see
+ * `_ndigo_migrations`, guarded by a SQLite-native lease lock, and verified
+ * against declared checksums. Applied outside any explicit transaction (see
  * {@link Migration.up} for the `batch()` constraint).
  */
+import { randomUUID } from 'node:crypto';
 import type { InValue } from '@libsql/client';
 import { compareBy, numberComparator, IllegalStateError } from '@ndigo/core';
 
@@ -21,7 +23,10 @@ import { DrizzleDataSource } from './drizzle-data-source';
  * autocommits, a `batch` is atomic as a group. A failing `up` leaves no
  * journal row, so the migration is retried on the next run; author
  * idempotent DDL (`IF NOT EXISTS` style) or restore from backup when a
- * migration fails partway.
+ * migration fails partway. There is no `down`: the runner is forward-fix
+ * only — reverse SQL for an author-owned body is usually wrong (irreversible
+ * data loss) and rarely tested, so downgrade is restore-from-backup and the
+ * checksum + preview below are what keep forward fixes deliberate.
  *
  * @example
  * ```ts
@@ -33,6 +38,23 @@ export interface Migration {
     version: number;
     /** Human-readable summary recorded in the journal. */
     description: string;
+    /**
+     * The migration body's semantic identity — a hex SHA-256 over the
+     * statement text (generated migrations embed exactly
+     * `sha256(statements.join('\n'))`; a hand-written migration may declare
+     * its own). Recorded in the journal at apply time and verified on every
+     * later run: a checksum that changed after the migration applied is
+     * drift, and the runner fails before executing anything. Omitting the
+     * checksum skips verification for that migration.
+     */
+    checksum?: string;
+    /**
+     * The declared statement list, for preview. Generated migrations embed
+     * theirs; a code-composed body may list what it will run. A migration
+     * without one is listed as not previewable by
+     * {@link DrizzleMigrator.plan}.
+     */
+    statements?: readonly string[];
     /** Applies the change; throw to roll it back. Return value is ignored. */
     up: (context: MigrationContext) => void | Promise<unknown>;
 }
@@ -85,21 +107,102 @@ export interface MigrationStatus {
     appliedAt?: string;
 }
 
+/**
+ * Options for {@link DrizzleMigrator.migrate} and
+ * {@link DrizzleMigrator.plan}.
+ *
+ * @example
+ * ```ts
+ * const options: MigrateOptions = { to: 7 };
+ * ```
+ */
+export interface MigrateOptions {
+    /**
+     * Targeted **forward** apply: only pending versions ≤ `to` run. The
+     * journal is never rolled back — `to` stages a rollout (apply part of the
+     * history, verify, continue), it does not downgrade; downgrade is
+     * restore-from-backup.
+     */
+    to?: number;
+    /**
+     * The migration lock's lease duration in milliseconds (default 60 000),
+     * renewed after every applied migration. A crashed holder's lease simply
+     * expires; the next acquirer takes over.
+     */
+    lockTtlMs?: number;
+}
+
+/**
+ * One pending migration as preview reports it: the version, description, and
+ * the declared statement list when the migration carries one.
+ *
+ * @example
+ * ```ts
+ * const value = {} as MigrationPlanEntry;
+ * ```
+ */
+export interface MigrationPlanEntry {
+    /** The migration version. */
+    version: number;
+    /** The migration description. */
+    description: string;
+    /** The declared statements; `undefined` when the body is code without a declared list. */
+    statements?: readonly string[];
+}
+
+/**
+ * What a following `migrate()` would do — the dry-run result for operator
+ * review before anything executes.
+ *
+ * @example
+ * ```ts
+ * const value = {} as MigrationPlan;
+ * ```
+ */
+export interface MigrationPlan {
+    /** The migrations that would apply, in version order, filtered by `to` when given. */
+    pending: MigrationPlanEntry[];
+    /** The versions (of the given history) that would be skipped as applied. */
+    applied: number[];
+}
+
 const JOURNAL_TABLE = '_ndigo_migrations';
 
 const JOURNAL_DDL = `CREATE TABLE IF NOT EXISTS "${JOURNAL_TABLE}" (
   version INTEGER PRIMARY KEY,
   description TEXT NOT NULL,
-  applied_at TEXT NOT NULL
+  applied_at TEXT NOT NULL,
+  checksum TEXT
 )`;
+
+const LOCK_TABLE = '_ndigo_migration_locks';
+
+const LOCK_DDL = `CREATE TABLE IF NOT EXISTS "${LOCK_TABLE}" (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  holder TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+)`;
+
+/** The default lease duration for the migration lock. */
+const DEFAULT_LOCK_TTL_MS = 60_000;
 
 /**
  * Journaled, forward-only schema migration runner.
  *
  * `migrate()` applies every pending migration in ascending version order
- * and journals each application in `_ndigo_migrations`; `status()` reports
- * applied/pending over a migration list for boot logs and operator tooling.
- * Runs are idempotent: versions already present in the journal are skipped.
+ * (optionally only up to `to`) and journals each application in
+ * `_ndigo_migrations`; `status()` reports applied/pending over a migration
+ * list; `plan()` previews a run without executing anything. Runs are
+ * idempotent: versions already present in the journal are skipped, and a
+ * migration whose declared checksum no longer matches the recorded one fails
+ * the run before any SQL executes.
+ *
+ * Runs hold a SQLite-native lease (`_ndigo_migration_locks`, one row,
+ * expiry-compared — atomic under SQLite's single-writer): a second concurrent
+ * migrator fails loud with the holder id instead of racing the same
+ * migration, and a crashed holder's lease simply expires, so the next acquirer
+ * takes over. The lease is renewed after every applied migration, so a long
+ * hand-written migration cannot be stolen mid-run while the holder lives.
  *
  * @example
  * ```ts
@@ -118,7 +221,7 @@ export class DrizzleMigrator {
      * The `Symbol.toStringTag` value for this instance.
      *
      * `Object.prototype.toString()` reads this symbol to render the
-     * instance as `"[object <tag>]" ` (see MDN: Symbol.toStringTag).
+     * instance as `"[object <tag>] "` (see MDN: Symbol.toStringTag).
      *
      * @returns The string "DrizzleMigrator".
      *
@@ -141,26 +244,76 @@ export class DrizzleMigrator {
     }
 
     /**
-     * Applies all pending migrations in ascending version order.
+     * Applies the pending migrations in ascending version order.
+     *
+     * The run holds the migration lease for its duration; concurrent runners
+     * on the same data source fail loud instead of racing. Declared
+     * checksums are verified against the journal before anything executes.
      *
      * @param migrations - The full migration history; input order is
      *   irrelevant. Duplicate or invalid versions fail loud before any SQL
      *   runs.
-     * @returns A promise that resolves once all pending migrations apply.
+     * @param options - Targeted apply (`to`) and the lock lease duration.
+     * @returns A promise that resolves once the selected pending migrations
+     *   apply.
      */
-    async migrate(migrations: Migration[]): Promise<void> {
+    async migrate(migrations: Migration[], options: MigrateOptions = {}): Promise<void> {
         const ordered = orderedMigrations(migrations);
+        const target = validateTo(options.to);
+        await this.#ensureJournal();
+        await this.#dataSource.client.execute(LOCK_DDL);
+
+        const holder = `${process.pid}:${randomUUID()}`;
+        const ttlMs = options.lockTtlMs ?? DEFAULT_LOCK_TTL_MS;
+        await this.#acquireLease(holder, ttlMs);
+        try {
+            await this.#verifyChecksums(ordered);
+            for (const migration of ordered) {
+                if (target !== undefined && migration.version > target) {
+                    break; // ascending order: nothing later can be ≤ target
+                }
+                // oxlint-disable-next-line no-await-in-loop -- migrations apply in ascending order and share schema state; parallel application would race.
+                if (await this.#isApplied(migration.version)) {
+                    continue;
+                }
+                // oxlint-disable-next-line no-await-in-loop -- migrations apply in ascending order and share schema state; parallel application would race.
+                await this.#apply(migration);
+                // oxlint-disable-next-line no-await-in-loop -- the lease renews after the migration it covers; ordering is the point.
+                await this.#renewLease(holder, ttlMs);
+            }
+        } finally {
+            await this.#releaseLease(holder);
+        }
+    }
+
+    /**
+     * Previews a run without executing anything: the pending migrations a
+     * following `migrate(options)` would apply (in order, with their declared
+     * statements when available) and the versions it would skip. Journal
+     * tables are ensured (idempotent), so the preview reads real state.
+     *
+     * @param migrations - The full migration history.
+     * @param options - The same targeting `migrate` takes.
+     * @returns The preview.
+     */
+    async plan(migrations: Migration[], options: MigrateOptions = {}): Promise<MigrationPlan> {
+        const ordered = orderedMigrations(migrations);
+        const target = validateTo(options.to);
         await this.#ensureJournal();
 
-        const applied = await this.#appliedVersions();
-
-        for (const migration of ordered) {
-            if (applied.has(migration.version)) {
-                continue;
-            }
-            // oxlint-disable-next-line no-await-in-loop -- migrations apply in ascending order and share schema state; parallel application would race.
-            await this.#apply(migration);
-        }
+        const appliedVersions = await this.#appliedVersions();
+        const pending = ordered
+            .filter((migration) => !appliedVersions.has(migration.version))
+            .filter((migration) => target === undefined || migration.version <= target)
+            .map((migration) => ({
+                version: migration.version,
+                description: migration.description,
+                statements: migration.statements,
+            }));
+        const applied = ordered
+            .filter((migration) => appliedVersions.has(migration.version))
+            .map((migration) => migration.version);
+        return { pending, applied };
     }
 
     /**
@@ -193,13 +346,65 @@ export class DrizzleMigrator {
         });
     }
 
+    /**
+     * Ensures the journal table exists and carries the `checksum` column —
+     * journals created before checksums self-migrate with an `ALTER TABLE`,
+     * so an existing deployment upgrades in place.
+     */
     async #ensureJournal(): Promise<void> {
         await this.#dataSource.client.execute(JOURNAL_DDL);
+        const columns = await this.#dataSource.client.execute(`PRAGMA table_info("${JOURNAL_TABLE}")`);
+        const names = new Set((columns.rows as Record<string, unknown>[]).map((row) => row.name as string));
+        if (!names.has('checksum')) {
+            // A nullable added column needs no default — the recorded rows
+            // simply predate checksums and stay unverified.
+            await this.#dataSource.client.execute(`ALTER TABLE "${JOURNAL_TABLE}" ADD COLUMN checksum TEXT`);
+        }
     }
 
     async #appliedVersions(): Promise<Set<number>> {
         const rows = await this.#dataSource.client.execute(`SELECT version FROM "${JOURNAL_TABLE}"`);
         return new Set((rows.rows as Record<string, unknown>[]).map((row) => row.version as number));
+    }
+
+    async #isApplied(version: number): Promise<boolean> {
+        const rows = await this.#dataSource.client.execute(`SELECT version FROM "${JOURNAL_TABLE}" WHERE version = ?`, [
+            version,
+        ] as InValue[]);
+        return rows.rows.length > 0;
+    }
+
+    /**
+     * Fails loud when an applied migration's declared checksum no longer
+     * matches the recorded one. Runs before any pending SQL: the applied
+     * schema may not match the migration source, so applying more on top
+     * would compound the drift.
+     *
+     * @param ordered - The migrations, in apply order.
+     */
+    async #verifyChecksums(ordered: Migration[]): Promise<void> {
+        const rows = await this.#dataSource.client.execute(
+            `SELECT version, checksum FROM "${JOURNAL_TABLE}" WHERE checksum IS NOT NULL`
+        );
+        const recorded = new Map<number, string>();
+        for (const row of rows.rows as Record<string, unknown>[]) {
+            recorded.set(row.version as number, row.checksum as string);
+        }
+        for (const migration of ordered) {
+            const appliedChecksum = recorded.get(migration.version);
+            if (
+                appliedChecksum !== undefined &&
+                migration.checksum !== undefined &&
+                migration.checksum !== appliedChecksum
+            ) {
+                throw new IllegalStateError(
+                    `DrizzleMigrator: checksum drift on migration ${migration.version} — the journal recorded ` +
+                        `${appliedChecksum}, the current source declares ${migration.checksum}. The applied schema ` +
+                        'may no longer match the migration body: restore from backup, or resolve the journal row ' +
+                        'by hand if the change is intentional, then run again.'
+                );
+            }
+        }
     }
 
     async #apply(migration: Migration): Promise<void> {
@@ -219,10 +424,97 @@ export class DrizzleMigrator {
         // lands only after `up` returns: a failed migration leaves no
         // journal row and is retried.
         await this.#dataSource.client.execute(
-            `INSERT INTO "${JOURNAL_TABLE}" (version, description, applied_at) VALUES (?, ?, ?)`,
-            [migration.version, migration.description, new Date().toISOString()] as InValue[]
+            `INSERT INTO "${JOURNAL_TABLE}" (version, description, applied_at, checksum) VALUES (?, ?, ?, ?)`,
+            [
+                migration.version,
+                migration.description,
+                new Date().toISOString(),
+                migration.checksum ?? null,
+            ] as InValue[]
         );
     }
+
+    /**
+     * Takes the migration lease, or fails loud when another holder owns it.
+     * The expired-lease clear and the insert are separate autocommit
+     * statements, but the insert itself is atomic (SQLite single-writer), so
+     * exactly one contender wins.
+     *
+     * @param holder - The lease holder id (pid + random uuid).
+     * @param ttlMs - The lease duration.
+     */
+    async #acquireLease(holder: string, ttlMs: number): Promise<void> {
+        const now = new Date().toISOString();
+        await this.#dataSource.client.execute(`DELETE FROM "${LOCK_TABLE}" WHERE id = 1 AND expires_at <= ?`, [
+            now,
+        ] as InValue[]);
+        await this.#dataSource.client.execute(
+            `INSERT INTO "${LOCK_TABLE}" (id, holder, expires_at) VALUES (1, ?, ?) ON CONFLICT(id) DO NOTHING`,
+            [holder, new Date(Date.now() + ttlMs).toISOString()] as InValue[]
+        );
+        const rows = await this.#dataSource.client.execute(
+            `SELECT holder, expires_at FROM "${LOCK_TABLE}" WHERE id = 1`
+        );
+        const row = (rows.rows as Record<string, unknown>[])[0];
+        if (row === undefined || row.holder !== holder) {
+            throw new IllegalStateError(
+                `DrizzleMigrator: another migration run holds the lease ` +
+                    `(holder ${String(row?.holder ?? '<none>')}, expires ${String(row?.expires_at ?? '<unknown>')}). ` +
+                    'Only one migrator runs at a time; wait for the holder to finish or for its lease to expire.'
+            );
+        }
+    }
+
+    /**
+     * Extends the lease after each applied migration. Losing the lease
+     * (expiry + takeover by another acquirer) aborts the run — the successor
+     * will re-run pending migrations idempotently.
+     *
+     * @param holder - The lease holder id.
+     * @param ttlMs - The new lease duration.
+     */
+    async #renewLease(holder: string, ttlMs: number): Promise<void> {
+        const result = await this.#dataSource.client.execute(
+            `UPDATE "${LOCK_TABLE}" SET expires_at = ? WHERE id = 1 AND holder = ?`,
+            [new Date(Date.now() + ttlMs).toISOString(), holder] as InValue[]
+        );
+        if (result.rowsAffected === 0) {
+            throw new IllegalStateError(
+                `DrizzleMigrator: lost the migration lease (holder ${holder}) — another run took over after expiry. ` +
+                    'Pending migrations are idempotent to re-run; fix the lease contention and start again.'
+            );
+        }
+    }
+
+    /**
+     * Releases the lease when the run ends (success, failure, or abort) —
+     * only if this holder still owns it.
+     *
+     * @param holder - The lease holder id.
+     */
+    async #releaseLease(holder: string): Promise<void> {
+        await this.#dataSource.client.execute(`DELETE FROM "${LOCK_TABLE}" WHERE id = 1 AND holder = ?`, [
+            holder,
+        ] as InValue[]);
+    }
+}
+
+/**
+ * Validates the targeted-apply bound: a positive integer, or `undefined`.
+ *
+ * @param to - The requested bound.
+ * @returns The validated bound.
+ */
+function validateTo(to: number | undefined): number | undefined {
+    if (to === undefined) {
+        return undefined;
+    }
+    if (!Number.isInteger(to) || to <= 0) {
+        throw new IllegalStateError(
+            `DrizzleMigrator: migrate target "to" must be a positive integer, got ${JSON.stringify(to)}`
+        );
+    }
+    return to;
 }
 
 function orderedMigrations(migrations: Migration[]): Migration[] {

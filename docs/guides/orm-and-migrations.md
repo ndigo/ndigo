@@ -16,7 +16,7 @@ Decorator entities are the single schema source; `ndigo db generate` renders mig
 - Use repositories, relations, paging, and the unit of work.
 - Keep ordering and limits in SQL instead of sorting in JavaScript.
 - Generate and commit a migration snapshot.
-- Run, inspect, and boot-apply migrations.
+- Run, inspect, preview, and boot-apply migrations.
 - Know the fidelity ceiling that stays hand-written.
 
 ## The lifecycle
@@ -38,10 +38,36 @@ Migrations are versioned modules, one per file under `db/migrations`:
 `<NNNN>-<slug>.ts`, each exporting a `Migration` as its default export.
 Versions are positive integers and **unique across all files**; the runner
 applies pending ones in ascending order and records each application in the
-`_ndigo_migrations` journal. The runner is **forward-only** — no `down`, no
-rollback execution; downgrades mean restoring a backup and re-applying.
-`migrate` is idempotent across restarts; a version that fails is never
-journaled and retries cleanly.
+`_ndigo_migrations` journal. The runner is **forward-fix** — there is no
+`down` and no rollback execution: a migration body is author-owned SQL whose
+reverse is usually wrong (irreversible data loss) and rarely tested, so
+downgrades mean restoring a backup and re-applying. What keeps forward fixes
+deliberate instead of blind: a **preview** before anything runs, a
+**checksum** that catches a file edited after it applied, and **targeted
+apply** that stops a rollout early. `migrate` is idempotent across restarts;
+a version that fails is never journaled and retries cleanly.
+
+- **Targeted apply** — `ndigo db migrate --to <version>` (or
+  `migrate(migrations, { to })`) applies only pending versions up to the
+  target: stage a rollout, verify, continue with an unbounded run. It is
+  never a rollback — the runner never deletes journal rows.
+- **Checksums** — generated migrations embed
+  `sha256(statements.join('\n'))`; a hand-written migration may declare a
+  `checksum` (or omit it and stay unverified). The journal records the
+  checksum at apply time, and a later run whose declared checksum differs
+  **fails before executing anything**: the applied schema may no longer
+  match the source. Restore from backup, or resolve the journal row by hand
+  when the change is intentional — there is no escape flag.
+- **Preview** — `ndigo db migrate --dry-run` (or `migrator.plan()`) lists
+  the pending migrations with their declared statements and the applied
+  versions it would skip, without executing anything. A migration without a
+  declared statement list is shown as "code body — not previewable".
+- **The lease** — every run holds `_ndigo_migration_locks`, a single-row
+  lease with an expiry: a second concurrent migrator (another replica
+  booting, a CLI run while boot runs) fails loud with the holder id instead
+  of racing the same migration, a crashed holder's lease simply expires and
+  the next acquirer takes over, and the lease is renewed after every applied
+  migration so a long migration cannot be stolen mid-run.
 
 ```ts
 // db/migrations/0001-create-table-notes.ts — scaffold with `ndigo db new`
@@ -177,17 +203,21 @@ if (migrationsConfig.runOnBoot) {
 }
 ```
 
-One runner at a time: concurrent migrators fail loud on the journal primary
-key (operator contract, not a lock).
+One runner at a time is now **enforced, not convention**: every run holds the
+SQLite-native lease (§1), so a boot racing another replica's boot — or a
+`ndigo db migrate` racing the boot — fails loud with the holder id instead of
+double-applying.
 
 ## 4. The `ndigo db` surface
 
-| Command                     | Runs                                             | Owner                       |
-| :-------------------------- | :----------------------------------------------- | :-------------------------- |
-| `ndigo db new [dir] [slug]` | scaffolds `<NNNN>-<slug>.ts` at the next version | CLI (`db/migrations` probe) |
-| `ndigo db generate [dir]`   | the app's `scripts.db:generate`                  | app (entities + snapshot)   |
-| `ndigo db migrate [dir]`    | the app's `scripts.db:migrate` (journaled apply) | app (data source + dir)     |
-| `ndigo db status [dir]`     | the app's `scripts.db:status` (journal readback) | app (data source + dir)     |
+| Command                            | Runs                                             | Owner                       |
+| :--------------------------------- | :----------------------------------------------- | :-------------------------- |
+| `ndigo db new [dir] [slug]`        | scaffolds `<NNNN>-<slug>.ts` at the next version | CLI (`db/migrations` probe) |
+| `ndigo db generate [dir]`          | the app's `scripts.db:generate`                  | app (entities + snapshot)   |
+| `ndigo db migrate [dir]`           | the app's `scripts.db:migrate` (journaled apply) | app (data source + dir)     |
+| `ndigo db migrate --dry-run [dir]` | the app's script in preview mode (nothing runs)  | app (data source + dir)     |
+| `ndigo db migrate --to N [dir]`    | the app's script, targeted forward apply         | app (data source + dir)     |
+| `ndigo db status [dir]`            | the app's `scripts.db:status` (journal readback) | app (data source + dir)     |
 
 ## 5. Repositories, ordering, and pages
 

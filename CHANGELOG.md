@@ -21,6 +21,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Migration lifecycle depth (`@ndigo/orm-drizzle`, `ndigo db migrate`):
+  targeted forward apply (`--to <version>` / `migrate(migrations, { to })` —
+  stage a rollout, never a rollback), a **dry-run preview**
+  (`--dry-run` / `migrator.plan()` — pending migrations with their declared
+  statements, nothing executes), **checksum verification** (generated
+  migrations embed a SHA-256 of their statement text; the journal records it
+  and a later run whose source declares a different checksum fails before
+  any SQL — a post-apply edit cannot slip past), and a **SQLite-native
+  lease** (`_ndigo_migration_locks`) that makes "one runner at a time"
+  enforced: a concurrent migrator fails loud with the holder id, a crashed
+  holder's lease expires and is taken over, and the lease renews after every
+  applied migration. There is still no `down()` — forward-fix stays the
+  rollback contract (the downgrade path is restore-from-backup, and the
+  optional app-owned `rollback` hook is unchanged). See
+  [ORM & Migrations](docs/guides/orm-and-migrations.md#1-the-runner-drizzlemigrator).
 - Migration generation for declared constraints (`@ndigo/orm`,
   `@ndigo/orm-drizzle`): the committed schema snapshot advances to
   `predicate: 2` and projects the foreign key an owning relation implies

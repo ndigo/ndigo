@@ -4,6 +4,10 @@ import type { Migration } from '@ndigo/orm-drizzle';
 const migration: Migration = {
     version: 1,
     description: 'create table "drizzle_notes"',
+    checksum: 'c2cb7c514584602cac3b478413cc75bdfda0a3fa1c41bb35cb3269564de74c3f',
+    statements: [
+        'CREATE TABLE IF NOT EXISTS "drizzle_notes" (\n  "id" INTEGER PRIMARY KEY AUTOINCREMENT,\n  "title" TEXT NOT NULL,\n  "body" TEXT NULL,\n  "created_at" TEXT NULL\n)',
+    ],
     up: (ctx) =>
         ctx.batch([
             'CREATE TABLE IF NOT EXISTS "drizzle_notes" (\n  "id" INTEGER PRIMARY KEY AUTOINCREMENT,\n  "title" TEXT NOT NULL,\n  "body" TEXT NULL,\n  "created_at" TEXT NULL\n)',

@@ -4,7 +4,7 @@ Most apps serve something from disk: images, downloads, a built SPA, or generate
 
 **Use for:** files that exist at build or deploy time — assets, downloads, prebuilt frontends.
 
-**Not for:** user uploads or per-request generated content; use a route handler or object storage for those.
+**Not for:** user uploads or per-request generated content; use a route handler ([Building a Node API](building-a-node-api.md), [Multipart & File Upload](multipart-and-file-upload.md)) or object storage for those.
 
 `@ndigo/platform-node` exposes this through `StaticResourceHandler`, with two entry points: the ready-made `/static/{*file}` controller, or a `StaticFileView` on any route you choose.
 

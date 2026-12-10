@@ -4,7 +4,7 @@ If you want to render with React, Vue, Svelte, or a bespoke renderer, Ndigo's vi
 
 **Use for:** adding a custom view engine or renderer.
 
-**Not for:** simple HTML templates; use the built-in EJS or Web Component engines. A view engine is the wrong tool if you only need a different syntax.
+**Not for:** simple HTML templates; use the built-in EJS or Web Component engines (see [Views & Content Negotiation](views-and-content-negotiation.md)). A view engine is the wrong tool if you only need a different syntax.
 
 EJS and Web Components are the two shipped engines; the same recipe applies to any renderer.
 

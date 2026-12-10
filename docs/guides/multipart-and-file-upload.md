@@ -4,7 +4,7 @@ Users upload files; the server needs to accept them without buffering the whole 
 
 **Use for:** accepting file uploads with streaming, binding files to handler parameters.
 
-**Not for:** building multipart request bodies (use the HTTP client for that). Use object storage for large or long-lived files.
+**Not for:** building multipart request bodies (use [The HTTP Client](http-client.md) for that). Use object storage for large or long-lived files.
 
 The client half — building a `multipart/form-data` body — already exists in `@ndigo/http`. This guide covers server-side acceptance.
 

@@ -4,7 +4,7 @@ If you need a standard messaging protocol over WebSockets, or multiple nodes to 
 
 **Use for:** standard broker-protocol messaging, cross-node subscription fan-out.
 
-**Not for:** simple point-to-point WebSocket messages; use the socket guide for that. Use HTTP for request/response.
+**Not for:** simple point-to-point WebSocket messages; use [WebSockets](websockets.md) for that. Use HTTP for request/response.
 
 The socket guide covers transport, sessions, rooms, and the client; this guide covers the protocol and cross-node path.
 

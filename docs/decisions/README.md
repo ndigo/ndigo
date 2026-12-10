@@ -1,6 +1,6 @@
 # ndigo Decision Records (ADRs)
 
-Architecture Decision Records for the ndigo monorepo — **AD-01..AD-128**,
+Architecture Decision Records for the ndigo monorepo — **AD-01..AD-129**,
 contiguous. Every record captures a decision with its context, the evidence
 (plan, code, commits), the decided shape, consequences, and a revisit trigger.
 
@@ -140,6 +140,7 @@ contiguous. Every record captures a decision with its context, the evidence
 | **AD-126** | 2026-12-08    | Accepted                     | [Actuator extension — `/info` and wildcard health groups; `/sessions` and `/shutdown` declined](2026-12-08_AD126_ACTUATOR_EXTENSION.md)                                                                                        |
 | **AD-127** | 2026-12-08    | Accepted                     | [Snapshot predicate 2 — FKs, column UNIQUE, and single-column indexes; CHECK stays hand-written](2026-12-08_AD127_SNAPSHOT_PREDICATE_2.md)                                                                                     |
 | **AD-128** | 2026-12-09    | Accepted                     | [Migration lifecycle — targeted forward apply, checksums, a SQLite-native lease, and a preview; no `down()`](2026-12-09_AD128_MIGRATION_LIFECYCLE.md)                                                                          |
+| **AD-129** | 2026-12-09    | Accepted                     | [Micro frontend postures — the Page model, island catalog, and runtime self-registration are deferred with recorded sketches](2026-12-09_AD129_MICRO_FRONTEND_POSTURES.md)                                                     |
 
 ## Archived ADRs
 

@@ -37,18 +37,24 @@ reader can tell what a symbol _does_ before reading its body:
   `isContextToken`) and `like` for structural, duck-typing checks
   (`likeController`, `likeFactory`). An `is*` asks "is this an instance
   of X?"; a `like*` asks "does this behave like X?".
+  ([§3.3](../../STYLE_GUIDE.md#33-predicate-functions),
+  [§3.4](../../STYLE_GUIDE.md#34-duck-typing-functions))
 - **Role suffixes** name responsibility: `*Handler` processes,
   `*Resolver` locates, `*Strategy` encapsulates an algorithm, `*Factory`
   creates, `*Registry` stores, `*Service` holds business logic,
   `*Controller` handles web requests, `*Adapter` adapts interfaces.
+  ([§3.11](../../STYLE_GUIDE.md#311-role-based-suffixes))
 - **Decorators** are `camelCase` (`@routeMapping`, `@injectable`) so they
   are never confused with classes or types, which are `PascalCase`.
+  ([§3.8](../../STYLE_GUIDE.md#38-decorators))
 - **Acronyms** are all-uppercase in types (`HTTPTransformer`,
   `JSONParser`) and all-lowercase or all-uppercase in identifiers
   (`httpTransformer`, `myHTTPData`).
+  ([§3.9](../../STYLE_GUIDE.md#39-acronym-casing-automated-oxlint))
 - **Interfaces and abstract classes** are description-first:
   `UserDataTransformer implements DataTransformer`; abstract classes carry
   the `Abstract` prefix.
+  ([§3.10](../../STYLE_GUIDE.md#310-interfaces-and-abstract-classes))
 
 The full rules — including property vs. method, method prefixes, and
 type-safe enums — are in the [Style Guide](../../STYLE_GUIDE.md).
@@ -57,6 +63,7 @@ type-safe enums — are in the [Style Guide](../../STYLE_GUIDE.md).
 
 - **Public modules** are exported through `src/index.ts` and form the
   stable, documented API. Everything else is an implementation detail.
+  ([§4.3](../../STYLE_GUIDE.md#43-internal-vs-public-modules-automated-oxlint))
 - **Internal modules** are prefixed with an underscore (`_util.ts`,
   `_parser.ts`) and are never imported across packages.
 - **External dependencies** are imported through their designated
@@ -78,7 +85,7 @@ type-safe enums — are in the [Style Guide](../../STYLE_GUIDE.md).
 ## Documentation
 
 - Names carry meaning; comments carry rationale. Document _why_, not
-  _what_.
+  _what_. ([§8](../../STYLE_GUIDE.md#8-self-documenting-code))
 - Bare type assertions (`as any`, `as unknown as T`, `// @ts-ignore`)
   need a one-line reason; `// NOTE:` marks technical debt.
 - Every package carries its own README and generated API reference so a
@@ -100,5 +107,3 @@ This page is the map, not the specification. For the normative rules:
   demo app naming, pairing, and folder layout.
 - [Design Principles](./design-principles.md) — SOLID, DRY/AHA, and the
   shared contract vocabulary.
-  EOF
-  echo "lines: $(wc -l < docs/architecture/conventions-and-idioms.md)"

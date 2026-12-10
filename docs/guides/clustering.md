@@ -4,7 +4,7 @@ When one Node process can't use all your CPU, you scale out. Clustering runs N c
 
 **Use for:** running multiple worker processes behind one supervisor.
 
-**Not for:** horizontal scaling across machines; clustering is single-machine multi-process. For cross-node work, use distributed locks and shared stores.
+**Not for:** horizontal scaling across machines; clustering is single-machine multi-process. For cross-node work, use [Distributed Locks](distributed-locks.md) and shared stores.
 
 `@ndigo/cluster` is a supervisor, not a coordinator: no leader, no discovery, no state sync.
 

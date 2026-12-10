@@ -4,7 +4,7 @@ Your domain model and your API response should not be the same object. A DTO is 
 
 **Use for:** projecting models into API shapes, converting request payloads into entities.
 
-**Not for:** business logic or validation; conversion only handles shape translation.
+**Not for:** business logic or validation ([Request Validation](request-validation.md)); conversion only handles shape translation.
 
 `ConversionService` converts any value to a target constructor (leaf, registry-backed) or a target Zod schema (shape projection).
 

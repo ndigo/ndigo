@@ -4,7 +4,7 @@ Unit tests prove a function works; integration tests prove the request pipeline 
 
 **Use for:** route-level behavior, interceptor chains, and error contracts.
 
-**Not for:** isolated logic (use plain unit tests) or end-to-end browser flows (use Playwright).
+**Not for:** isolated logic (use plain unit tests) or end-to-end browser flows (use [Playwright](https://playwright.dev)).
 
 `@ndigo/test` provides `bootNodeApp`, `MockHTTP`, and the timing helpers.
 

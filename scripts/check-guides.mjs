@@ -235,7 +235,8 @@ for (const file of files) {
         }
     }
 
-    // Use for / Not for lines (warning until all guides are migrated).
+    // Use for / Not for lines — the contract requirement, enforced as
+    // failures now that every guide carries them.
     if (!/\*\*Use for:\*\*/.test(text)) {
         failures.push(`${file}: missing **Use for:** line`);
     }

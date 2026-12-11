@@ -43,7 +43,7 @@ export interface CredentialsAuthAdapterOptions {
     /** Backing store for the issued opaque sessions. */
     sessionStore: SessionStore;
     /** Session lifetime in milliseconds (default 30 minutes). */
-    sessionTtlMs?: number;
+    sessionTTLMs?: number;
 }
 
 const DEFAULT_SESSION_TTL_MS = 30 * 60 * 1000;
@@ -155,7 +155,7 @@ export class CredentialsAuthAdapter implements AuthAdapter {
     readonly #userStore: UserStore;
     readonly #passwordEncoder: PasswordEncoder;
     readonly #sessionStore: SessionStore;
-    readonly #sessionTtlMs: number;
+    readonly #sessionTTLMs: number;
     #dummyHash: string | null = null;
 
     /**
@@ -167,7 +167,7 @@ export class CredentialsAuthAdapter implements AuthAdapter {
         this.#userStore = options.userStore;
         this.#passwordEncoder = options.passwordEncoder;
         this.#sessionStore = options.sessionStore;
-        this.#sessionTtlMs = options.sessionTtlMs ?? DEFAULT_SESSION_TTL_MS;
+        this.#sessionTTLMs = options.sessionTTLMs ?? DEFAULT_SESSION_TTL_MS;
     }
 
     /**
@@ -199,9 +199,9 @@ export class CredentialsAuthAdapter implements AuthAdapter {
         const issuedAt = Date.now();
         const token = await this.#sessionStore.create(
             { principal, tokenVersion: user.tokenVersion ?? 0, issuedAt },
-            this.#sessionTtlMs
+            this.#sessionTTLMs
         );
-        return { principal, token, expiresAt: issuedAt + this.#sessionTtlMs };
+        return { principal, token, expiresAt: issuedAt + this.#sessionTTLMs };
     }
 
     /**

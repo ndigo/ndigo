@@ -34,7 +34,7 @@ export interface CreateHNHTTPOptions {
     /** Absolute API base; relative inputs resolve against it. */
     base: string;
     /** Response-cache TTL in milliseconds (`CacheHTTPInterceptor`). */
-    cacheTtl?: number;
+    cacheTTL?: number;
     /** Offline retry cadence in milliseconds (`RetryOnOfflineHTTPInterceptor`). */
     retryInterval?: number;
     /** Custom Fetch (tests); defaults to `globalThis.fetch`. */
@@ -63,7 +63,7 @@ export function createHnHttp(options: CreateHNHTTPOptions): HNHTTP {
         // the cache; when online the cache answers before the wire.
         interceptors: [
             new RetryOnOfflineHTTPInterceptor({ retryInterval: options.retryInterval }),
-            new CacheHTTPInterceptor({ defaultTtl: options.cacheTtl ?? DEFAULT_CACHE_TTL }),
+            new CacheHTTPInterceptor({ defaultTTL: options.cacheTTL ?? DEFAULT_CACHE_TTL }),
         ],
     });
 

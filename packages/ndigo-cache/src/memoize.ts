@@ -66,7 +66,7 @@ export function memoize<A extends unknown[], R>(
     options: MemoizeOptions = {}
 ): (...args: A) => Promise<Awaited<R>> {
     const cache = new MemoryCache<Awaited<R>>({
-        defaultTtl: options.ttl,
+        defaultTTL: options.ttl,
         maxSize: options.maxSize,
         eviction: options.eviction,
     });

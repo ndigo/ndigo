@@ -56,7 +56,7 @@ const TOKEN_COUNTERS = new Map<string, number>();
  * @param ttlMs - The lease duration in milliseconds.
  * @throws When the value is not a finite positive number.
  */
-function requireTtl(ttlMs: number): void {
+function requireTTL(ttlMs: number): void {
     if (Number.isFinite(ttlMs) && ttlMs > 0) {
         return;
     }
@@ -133,7 +133,7 @@ export class WebLocksLockDriver implements LockDriver {
      * @returns The handle, or `null` when the key is held.
      */
     #acquireNow(key: string, options: LockAcquireOptions): Promise<LockHandle | null> {
-        requireTtl(options.ttlMs);
+        requireTTL(options.ttlMs);
         if (key.length === 0) {
             throw new FrameworkError('WebLocksLockDriver: lock key must not be empty');
         }
@@ -212,12 +212,12 @@ export class WebLocksLockDriver implements LockDriver {
                 return expiresAt;
             },
             isHeld: (): Promise<boolean> => Promise.resolve(held && this.#held.has(lockName)),
-            renew: (nextTtlMs: number): Promise<boolean> => {
-                requireTtl(nextTtlMs);
+            renew: (nextTTLMs: number): Promise<boolean> => {
+                requireTTL(nextTTLMs);
                 if (!held || !this.#held.has(lockName)) {
                     return Promise.resolve(false);
                 }
-                expiresAt = Date.now() + nextTtlMs;
+                expiresAt = Date.now() + nextTTLMs;
                 arm();
                 return Promise.resolve(true);
             },

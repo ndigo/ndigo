@@ -79,7 +79,7 @@ class StubUserStore implements UserStore {
     }
 }
 
-function buildAdapter(options: { sessionTtlMs?: number } = {}) {
+function buildAdapter(options: { sessionTTLMs?: number } = {}) {
     const store = new InMemorySessionStore();
     const users = new StubUserStore([
         {
@@ -105,7 +105,7 @@ function buildAdapter(options: { sessionTtlMs?: number } = {}) {
         userStore: users,
         passwordEncoder: encoder,
         sessionStore: store,
-        sessionTtlMs: options.sessionTtlMs ?? 60_000,
+        sessionTTLMs: options.sessionTTLMs ?? 60_000,
     });
     return { store, users, adapter };
 }
@@ -302,7 +302,7 @@ describe('CredentialsAuthAdapter', () => {
     });
 
     test("refresh reports the store's effective expiry, not a fresh full TTL (COR-13)", async () => {
-        const { adapter } = buildAdapter({ sessionTtlMs: 60_000 });
+        const { adapter } = buildAdapter({ sessionTTLMs: 60_000 });
         const authenticated = await adapter.authenticate({ username: 'alice', password: 's3cret' });
         const token = authenticated.token as string;
         // Burn most of the TTL: rotating must preserve the remaining window.
@@ -325,7 +325,7 @@ describe('CredentialsAuthAdapter', () => {
     });
 
     test('sessions expire at the configured TTL', async () => {
-        const { adapter } = buildAdapter({ sessionTtlMs: 20 });
+        const { adapter } = buildAdapter({ sessionTTLMs: 20 });
         const token = await sessionToken(adapter, 'alice', 's3cret');
         await delay(40);
         await expect(adapter.validate(token)).resolves.toBeNull();

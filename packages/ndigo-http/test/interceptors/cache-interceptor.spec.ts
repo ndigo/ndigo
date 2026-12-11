@@ -115,7 +115,7 @@ describe('CacheHTTPInterceptor', () => {
     });
 
     test('should expire cache entries after TTL', async () => {
-        const interceptor = new CacheHTTPInterceptor({ defaultTtl: 10 });
+        const interceptor = new CacheHTTPInterceptor({ defaultTTL: 10 });
         const httpClient = new HTTP([interceptor]);
 
         let callCount = 0;

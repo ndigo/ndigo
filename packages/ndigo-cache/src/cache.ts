@@ -70,7 +70,7 @@ export const isCacheMiss = (value: unknown): value is CacheMiss => value === Cac
  *
  * @example
  * ```ts
- * const options: CacheOptions = { maxSize: 128, defaultTtl: 60_000 };
+ * const options: CacheOptions = { maxSize: 128, defaultTTL: 60_000 };
  * ```
  */
 export interface CacheOptions {
@@ -78,10 +78,10 @@ export interface CacheOptions {
      * Default lifetime in milliseconds for entries set without an explicit
      * TTL. Omitted (or `0`) = entries live until evicted or cleared.
      */
-    defaultTtl?: number;
+    defaultTTL?: number;
     /**
      * Maximum number of entries before eviction. Omitted (or `0`) = no size
-     * eviction — entries are bounded only by {@link CacheOptions.defaultTtl}
+     * eviction — entries are bounded only by {@link CacheOptions.defaultTTL}
      * and explicit deletes. Default: no size bound.
      */
     maxSize?: number;
@@ -163,7 +163,7 @@ export interface Cache<V = unknown> {
  * - **Eviction** delegates to `@ndigo/core` `BoundedCache`: `lru` promotes
  *   hits by delete+reinsert and evicts the map's first key; `fifo` leaves
  *   order untouched on access and updates, evicting the oldest insertion.
- * - `defaultTtl`/`maxSize`/`eviction` are fixed at construction — a shared
+ * - `defaultTTL`/`maxSize`/`eviction` are fixed at construction — a shared
  *   instance has uniform behavior (configure per named cache via
  *   {@link "cache-manager".MemoryCacheManager | MemoryCacheManager}).
  *
@@ -197,18 +197,18 @@ export class MemoryCache<V = unknown> implements Cache<V> {
     }
 
     readonly #cache: BoundedCache<string, CacheEntry<V>>;
-    readonly #defaultTtl: number | undefined;
+    readonly #defaultTTL: number | undefined;
 
     /**
      * Creates a cache with the given options.
      *
      * @param options - Store configuration (see {@link CacheOptions}).
      * @throws For a non-integer/negative `maxSize`, a
-     *   non-positive `defaultTtl`, or an unknown `eviction` policy.
+     *   non-positive `defaultTTL`, or an unknown `eviction` policy.
      *
      * @example
      * ```ts
-     * const cache = new MemoryCache<string>({ defaultTtl: 60_000, maxSize: 100 });
+     * const cache = new MemoryCache<string>({ defaultTTL: 60_000, maxSize: 100 });
      * await cache.set('greeting', 'hello');
      * const value = await cache.get('greeting');
      * console.log(value); // "hello"
@@ -216,20 +216,20 @@ export class MemoryCache<V = unknown> implements Cache<V> {
      */
     constructor(options: CacheOptions = {}) {
         const maxSize = options.maxSize ?? 0;
-        const defaultTtl = options.defaultTtl;
+        const defaultTTL = options.defaultTTL;
         const eviction = options.eviction ?? 'lru';
         if (!Number.isInteger(maxSize) || maxSize < 0) {
             throw new TypeError(`MemoryCache: maxSize must be a non-negative integer — got ${maxSize}`);
         }
-        if (defaultTtl !== undefined && (!Number.isFinite(defaultTtl) || defaultTtl <= 0)) {
+        if (defaultTTL !== undefined && (!Number.isFinite(defaultTTL) || defaultTTL <= 0)) {
             throw new TypeError(
-                `MemoryCache: defaultTtl must be a positive number of milliseconds — got ${defaultTtl}`
+                `MemoryCache: defaultTTL must be a positive number of milliseconds — got ${defaultTTL}`
             );
         }
         if (eviction !== 'lru' && eviction !== 'fifo') {
             throw new TypeError(`MemoryCache: eviction must be 'lru' or 'fifo' — got ${String(eviction)}`);
         }
-        this.#defaultTtl = defaultTtl;
+        this.#defaultTTL = defaultTTL;
         // maxSize 0 means "unbounded" in MemoryCache; BoundedCache treats 0 as
         // "store nothing", so map it to Infinity to keep the no-eviction
         // contract.
@@ -281,7 +281,7 @@ export class MemoryCache<V = unknown> implements Cache<V> {
         if (ttl !== undefined && (!Number.isFinite(ttl) || ttl <= 0)) {
             throw new TypeError(`MemoryCache: ttl must be a positive number of milliseconds — got ${ttl}`);
         }
-        const ttlMs = ttl ?? this.#defaultTtl;
+        const ttlMs = ttl ?? this.#defaultTTL;
         const expiresAt = ttlMs === undefined ? undefined : Date.now() + ttlMs;
 
         this.#cache.set(key, { value, expiresAt });

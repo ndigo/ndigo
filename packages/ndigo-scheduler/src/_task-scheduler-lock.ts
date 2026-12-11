@@ -20,7 +20,7 @@ export interface TaskLockHost {
     /** The constructor-provided driver (`undefined` = resolve from context). */
     lockDriverOption(): LockDriver | null | undefined;
     /** Default lease duration for a locked task. */
-    readonly defaultTtlMs: number;
+    readonly defaultTTLMs: number;
     /** Default poll interval while waiting for a contended lock. */
     readonly defaultWaitStepMs: number;
 }
@@ -60,7 +60,7 @@ export class TaskLockManager {
         if (definition.lockKey === undefined) {
             return null;
         }
-        const ttlMs = definition.lockTtlMs ?? this.#host.defaultTtlMs;
+        const ttlMs = definition.lockTTLMs ?? this.#host.defaultTTLMs;
         const startedAt = this.#host.now().getTime();
         const budgetMs = definition.lockWaitMs ?? 0;
         const stepMs = Math.max(1, definition.lockWaitStepMs ?? this.#host.defaultWaitStepMs);

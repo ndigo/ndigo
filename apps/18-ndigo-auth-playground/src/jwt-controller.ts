@@ -190,7 +190,7 @@ export class JWTController {
             refreshToken: issued.refreshToken,
             principal,
             expiresAt: issued.expiresAt,
-            expiresInMs: this.#config.jwt.accessTtlMs,
+            expiresInMs: this.#config.jwt.accessTTLMs,
             refreshEndpoint: 'POST /jwt/refresh',
             rateLimit: { limit: LOGIN_RATE_LIMIT.limit, windowMs: LOGIN_RATE_LIMIT.windowMs, header: 'Retry-After' },
         };
@@ -258,7 +258,7 @@ export class JWTController {
                 refreshToken: rotated.refreshToken,
                 principal: rotated.principal === null ? null : principalView(rotated.principal),
                 expiresAt: rotated.expiresAt,
-                expiresInMs: this.#config.jwt.accessTtlMs,
+                expiresInMs: this.#config.jwt.accessTTLMs,
             };
         } catch (error) {
             // The adapter's own taxonomy (invalid / not a refresh token /

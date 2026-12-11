@@ -45,7 +45,7 @@ live('cache set/get/delete round-trip', async ({ bench }) => {
     const manager = new RedisCacheManager({
         url: url as string,
         namespace: `bench-${process.pid}`,
-        defaults: { defaultTtl: 60_000 },
+        defaults: { defaultTTL: 60_000 },
     });
     await manager.connect();
     const cache = manager.getCache<unknown>('bench');

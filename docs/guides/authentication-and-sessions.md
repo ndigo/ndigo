@@ -238,7 +238,7 @@ first-party tokens:
 - `validate` — `ver` must equal the account's version. Tokens **without**
   `ver` (external IdP) skip the check, so revocation never rejects tokens
   the adapter didn't version. Cost: one user-record read per validation —
-  `revocationCacheTtlMs` trades revocation latency for throughput
+  `revocationCacheTTLMs` trades revocation latency for throughput
   (default 0 = always read, invalidated on refresh/logout). Only access
   tokens authenticate: a framework refresh token (`token_use: 'refresh'`)
   is rejected, as is any present claim that is not `'access'`.

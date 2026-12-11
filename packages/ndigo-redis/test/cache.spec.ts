@@ -31,7 +31,7 @@ live('Redis cache (live standalone Redis 7.2+)', () => {
     const connections: RedisConnection[] = [];
     const stores: RedisCache[] = [];
 
-    async function manager(namespace: string, defaults?: { defaultTtl?: number }): Promise<RedisCacheManager> {
+    async function manager(namespace: string, defaults?: { defaultTTL?: number }): Promise<RedisCacheManager> {
         if (url === undefined) throw new Error('NDIGO_REDIS_TEST_URL is required for live tests');
         const result = new RedisCacheManager({ url, namespace, defaults });
         managers.push(result);
@@ -114,7 +114,7 @@ live('Redis cache (live standalone Redis 7.2+)', () => {
 
     it('uses server expiry with millisecond precision, per-entry override and overwrite removing TTL', async () => {
         const namespace = randomUUID();
-        const a = (await manager(namespace, { defaultTtl: 40.1 })).getCache('ttl');
+        const a = (await manager(namespace, { defaultTTL: 40.1 })).getCache('ttl');
         const b = (await manager(namespace)).getCache('ttl');
         stores.push(a);
         await a.set('default', 'short');
@@ -308,7 +308,7 @@ describe('Redis explicit configuration', () => {
         expect(() => new RedisConnection({ url: '' })).toThrow(TypeError);
         expect(() => new RedisConnection({ url: 'https://example.com' })).toThrow(TypeError);
         expect(() => new RedisCacheManager({ url: 'redis://127.0.0.1', namespace: '' })).toThrow(TypeError);
-        for (const defaults of [{ defaultTtl: 0 }, { defaultTtl: Infinity }, { maxSize: 10 }, { eviction: 'lru' }]) {
+        for (const defaults of [{ defaultTTL: 0 }, { defaultTTL: Infinity }, { maxSize: 10 }, { eviction: 'lru' }]) {
             expect(
                 () =>
                     new RedisCacheManager({

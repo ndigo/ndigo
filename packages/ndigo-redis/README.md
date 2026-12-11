@@ -52,7 +52,7 @@ import { CacheMiss } from '@ndigo/cache';
 const manager = new RedisCacheManager({
     url: process.env.REDIS_URL!, // explicit redis:// or rediss://; never a localhost default
     namespace: 'my-app:production',
-    defaults: { defaultTtl: 60_000 },
+    defaults: { defaultTTL: 60_000 },
 });
 await manager.connect();
 const users = manager.getCache<{ name: string }>('users'); // synchronous local lookup
@@ -75,7 +75,7 @@ performs I/O. All cache data operations return promises, including `size()`.
 
 The manager is a local named-handle registry over shared Redis data.
 `RedisCache` accepts a shared `RedisConnection` plus `{ namespace, cacheName,
-defaultTtl? }`; it does not own or close the connection, and closing the
+defaultTTL? }`; it does not own or close the connection, and closing the
 connection invalidates every handle using it. `RedisCacheManager.close()` is
 idempotent (the same promise), immediately rejects new work, drains operations
 accepted by this wrapper, and closes only internally created clients.
@@ -177,7 +177,7 @@ client during adapter operations.
 `close()` is idempotent (the same promise), immediately rejects new work,
 drains operations accepted by this wrapper, and closes only internally created
 clients. An existing borrowed client remains usable. `RedisCache` accepts a
-shared `RedisConnection` plus `{ namespace, cacheName, defaultTtl? }`; it does
+shared `RedisConnection` plus `{ namespace, cacheName, defaultTTL? }`; it does
 not own or close the connection. Closing the connection invalidates every
 handle using it.
 

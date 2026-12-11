@@ -169,7 +169,7 @@ describe('OIDCAdapter exchangeCodeForTokens state handling', () => {
             clientId: 'my-client',
             redirectUri: 'https://myapp.com/callback',
             tokenValidator: async () => true,
-            authorizationTtlMs: -1,
+            authorizationTTLMs: -1,
         });
         const request = await adapter.createAuthorizationRequest();
         await expect(adapter.exchangeCodeForTokens('code', request.state)).rejects.toMatchObject({

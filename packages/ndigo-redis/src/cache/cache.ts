@@ -12,7 +12,7 @@ export interface RedisCacheOptions {
     /** Required cache name; shared across independently constructed handles. */
     cacheName: string;
     /** Positive finite milliseconds, rounded upward to Redis millisecond precision. */
-    defaultTtl?: number;
+    defaultTTL?: number;
 }
 
 /** Convert JS UTF-16 units losslessly; lone surrogates must not alias replacement characters. */
@@ -64,7 +64,7 @@ export class RedisCache<V = unknown> implements Cache<V> {
 
     readonly #connection: RedisConnection;
     readonly #prefix: string;
-    readonly #defaultTtl: number | undefined;
+    readonly #defaultTTL: number | undefined;
 
     /**
      * Creates a cache handle over the given connection and namespace.
@@ -90,7 +90,7 @@ export class RedisCache<V = unknown> implements Cache<V> {
         if ('maxSize' in options || 'eviction' in options) {
             throw new TypeError('RedisCache: maxSize and eviction are not supported');
         }
-        this.#defaultTtl = options.defaultTtl === undefined ? undefined : this.#ttl(options.defaultTtl);
+        this.#defaultTTL = options.defaultTTL === undefined ? undefined : this.#ttl(options.defaultTTL);
         this.#connection = connection;
         this.#prefix = `ndigo:cache:v1:${component(options.namespace)}:${component(options.cacheName)}:`;
     }
@@ -132,7 +132,7 @@ export class RedisCache<V = unknown> implements Cache<V> {
     async set(key: string, value: V, ttl?: number): Promise<void> {
         const encodedKey = this.#key(key);
         const payload = encode(value);
-        const ttlMs = ttl === undefined ? this.#defaultTtl : this.#ttl(ttl);
+        const ttlMs = ttl === undefined ? this.#defaultTTL : this.#ttl(ttl);
         await this.#connection.run(async (client) => {
             await client.set(
                 encodedKey,

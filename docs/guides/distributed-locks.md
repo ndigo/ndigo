@@ -120,7 +120,7 @@ Options (both spec forms, decoration-time validated):
 | `lock`         | —        | The lock key; run only while the lease is held.                                                                |
 | `lockWait`     | skip     | Wait budget for a contended lock before skipping the fire (`'5s'`, `500`).                                     |
 | `lockWaitStep` | `100 ms` | Poll interval while waiting.                                                                                   |
-| `lockTtl`      | `60 s`   | Lease duration. Must cover the whole run — a lapsed lease lets another node take over (at-least-once posture). |
+| `lockTTL`      | `60 s`   | Lease duration. Must cover the whole run — a lapsed lease lets another node take over (at-least-once posture). |
 
 - Same-tick fires run concurrently: two tasks sharing a lock on the same
   node resolve by registration order, the loser skips — that is the

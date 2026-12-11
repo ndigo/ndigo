@@ -11,7 +11,7 @@ import { RedisCache } from './cache';
 /** Explicit connection plus application/environment namespace and TTL defaults. */
 export type RedisCacheManagerOptions = RedisConnectionOptions & {
     namespace: string;
-    defaults?: { defaultTtl?: number };
+    defaults?: { defaultTTL?: number };
 };
 
 /**
@@ -52,7 +52,7 @@ export class RedisCacheManager implements CacheManager, AsyncDestroyable {
 
     readonly #connection: RedisConnection;
     readonly #namespace: string;
-    readonly #defaults: { defaultTtl?: number };
+    readonly #defaults: { defaultTTL?: number };
     readonly #caches = new Map<string, RedisCache<unknown>>();
     #closed = false;
 
@@ -80,7 +80,7 @@ export class RedisCacheManager implements CacheManager, AsyncDestroyable {
         if ('maxSize' in this.#defaults || 'eviction' in this.#defaults) {
             throw new TypeError('RedisCacheManager: maxSize and eviction are not supported');
         }
-        const ttl = this.#defaults.defaultTtl;
+        const ttl = this.#defaults.defaultTTL;
         if (ttl !== undefined && (!Number.isFinite(ttl) || ttl <= 0 || !Number.isSafeInteger(Math.ceil(ttl)))) {
             throw new TypeError('RedisCacheManager: TTL must be positive finite safe milliseconds');
         }

@@ -105,7 +105,7 @@ const credentials = new CredentialsAuthAdapter({
     userStore,
     passwordEncoder,
     sessionStore,
-    sessionTtlMs: 30 * 60 * 1000,
+    sessionTTLMs: 30 * 60 * 1000,
 });
 const authServer = new AuthServer().register(credentials);
 ```

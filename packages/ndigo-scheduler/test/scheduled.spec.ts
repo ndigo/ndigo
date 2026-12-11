@@ -59,11 +59,11 @@ describe('@ndigo/scheduler resolveScheduledSpec', () => {
     });
 
     test('normalizes lock fields', () => {
-        expect(resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', lockWait: 500, lockTtl: '10s' })).toEqual({
+        expect(resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', lockWait: 500, lockTTL: '10s' })).toEqual({
             cron: '* * * * * *',
             lockKey: 'gate',
             lockWaitMs: 500,
-            lockTtlMs: 10_000,
+            lockTTLMs: 10_000,
         });
         expect(resolveScheduledSpec({ fixedRate: '1m', lock: 'gate', lockWaitStep: 25 })).toEqual({
             fixedRateMs: 60_000,
@@ -76,7 +76,7 @@ describe('@ndigo/scheduler resolveScheduledSpec', () => {
         expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: '' })).toThrow(/invalid lock name/);
         expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 'bad name' })).toThrow(/invalid lock name/);
         expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', lockWait: 'soon' })).toThrow(/lockWait/);
-        expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', lockTtl: 0 })).toThrow(/lockTtl/);
+        expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', lockTTL: 0 })).toThrow(/lockTTL/);
         expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', lockWaitStep: -5 })).toThrow(
             /lockWaitStep/
         );

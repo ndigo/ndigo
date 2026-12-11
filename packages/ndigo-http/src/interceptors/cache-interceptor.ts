@@ -16,7 +16,7 @@ export interface CacheHTTPInterceptorConfig {
      * The default time-to-live for cached responses in milliseconds.
      * @defaultValue 300000 (5 minutes)
      */
-    defaultTtl?: number;
+    defaultTTL?: number;
     /**
      * The maximum number of responses to store in the cache.
      * @defaultValue 100
@@ -230,7 +230,7 @@ export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, Respon
         }
 
         const cacheKey = this.#generateCacheKey(sentRequest);
-        const ttl = this.#config.defaultTtl ?? 300000;
+        const ttl = this.#config.defaultTTL ?? 300000;
 
         this.#cache.set(cacheKey, {
             response: response.clone(),

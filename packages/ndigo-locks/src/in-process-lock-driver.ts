@@ -58,7 +58,7 @@ const TOKEN_COUNTERS = new Map<string, number>();
  * @param ttlMs - The lease duration in milliseconds.
  * @throws When the value is not a finite positive number.
  */
-function requireTtl(ttlMs: number): void {
+function requireTTL(ttlMs: number): void {
     if (Number.isFinite(ttlMs) && ttlMs > 0) {
         return;
     }
@@ -145,7 +145,7 @@ export class InProcessLockDriver implements LockDriver {
     }
 
     #acquireNow(key: string, { ttlMs }: { ttlMs: number }): LockHandle | null {
-        requireTtl(ttlMs);
+        requireTTL(ttlMs);
         if (key.length === 0) {
             throw new FrameworkError('InProcessLockDriver: lock key must not be empty');
         }
@@ -193,7 +193,7 @@ export class InProcessLockDriver implements LockDriver {
      * @returns The new absolute expiry, or `-1` when the token no longer wins.
      */
     #renewNow(lockKey: string, token: number, ttlMs: number): number {
-        requireTtl(ttlMs);
+        requireTTL(ttlMs);
         const current = LEASE_TABLE.get(lockKey);
         if (current === undefined || current.token !== token || current.expiresAt <= this.#clock()) {
             return -1; // fencing: the token no longer wins

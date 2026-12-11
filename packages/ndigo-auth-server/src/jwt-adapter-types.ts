@@ -45,11 +45,11 @@ export interface JWTAdapterConfig {
      * visible immediately at the cost of one user-record read per request;
      * a positive value trades revocation latency for throughput.
      */
-    revocationCacheTtlMs?: number;
+    revocationCacheTTLMs?: number;
     /** Lifetime of issued access tokens (default 15 minutes). */
-    accessTokenTtlMs?: number;
+    accessTokenTTLMs?: number;
     /** Lifetime of issued refresh tokens (default 7 days). */
-    refreshTokenTtlMs?: number;
+    refreshTokenTTLMs?: number;
     /**
      * Clock skew tolerance (seconds) applied to the `exp`/`nbf` claim checks
      * (default 0). Raise it when token issuers and this verifier disagree on

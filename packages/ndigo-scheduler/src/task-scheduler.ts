@@ -95,7 +95,7 @@ export class TaskScheduler implements AsyncDestroyable {
             now: this.#clock,
             context: (): ApplicationContext | null => this.#context,
             lockDriverOption: (): typeof options.lockDriver => options.lockDriver,
-            defaultTtlMs: DEFAULT_LOCK_TTL_MS,
+            defaultTTLMs: DEFAULT_LOCK_TTL_MS,
             defaultWaitStepMs: DEFAULT_LOCK_WAIT_STEP_MS,
         });
         this.#executor = new TaskExecutor({ clock: this.#clock, warn: this.#warn, locks: this.#locks });

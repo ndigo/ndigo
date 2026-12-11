@@ -70,16 +70,16 @@ export class JWTAdapter implements AuthAdapter {
     readonly #keys: JWTKeyResolver;
     readonly #revocation: JWTRevocationTracker;
     readonly #userStore: UserStore | undefined;
-    readonly #accessTtlMs: number;
-    readonly #refreshTtlMs: number;
+    readonly #accessTTLMs: number;
+    readonly #refreshTTLMs: number;
 
     constructor(config: JWTAdapterConfig) {
         this.#config = config;
         this.#keys = new JWTKeyResolver(config);
-        this.#revocation = new JWTRevocationTracker(config.userStore, config.revocationCacheTtlMs ?? 0);
+        this.#revocation = new JWTRevocationTracker(config.userStore, config.revocationCacheTTLMs ?? 0);
         this.#userStore = config.userStore;
-        this.#accessTtlMs = config.accessTokenTtlMs ?? DEFAULT_ACCESS_TTL_MS;
-        this.#refreshTtlMs = config.refreshTokenTtlMs ?? DEFAULT_REFRESH_TTL_MS;
+        this.#accessTTLMs = config.accessTokenTTLMs ?? DEFAULT_ACCESS_TTL_MS;
+        this.#refreshTTLMs = config.refreshTokenTTLMs ?? DEFAULT_REFRESH_TTL_MS;
     }
 
     /**
@@ -179,13 +179,13 @@ export class JWTAdapter implements AuthAdapter {
                 ver: identity.tokenVersion,
                 token_use: 'access',
             },
-            now + this.#accessTtlMs
+            now + this.#accessTTLMs
         );
         const refreshToken = await this.#keys.sign(
             { sub: identity.id, ver: identity.tokenVersion, token_use: 'refresh' },
-            now + this.#refreshTtlMs
+            now + this.#refreshTTLMs
         );
-        return { accessToken, refreshToken, expiresAt: now + this.#accessTtlMs };
+        return { accessToken, refreshToken, expiresAt: now + this.#accessTTLMs };
     }
 
     /**

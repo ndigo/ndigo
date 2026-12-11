@@ -100,7 +100,7 @@ export interface CronScheduleSpec {
      * whole run — a lease that lapses mid-run lets another node take over
      * (at-least-once posture, like the job driver).
      */
-    lockTtl?: DurationValue;
+    lockTTL?: DurationValue;
 }
 
 /**
@@ -136,7 +136,7 @@ export interface IntervalScheduleSpec {
     /** Poll interval while waiting for a contended lock (default 100 ms). */
     lockWaitStep?: DurationValue;
     /** Lease duration for the acquired lock (default 60 s). */
-    lockTtl?: DurationValue;
+    lockTTL?: DurationValue;
 }
 
 /**
@@ -177,5 +177,5 @@ export interface NormalizedScheduledSpec {
     /** Contended-lock poll interval in milliseconds. */
     readonly lockWaitStepMs?: number;
     /** Lock lease duration in milliseconds. */
-    readonly lockTtlMs?: number;
+    readonly lockTTLMs?: number;
 }

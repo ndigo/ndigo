@@ -808,6 +808,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `resolveThemeName` and runs per dispatch, not once at startup; the dispatcher
   writes the negotiated name onto `route.attributes.theme`. See the
   [theme-model migration guide](docs/migrations/2026-11-14_THEME_MODEL.md).
+- Acronym casing follows STYLE_GUIDE §3.9 in camelCase identifiers: the
+  `Ttl` family is now `TTL` (`defaultTTL`, `sessionTTLMs`, `accessTTLMs`,
+  `refreshTTLMs`, `lockTTLMs`, `lockTTL`, `requireTTL`, `cacheTTL`,
+  `nextTTLMs`, …), matching the constants and types that already used
+  `TTL` (`DEFAULT_LOCK_TTL_MS`). Standalone `ttl`/`ttlMs` are unchanged.
+  Pre-1.0 breaking rename for public options: `cache`/`redis` managers'
+  `defaultTtl`, auth-server `*TtlMs` settings, and the `@scheduled`
+  `lockTtl` spec key.
 
 ### Removed
 

@@ -40,10 +40,10 @@ describe('MemoryCache', () => {
         }
     });
 
-    test('applies defaultTtl and lets a per-set ttl override it', async () => {
+    test('applies defaultTTL and lets a per-set ttl override it', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         try {
-            const cache = new MemoryCache<string>({ defaultTtl: 5_000 });
+            const cache = new MemoryCache<string>({ defaultTTL: 5_000 });
             await cache.set('a', '1');
             await cache.set('b', '2', 20_000);
             vi.advanceTimersByTime(5_001);
@@ -113,8 +113,8 @@ describe('MemoryCache', () => {
     test('validates constructor options and per-set ttl arguments', async () => {
         expect(() => new MemoryCache({ maxSize: -1 })).toThrow(TypeError);
         expect(() => new MemoryCache({ maxSize: 1.5 })).toThrow(TypeError);
-        expect(() => new MemoryCache({ defaultTtl: -1 })).toThrow(TypeError);
-        expect(() => new MemoryCache({ defaultTtl: Number.NaN })).toThrow(TypeError);
+        expect(() => new MemoryCache({ defaultTTL: -1 })).toThrow(TypeError);
+        expect(() => new MemoryCache({ defaultTTL: Number.NaN })).toThrow(TypeError);
         expect(() => new MemoryCache({ eviction: 'lfu' as never })).toThrow(TypeError);
         const cache = new MemoryCache();
         await expect(cache.set('k', 'v', -1)).rejects.toThrow(TypeError);

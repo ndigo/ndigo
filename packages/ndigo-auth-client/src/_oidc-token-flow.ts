@@ -57,7 +57,7 @@ export class OIDCTokenFlow {
         const state = randomToken(32);
         const nonce = randomToken(32);
         const codeVerifier = randomToken(CODE_VERIFIER_BYTES);
-        const expiresAt = Date.now() + (this.#config.authorizationTtlMs ?? DEFAULT_AUTHORIZATION_TTL_MS);
+        const expiresAt = Date.now() + (this.#config.authorizationTTLMs ?? DEFAULT_AUTHORIZATION_TTL_MS);
 
         await this.#pending.set(state, { state, nonce, codeVerifier, expiresAt });
 

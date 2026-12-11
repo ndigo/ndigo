@@ -62,7 +62,7 @@ export interface PlaygroundConfig {
     /** LibSQL URL of the durable session database (a `file:` URL in the demo). */
     readonly sessionDbUrl: string;
     /** Opaque-session lifetime in milliseconds. */
-    readonly sessionTtlMs: number;
+    readonly sessionTTLMs: number;
     /** The session cookie's name (see {@link PLAIN_HTTP_SESSION_COOKIE}). */
     readonly cookieName: string;
     /** Add `Secure` to the session cookie. */
@@ -72,8 +72,8 @@ export interface PlaygroundConfig {
         readonly issuer: string;
         readonly audience: string;
         readonly secret: string;
-        readonly accessTtlMs: number;
-        readonly refreshTtlMs: number;
+        readonly accessTTLMs: number;
+        readonly refreshTTLMs: number;
     };
     /** Embedded OIDC issuer settings. */
     readonly oidc: OIDCConfig;
@@ -108,7 +108,7 @@ export function loadConfig(): PlaygroundConfig {
         port,
         sessionDbUrl:
             getEnv(SESSION_DB_URL_ENV) ?? `file:${fileURLToPath(new URL('../tmp/sessions.db', import.meta.url))}`,
-        sessionTtlMs: int('SESSION_TTL_MS', 30 * 60 * 1000),
+        sessionTTLMs: int('SESSION_TTL_MS', 30 * 60 * 1000),
         // The name follows the `Secure` flag: `__Host-` is invalid without it.
         cookieName: cookieSecure ? SESSION_COOKIE : PLAIN_HTTP_SESSION_COOKIE,
         cookieSecure,
@@ -119,8 +119,8 @@ export function loadConfig(): PlaygroundConfig {
             // never for a deployment — set JWT_SECRET there (>= 32 bytes).
             secret: getEnv('JWT_SECRET') ?? 'ndigo-auth-playground-demo-hmac-secret',
             // 60 s access tokens: short enough to watch one expire by hand.
-            accessTtlMs: int('JWT_ACCESS_TTL_MS', 60_000),
-            refreshTtlMs: int('JWT_REFRESH_TTL_MS', 15 * 60 * 1000),
+            accessTTLMs: int('JWT_ACCESS_TTL_MS', 60_000),
+            refreshTTLMs: int('JWT_REFRESH_TTL_MS', 15 * 60 * 1000),
         },
         oidc: {
             enabled: flag('OIDC_ENABLED', true),

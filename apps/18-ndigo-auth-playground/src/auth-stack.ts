@@ -136,7 +136,7 @@ export class AuthStack {
             passwordEncoder: options.encoder,
             // The durable store — sessions survive a process restart.
             sessionStore: this.sessions,
-            sessionTtlMs: options.config.sessionTtlMs,
+            sessionTTLMs: options.config.sessionTTLMs,
         });
         this.jwt = new JWTAdapter({
             issuer: options.config.jwt.issuer,
@@ -144,8 +144,8 @@ export class AuthStack {
             algorithm: 'HS256',
             secret: options.config.jwt.secret,
             userStore: this.users,
-            accessTokenTtlMs: options.config.jwt.accessTtlMs,
-            refreshTokenTtlMs: options.config.jwt.refreshTtlMs,
+            accessTokenTTLMs: options.config.jwt.accessTTLMs,
+            refreshTokenTTLMs: options.config.jwt.refreshTTLMs,
         });
         this.server = new AuthServer();
         // Process-global registration (the framework seam): the last stack
@@ -211,9 +211,9 @@ export class AuthStack {
         const account = await this.#requireAccount(principal.id);
         const token = await this.sessions.create(
             { principal, tokenVersion: account.tokenVersion ?? 0, issuedAt: Date.now() },
-            this.#config.sessionTtlMs
+            this.#config.sessionTTLMs
         );
-        return { token, expiresAt: Date.now() + this.#config.sessionTtlMs };
+        return { token, expiresAt: Date.now() + this.#config.sessionTTLMs };
     }
 
     /**

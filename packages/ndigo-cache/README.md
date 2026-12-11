@@ -40,11 +40,11 @@ Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 ```ts
 import { CacheMiss, MemoryCache, MemoryCacheManager } from '@ndigo/cache';
 
-const cache = new MemoryCache<string>({ defaultTtl: 60_000, maxSize: 1_000 });
+const cache = new MemoryCache<string>({ defaultTTL: 60_000, maxSize: 1_000 });
 await cache.set('k', 'v');
 (await cache.get('k')) !== CacheMiss.INSTANCE; // hit
 
-const manager = new MemoryCacheManager({ defaults: { defaultTtl: 30_000 } });
+const manager = new MemoryCacheManager({ defaults: { defaultTTL: 30_000 } });
 await manager.getCache('users').set('a', { id: 'a' });
 ```
 
@@ -72,7 +72,7 @@ best-effort write policy). There is no synchronous cache compatibility API.
   `undefined` — compare with `=== CacheMiss.INSTANCE` or `isCacheMiss(value)`.
   `set` rejects the sentinel as a value and a non-positive/non-finite TTL with
   a `TypeError`.
-- `defaultTtl`, `maxSize`, and `eviction` are fixed at construction — a
+- `defaultTTL`, `maxSize`, and `eviction` are fixed at construction — a
   shared instance has uniform behavior; configure per named cache through
   `MemoryCacheManager` defaults.
 

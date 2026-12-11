@@ -106,10 +106,12 @@ export class BoundedCache<K, V> {
      */
     get(key: K): V | undefined {
         const value = this.#entries.get(key);
+        // A stored `undefined` is still a present entry, so presence needs one
+        // probe; the common hit path below never pays a second `has`.
         if (value === undefined && !this.#entries.has(key)) {
             return undefined;
         }
-        if (this.#policy === 'lru' && this.#entries.has(key)) {
+        if (this.#policy === 'lru') {
             this.#entries.delete(key);
             this.#entries.set(key, value as V);
         }

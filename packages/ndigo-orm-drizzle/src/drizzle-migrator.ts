@@ -125,9 +125,11 @@ export interface MigrateOptions {
      */
     to?: number;
     /**
-     * The migration lock's lease duration in milliseconds (default 60 000),
-     * renewed after every applied migration. A crashed holder's lease simply
-     * expires; the next acquirer takes over.
+     * The migration lock's lease duration in milliseconds (default 60 000,
+     * positive integer). The lease is renewed around every applied migration;
+     * a crashed holder's lease simply expires and the next acquirer takes
+     * over. Set it above the longest single migration, or a migration that
+     * outlives the lease can be retried by a second runner.
      */
     lockTtlMs?: number;
 }
@@ -201,8 +203,9 @@ const DEFAULT_LOCK_TTL_MS = 60_000;
  * expiry-compared — atomic under SQLite's single-writer): a second concurrent
  * migrator fails loud with the holder id instead of racing the same
  * migration, and a crashed holder's lease simply expires, so the next acquirer
- * takes over. The lease is renewed after every applied migration, so a long
- * hand-written migration cannot be stolen mid-run while the holder lives.
+ * takes over. The lease is renewed around every applied migration, so it
+ * stays held while a run makes progress; a single migration that outlives the
+ * lease TTL can still be retaken, so `lockTtlMs` must exceed the longest one.
  *
  * @example
  * ```ts
@@ -260,25 +263,33 @@ export class DrizzleMigrator {
     async migrate(migrations: Migration[], options: MigrateOptions = {}): Promise<void> {
         const ordered = orderedMigrations(migrations);
         const target = validateTo(options.to);
-        await this.#ensureJournal();
         await this.#dataSource.client.execute(LOCK_DDL);
 
         const holder = `${process.pid}:${randomUUID()}`;
-        const ttlMs = options.lockTtlMs ?? DEFAULT_LOCK_TTL_MS;
+        const ttlMs = validateLockTtl(options.lockTtlMs) ?? DEFAULT_LOCK_TTL_MS;
         await this.#acquireLease(holder, ttlMs);
         try {
+            // The journal upgrade writes (ALTER TABLE on an old journal) and
+            // the applied-set read happen under the lease, so two first
+            // runners cannot race the checksum column or the version set.
+            await this.#ensureJournal();
             await this.#verifyChecksums(ordered);
+            const applied = await this.#appliedVersions();
             for (const migration of ordered) {
                 if (target !== undefined && migration.version > target) {
                     break; // ascending order: nothing later can be ≤ target
                 }
-                // oxlint-disable-next-line no-await-in-loop -- migrations apply in ascending order and share schema state; parallel application would race.
-                if (await this.#isApplied(migration.version)) {
+                if (applied.has(migration.version)) {
                     continue;
                 }
+                // The lease is renewed before and after each migration: the
+                // renewal before extends it over the migration about to run,
+                // and the one after reports a takeover that happened during.
+                // oxlint-disable-next-line no-await-in-loop -- the lease renews around the migration it covers; ordering is the point.
+                await this.#renewLease(holder, ttlMs);
                 // oxlint-disable-next-line no-await-in-loop -- migrations apply in ascending order and share schema state; parallel application would race.
                 await this.#apply(migration);
-                // oxlint-disable-next-line no-await-in-loop -- the lease renews after the migration it covers; ordering is the point.
+                // oxlint-disable-next-line no-await-in-loop -- the lease renews around the migration it covers; ordering is the point.
                 await this.#renewLease(holder, ttlMs);
             }
         } finally {
@@ -300,6 +311,9 @@ export class DrizzleMigrator {
         const ordered = orderedMigrations(migrations);
         const target = validateTo(options.to);
         await this.#ensureJournal();
+        // A preview must surface the failure the real run would hit: a
+        // drifted checksum rejects here exactly as it would in migrate().
+        await this.#verifyChecksums(ordered);
 
         const appliedVersions = await this.#appliedVersions();
         const pending = ordered
@@ -355,23 +369,28 @@ export class DrizzleMigrator {
         await this.#dataSource.client.execute(JOURNAL_DDL);
         const columns = await this.#dataSource.client.execute(`PRAGMA table_info("${JOURNAL_TABLE}")`);
         const names = new Set((columns.rows as Record<string, unknown>[]).map((row) => row.name as string));
-        if (!names.has('checksum')) {
+        if (names.has('checksum')) {
+            return;
+        }
+        try {
             // A nullable added column needs no default — the recorded rows
             // simply predate checksums and stay unverified.
             await this.#dataSource.client.execute(`ALTER TABLE "${JOURNAL_TABLE}" ADD COLUMN checksum TEXT`);
+        } catch (error) {
+            // Two runners upgrading one old journal can race this ALTER: the
+            // loser sees a duplicate-column error, which is the end state it
+            // wanted. Rethrow only when the column is genuinely still absent.
+            const after = await this.#dataSource.client.execute(`PRAGMA table_info("${JOURNAL_TABLE}")`);
+            const afterNames = new Set((after.rows as Record<string, unknown>[]).map((row) => row.name as string));
+            if (!afterNames.has('checksum')) {
+                throw error;
+            }
         }
     }
 
     async #appliedVersions(): Promise<Set<number>> {
         const rows = await this.#dataSource.client.execute(`SELECT version FROM "${JOURNAL_TABLE}"`);
         return new Set((rows.rows as Record<string, unknown>[]).map((row) => row.version as number));
-    }
-
-    async #isApplied(version: number): Promise<boolean> {
-        const rows = await this.#dataSource.client.execute(`SELECT version FROM "${JOURNAL_TABLE}" WHERE version = ?`, [
-            version,
-        ] as InValue[]);
-        return rows.rows.length > 0;
     }
 
     /**
@@ -515,6 +534,26 @@ function validateTo(to: number | undefined): number | undefined {
         );
     }
     return to;
+}
+
+/**
+ * Validates the lease duration: a positive integer, or `undefined` for the
+ * default. A zero, negative, fractional, or non-finite TTL would make the
+ * lease expire immediately and defeat the one-runner-at-a-time guarantee.
+ *
+ * @param ttlMs - The requested lease duration in milliseconds.
+ * @returns The validated duration, or `undefined`.
+ */
+function validateLockTtl(ttlMs: number | undefined): number | undefined {
+    if (ttlMs === undefined) {
+        return undefined;
+    }
+    if (!Number.isInteger(ttlMs) || ttlMs <= 0) {
+        throw new IllegalStateError(
+            `DrizzleMigrator: lockTtlMs must be a positive integer, got ${JSON.stringify(ttlMs)}`
+        );
+    }
+    return ttlMs;
 }
 
 function orderedMigrations(migrations: Migration[]): Migration[] {

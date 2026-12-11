@@ -147,15 +147,20 @@ describe('ApplicationBuilder.fromConfig', () => {
         vi.unstubAllGlobals();
     });
 
-    test('fetches config from URL and sets properties', async () => {
-        vi.mocked(fetch).mockResolvedValueOnce({
+    function jsonDocument(content: Record<string, unknown>): Response {
+        return {
             ok: true,
-            json: () => Promise.resolve({ properties: { server: { port: 8080 } } }),
-        } as Response);
+            headers: new Headers({ 'content-type': 'application/json' }),
+            text: () => Promise.resolve(JSON.stringify(content)),
+        } as Response;
+    }
+
+    test('fetches config from URL and sets properties', async () => {
+        vi.mocked(fetch).mockResolvedValueOnce(jsonDocument({ properties: { server: { port: 8080 } } }));
 
         const builder = await ApplicationBuilder.fromConfig('/config.json');
 
-        expect(fetch).toHaveBeenCalledWith('/config.json');
+        expect(fetch).toHaveBeenCalledWith('/config.json', expect.objectContaining({ signal: expect.anything() }));
         const context = await builder.run();
         expect(context.environment.getProperty('server')).toEqual({ port: 8080 });
     });
@@ -170,10 +175,7 @@ describe('ApplicationBuilder.fromConfig', () => {
     });
 
     test('sets profiles from config', async () => {
-        vi.mocked(fetch).mockResolvedValueOnce({
-            ok: true,
-            json: () => Promise.resolve({ profiles: ['production', 'us-east'] }),
-        } as Response);
+        vi.mocked(fetch).mockResolvedValueOnce(jsonDocument({ profiles: ['production', 'us-east'] }));
 
         const builder = await ApplicationBuilder.fromConfig('/config.json');
         const context = await builder.run();
@@ -183,10 +185,7 @@ describe('ApplicationBuilder.fromConfig', () => {
     });
 
     test('handles config with no optional fields', async () => {
-        vi.mocked(fetch).mockResolvedValueOnce({
-            ok: true,
-            json: () => Promise.resolve({}),
-        } as Response);
+        vi.mocked(fetch).mockResolvedValueOnce(jsonDocument({}));
 
         const builder = await ApplicationBuilder.fromConfig('/config.json');
         expect(builder).toBeInstanceOf(ApplicationBuilder);
@@ -199,10 +198,7 @@ describe('ApplicationBuilder.fromConfig', () => {
     });
 
     test('resolves sources only through the static catalog', async () => {
-        vi.mocked(fetch).mockResolvedValueOnce({
-            ok: true,
-            json: () => Promise.resolve({ sources: ['catalogSource'] }),
-        } as Response);
+        vi.mocked(fetch).mockResolvedValueOnce(jsonDocument({ sources: ['catalogSource'] }));
 
         const builder = await ApplicationBuilder.fromConfig('/config.json', {
             sourceCatalog: { catalogSource: CatalogSource },
@@ -212,14 +208,29 @@ describe('ApplicationBuilder.fromConfig', () => {
     });
 
     test('rejects an unknown source id', async () => {
-        vi.mocked(fetch).mockResolvedValueOnce({
-            ok: true,
-            json: () => Promise.resolve({ sources: ['missing'] }),
-        } as Response);
+        vi.mocked(fetch).mockResolvedValueOnce(jsonDocument({ sources: ['missing'] }));
 
         await expect(ApplicationBuilder.fromConfig('/config.json')).rejects.toThrow(
             /is not present in the source catalog/u
         );
+    });
+
+    test('rejects a config document above the size cap, declared or streamed', async () => {
+        const cap = 4 * 1024 * 1024;
+        vi.mocked(fetch).mockResolvedValueOnce({
+            ok: true,
+            headers: new Headers({ 'content-length': String(cap + 1) }),
+            text: () => Promise.resolve('{}'),
+        } as Response);
+        await expect(ApplicationBuilder.fromConfig('/config.json')).rejects.toThrow(new RegExp(`exceeds ${cap} bytes`));
+
+        // No content-length (chunked): the decoded body is checked instead.
+        vi.mocked(fetch).mockResolvedValueOnce({
+            ok: true,
+            headers: new Headers(),
+            text: () => Promise.resolve(`{"pad":"${'x'.repeat(cap)}"}`),
+        } as Response);
+        await expect(ApplicationBuilder.fromConfig('/config.json')).rejects.toThrow(new RegExp(`exceeds ${cap} bytes`));
     });
 });
 
@@ -238,11 +249,11 @@ describe('ApplicationBuilder.fromConfig — TOON decode', () => {
     });
 
     function textDocument(content: string): Response {
-        return { ok: true, text: () => Promise.resolve(content) } as Response;
+        return { ok: true, headers: new Headers(), text: () => Promise.resolve(content) } as Response;
     }
 
     function jsonDocument(content: Record<string, unknown>): Response {
-        return { ok: true, json: () => Promise.resolve(content) } as Response;
+        return textDocument(JSON.stringify(content));
     }
 
     test('it should decode a .toon address through the optional peer', async () => {
@@ -251,7 +262,7 @@ describe('ApplicationBuilder.fromConfig — TOON decode', () => {
         const builder = await ApplicationBuilder.fromConfig('/config.toon');
         const context = await builder.run();
 
-        expect(fetch).toHaveBeenCalledWith('/config.toon');
+        expect(fetch).toHaveBeenCalledWith('/config.toon', expect.objectContaining({ signal: expect.anything() }));
         expect(context.environment.getProperty('server')).toEqual({ port: 9090 });
         expect(context.environment.activeProfiles).toContain('production');
     });
@@ -294,9 +305,9 @@ describe('ApplicationBuilder.fromConfig — TOON decode', () => {
 
         const context = await (await ApplicationBuilder.fromConfig('/config')).run();
 
-        // Going down the TOON path would reach `response.text` (absent on this
-        // mock) and fail loudly, so a passing assertion also proves the peer
-        // was never resolved.
+        // The JSON path parses the document as JSON; the TOON decoder would
+        // reject this JSON-shaped text with its rename hint, so a passing
+        // assertion also proves the TOON peer was never resolved.
         expect(context.environment.getProperty('server.port')).toBe(8080);
     });
 
@@ -307,9 +318,12 @@ describe('ApplicationBuilder.fromConfig — TOON decode', () => {
         const context = await (await ApplicationBuilder.fromConfig('/config.json?x=.toon')).run();
 
         // The query suffix must not make detection read the cached name: a
-        // `.toon(.toon)` read would reach `response.text` (absent on this
-        // mock) and fail loudly.
-        expect(fetch).toHaveBeenCalledWith('/config.json?x=.toon');
+        // `.toon(.toon)` read would reach the TOON decoder, which rejects this
+        // JSON-shaped document with its rename hint.
+        expect(fetch).toHaveBeenCalledWith(
+            '/config.json?x=.toon',
+            expect.objectContaining({ signal: expect.anything() })
+        );
         expect(context.environment.getProperty('server.port')).toBe(8080);
     });
 

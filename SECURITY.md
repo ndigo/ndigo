@@ -82,6 +82,11 @@ under `apps/` are reference implementations, not production-hardened templates.
   declared keys, never values. `/info` serves contributor metadata only (runtime,
   framework, and an optional `build-info.json` projected to known keys) — it
   never dumps environment or configuration values.
+- **Management endpoints carry no built-in authentication.** Exposure defaults
+  to `/health` and `/metrics`; `/env`, `/loggers`, and `/configprops` are
+  opt-in and must sit behind the application's own guard before they are
+  enabled on a reachable interface (endpoint routes carry metadata, so a
+  metadata-driven guard can protect them). `/loggers` mutates log levels.
 - Never place provider keys or other secrets in client-bound files or prompts.
 
 ### Agent-facing surfaces
@@ -144,15 +149,29 @@ treats a model or a tool result as trusted.
     - **High/critical**: within 14 days of the advisory's publication.
     - **Moderate/low**: with the next dependency-update cycle (≤ 60 days).
 - Unavoidable exceptions (e.g. an advisory with no patched release) must be
-  documented here with a reachability analysis and an expiry date. There are
-  currently **no** open exceptions.
+  documented here with a reachability analysis and an expiry date. The current
+  exceptions, also listed in `auditConfig.ignoreGhsas` in
+  `pnpm-workspace.yaml`:
+    - **GHSA-mrhx-c7xc-m3w5** (zod, memory-exhaustion DoS while validating
+      oversized constrained collections; high). `@a2ui/web_core` pins zod 3.x
+      and has no zod-4 support; the affected copy is reachable only from the
+      `ui-lab` demo app and from `@ndigo/ui`'s dev tooling — no published
+      framework package depends on it at runtime. The A2UI surface validates
+      props through its own allowlist, and no untrusted-input path into the
+      affected zod parser has been identified. Re-review by **2027-06-30**, or
+      earlier when `@a2ui/web_core` supports zod 4.
+    - **GHSA-g3hv-75wg-m249** (minimatch, globparts amplification DoS; low).
+      Dev-only: TypeDoc 0.28 requires the 10.x `matchOne` API, and the pinned
+      copy sits in the documentation toolchain, outside the production audit.
+      Re-review when TypeDoc moves to the patched line.
 
 ## CI security controls
 
 CI runs on every PR (see `.github/workflows/ci.yml`):
 
 - zero-warning lint (Oxlint), zero-diff formatting on maintained files
-- production dependency audit (clean)
+- production dependency audit (no un-reviewed advisories; the documented
+  exceptions above are the only ignored entries)
 - strict type-check per package
 - manifest conformance
 - unit/integration suites + browser E2E (Chromium, todo app)

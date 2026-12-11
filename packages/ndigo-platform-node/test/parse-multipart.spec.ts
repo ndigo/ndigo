@@ -4,11 +4,21 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Readable, PassThrough } from 'node:stream';
 import type { IncomingMessage } from 'node:http';
-import { mkdtempSync, readdirSync, existsSync, readlinkSync } from 'node:fs';
+import {
+    mkdtempSync,
+    readdirSync,
+    existsSync,
+    readlinkSync,
+    statSync,
+    symlinkSync,
+    writeFileSync,
+    readFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ProblemTypes } from '@ndigo/http';
 import { parseMultipart, type MultipartLimits } from '../src/parse-multipart';
+import { openSpillStream } from '../src/_multipart-file-collector';
 
 /** Wrap a raw multipart body in an IncomingMessage with the matching Content-Type. */
 function req(body: Buffer, boundary = '----ndigoTest'): IncomingMessage {
@@ -86,10 +96,32 @@ describe('parseMultipart', () => {
         // The spilled temp file survives to the caller (not deleted pre-read), then is removed on cleanup.
         const tempFiles = readdirSync(workDir);
         expect(tempFiles).toHaveLength(1);
-        // Temp names use @ndigo/util's crypto randomHex(8) — 16 hex chars, never the client filename.
-        expect(tempFiles[0]).toMatch(/^ndigo-upload-[0-9a-f]{16}$/);
+        // Temp names use @ndigo/util's crypto randomHex(16) — 32 hex chars, never the client filename.
+        expect(tempFiles[0]).toMatch(/^ndigo-upload-[0-9a-f]{32}$/);
         await ctx.cleanup();
         expect(readdirSync(workDir)).toHaveLength(0);
+    });
+
+    it('spill targets are owner-only and never follow a pre-planted symlink', async () => {
+        const workDir = mkdtempSync(join(tmpdir(), 'ndigo-multipart-spill-'));
+        const fresh = join(workDir, 'fresh');
+        const ws = openSpillStream(fresh);
+        await new Promise((resolve, reject) => {
+            ws.once('open', resolve);
+            ws.once('error', reject);
+        });
+        expect(statSync(fresh).mode & 0o777).toBe(0o600);
+        ws.end();
+        await new Promise((resolve) => ws.once('close', resolve));
+
+        const victim = join(workDir, 'victim.txt');
+        writeFileSync(victim, 'original');
+        const planted = join(workDir, 'planted');
+        symlinkSync(victim, planted);
+        const blocked = openSpillStream(planted);
+        const error = await new Promise<NodeJS.ErrnoException>((resolve) => blocked.once('error', resolve));
+        expect(error.code).toBe('EEXIST');
+        expect(readFileSync(victim, 'utf8')).toBe('original');
     });
 
     it('forces a small part to disk when fileThreshold is 0 (PL-2)', async () => {

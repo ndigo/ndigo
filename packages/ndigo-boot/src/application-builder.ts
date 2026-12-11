@@ -58,6 +58,33 @@ export interface FromConfigOptions {
  */
 const fromConfigPath = (url: string | URL): string => (url instanceof URL ? url.href : url).split(/[?#]/, 1)[0];
 
+/** Upper bound for one fetched configuration document: 4 MiB. */
+const MAX_CONFIG_BYTES = 4 * 1024 * 1024;
+
+/** Deadline for a configuration download: 30 seconds. */
+const CONFIG_FETCH_TIMEOUT_MS = 30_000;
+
+/**
+ * Reads a response body with a byte cap. The `content-length` header is
+ * checked first when present, and the decoded body is re-checked because a
+ * chunked response omits it.
+ *
+ * @param response - The configuration response.
+ * @param url - The address, for diagnostics.
+ * @returns The body text.
+ */
+async function readBoundedConfigBody(response: Response, url: string | URL): Promise<string> {
+    const declaredLength = Number(response.headers.get('content-length'));
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_CONFIG_BYTES) {
+        throw new FrameworkError(`Failed to load config from ${url}: document exceeds ${MAX_CONFIG_BYTES} bytes`);
+    }
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > MAX_CONFIG_BYTES) {
+        throw new FrameworkError(`Failed to load config from ${url}: document exceeds ${MAX_CONFIG_BYTES} bytes`);
+    }
+    return text;
+}
+
 /**
  * Rejects a `fromConfig` address that is not an HTTP(S) URL: `data:`, `blob:`,
  * or `file:` URLs (and credential-bearing absolute URLs) are not configuration
@@ -220,7 +247,10 @@ export class ApplicationBuilder {
      */
     static async fromConfig(url: string | URL, options: FromConfigOptions = {}): Promise<ApplicationBuilder> {
         assertAllowedConfigUrl(url);
-        const response = await fetch(url);
+        // A remote config endpoint is an external service: bound the wait and
+        // the document size so a hung or hostile endpoint cannot stall startup
+        // or exhaust memory.
+        const response = await fetch(url, { signal: AbortSignal.timeout(CONFIG_FETCH_TIMEOUT_MS) });
         if (!response.ok) {
             throw new FrameworkError(`Failed to load config from ${url}: ${response.status}`);
         }
@@ -233,13 +263,14 @@ export class ApplicationBuilder {
                     'Remove the format option, or point at a JSON document.'
             );
         }
-        // JSON keeps `response.json()` exactly as before (charset handling and
-        // parse semantics are the platform's); the TOON path reads text and
-        // decodes through the shared document parser.
-        const config =
+        // One bounded read feeds both decoders: `Response.text()` decodes UTF-8
+        // exactly like `Response.json()` did, and JSON keeps the platform's
+        // parse semantics through `JSON.parse`.
+        const document = await readBoundedConfigBody(response, url);
+        const config: Record<string, unknown> =
             isToon || format === 'toon'
-                ? await parseToonDocument(await response.text(), address, options.decodeToon)
-                : ((await response.json()) as JSONObject as Record<string, unknown>);
+                ? await parseToonDocument(document, address, options.decodeToon)
+                : (JSON.parse(document) as JSONObject as Record<string, unknown>);
 
         const sources: Function[] = [];
         const rawSources = config.sources;

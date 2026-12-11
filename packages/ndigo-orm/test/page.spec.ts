@@ -10,7 +10,7 @@ import { InMemoryEntityManager } from '../src/entity-manager';
 // Spec-side type wrapper; runtime-identical to the production `entity` decorator.
 const entity = entityDecorator as unknown as (tableName?: string) => ClassDecorator;
 import { InMemoryRepository } from '../src/repository';
-import { pageFromAll, sortComparator, validatePageRequest, SortDirection } from '../src/page';
+import { pageFromAll, sortComparator, validatePageRequest, SortDirection, DEFAULT_MAX_PAGE_SIZE } from '../src/page';
 
 @entity('page_things')
 class PageThing {
@@ -196,6 +196,16 @@ describe('validatePageRequest', () => {
                 new Set(['name'])
             )
         ).toThrow("sort direction must be 'asc' or 'desc'");
+    });
+
+    it('bounds the page size, honoring a caller-raised maximum', () => {
+        const allowed = new Set(['name']);
+
+        expect(() => validatePageRequest({ page: 1, size: DEFAULT_MAX_PAGE_SIZE + 1 }, allowed)).toThrow(
+            `size must be at most ${DEFAULT_MAX_PAGE_SIZE}`
+        );
+        expect(() => validatePageRequest({ page: 1, size: 5_000 }, allowed, 10_000)).not.toThrow();
+        expect(() => validatePageRequest({ page: 1, size: DEFAULT_MAX_PAGE_SIZE }, allowed)).not.toThrow();
     });
 });
 

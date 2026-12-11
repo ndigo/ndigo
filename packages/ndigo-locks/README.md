@@ -50,7 +50,7 @@ Multi node: register a `RedisLockDriver` entry (see [Distributed Locks](../../do
 - `@scheduled({ lock: 'key' })` — the primary consumer: the runner acquires
   the named lock before each fire and releases it in the `finally`, so one
   node executes the schedule while others skip (contended fires are logged).
-  Tune with `lockWait` / `lockWaitStep` / `lockTtl`.
+  Tune with `lockWait` / `lockWaitStep` / `lockTTL`.
 - `NodeAutoConfiguration` registers a `lockDriver` entry automatically
   (in-process default; replace with the Redis driver for multi-node).
 

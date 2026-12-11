@@ -26,7 +26,7 @@ const CONFIG = {
     algorithm: 'HS256',
 };
 
-function buildAdapter(options: { revocationCacheTtlMs?: number } = {}) {
+function buildAdapter(options: { revocationCacheTTLMs?: number } = {}) {
     const userStore = new InMemoryUserStore([
         { id: 'alice', username: 'alice', passwordHash: null, roles: ['user'], tokenVersion: 3 },
         { id: 'bob', username: 'bob', passwordHash: null, disabled: true },
@@ -301,7 +301,7 @@ describe('JWTAdapter logout', () => {
 
 describe('JWTAdapter revocation cache', () => {
     test('a short-TTL version cache defers revocation visibility', async () => {
-        const { adapter, userStore } = buildAdapter({ revocationCacheTtlMs: 40 });
+        const { adapter, userStore } = buildAdapter({ revocationCacheTTLMs: 40 });
         const { accessToken } = await adapter.issueTokens({ id: 'alice' });
         // Prime the cache with the current version…
         await expect(adapter.validate(accessToken)).resolves.toMatchObject({ id: 'alice' });
@@ -330,7 +330,7 @@ describe('JWTAdapter revocation cache', () => {
             tokenVersion: 0,
         }));
         const userStore = new InMemoryUserStore(users);
-        const adapter = new JWTAdapter({ ...CONFIG, userStore, revocationCacheTtlMs: 60_000 });
+        const adapter = new JWTAdapter({ ...CONFIG, userStore, revocationCacheTTLMs: 60_000 });
 
         const token = (sub: string, ver: number) =>
             createJWT({ sub, ver, iss: CONFIG.issuer, aud: CONFIG.audience, exp: futureTime });

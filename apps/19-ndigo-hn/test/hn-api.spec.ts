@@ -41,7 +41,7 @@ describe('HNAPIClient', () => {
     });
 
     test('serves a repeat request from the HTTP cache until its TTL expires', async () => {
-        const api = createHnApiClient({ base: HN_TEST_BASE, cacheTtl: 60 });
+        const api = createHnApiClient({ base: HN_TEST_BASE, cacheTTL: 60 });
 
         expect((await api.listStoryIds('top')).source).toBe('network');
         expect((await api.listStoryIds('top')).source).toBe('cache');

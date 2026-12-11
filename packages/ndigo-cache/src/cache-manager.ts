@@ -77,7 +77,7 @@ export interface CacheManagerOptions {
  * ```ts
  * import { MemoryCacheManager } from '@ndigo/cache';
  *
- * const manager = new MemoryCacheManager({ defaults: { defaultTtl: 30_000 } });
+ * const manager = new MemoryCacheManager({ defaults: { defaultTTL: 30_000 } });
  * const cache = manager.getCache<string>('users');
  * await cache.set('u:1', 'Ada');
  *
@@ -111,7 +111,7 @@ export class MemoryCacheManager implements CacheManager {
      *
      * @example
      * ```ts
-     * const manager = new MemoryCacheManager({ defaults: { defaultTtl: 30_000 } });
+     * const manager = new MemoryCacheManager({ defaults: { defaultTTL: 30_000 } });
      * const cache = manager.getCache<string>('users');
      * await cache.set('u:1', 'alice');
      * ```

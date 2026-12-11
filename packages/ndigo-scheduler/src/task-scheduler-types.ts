@@ -48,7 +48,7 @@ export interface ScheduledTaskDefinition {
      * Lock lease duration (ms). Must cover the whole run — a lease that
      * lapses mid-run lets another node take over (at-least-once posture).
      */
-    readonly lockTtlMs?: number;
+    readonly lockTTLMs?: number;
     /**
      * Executes the task once.
      */

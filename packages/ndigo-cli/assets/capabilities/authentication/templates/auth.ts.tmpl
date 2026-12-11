@@ -59,7 +59,7 @@ export function buildAuthComponents(): AuthComponents {
         userStore,
         passwordEncoder,
         sessionStore,
-        sessionTtlMs: SESSION_TTL_MS,
+        sessionTTLMs: SESSION_TTL_MS,
     });
     const authServer = new AuthServer().register(adapter);
     return { passwordEncoder, userStore, sessionStore, adapter, authServer };

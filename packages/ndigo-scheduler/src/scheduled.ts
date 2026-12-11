@@ -41,19 +41,19 @@ const lockNamePattern = /^[A-Za-z0-9._:-]+$/;
 
 /**
  * Normalizes and validates the lock options shared by both spec
- * forms: `lock`, `lockWait`, `lockWaitStep`, `lockTtl`.
+ * forms: `lock`, `lockWait`, `lockWaitStep`, `lockTTL`.
  *
  * @param spec - The raw spec object (unknown-typed via narrowing).
  * @returns The normalized lock fields; absent when `lock` is absent.
  * @throws On a malformed lock name or duration.
  */
-function resolveLockFields(spec: { lock?: unknown; lockWait?: unknown; lockWaitStep?: unknown; lockTtl?: unknown }): {
+function resolveLockFields(spec: { lock?: unknown; lockWait?: unknown; lockWaitStep?: unknown; lockTTL?: unknown }): {
     lockKey?: string;
     lockWaitMs?: number;
     lockWaitStepMs?: number;
-    lockTtlMs?: number;
+    lockTTLMs?: number;
 } {
-    const { lock, lockWait, lockWaitStep, lockTtl } = spec;
+    const { lock, lockWait, lockWaitStep, lockTTL } = spec;
     if (lock === undefined) {
         return {};
     }
@@ -66,7 +66,7 @@ function resolveLockFields(spec: { lock?: unknown; lockWait?: unknown; lockWaitS
         ...(lockWaitStep !== undefined
             ? { lockWaitStepMs: parseDurationValue(lockWaitStep, 'lockWaitStep', { positive: true }) }
             : {}),
-        ...(lockTtl !== undefined ? { lockTtlMs: parseDurationValue(lockTtl, 'lockTtl', { positive: true }) } : {}),
+        ...(lockTTL !== undefined ? { lockTTLMs: parseDurationValue(lockTTL, 'lockTTL', { positive: true }) } : {}),
     };
 }
 

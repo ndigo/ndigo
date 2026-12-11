@@ -286,7 +286,7 @@ export class ScheduleRegistry implements AsyncDestroyable {
                 lockKey: raw.lockKey,
                 lockWaitMs: raw.lockWaitMs,
                 lockWaitStepMs: raw.lockWaitStepMs,
-                lockTtlMs: raw.lockTtlMs,
+                lockTTLMs: raw.lockTTLMs,
                 run: () => (method as Function).call(owner),
             };
             scheduler.register(instrumentTask(definition));

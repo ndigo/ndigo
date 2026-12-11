@@ -67,7 +67,7 @@ function adapter(store: LibSQLSessionStore): CredentialsAuthAdapter {
         ]),
         passwordEncoder: encoder,
         sessionStore: store,
-        sessionTtlMs: 60_000,
+        sessionTTLMs: 60_000,
     });
 }
 

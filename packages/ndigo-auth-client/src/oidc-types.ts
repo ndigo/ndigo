@@ -136,7 +136,7 @@ export interface OIDCAdapterConfig {
     /** Maximum accepted size of discovery/JWKS responses (default 1 MiB). */
     maxResponseBytes?: number;
     /** Pending authorization-request lifetime in ms (default 10 minutes). */
-    authorizationTtlMs?: number;
+    authorizationTTLMs?: number;
     /**
      * Persistence seam for pending authorization requests (`state`, `nonce`,
      * PKCE verifier) between the redirect and the callback. Defaults to an

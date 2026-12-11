@@ -28,7 +28,7 @@ describe('mode 2 — expired access token and the refresh flow', () => {
     let harness: MockHarness;
 
     beforeAll(async () => {
-        harness = await bootMockPlayground({ jwtAccessTtlMs: ACCESS_TTL_MS });
+        harness = await bootMockPlayground({ jwtAccessTTLMs: ACCESS_TTL_MS });
     });
 
     afterAll(() => {

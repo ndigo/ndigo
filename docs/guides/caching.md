@@ -23,7 +23,7 @@ Some work is expensive and repeatable: a database query, a remote API call, a de
 ```ts
 import { MemoryCache, MemoryCacheManager, CacheMiss } from '@ndigo/cache';
 
-const cache = new MemoryCache<string>({ defaultTtl: 60_000, maxSize: 1_000 });
+const cache = new MemoryCache<string>({ defaultTTL: 60_000, maxSize: 1_000 });
 
 await cache.set('greeting', 'hello', 30_000); // per-entry TTL overrides the default
 const value = await cache.get('greeting');
@@ -201,7 +201,7 @@ import { RedisCacheManager } from '@ndigo/redis/cache';
 const manager = new RedisCacheManager({
     url: process.env.REDIS_URL!,
     namespace: 'catalog-app:production',
-    defaults: { defaultTtl: 60_000 },
+    defaults: { defaultTTL: 60_000 },
 });
 await manager.connect();
 const catalog = manager.getCache('catalog'); // local synchronous handle lookup

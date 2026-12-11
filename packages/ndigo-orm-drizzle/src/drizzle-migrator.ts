@@ -131,7 +131,7 @@ export interface MigrateOptions {
      * over. Set it above the longest single migration, or a migration that
      * outlives the lease can be retried by a second runner.
      */
-    lockTtlMs?: number;
+    lockTTLMs?: number;
 }
 
 /**
@@ -205,7 +205,7 @@ const DEFAULT_LOCK_TTL_MS = 60_000;
  * migration, and a crashed holder's lease simply expires, so the next acquirer
  * takes over. The lease is renewed around every applied migration, so it
  * stays held while a run makes progress; a single migration that outlives the
- * lease TTL can still be retaken, so `lockTtlMs` must exceed the longest one.
+ * lease TTL can still be retaken, so `lockTTLMs` must exceed the longest one.
  *
  * @example
  * ```ts
@@ -266,7 +266,7 @@ export class DrizzleMigrator {
         await this.#dataSource.client.execute(LOCK_DDL);
 
         const holder = `${process.pid}:${randomUUID()}`;
-        const ttlMs = validateLockTtl(options.lockTtlMs) ?? DEFAULT_LOCK_TTL_MS;
+        const ttlMs = validateLockTTL(options.lockTTLMs) ?? DEFAULT_LOCK_TTL_MS;
         await this.#acquireLease(holder, ttlMs);
         try {
             // The journal upgrade writes (ALTER TABLE on an old journal) and
@@ -544,13 +544,13 @@ function validateTo(to: number | undefined): number | undefined {
  * @param ttlMs - The requested lease duration in milliseconds.
  * @returns The validated duration, or `undefined`.
  */
-function validateLockTtl(ttlMs: number | undefined): number | undefined {
+function validateLockTTL(ttlMs: number | undefined): number | undefined {
     if (ttlMs === undefined) {
         return undefined;
     }
     if (!Number.isInteger(ttlMs) || ttlMs <= 0) {
         throw new IllegalStateError(
-            `DrizzleMigrator: lockTtlMs must be a positive integer, got ${JSON.stringify(ttlMs)}`
+            `DrizzleMigrator: lockTTLMs must be a positive integer, got ${JSON.stringify(ttlMs)}`
         );
     }
     return ttlMs;

@@ -43,7 +43,7 @@ export class ConduitAuth {
             audience: 'conduit-api',
             algorithm: 'HS256',
             secret,
-            accessTokenTtlMs: 24 * 60 * 60 * 1000,
+            accessTokenTTLMs: 24 * 60 * 60 * 1000,
         });
     }
 

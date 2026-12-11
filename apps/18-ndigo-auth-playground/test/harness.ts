@@ -33,7 +33,7 @@ export interface HarnessOptions {
     /** Emit the session cookie without `Secure` (the `AUTH_COOKIE_SECURE=false` mode). */
     readonly cookieSecure?: boolean;
     /** Access-token lifetime override in milliseconds. */
-    readonly jwtAccessTtlMs?: number;
+    readonly jwtAccessTTLMs?: number;
     /** Disable the embedded issuer (`OIDC_ENABLED=false`). */
     readonly oidcEnabled?: boolean;
     /** Start the embedded issuer on its own listener (real-server harness only). */
@@ -94,8 +94,8 @@ function applyEnv(
     process.env[SESSION_DB_URL_ENV] = sessionDbUrl;
     process.env['AUTH_COOKIE_SECURE'] = options.cookieSecure === false ? 'false' : 'true';
     process.env['OIDC_ENABLED'] = options.oidcEnabled === false ? 'false' : 'true';
-    if (options.jwtAccessTtlMs !== undefined) {
-        process.env['JWT_ACCESS_TTL_MS'] = String(options.jwtAccessTtlMs);
+    if (options.jwtAccessTTLMs !== undefined) {
+        process.env['JWT_ACCESS_TTL_MS'] = String(options.jwtAccessTTLMs);
     }
     if (port !== null) {
         process.env['PORT'] = String(port);

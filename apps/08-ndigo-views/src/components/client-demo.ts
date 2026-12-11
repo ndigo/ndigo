@@ -95,7 +95,7 @@ export class ClientDemoComponent extends HTMLElement {
             headers: { Authorization: 'Bearer demo' },
             interceptors: [
                 new RetryOnOfflineHTTPInterceptor(),
-                new CacheHTTPInterceptor({ defaultTtl: 60_000 }),
+                new CacheHTTPInterceptor({ defaultTTL: 60_000 }),
                 // Browser→server journey: the active component span (see
                 // #load) is injected as `traceparent`; ndigo-api's
                 // HTTPServerInstrumentation continues the trace.

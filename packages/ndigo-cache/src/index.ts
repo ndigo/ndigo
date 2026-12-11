@@ -8,7 +8,7 @@
  * ```ts
  * import { MemoryCache } from '@ndigo/cache';
  *
- * const cache = new MemoryCache<number>({ defaultTtl: 60_000, maxSize: 100 });
+ * const cache = new MemoryCache<number>({ defaultTTL: 60_000, maxSize: 100 });
  * cache.set('user:1', 42);
  *
  * console.log(cache.get('user:1')); // 42

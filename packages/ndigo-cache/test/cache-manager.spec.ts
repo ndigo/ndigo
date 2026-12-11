@@ -16,7 +16,7 @@ describe('MemoryCacheManager', () => {
     test('applies manager defaults to auto-created caches', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         try {
-            const manager = new MemoryCacheManager({ defaults: { defaultTtl: 5_000 } });
+            const manager = new MemoryCacheManager({ defaults: { defaultTTL: 5_000 } });
             const cache = manager.getCache<string>('ttl');
             await cache.set('k', 'v');
             expect(await cache.get('k')).toBe('v');

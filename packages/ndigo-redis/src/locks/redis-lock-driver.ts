@@ -99,7 +99,7 @@ return -1`;
  * @param ttlMs - The lease duration in milliseconds.
  * @throws When the value is not a finite positive number.
  */
-function requireTtl(ttlMs: number): void {
+function requireTTL(ttlMs: number): void {
     if (Number.isFinite(ttlMs) && ttlMs > 0) {
         return;
     }
@@ -214,7 +214,7 @@ export class RedisLockDriver implements LockDriver {
      */
     async acquire(key: string, options: { ttlMs: number }): Promise<LockHandle | null> {
         this.#assertOpen();
-        requireTtl(options.ttlMs);
+        requireTTL(options.ttlMs);
         if (key.length === 0 || key.includes(' ')) {
             throw new FrameworkError('RedisLockDriver: lock key must be a non-empty space-free string');
         }
@@ -254,7 +254,7 @@ export class RedisLockDriver implements LockDriver {
             },
             renew: async (ttlMs: number): Promise<boolean> => {
                 closed();
-                requireTtl(ttlMs);
+                requireTTL(ttlMs);
                 const next = Date.now() + ttlMs;
                 return this.#connection.run(async (client) => {
                     const reply: unknown = await client.eval(RENEW_SCRIPT, {

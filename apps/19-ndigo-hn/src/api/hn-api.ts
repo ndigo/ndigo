@@ -299,7 +299,7 @@ export interface CreateHNAPIClientOptions {
     /** Snapshot storage; defaults to `localStorage`-backed. */
     snapshots?: SnapshotStore;
     /** Response-cache TTL (`CacheHTTPInterceptor`). */
-    cacheTtl?: number;
+    cacheTTL?: number;
     /** Offline retry cadence (`RetryOnOfflineHTTPInterceptor`). */
     retryInterval?: number;
     /** Custom Fetch (tests). */
@@ -345,7 +345,7 @@ export function createHnApiClient(options: CreateHNAPIClientOptions = {}): HNAPI
     const base = provided.endsWith('/') ? provided : `${provided}/`;
     const { http, networkCalls } = createHnHttp({
         base,
-        ...(options.cacheTtl === undefined ? {} : { cacheTtl: options.cacheTtl }),
+        ...(options.cacheTTL === undefined ? {} : { cacheTTL: options.cacheTTL }),
         ...(options.retryInterval === undefined ? {} : { retryInterval: options.retryInterval }),
         ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
     });

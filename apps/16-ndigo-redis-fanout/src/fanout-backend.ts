@@ -100,7 +100,7 @@ export class FanoutBackend extends AsApplicationContextAware(Object) {
             this.#connection = undefined;
             this.#redisCache = undefined;
             this.fanout = undefined;
-            this.cacheManager = new MemoryCacheManager({ defaults: { defaultTtl: CACHE_TTL_MS } });
+            this.cacheManager = new MemoryCacheManager({ defaults: { defaultTTL: CACHE_TTL_MS } });
         } else {
             this.mode = 'redis';
             // The publisher is borrowed by the fan-out (the fan-out never closes
@@ -116,7 +116,7 @@ export class FanoutBackend extends AsApplicationContextAware(Object) {
             this.#redisCache = new RedisCacheManager({
                 url,
                 namespace: this.namespace,
-                defaults: { defaultTtl: CACHE_TTL_MS },
+                defaults: { defaultTTL: CACHE_TTL_MS },
             });
             this.cacheManager = this.#redisCache;
         }

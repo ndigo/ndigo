@@ -441,10 +441,10 @@ describe('the migration lease', () => {
         const { migrator } = freshMigrator();
         const migration: Migration = { version: 1, description: 'x', up: () => {} };
 
-        for (const lockTtlMs of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+        for (const lockTTLMs of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
             // oxlint-disable-next-line no-await-in-loop -- each invalid TTL must reject in turn; the loop is the assertion.
-            await expect(migrator.migrate([migration], { lockTtlMs })).rejects.toThrow(
-                /lockTtlMs must be a positive integer/
+            await expect(migrator.migrate([migration], { lockTTLMs })).rejects.toThrow(
+                /lockTTLMs must be a positive integer/
             );
         }
         expect((await migrator.status([migration]))[0].state).toBe('pending');

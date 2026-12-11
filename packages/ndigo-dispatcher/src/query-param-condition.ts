@@ -211,6 +211,9 @@ export class QueryParamCondition extends AbstractRouteCondition<QueryParamCondit
      * @returns This condition, or `null`.
      */
     match(route: Route): QueryParamCondition | null {
+        if (this.expressions.size === 0) {
+            return this;
+        }
         for (const expression of this.expressions) {
             if (!expression.match(route)) {
                 return null;

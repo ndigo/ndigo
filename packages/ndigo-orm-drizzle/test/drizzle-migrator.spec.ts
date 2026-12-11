@@ -1,7 +1,8 @@
 /**
  */
 import '@tsmetadata/polyfill';
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
+import type { InArgs, InStatement, ResultSet } from '@libsql/client';
 import { entity as entityDecorator, generatedColumn, primaryColumn, column } from '@ndigo/orm';
 
 // Spec-side type wrapper; runtime-identical to the production `entity` decorator.
@@ -339,6 +340,44 @@ describe('checksum verification', () => {
         const journal = await ds.client.execute('SELECT checksum FROM "_ndigo_migrations" WHERE version = 1');
         expect((journal.rows as Record<string, unknown>[])[0].checksum).toBe('aa'.repeat(32));
     });
+
+    test('a losing duplicate-column upgrade is tolerated once the column exists', async () => {
+        const { ds, migrator } = freshMigrator();
+        await ds.client.execute(
+            `CREATE TABLE IF NOT EXISTS "_ndigo_migrations" (
+              version INTEGER PRIMARY KEY,
+              description TEXT NOT NULL,
+              applied_at TEXT NOT NULL
+            )`
+        );
+        const realExecute = ds.client.execute.bind(ds.client) as (
+            statement: InStatement | string,
+            args?: InArgs
+        ) => Promise<ResultSet>;
+        let injected = false;
+        vi.spyOn(ds.client, 'execute').mockImplementation(((statement: InStatement | string, args?: InArgs) => {
+            const sql = typeof statement === 'string' ? statement : statement.sql;
+            if (!injected && sql.startsWith('ALTER TABLE "_ndigo_migrations"')) {
+                injected = true;
+                // The other runner wins the ALTER, then this runner's
+                // duplicate-column error arrives: the column is already there.
+                return realExecute(statement, args).then(() => {
+                    throw new Error('SQLITE_ERROR: duplicate column name: checksum');
+                });
+            }
+            return realExecute(statement, args);
+        }) as typeof ds.client.execute);
+
+        await expect(migrator.migrate([body])).resolves.toBeUndefined();
+    });
+
+    test('plan fails on checksum drift exactly like migrate', async () => {
+        const { migrator } = freshMigrator();
+        await migrator.migrate([body]);
+
+        const drifted = { ...body, checksum: 'bb'.repeat(32) };
+        await expect(migrator.plan([drifted])).rejects.toThrow(/checksum drift on migration 1/);
+    });
 });
 
 describe('the migration lease', () => {
@@ -396,6 +435,37 @@ describe('the migration lease', () => {
 
         const rows = await ds.client.execute('SELECT holder FROM "_ndigo_migration_locks" WHERE id = 1');
         expect(rows.rows).toHaveLength(0);
+    });
+
+    test('a non-positive or non-integer lease TTL fails loud before acquiring', async () => {
+        const { migrator } = freshMigrator();
+        const migration: Migration = { version: 1, description: 'x', up: () => {} };
+
+        for (const lockTtlMs of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+            // oxlint-disable-next-line no-await-in-loop -- each invalid TTL must reject in turn; the loop is the assertion.
+            await expect(migrator.migrate([migration], { lockTtlMs })).rejects.toThrow(
+                /lockTtlMs must be a positive integer/
+            );
+        }
+        expect((await migrator.status([migration]))[0].state).toBe('pending');
+    });
+
+    test('a takeover during a migration aborts the run after it', async () => {
+        const { migrator } = freshMigrator();
+        const migration: Migration = {
+            version: 1,
+            description: 'slow',
+            up: async (context) => {
+                await context.execute('CREATE TABLE "slow" ("id" INTEGER)');
+                // Another runner takes over mid-migration: expire the lease
+                // and steal the holder id behind this run's back.
+                await context.execute(
+                    `UPDATE "_ndigo_migration_locks" SET holder = 'thief', expires_at = '2020-01-01T00:00:00.000Z' WHERE id = 1`
+                );
+            },
+        };
+
+        await expect(migrator.migrate([migration])).rejects.toThrow(/lost the migration lease/);
     });
 });
 

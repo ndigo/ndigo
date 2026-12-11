@@ -8,7 +8,7 @@ import type { Client, InValue } from '@libsql/client';
 import { Constructable, FrameworkError } from '@ndigo/core';
 import { getEntityMetadata, isEntity } from '@ndigo/orm';
 import type { EntityMetadata } from '@ndigo/orm';
-import { Page, PageRequest, SortOrder, validatePageRequest } from '@ndigo/orm';
+import { DEFAULT_MAX_PAGE_SIZE, Page, PageRequest, SortOrder, validatePageRequest } from '@ndigo/orm';
 import { mapRowToEntity } from './_drizzle-entity-mapper';
 import { DrizzleDataSource } from './drizzle-data-source';
 
@@ -148,8 +148,11 @@ export class DrizzleEntityQueries {
                 `findAllWhere: condition column names must be declared entity columns on '${meta.entityName}'`
             );
         }
-        if (options.limit !== undefined && (!Number.isInteger(options.limit) || options.limit < 0)) {
-            throw new FrameworkError('findAllWhere: limit must be a non-negative integer');
+        if (
+            options.limit !== undefined &&
+            (!Number.isInteger(options.limit) || options.limit < 0 || options.limit > DEFAULT_MAX_PAGE_SIZE)
+        ) {
+            throw new FrameworkError(`findAllWhere: limit must be an integer between 0 and ${DEFAULT_MAX_PAGE_SIZE}`);
         }
 
         const where =

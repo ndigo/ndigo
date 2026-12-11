@@ -37,11 +37,25 @@ export interface SortOrder {
 export interface PageRequest {
     /** 1-based page index. */
     page: number;
-    /** Positive page size. */
+    /** Positive page size, capped by {@link DEFAULT_MAX_PAGE_SIZE} unless the caller raises the bound. */
     size: number;
     /** Multi-key sort clauses. */
     sort?: SortOrder[];
 }
+
+/**
+ * The default upper bound for a page size: 1000 rows.
+ *
+ * A request-derived page size is untrusted input; an unbounded `LIMIT`
+ * materializes that many rows in memory. Backends pass a different bound as
+ * the third argument when they need one.
+ *
+ * @example
+ * ```ts
+ * console.log(DEFAULT_MAX_PAGE_SIZE); // 1000
+ * ```
+ */
+export const DEFAULT_MAX_PAGE_SIZE = 1000;
 
 /** A page of results with its totals. Pages beyond the last one yield empty content. *
  * @example
@@ -63,24 +77,34 @@ export interface Page<T> {
 }
 
 /**
- * Validates a page request: positive integer page/size, legal sort
- * directions, and sort properties restricted to an allowlist (entity column
- * field names) so backends can interpolate them safely into SQL.
+ * Validates a page request: positive integer page/size, a bounded size,
+ * legal sort directions, and sort properties restricted to an allowlist
+ * (entity column field names) so backends can interpolate them safely into
+ * SQL.
  *
  * @param request - The request to validate.
  * @param allowedProperties - The entity field names sort properties may name.
+ * @param maxSize - The largest accepted page size; defaults to
+ *   {@link DEFAULT_MAX_PAGE_SIZE}.
  *
  * @example
  * ```ts
  * validatePageRequest({ page: 1, size: 20, sort: [{ property: 'name' }] }, new Set(['name']));
  * ```
  */
-export function validatePageRequest(request: PageRequest, allowedProperties: Set<string>): void {
+export function validatePageRequest(
+    request: PageRequest,
+    allowedProperties: Set<string>,
+    maxSize: number = DEFAULT_MAX_PAGE_SIZE
+): void {
     if (!Number.isInteger(request.page) || request.page < 1) {
         throw new FrameworkError(`PageRequest: page must be a positive integer, got ${request.page}`);
     }
     if (!Number.isInteger(request.size) || request.size < 1) {
         throw new FrameworkError(`PageRequest: size must be a positive integer, got ${request.size}`);
+    }
+    if (request.size > maxSize) {
+        throw new FrameworkError(`PageRequest: size must be at most ${maxSize}, got ${request.size}`);
     }
     for (const sort of request.sort ?? []) {
         const direction = sort.direction ?? 'asc';

@@ -37,6 +37,9 @@ const ENDPOINT_PATHS: Record<string, string> = Object.freeze({
  * section is present: the two pre-existing endpoints stay
  * served, everything new is opt-in.
  *
+ * The endpoints carry no built-in authentication: guard them before enabling
+ * `/env`, `/loggers`, or `/configprops` on a reachable interface.
+ *
  * @example
  * ```ts
  * const exposure: readonly string[] = DEFAULT_EXPOSURE; // ['health', 'metrics']

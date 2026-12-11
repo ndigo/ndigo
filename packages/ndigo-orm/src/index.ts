@@ -99,4 +99,4 @@ export type { Page, PageRequest, SortDirection, SortOrder } from './page';
 
 // Context tokens
 export * from './context-tokens';
-export { pageFromAll, sortComparator, validatePageRequest } from './page';
+export { DEFAULT_MAX_PAGE_SIZE, pageFromAll, sortComparator, validatePageRequest } from './page';

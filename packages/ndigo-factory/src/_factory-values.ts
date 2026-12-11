@@ -4,6 +4,12 @@
  * This layer owns managed values (instances, constructors, and their creation
  * order); lifecycle orchestration lives in `_factory-lifecycle.ts` and scopes
  * in `_factory-scopes.ts`.
+ *
+ * Size note: the `AbstractFactoryValues` class stays above the 300-line
+ * target on purpose. It is one cohesive layer over private state shared by
+ * every method (the instance maps, creation ordinals, and parent link);
+ * splitting it would mean extracting collaborators that all need that same
+ * state, a redesign of the factory inheritance chain rather than a cleanup.
  */
 import {
     likeEnumerable,

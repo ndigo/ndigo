@@ -13,6 +13,16 @@ import { mapRowToEntity } from './_drizzle-entity-mapper';
 import { DrizzleDataSource } from './drizzle-data-source';
 
 /**
+ * Maximum bind values per `IN (…)` statement.
+ *
+ * SQLite's historical `SQLITE_MAX_VARIABLE_NUMBER` default is 999 and some
+ * libSQL builds keep a low limit, so a large eager-load batch can otherwise
+ * fail with "too many SQL variables". 500 leaves headroom for any additional
+ * parameters and keeps the statement text moderate.
+ */
+export const IN_LIST_CHUNK_SIZE = 500;
+
+/**
  * Executes the entity manager's read queries against one data source
  * connection.
  *
@@ -206,7 +216,11 @@ export class DrizzleEntityQueries {
 
     /**
      * Selects every row whose column value is in the given set. Used by the
-     * relation loader to batch join-key lookups into one query.
+     * relation loader to batch join-key lookups.
+     *
+     * Large key sets are queried in chunks of {@link IN_LIST_CHUNK_SIZE} so a
+     * batch can never exceed the backend's bind-parameter limit; the rows of
+     * every chunk are concatenated in key order.
      *
      * @param table - The quoted entity table name.
      * @param column - The quoted column name.
@@ -214,6 +228,23 @@ export class DrizzleEntityQueries {
      * @returns The matching raw rows.
      */
     async selectByColumnIn(table: string, column: string, values: unknown[]): Promise<Array<Record<string, unknown>>> {
+        if (values.length === 0) {
+            return [];
+        }
+        if (values.length <= IN_LIST_CHUNK_SIZE) {
+            return this.#selectIn(table, column, values);
+        }
+
+        const rows: Array<Record<string, unknown>> = [];
+        for (let offset = 0; offset < values.length; offset += IN_LIST_CHUNK_SIZE) {
+            // oxlint-disable-next-line no-await-in-loop -- chunks run in order on one shared connection; concatenation keeps a stable row order.
+            rows.push(...(await this.#selectIn(table, column, values.slice(offset, offset + IN_LIST_CHUNK_SIZE))));
+        }
+        return rows;
+    }
+
+    /** Executes one `IN (…)` select for at most {@link IN_LIST_CHUNK_SIZE} values. */
+    async #selectIn(table: string, column: string, values: unknown[]): Promise<Array<Record<string, unknown>>> {
         const placeholders = values.map(() => '?').join(', ');
         const result = await this.#client.execute(
             `SELECT * FROM "${table}" WHERE "${column}" IN (${placeholders})`,

@@ -5,9 +5,9 @@
  * against declared checksums. Applied outside any explicit transaction (see
  * {@link Migration.up} for the `batch()` constraint).
  */
-import { randomUUID } from 'node:crypto';
 import type { InValue } from '@libsql/client';
 import { compareBy, numberComparator, IllegalStateError } from '@ndigo/core';
+import { DEFAULT_LOCK_TTL_MS, LOCK_DDL, MigrationLease, validateLockTTL } from './_migration-lease';
 
 import { DrizzleDataSource } from './drizzle-data-source';
 
@@ -177,17 +177,6 @@ const JOURNAL_DDL = `CREATE TABLE IF NOT EXISTS "${JOURNAL_TABLE}" (
   checksum TEXT
 )`;
 
-const LOCK_TABLE = '_ndigo_migration_locks';
-
-const LOCK_DDL = `CREATE TABLE IF NOT EXISTS "${LOCK_TABLE}" (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  holder TEXT NOT NULL,
-  expires_at TEXT NOT NULL
-)`;
-
-/** The default lease duration for the migration lock. */
-const DEFAULT_LOCK_TTL_MS = 60_000;
-
 /**
  * Journaled, forward-only schema migration runner.
  *
@@ -206,6 +195,10 @@ const DEFAULT_LOCK_TTL_MS = 60_000;
  * takes over. The lease is renewed around every applied migration, so it
  * stays held while a run makes progress; a single migration that outlives the
  * lease TTL can still be retaken, so `lockTTLMs` must exceed the longest one.
+ *
+ * Size note: the lease itself lives in `_migration-lease.ts`; what remains
+ * here is the public runner surface (types, migrate/plan/status, journal IO),
+ * kept in one file as the package's migration contract.
  *
  * @example
  * ```ts
@@ -265,9 +258,9 @@ export class DrizzleMigrator {
         const target = validateTo(options.to);
         await this.#dataSource.client.execute(LOCK_DDL);
 
-        const holder = `${process.pid}:${randomUUID()}`;
         const ttlMs = validateLockTTL(options.lockTTLMs) ?? DEFAULT_LOCK_TTL_MS;
-        await this.#acquireLease(holder, ttlMs);
+        const lease = new MigrationLease(this.#dataSource, ttlMs);
+        await lease.acquire();
         try {
             // The journal upgrade writes (ALTER TABLE on an old journal) and
             // the applied-set read happen under the lease, so two first
@@ -286,14 +279,14 @@ export class DrizzleMigrator {
                 // renewal before extends it over the migration about to run,
                 // and the one after reports a takeover that happened during.
                 // oxlint-disable-next-line no-await-in-loop -- the lease renews around the migration it covers; ordering is the point.
-                await this.#renewLease(holder, ttlMs);
+                await lease.renew();
                 // oxlint-disable-next-line no-await-in-loop -- migrations apply in ascending order and share schema state; parallel application would race.
                 await this.#apply(migration);
                 // oxlint-disable-next-line no-await-in-loop -- the lease renews around the migration it covers; ordering is the point.
-                await this.#renewLease(holder, ttlMs);
+                await lease.renew();
             }
         } finally {
-            await this.#releaseLease(holder);
+            await lease.release();
         }
     }
 
@@ -452,70 +445,6 @@ export class DrizzleMigrator {
             ] as InValue[]
         );
     }
-
-    /**
-     * Takes the migration lease, or fails loud when another holder owns it.
-     * The expired-lease clear and the insert are separate autocommit
-     * statements, but the insert itself is atomic (SQLite single-writer), so
-     * exactly one contender wins.
-     *
-     * @param holder - The lease holder id (pid + random uuid).
-     * @param ttlMs - The lease duration.
-     */
-    async #acquireLease(holder: string, ttlMs: number): Promise<void> {
-        const now = new Date().toISOString();
-        await this.#dataSource.client.execute(`DELETE FROM "${LOCK_TABLE}" WHERE id = 1 AND expires_at <= ?`, [
-            now,
-        ] as InValue[]);
-        await this.#dataSource.client.execute(
-            `INSERT INTO "${LOCK_TABLE}" (id, holder, expires_at) VALUES (1, ?, ?) ON CONFLICT(id) DO NOTHING`,
-            [holder, new Date(Date.now() + ttlMs).toISOString()] as InValue[]
-        );
-        const rows = await this.#dataSource.client.execute(
-            `SELECT holder, expires_at FROM "${LOCK_TABLE}" WHERE id = 1`
-        );
-        const row = (rows.rows as Record<string, unknown>[])[0];
-        if (row === undefined || row.holder !== holder) {
-            throw new IllegalStateError(
-                `DrizzleMigrator: another migration run holds the lease ` +
-                    `(holder ${String(row?.holder ?? '<none>')}, expires ${String(row?.expires_at ?? '<unknown>')}). ` +
-                    'Only one migrator runs at a time; wait for the holder to finish or for its lease to expire.'
-            );
-        }
-    }
-
-    /**
-     * Extends the lease after each applied migration. Losing the lease
-     * (expiry + takeover by another acquirer) aborts the run — the successor
-     * will re-run pending migrations idempotently.
-     *
-     * @param holder - The lease holder id.
-     * @param ttlMs - The new lease duration.
-     */
-    async #renewLease(holder: string, ttlMs: number): Promise<void> {
-        const result = await this.#dataSource.client.execute(
-            `UPDATE "${LOCK_TABLE}" SET expires_at = ? WHERE id = 1 AND holder = ?`,
-            [new Date(Date.now() + ttlMs).toISOString(), holder] as InValue[]
-        );
-        if (result.rowsAffected === 0) {
-            throw new IllegalStateError(
-                `DrizzleMigrator: lost the migration lease (holder ${holder}) — another run took over after expiry. ` +
-                    'Pending migrations are idempotent to re-run; fix the lease contention and start again.'
-            );
-        }
-    }
-
-    /**
-     * Releases the lease when the run ends (success, failure, or abort) —
-     * only if this holder still owns it.
-     *
-     * @param holder - The lease holder id.
-     */
-    async #releaseLease(holder: string): Promise<void> {
-        await this.#dataSource.client.execute(`DELETE FROM "${LOCK_TABLE}" WHERE id = 1 AND holder = ?`, [
-            holder,
-        ] as InValue[]);
-    }
 }
 
 /**
@@ -534,26 +463,6 @@ function validateTo(to: number | undefined): number | undefined {
         );
     }
     return to;
-}
-
-/**
- * Validates the lease duration: a positive integer, or `undefined` for the
- * default. A zero, negative, fractional, or non-finite TTL would make the
- * lease expire immediately and defeat the one-runner-at-a-time guarantee.
- *
- * @param ttlMs - The requested lease duration in milliseconds.
- * @returns The validated duration, or `undefined`.
- */
-function validateLockTTL(ttlMs: number | undefined): number | undefined {
-    if (ttlMs === undefined) {
-        return undefined;
-    }
-    if (!Number.isInteger(ttlMs) || ttlMs <= 0) {
-        throw new IllegalStateError(
-            `DrizzleMigrator: lockTTLMs must be a positive integer, got ${JSON.stringify(ttlMs)}`
-        );
-    }
-    return ttlMs;
 }
 
 function orderedMigrations(migrations: Migration[]): Migration[] {

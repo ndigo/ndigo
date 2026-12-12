@@ -123,7 +123,9 @@ export class RouteRegistry {
      * @param context - The application context for resolving the Router.
      */
     scanSources(sources: Iterable<Function>, context: Registry): void {
-        for (const source of sources) {
+        // A controller can arrive twice (builder source and @entry); scanning
+        // it twice would trip the duplicate-key guard, so de-duplicate first.
+        for (const source of new Set(sources)) {
             this.#scanClass(source, context);
         }
     }
@@ -136,8 +138,17 @@ export class RouteRegistry {
      *   other (the later one wins with no diagnostic).
      */
     #addDef(mergedPath: string, dottedKey: string, context: Registry): void {
-        if (this.#defs.has(dottedKey)) {
-            throw new IllegalStateError(`Duplicate route key '${dottedKey}' for pattern '${mergedPath}'`);
+        const existing = this.#defs.get(dottedKey);
+        if (existing !== undefined) {
+            // The same pattern under the same key is an identical definition:
+            // a re-scan or a GET+POST pair on one path must stay a no-op. Only
+            // a different pattern claiming the key is a real collision.
+            if (existing.pattern === mergedPath) {
+                return;
+            }
+            throw new IllegalStateError(
+                `Duplicate route key '${dottedKey}' for pattern '${mergedPath}' (already '${existing.pattern}')`
+            );
         }
         const def = new RouteDefinition(mergedPath, context);
         this.#defs.set(dottedKey, def);

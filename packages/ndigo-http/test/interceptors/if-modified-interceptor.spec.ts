@@ -62,6 +62,36 @@ describe('IfModifiedHTTPInterceptor', () => {
         expect(testInterceptor?.lastModifiedSpy).toHaveBeenCalled();
     });
 
+    test('it should not cache validators from an error response', async () => {
+        const interceptor = new IfModifiedHTTPInterceptor();
+        const okResponse = new Response(null, { status: 200, headers: { ETag: '"v1"' } });
+        Object.defineProperty(okResponse, 'url', { value: 'https://api.example.com/orders' });
+        await interceptor.postResponse(okResponse, { ifModified: true } as IfModifiedInit);
+
+        const errorResponse = new Response(null, { status: 500, headers: { ETag: '"dead"' } });
+        Object.defineProperty(errorResponse, 'url', { value: 'https://api.example.com/orders' });
+        await interceptor.postResponse(errorResponse, { ifModified: true } as IfModifiedInit);
+
+        const settings = { ifModified: true, headers: new Headers() } as IfModifiedInit;
+        interceptor.preInit(new URL('https://api.example.com/orders'), settings);
+
+        expect((settings.headers as Headers).get('If-None-Match')).toBe('"v1"');
+    });
+
+    test('it should replay validators for a canonicalized URL', async () => {
+        const interceptor = new IfModifiedHTTPInterceptor();
+        const response = new Response(null, { status: 200, headers: { ETag: '"v1"' } });
+        // An explicit default port: the browser's Response.url may keep it,
+        // while the request URL normalizes it away.
+        Object.defineProperty(response, 'url', { value: 'https://api.example.com:443/orders' });
+        await interceptor.postResponse(response, { ifModified: true } as IfModifiedInit);
+
+        const settings = { ifModified: true, headers: new Headers() } as IfModifiedInit;
+        interceptor.preInit(new URL('https://api.example.com/orders'), settings);
+
+        expect((settings.headers as Headers).get('If-None-Match')).toBe('"v1"');
+    });
+
     test('it should do nothing if turned off', async () => {
         await http?.request('http://localhost/ifModified', { ifModified: false } as IfModifiedInit);
         await http?.request('http://localhost/ifModified', { ifModified: false } as IfModifiedInit);

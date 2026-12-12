@@ -263,7 +263,10 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
             if (
                 existing.tagName !== undefined &&
                 element.tagName !== undefined &&
-                existing.tagName.toLowerCase() === element.tagName.toLowerCase()
+                existing.tagName.toLowerCase() === element.tagName.toLowerCase() &&
+                // Only a model-aware child re-renders from the assignment; a
+                // plain same-tag element would silently keep the old subtree.
+                'model' in existing
             ) {
                 (existing as ModelAwareElement).model = model;
                 this.listen();

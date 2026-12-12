@@ -122,6 +122,24 @@ export abstract class AbstractWebComponent
     }
 
     /**
+     * Whether `target` is this element or lies inside its light or shadow tree.
+     *
+     * Shadow-tree nodes are not reachable through `this.contains`, and a
+     * closed root is invisible to `this.shadowRoot`, so the cached root is
+     * consulted too.
+     *
+     * @param target - The element to test.
+     * @returns `true` when the element belongs to this component.
+     */
+    #owns(target: Element): boolean {
+        if (target === this || this.contains(target)) {
+            return true;
+        }
+        const root = this.#shadowRoot ?? this.shadowRoot;
+        return root?.contains(target) ?? false;
+    }
+
+    /**
      * Dispatches a delegated event to the appropriate method.
      */
     #dispatchDelegatedEvent(event: Event): void {
@@ -130,9 +148,15 @@ export abstract class AbstractWebComponent
 
         if (!typeMap) return;
 
+        // A shadow-tree event is retargeted to the host by the time it
+        // reaches this listener, so match against the real origin from the
+        // composed path instead of `event.target`.
+        const origin = event.composedPath().find((node): node is Element => node instanceof Element);
+        if (origin === undefined) return;
+
         for (const [selector, methodName] of typeMap.entries()) {
-            const target = (event.target as HTMLElement).closest(selector);
-            if (target && this.contains(target)) {
+            const target = origin.closest(selector);
+            if (target && this.#owns(target)) {
                 const method = (this as Record<string, unknown>)[methodName];
                 if (typeof method === 'function') {
                     method.call(this, event);
@@ -209,12 +233,25 @@ export abstract class AbstractWebComponent
             return this;
         }
 
-        // Handle standard event subscriptions
+        // Handle standard event subscriptions. A method-name listener is
+        // resolved now: leaving the string in place crashed at dispatch time
+        // (`string` is not callable), far from the mistake.
+        let handler: Function | undefined;
+        if (typeof listener === 'string') {
+            const method = (this as Record<string, unknown>)[listener];
+            if (typeof method !== 'function') {
+                throw new TypeError(`Listener '${listener}' is not a method of <${this.tagName.toLowerCase()}>`);
+            }
+            handler = method.bind(this);
+        } else {
+            handler = listener;
+        }
+
         const actualListener = (event: Event) => {
             if (event instanceof CustomEvent) {
-                (listener as Function)?.(event.detail);
+                handler?.(event.detail);
             } else {
-                (listener as Function)?.(event);
+                handler?.(event);
             }
         };
 

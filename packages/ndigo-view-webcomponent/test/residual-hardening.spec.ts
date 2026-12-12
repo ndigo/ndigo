@@ -24,7 +24,7 @@ describe('IframeViewTarget fail-fast (non-iframe host)', () => {
 });
 
 describe('IframeViewTarget load lifecycle', () => {
-    it('settles a pending load on destroy and releases the listener closures', async () => {
+    it('aborts a pending render on destroy instead of hanging', async () => {
         const iframe = document.createElement('iframe');
         document.body.append(iframe);
         const target = new IframeViewTarget(iframe);
@@ -32,16 +32,11 @@ describe('IframeViewTarget load lifecycle', () => {
         // A cross-origin style iframe (no contentDocument in jsdom until load)
         // starts the pending-load path.
         const pending = target.prepare({ path: '/x' } as never);
-        let settled = false;
-        void pending.then(() => {
-            settled = true;
-        });
 
         target.destroy();
-        // The pending promise must not stay pending forever.
-        await Promise.resolve();
-        await Promise.resolve();
-        expect(settled).toBe(true);
+        // destroy() settles the pending load so its closures release; the
+        // resumed render must then abort rather than re-create the target.
+        await expect(pending).rejects.toThrow(/destroyed IframeViewTarget/u);
         iframe.remove();
     });
 

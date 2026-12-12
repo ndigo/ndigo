@@ -94,9 +94,24 @@ const { defineProperty } = Reflect,
         return null;
     },
     getParser = (mediaType: MediaType, parsers: Map<MediaType, ResponseParser> = defaultParsers) => {
-        const type = mediaType;
-        const parser = parsers.get(type);
-        return parser ? parser(type.toString()) : null;
+        const exact = parsers.get(mediaType);
+        if (exact) {
+            return exact(mediaType.toString());
+        }
+        // Content-Types routinely carry parameters (`application/json;
+        // charset=utf-8`) while the default table is keyed by the
+        // parameterless constants. Retry without parameters, rebuilding
+        // `type/subtype[+suffix]` rather than using `baseType` (which drops
+        // the structured-syntax suffix, so a custom `application/problem+json`
+        // parser would stop matching).
+        const withoutParameters = MediaType.for(
+            mediaType.suffix === null ? mediaType.baseType : `${mediaType.baseType}+${mediaType.suffix}`
+        );
+        if (withoutParameters === null) {
+            return null;
+        }
+        const fallback = parsers.get(withoutParameters);
+        return fallback ? fallback(withoutParameters.toString()) : null;
     };
 
 const addDefaultParser = (mediaType: MediaType | null, parser: ResponseParser): void => {

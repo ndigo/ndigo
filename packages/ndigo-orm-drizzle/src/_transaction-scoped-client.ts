@@ -61,7 +61,7 @@ export class TransactionScopedClient implements Client {
     execute(sql: string, args?: InArgs): Promise<ResultSet>;
     /** {@inheritDoc} */
     execute(stmtOrSql: InStatement | string, args?: InArgs): Promise<ResultSet> {
-        const transaction = currentTransaction();
+        const transaction = currentTransaction(this);
 
         if (transaction === undefined) {
             return typeof stmtOrSql === 'string' ? this.#base.execute(stmtOrSql, args) : this.#base.execute(stmtOrSql);
@@ -75,7 +75,7 @@ export class TransactionScopedClient implements Client {
      * {@inheritDoc}
      */
     batch(stmts: Array<InStatement | [string, InArgs?]>, mode?: TransactionMode): Promise<Array<ResultSet>> {
-        const transaction = currentTransaction();
+        const transaction = currentTransaction(this);
 
         if (transaction === undefined) {
             return this.#base.batch(stmts, mode);
@@ -94,7 +94,7 @@ export class TransactionScopedClient implements Client {
 
     /** {@inheritDoc} */
     executeMultiple(sql: string): Promise<void> {
-        const transaction = currentTransaction();
+        const transaction = currentTransaction(this);
 
         return transaction === undefined ? this.#base.executeMultiple(sql) : transaction.executeMultiple(sql);
     }

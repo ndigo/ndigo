@@ -137,4 +137,44 @@ describe('ResponseTypeHTTPInterceptor', () => {
         // The caller's own read still works too.
         expect(await result.text()).toBe('payload-body');
     });
+
+    test('parses a parameterized Content-Type with the default parser', async () => {
+        const client = new HTTP(
+            [new ResponseTypeHTTPInterceptor()],
+            {},
+            async () =>
+                new Response(JSON.stringify({ ok: true }), {
+                    headers: { 'content-type': 'application/json; charset=utf-8' },
+                })
+        );
+
+        const result = (await client.request('http://localhost/responseType/json-charset', {
+            responseType: true,
+        } as ResponseTypeInit)) as Response & { data?: unknown };
+
+        expect(result.data).toEqual({ ok: true });
+    });
+
+    test('strips only the parameters when matching a custom parser key', async () => {
+        const client = new HTTP(
+            [new ResponseTypeHTTPInterceptor()],
+            {},
+            async () =>
+                new Response(JSON.stringify({ title: 'nope' }), {
+                    headers: { 'content-type': 'application/problem+json; charset=utf-8' },
+                })
+        );
+
+        const result = (await client.request('http://localhost/responseType/problem-json', {
+            responseType: true,
+            responseParsers: {
+                'application/problem+json': (mediaType: string) => async (response: Response) => ({
+                    mediaType,
+                    body: await response.json(),
+                }),
+            },
+        } as ResponseTypeInit)) as Response & { data?: unknown };
+
+        expect(result.data).toEqual({ mediaType: 'application/problem+json', body: { title: 'nope' } });
+    });
 });

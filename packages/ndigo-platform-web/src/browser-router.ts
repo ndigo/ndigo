@@ -225,9 +225,12 @@ export class BrowserRouter extends AbstractRouter {
 
     /**
      * Runs one navigation to completion and records it: commits the route,
-     * appends a history transaction, pushes the URL for public routes, and
-     * invokes the callback. A rejection or pipeline failure is a no-op here —
-     * `commitRoute` already restored the previous route.
+     * appends a history transaction, pushes the URL for public internal
+     * navigations, and invokes the callback. An external navigation
+     * (`popstate`) already moved the browser to the URL, so pushing it again
+     * would duplicate the entry and make back/forward ping-pong. A rejection
+     * or pipeline failure is a no-op here — `commitRoute` already restored the
+     * previous route.
      */
     async #applyNavigation(newRoute: string, isPublic: boolean, source: RouteSource): Promise<void> {
         const success = await this._setRoute(newRoute, isPublic);
@@ -238,7 +241,7 @@ export class BrowserRouter extends AbstractRouter {
         const routeAccess = isPublic ? RouteAccess.PUBLIC : RouteAccess.PRIVATE,
             routeTx = new RouteTransaction(this.route, routeAccess, source);
         this.#history.put(routeTx);
-        if (isPublic) {
+        if (isPublic && source === RouteSource.INTERNAL) {
             history.pushState(null, '', newRoute);
         }
         this.callback(this.#route);

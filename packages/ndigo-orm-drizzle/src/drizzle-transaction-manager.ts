@@ -2,7 +2,7 @@
  * LibSQL/Drizzle-backed transaction manager ( completion).
  */
 import { TransactionManager } from '@ndigo/orm';
-import { currentTransaction, runInTransaction } from './_transaction-scope';
+import { currentScope, runInTransaction } from './_transaction-scope';
 import { DrizzleDataSource } from './drizzle-data-source';
 
 /**
@@ -88,9 +88,11 @@ export class DrizzleTransactionManager implements TransactionManager {
      * @returns The work's result.
      */
     run<T>(fn: () => T | Promise<T>): Promise<T> {
-        if (currentTransaction() !== undefined) {
+        if (currentScope(this.#dataSource.client) !== undefined) {
             // Joined: the outermost boundary owns commit and rollback; a
-            // throw here propagates to it and rolls everything back.
+            // throw here propagates to it and rolls everything back. Only a
+            // boundary of this data source is joined — another data source's
+            // open transaction must not capture this manager's statements.
             return Promise.resolve().then(() => fn());
         }
 
@@ -114,7 +116,7 @@ export class DrizzleTransactionManager implements TransactionManager {
             const transaction = await this.#dataSource.client.transaction('write');
 
             try {
-                const result = await runInTransaction(transaction, async () => fn());
+                const result = await runInTransaction(this.#dataSource.client, transaction, async () => fn());
                 await transaction.commit();
                 return result;
             } catch (error) {

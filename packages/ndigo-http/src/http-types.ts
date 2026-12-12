@@ -3,7 +3,6 @@
  */
 /// <reference lib="dom" />
 // TypeScript 6.0 declaration generation fix
-import { Aware } from '@ndigo/factory';
 import type { Transform } from './transformers/http-transformer';
 import type { HTTP } from './http-client';
 import type { ResponseError } from './response-error';
@@ -213,22 +212,3 @@ export type HTTPInterceptor =
     | InitializationAwareHTTPInterceptor
     | RequestAwareHTTPInterceptor
     | ResponseAwareHTTPInterceptor;
-
-/**
- * Describes objects that can receive an {@link HTTP} instance.
- *
- * @example
- * ```ts
- * class MyService implements HTTPAware {
- *     setHttp(http: HTTP) { this.http = http; }
- * }
- * ```
- */
-export interface HTTPAware extends Aware {
-    /**
-     * Injects the HTTP client used by the receiver.
-     *
-     * @param http - The HTTP client to store.
-     */
-    setHTTP(http: HTTP): void;
-}

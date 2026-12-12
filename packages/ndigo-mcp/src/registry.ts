@@ -13,7 +13,7 @@ import {
     RouteHandlerMethod,
     type HandlerMethodArgumentResolver,
 } from '@ndigo/dispatcher';
-import { NODE_REQUEST_ATTRIBUTE, type NodeRequest } from '@ndigo/platform-node';
+import { NODE_REQUEST_ATTRIBUTE, ResponseEntity, type NodeRequest } from '@ndigo/platform-node';
 import type { Route } from '@ndigo/router';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { MCPToolDeniedError } from './errors.js';
@@ -171,14 +171,19 @@ export class MCPToolRegistry {
      * @returns The registry.
      */
     static from(source: MappingSource, options: MCPToolRegistryOptions = {}): MCPToolRegistry {
-        const tools = projectTools(source);
+        const projected = projectTools(source);
         const resolvers =
             options.argumentResolvers ?? (isDispatcherSource(source) ? source.argumentResolvers : undefined);
-        if (resolvers !== undefined) {
-            for (const tool of tools) {
-                tool.handlerMethod.argumentResolvers = [...resolvers];
-            }
-        }
+        // Rebind onto a per-registry copy instead of assigning onto the
+        // dispatcher's shared handler methods: the same handler serves HTTP,
+        // and a registry-specific resolver chain must not leak into it.
+        const tools =
+            resolvers === undefined
+                ? projected
+                : projected.map((tool) => ({
+                      ...tool,
+                      handlerMethod: withArgumentResolvers(tool.handlerMethod, resolvers),
+                  }));
         if (options.authorize === undefined) {
             for (const tool of tools) assertPolicyGated(tool);
         }
@@ -353,6 +358,60 @@ function likeHandlerMethod(method: object): { handler: object; method: string | 
     };
 }
 
+/**
+ * Returns a handler method bound to `resolvers` without mutating the
+ * dispatcher's shared instance.
+ *
+ * The dispatcher hands every consumer the same `RouteHandlerMethod`, so
+ * assigning `argumentResolvers` on it changes HTTP binding too (and
+ * invalidates its resolver-selection cache). Only the plain class is rebuilt:
+ * a subclass may override `invoke`, and a duck-typed stub owns its own
+ * invocation, so both are returned unchanged.
+ *
+ * @param handlerMethod - The projected handler method.
+ * @param resolvers - The resolver chain the registry should bind with.
+ * @returns A handler method carrying `resolvers`.
+ */
+function withArgumentResolvers(
+    handlerMethod: RouteHandlerMethod,
+    resolvers: readonly HandlerMethodArgumentResolver[]
+): RouteHandlerMethod {
+    if (!(handlerMethod instanceof RouteHandlerMethod) || handlerMethod.constructor !== RouteHandlerMethod) {
+        return handlerMethod;
+    }
+    const rebound = new RouteHandlerMethod(
+        handlerMethod.handler,
+        handlerMethod.method,
+        ...(handlerMethod.parameters ?? [])
+    );
+    rebound.argumentResolvers = [...resolvers];
+    return rebound;
+}
+
+/**
+ * Writes `value` at a dotted keypath, creating intermediate objects.
+ *
+ * Mirrors `readDottedValue` in `@ndigo/dispatcher` so each MCP body parameter
+ * contributes to the body object the Node resolver walks.
+ *
+ * @param target - The body object to write into.
+ * @param key - The dotted keypath (`address.city`).
+ * @param value - The value to store.
+ */
+function assignDotted(target: Record<string, unknown>, key: string, value: unknown): void {
+    const segments = key.split('.');
+    let node = target;
+    for (let index = 0; index < segments.length - 1; index++) {
+        const segment = segments[index];
+        const next = node[segment];
+        if (typeof next !== 'object' || next === null || Array.isArray(next)) {
+            node[segment] = {};
+        }
+        node = node[segment] as Record<string, unknown>;
+    }
+    node[segments[segments.length - 1]] = value;
+}
+
 function toolRoute(tool: RegisteredTool, args: Record<string, unknown>): Route {
     const pattern = [...(tool.info.patternsCondition?.patterns ?? [])][0];
     if (pattern === undefined) {
@@ -362,7 +421,7 @@ function toolRoute(tool: RegisteredTool, args: Record<string, unknown>): Route {
     const path = fillPath(pattern, args, params);
     const headers: Record<string, string | string[]> = {};
     const cookies: Record<string, string> = {};
-    let body: Record<string, unknown> = {};
+    const body: Record<string, unknown> = {};
 
     for (const parameter of tool.handlerMethod.parameters ?? []) {
         const key = parameter.parameterName.length > 0 ? parameter.parameterName : parameter.name;
@@ -371,8 +430,23 @@ function toolRoute(tool: RegisteredTool, args: Record<string, unknown>): Route {
             headers[parameter.name] = String(value);
         } else if (MethodParameterType.COOKIE.equals(parameter.type) && value !== undefined) {
             cookies[parameter.name] = String(value);
-        } else if (MethodParameterType.BODY.equals(parameter.type) && typeof value === 'object' && value !== null) {
-            body = value as Record<string, unknown>;
+        } else if (MethodParameterType.BODY.equals(parameter.type) && value !== undefined) {
+            if (parameter.name === '') {
+                // Whole-body parameter: the resolver hands the body object
+                // itself to the handler, so a primitive cannot be represented.
+                if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+                    throw new IllegalStateError(
+                        `tool '${tool.descriptor.name}' declares a non-object whole-body argument; ` +
+                            'declare a named body field or pass an object'
+                    );
+                }
+                Object.assign(body, value);
+            } else {
+                // Named body field: rebuild the nested body the resolver walks,
+                // so every body parameter contributes instead of the last one
+                // overwriting the rest.
+                assignDotted(body, parameter.name, value);
+            }
         }
     }
 
@@ -414,10 +488,9 @@ function fillPath(pattern: string, args: Record<string, unknown>, params: Record
 
 function normalizeResult(result: unknown): unknown {
     if (result instanceof ModelAndView) return result.model ?? null;
-    if (typeof result === 'object' && result !== null && 'status' in result && 'body' in result) {
-        const entity = result as { readonly body: unknown }; // validated response-entity shape above
-        return entity.body;
-    }
+    // Brand check, not key sniffing: a tool result that happens to carry
+    // `status` and `body` is a legitimate payload and must not be unwrapped.
+    if (result instanceof ResponseEntity) return result.body;
     return result ?? null;
 }
 

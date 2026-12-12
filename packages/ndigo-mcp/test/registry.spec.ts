@@ -15,6 +15,7 @@ import {
 import { whenFeature } from '@ndigo/flags';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { NodeBodyValueMethodArgumentResolver, ResponseEntity } from '@ndigo/platform-node';
 import type { Route } from '@ndigo/router';
 import { describe, expect, it } from 'vitest';
 import { MCPToolDeniedError } from '../src/errors';
@@ -129,6 +130,57 @@ describe('MCPToolRegistry', () => {
         await expect(unbound.call('get_order', { id: '42' })).rejects.toThrow(/argument resolvers/u);
     });
 
+    it('does not mutate the dispatcher handler when binding resolvers', async () => {
+        class Controller {
+            @toolMapping({ name: 'get_order', readOnly: true })
+            getOrder(id: string): unknown {
+                return { id };
+            }
+        }
+        const method = new RouteHandlerMethod(new Controller(), 'getOrder');
+        method.parameters = [PARAMETERS[0] as MethodParameter];
+
+        const registry = MCPToolRegistry.from(table([{ mapping: mapping('/orders/:id'), handlerMethod: method }]), {
+            argumentResolvers: [new PathValueMethodArgumentResolver()],
+        });
+
+        expect(await registry.call('get_order', { id: '42' })).toEqual({ id: '42' });
+        // The shared handler keeps its own (unset) chain; HTTP binding is untouched.
+        expect(method.argumentResolvers).toBeUndefined();
+    });
+
+    it('merges every body parameter into the reconstructed body', async () => {
+        class Controller {
+            @toolMapping({ name: 'update_address' })
+            updateAddress(city: string, zip: string): unknown {
+                return { city, zip };
+            }
+        }
+        const method = new RouteHandlerMethod(new Controller(), 'updateAddress');
+        method.parameters = [
+            new MethodParameter(
+                MethodParameterType.BODY,
+                'address.city',
+                true,
+                null,
+                undefined,
+                null,
+                undefined,
+                'city'
+            ),
+            new MethodParameter(MethodParameterType.BODY, 'address.zip', true, null, undefined, null, undefined, 'zip'),
+        ];
+
+        const registry = MCPToolRegistry.from(table([{ mapping: mapping('/orders'), handlerMethod: method }]), {
+            argumentResolvers: [new NodeBodyValueMethodArgumentResolver()],
+        });
+
+        expect(await registry.call('update_address', { city: 'Oslo', zip: '0150' })).toEqual({
+            city: 'Oslo',
+            zip: '0150',
+        });
+    });
+
     it('normalizes ModelAndView and response-entity results', async () => {
         class Controller {
             @toolMapping({ name: 'model', readOnly: true })
@@ -138,6 +190,11 @@ describe('MCPToolRegistry', () => {
 
             @toolMapping({ name: 'entity', readOnly: true })
             entity(): unknown {
+                return null;
+            }
+
+            @toolMapping({ name: 'plain', readOnly: true })
+            plain(): unknown {
                 return null;
             }
         }
@@ -160,14 +217,28 @@ describe('MCPToolRegistry', () => {
             table([
                 {
                     mapping: mapping('/entity'),
-                    handlerMethod: handlerMethod(new Controller(), 'entity', [], () => ({
-                        status: 201,
-                        body: { id: 'x' },
-                    })),
+                    handlerMethod: handlerMethod(new Controller(), 'entity', [], () =>
+                        ResponseEntity.created({ id: 'x' })
+                    ),
                 },
             ])
         );
         expect(await entityRegistry.call('entity')).toEqual({ id: 'x' });
+
+        // A plain payload that happens to carry `status`/`body` is not an
+        // entity and must survive unchanged.
+        const plainRegistry = MCPToolRegistry.from(
+            table([
+                {
+                    mapping: mapping('/plain'),
+                    handlerMethod: handlerMethod(new Controller(), 'plain', [], () => ({
+                        status: 'active',
+                        body: 'kept',
+                    })),
+                },
+            ])
+        );
+        expect(await plainRegistry.call('plain')).toEqual({ status: 'active', body: 'kept' });
     });
 
     it('emits one GenAI span per call', async () => {

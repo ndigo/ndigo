@@ -347,32 +347,37 @@ function toToolOutput(output: unknown): { type: 'json'; value: JSONValue } | { t
  * @returns The provider-neutral finish reason.
  */
 function asFinishReason(reason: string): AIFinishReason {
-    const knownFinishReasons: Record<string, true> = {
-        'end-turn': true,
-        'max-output-tokens': true,
-        'max-steps': true,
-        'max-token-limit': true,
-        'no-step-result': true,
-        'other-error': true,
-        'provider-error': true,
-        'stop-sequence': true,
-        'content-filter': true,
-        stop: true,
-        length: true,
-        toolCall: true,
-        'tool-calls': true,
-        error: true,
-        other: true,
-        unknown: true,
-        none: true,
-        abort: true,
-        'unexpected-error': true,
-        'rate-limit': true,
-        'request-continued': true,
-        'response-cancelled': true,
-    };
-
-    return knownFinishReasons[reason] === true ? (reason as AIFinishReason) : 'other';
+    // Explicit mapping, never a cast: the upstream vocabulary is wider than
+    // AIFinishReason, so passing a "known" upstream value through would hand
+    // callers a string no switch on the union handles.
+    switch (reason) {
+        case 'stop':
+        case 'end-turn':
+        case 'stop-sequence':
+            return 'stop';
+        case 'length':
+        case 'max-output-tokens':
+        case 'max-token-limit':
+            return 'length';
+        case 'content-filter':
+            return 'content-filter';
+        case 'tool-calls':
+        case 'toolCall':
+            return 'tool-calls';
+        case 'error':
+        case 'other-error':
+        case 'provider-error':
+        case 'unexpected-error':
+        case 'rate-limit':
+            return 'error';
+        case 'abort':
+        case 'response-cancelled':
+            return 'interrupted';
+        case 'max-steps':
+            return 'max-steps';
+        default:
+            return 'other';
+    }
 }
 
 /**

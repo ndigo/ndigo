@@ -833,6 +833,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/core`: `MediaType` comparison and equality now include the
+  structured-syntax suffix (`application/problem+json` no longer equals
+  `application/problem+xml`); `experimental` is derived from the `x-`
+  subtree instead of a condition that could never be true; `withCharset`
+  returns the interned instance in canonical parameter order, as documented.
+  `AnnotationHandle.has` reports declaration presence, so an annotation
+  defined with an `undefined` value is no longer reported absent.
+- `@ndigo/collections`: `Trie.delete` reports `true` for a word that is a
+  prefix of another and iterates code points like `insert`/`search`, so
+  astral keys are deletable; `BloomFilter` rejects non-finite `hashes`
+  (NaN made `has()` vacuously true); `CountMinSketch.withTargetError`
+  validates its rate and sizes the width for the expected load.
+- `@ndigo/http`: one `HTTPAware` contract (`setHttp`, the one the barrel
+  exports and `AsHTTPAware` implements) instead of a conflicting
+  `setHTTP` declaration.
+- `@ndigo/mcp`: the tool registry no longer mutates the dispatcher's shared
+  handler methods to install its resolver chain; response entities are
+  recognized by class rather than by `{ status, body }` keys; and tool body
+  arguments are merged/rebuilt so primitive and multiple body parameters
+  all bind.
+- `@ndigo/ai-sdk`: provider finish reasons map explicitly onto
+  `AIFinishReason` (`abort` → `interrupted`, `toolCall` → `tool-calls`)
+  instead of being cast through.
 - `@ndigo/http`: response bodies whose `Content-Type` carries parameters
   (`application/json; charset=utf-8`) now use the matching default parser
   instead of falling back to text; parser lookup strips the parameters while

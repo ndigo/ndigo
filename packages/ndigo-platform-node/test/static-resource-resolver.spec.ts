@@ -320,3 +320,50 @@ describe('StaticResourceResolver directory modes (D-7)', () => {
         expect(result.mtimeMs).toBeUndefined();
     });
 });
+
+describe('StaticResourceResolver realpath cache', () => {
+    test('sees metadata changes after a file is replaced', async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'ndigo-static-cache-'));
+        try {
+            const file = join(dir, 'changing.txt');
+            await writeFile(file, 'first');
+            const resolver = new StaticResourceResolver(dir);
+            const first = await resolver.resolve('changing.txt');
+            await writeFile(file, 'a much longer second version');
+            const second = await resolver.resolve('changing.txt');
+            if (first.kind !== 'ok' || second.kind !== 'ok') {
+                throw new Error(`expected ok results, got ${first.kind}/${second.kind}`);
+            }
+            expect(second.size ?? 0).toBeGreaterThan(first.size ?? 0);
+            expect(second.etag).not.toBe(first.etag);
+        } finally {
+            await rm(dir, { recursive: true, force: true });
+        }
+    });
+
+    test('never follows a retargeted symlink outside the root', async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'ndigo-static-cache-'));
+        const outside = await mkdtemp(join(tmpdir(), 'ndigo-static-outside-'));
+        try {
+            await writeFile(join(dir, 'inside.txt'), 'inside');
+            await writeFile(join(outside, 'secret.txt'), 'TOP SECRET');
+            const link = join(dir, 'link.txt');
+            await symlink(join(dir, 'inside.txt'), link);
+            const resolver = new StaticResourceResolver(dir);
+            expect((await resolver.resolve('link.txt')).kind).toBe('ok');
+
+            // Retarget the link outside the root. The canonical path may be
+            // cached (serving the old in-root target until eviction), but the
+            // retargeted link must never be followed outside the root.
+            await rm(link);
+            await symlink(join(outside, 'secret.txt'), link);
+            const second = await resolver.resolve('link.txt');
+            expect(second.kind === 'ok' && second.path !== undefined ? second.path.startsWith(outside) : false).toBe(
+                false
+            );
+        } finally {
+            await rm(dir, { recursive: true, force: true });
+            await rm(outside, { recursive: true, force: true });
+        }
+    });
+});

@@ -189,7 +189,7 @@ export class RadixMetadataHandlerMapping
         // registered candidate — identical winner semantics to the old
         // `reduce` (strictly-less-than replaces, so an equal `compareTo`
         // keeps the earlier candidate).
-        const methodMismatchCandidates: RadixEntry[] = [];
+        let methodMismatchCandidates: RadixEntry[] | null = null;
         let winner: RadixEntry | null = null;
         let winnerMapping: RadixEntry['mapping'] | null = null;
         for (const candidate of candidates) {
@@ -197,7 +197,7 @@ export class RadixMetadataHandlerMapping
             if (mapping.queryCondition.match(route) === null) continue;
             if (mapping.matrixCondition.match(route) === null) continue;
             if (mapping.methodCondition.match(route) === null) {
-                methodMismatchCandidates.push(candidate);
+                (methodMismatchCandidates ??= []).push(candidate);
                 continue;
             }
             if (winnerMapping === null || mapping.compareTo(winnerMapping, route) < 0) {
@@ -212,17 +212,15 @@ export class RadixMetadataHandlerMapping
             // candidates that pass the non-method conditions. OPTIONS is exempt —
             // it is always allowable (RFC 9110 §9.3.7) and platform interceptors
             // (CORS preflight) finalize it, so it must reach dispatch.
-            if (route.method !== 'OPTIONS') {
-                if (methodMismatchCandidates.length > 0) {
-                    const allowed = [
-                        ...new Set(
-                            methodMismatchCandidates
-                                .map(({ mapping }) => mapping.method())
-                                .filter((method: HTTPMethod | undefined): method is HTTPMethod => method !== undefined)
-                        ),
-                    ].join(', ');
-                    setMethodNotAllowed(route, allowed);
-                }
+            if (route.method !== 'OPTIONS' && methodMismatchCandidates !== null) {
+                const allowed = [
+                    ...new Set(
+                        methodMismatchCandidates
+                            .map(({ mapping }) => mapping.method())
+                            .filter((method: HTTPMethod | undefined): method is HTTPMethod => method !== undefined)
+                    ),
+                ].join(', ');
+                setMethodNotAllowed(route, allowed);
             }
             return this._handleNoMatch([], path, route);
         }

@@ -200,6 +200,9 @@ export class MatrixParamCondition extends AbstractRouteCondition<MatrixParamCond
      * @returns This condition, or `null`.
      */
     match(route: Route): MatrixParamCondition | null {
+        if (this.expressions.size === 0) {
+            return this;
+        }
         for (const expression of this.expressions) {
             if (!expression.match(route)) {
                 return null;

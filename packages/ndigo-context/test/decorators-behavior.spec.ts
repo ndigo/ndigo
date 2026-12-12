@@ -262,6 +262,36 @@ describe('@property Decorator', () => {
 
         expect(context.getValue('getFoo')).toBe('bar');
     });
+
+    it('keeps a field initializer when the property is missing and binds when present', () => {
+        @configuration
+        class TestConfig {
+            @property('missing.key')
+            fallback: string = 'initial';
+
+            @property('present.key')
+            override: string = 'initial';
+
+            @entry()
+            getFallback() {
+                return this.fallback;
+            }
+
+            @entry()
+            getOverride() {
+                return this.override;
+            }
+        }
+
+        const context = new MetadataConfigApplicationContext('test');
+        (context.environment as ConfigurableEnvironment).getPropertySources().addFirst('test', {
+            'present.key': 'configured',
+        });
+        context.register(TestConfig);
+
+        expect(context.getValue('getFallback')).toBe('initial');
+        expect(context.getValue('getOverride')).toBe('configured');
+    });
 });
 
 describe('@propertySource Decorator', () => {

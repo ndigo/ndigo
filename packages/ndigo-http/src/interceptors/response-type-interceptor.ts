@@ -107,7 +107,10 @@ const { defineProperty } = Reflect,
         const withoutParameters = MediaType.for(
             mediaType.suffix === null ? mediaType.baseType : `${mediaType.baseType}+${mediaType.suffix}`
         );
-        const fallback = withoutParameters === null ? undefined : parsers.get(withoutParameters);
+        if (withoutParameters === null) {
+            return null;
+        }
+        const fallback = parsers.get(withoutParameters);
         return fallback ? fallback(withoutParameters.toString()) : null;
     };
 

@@ -1,7 +1,7 @@
 /**
  * Router guard enforcing `@authenticated` / `@authorized` metadata.
  */
-import { authenticatedSpec, authorizedRoles } from '@ndigo/auth-core';
+import { authenticatedSpec, authorizedRoles, authorizedScopesSpec } from '@ndigo/auth-core';
 import { type AuthClient } from './client';
 
 /**
@@ -17,6 +17,8 @@ export interface AuthRouteMetadata {
     requiresAuth: boolean;
     /** Roles required to proceed. */
     requiredRoles: string[];
+    /** OAuth scopes required to proceed (a scope requirement implies auth). */
+    requiredScopes: string[];
 }
 
 /**
@@ -42,10 +44,16 @@ export function extractAuthMetadata(handler: object | undefined): AuthRouteMetad
     const methodRequiresAuth = methodName !== null && authenticatedSpec.has(handler, methodName);
     const classRoles = authorizedRoles.of(handler) ?? [];
     const methodRoles = methodName !== null ? (authorizedRoles.of(handler, methodName) ?? []) : [];
+    const classScopes = authorizedScopesSpec.of(handler) ?? [];
+    const methodScopes = methodName !== null ? (authorizedScopesSpec.of(handler, methodName) ?? []) : [];
+    const requiredRoles = [...classRoles, ...methodRoles];
+    const requiredScopes = [...classScopes, ...methodScopes];
 
     return {
-        requiresAuth: classRequiresAuth || methodRequiresAuth,
-        requiredRoles: [...classRoles, ...methodRoles],
+        // A scope requirement implies auth, exactly like the server guards.
+        requiresAuth: classRequiresAuth || methodRequiresAuth || requiredScopes.length > 0,
+        requiredRoles,
+        requiredScopes,
     };
 }
 
@@ -115,7 +123,7 @@ export class ClientAuthGuard {
     async preNavigate(handler: object | undefined): Promise<string | null> {
         const metadata = extractAuthMetadata(handler);
 
-        if (!metadata.requiresAuth && metadata.requiredRoles.length === 0) {
+        if (!metadata.requiresAuth && metadata.requiredRoles.length === 0 && metadata.requiredScopes.length === 0) {
             return null;
         }
 
@@ -128,6 +136,13 @@ export class ClientAuthGuard {
             // Narrowed local so the `.every` callback closes over a non-null principal.
             const hasRequiredRoles = metadata.requiredRoles.every((role) => principal.hasRole(role));
             if (!hasRequiredRoles) {
+                return this.#forbiddenRedirect;
+            }
+        }
+
+        if (metadata.requiredScopes.length > 0 && principal) {
+            const hasRequiredScopes = metadata.requiredScopes.every((scope) => principal.hasScope(scope));
+            if (!hasRequiredScopes) {
                 return this.#forbiddenRedirect;
             }
         }

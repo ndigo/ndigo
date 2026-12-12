@@ -234,8 +234,15 @@ export class STOMPDelivery {
         frame: STOMPFrame,
         op: Extract<TransactionOp, { kind: 'send' }>
     ): Promise<boolean> {
-        const suppress = this.#host.onMessage?.(op.destination, op.body, op.headers, session);
-        if (suppress === false) {
+        // Awaited like the live SEND path: an async false suppresses, and a
+        // rejection suppresses too (fail closed, session stays open).
+        const suppress = await Promise.resolve(
+            this.#host.onMessage?.(op.destination, op.body, op.headers, session)
+        ).then(
+            (result) => result === false,
+            () => true
+        );
+        if (suppress) {
             return true;
         }
         if (op.destination.startsWith('/user/')) {

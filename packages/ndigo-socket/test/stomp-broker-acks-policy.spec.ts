@@ -187,6 +187,65 @@ describe('STOMPBroker authorization seam (SEC-4)', () => {
         expect(subscriber.sent.filter((f) => f.command === 'MESSAGE')).toHaveLength(0);
     });
 
+    test('a rejecting authorize fails closed instead of escaping', async () => {
+        const broker = new STOMPBroker({ authorize: () => Promise.reject(new Error('policy boom')) });
+        const session = new FakeSession();
+        void session.handled(broker);
+        connect(broker, session);
+        session.push('SUBSCRIBE', { destination: '/topic/x', id: 's', receipt: 'sub' });
+
+        await vi.waitFor(() => expect(session.closedCalls.length).toBe(1));
+        const error = session.sent.at(-1);
+        expect(error?.command).toBe('ERROR');
+        expect(error?.headers['receipt-id']).toBe('sub');
+        expect(session.closedCalls[0]?.code).toBe(1008);
+        expect(broker.subscriptions).toBe(0);
+    });
+
+    test('an async onMessage resolving false suppresses live and transactional fan-out', async () => {
+        const broker = new STOMPBroker({ onMessage: async () => false });
+        const subscriber = new FakeSession();
+        void subscriber.handled(broker);
+        connect(broker, subscriber);
+        subscriber.push('SUBSCRIBE', { destination: '/topic/x', id: 's' });
+        await vi.waitFor(() => expect(broker.subscriptions).toBe(1));
+
+        const sender = new FakeSession();
+        void sender.handled(broker);
+        connect(broker, sender);
+        sender.push('SEND', { destination: '/topic/x', receipt: 'r-live' }, 'live');
+        sender.push('BEGIN', { transaction: 'tx-1' });
+        sender.push('SEND', { destination: '/topic/x', transaction: 'tx-1' }, 'buffered');
+        sender.push('COMMIT', { transaction: 'tx-1', receipt: 'r-commit' });
+
+        await vi.waitFor(() =>
+            expect(sender.sent.filter((f) => f.command === 'RECEIPT').map((f) => f.headers['receipt-id'])).toEqual([
+                'r-live',
+                'r-commit',
+            ])
+        );
+        expect(subscriber.sent.filter((f) => f.command === 'MESSAGE')).toHaveLength(0);
+        expect(sender.closedCalls).toHaveLength(0);
+    });
+
+    test('a rejecting onMessage suppresses the fan-out and keeps the session', async () => {
+        const broker = new STOMPBroker({ onMessage: () => Promise.reject(new Error('route boom')) });
+        const subscriber = new FakeSession();
+        void subscriber.handled(broker);
+        connect(broker, subscriber);
+        subscriber.push('SUBSCRIBE', { destination: '/topic/x', id: 's' });
+        await vi.waitFor(() => expect(broker.subscriptions).toBe(1));
+
+        const sender = new FakeSession();
+        void sender.handled(broker);
+        connect(broker, sender);
+        sender.push('SEND', { destination: '/topic/x', receipt: 'r' }, 'hi');
+
+        await vi.waitFor(() => expect(sender.sent.some((f) => f.command === 'RECEIPT')).toBe(true));
+        expect(subscriber.sent.filter((f) => f.command === 'MESSAGE')).toHaveLength(0);
+        expect(sender.closedCalls).toHaveLength(0);
+    });
+
     test('onMessage sees /user SENDs identically live and transactional (SEC-4)', async () => {
         const calls: Array<{ body: unknown; headers: Record<string, string> }> = [];
         const broker = new STOMPBroker({

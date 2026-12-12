@@ -177,7 +177,9 @@ export class STOMPEndpoint {
             if (verify === null) {
                 return fail(session, frame, 'CONNECT credentials rejected: no credential verifier is configured', 1008);
             }
-            const verified = await verify(login ?? '', passcode ?? '', session);
+            // A rejecting verifier is a failed handshake (fail closed), not
+            // an escaping rejection that leaves the socket open.
+            const verified = await Promise.resolve(verify(login ?? '', passcode ?? '', session)).catch(() => false);
             if (!verified) {
                 return fail(session, frame, 'invalid credentials', 1008);
             }

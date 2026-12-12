@@ -6,6 +6,7 @@ import {
     IllegalStateError,
     JSONObject,
     KeypathConverter,
+    KeypathToken,
     MediaType,
     MediaTypes,
     Serializable,
@@ -468,6 +469,11 @@ export class StringTemplateView extends AbstractTemplateView {
      */
     template!: string;
 
+    /** Template source the compiled parts were produced from. */
+    #compiledSource: string | null = null;
+    /** Compiled template: literal runs interleaved with keypath token lists. */
+    #compiledParts: Array<string | KeypathToken[]> | null = null;
+
     /**
      * Creates a new StringTemplateView.
      * @param path - The URL path for this view.
@@ -499,28 +505,50 @@ export class StringTemplateView extends AbstractTemplateView {
      *   - \{\{items[0].title\}\} for nested property and array access
      */
     #renderTemplate(template: string, model: unknown): string {
-        return template.replace(/\{\{([^}]+)\}\}/g, (match, key) => {
-            let value = model;
+        let parts = this.#compiledParts;
+        if (parts === null || this.#compiledSource !== template) {
+            parts = this.#compiledParts = this.#compileTemplate(template);
+            this.#compiledSource = template;
+        }
 
-            const trimmed = String(key).trim();
-            const tokens = keypathConverter.convert(trimmed);
-            if (tokens) {
-                // Support nested property access, including bracket indices:
-                // {{a.b.c}}, {{items[0].title}}
-                for (const token of tokens) {
-                    value = readTemplateProperty(value, token);
-                    if (value === undefined) break;
-                }
-            } else {
-                // Fall back to dotted traversal for keys that are not valid
-                // keypaths.
-                for (const part of trimmed.split('.')) {
-                    value = readTemplateProperty(value, part);
-                    if (value === undefined) break;
-                }
+        let output = '';
+        for (const part of parts) {
+            if (typeof part === 'string') {
+                output += part;
+                continue;
             }
+            // Support nested property access, including bracket indices:
+            // {{a.b.c}}, {{items[0].title}}
+            let value = model;
+            for (const token of part) {
+                value = readTemplateProperty(value, token);
+                if (value === undefined) break;
+            }
+            output += String(value ?? '');
+        }
+        return output;
+    }
 
-            return String(value ?? '');
-        });
+    /**
+     * Splits a template into literal runs and parsed keypaths once, so a
+     * repeated render does not re-scan placeholders or re-parse their paths.
+     */
+    #compileTemplate(template: string): Array<string | KeypathToken[]> {
+        const parts: Array<string | KeypathToken[]> = [];
+        const placeholders = /\{\{([^}]+)\}\}/g;
+        let lastIndex = 0;
+        for (let match = placeholders.exec(template); match !== null; match = placeholders.exec(template)) {
+            if (match.index > lastIndex) {
+                parts.push(template.slice(lastIndex, match.index));
+            }
+            const trimmed = String(match[1]).trim();
+            // Fall back to dotted traversal for keys that are not valid keypaths.
+            parts.push(keypathConverter.convert(trimmed) ?? trimmed.split('.'));
+            lastIndex = match.index + match[0].length;
+        }
+        if (lastIndex < template.length) {
+            parts.push(template.slice(lastIndex));
+        }
+        return parts;
     }
 }

@@ -66,6 +66,8 @@ export function hasDuplicateCookie(header: string | readonly string[] | undefine
  * Duplicated names keep the **first** occurrence (RFC 6265 §5.3 ordering);
  * malformed entries (no `=`, empty name) are skipped.
  *
+ * The record is null-prototype, so `__proto__` is an ordinary cookie name.
+ *
  * @throws when the entry or value limits are exceeded.
  * @param header - The raw `Cookie` header.
  * @param options - Parsing limits.
@@ -77,26 +79,42 @@ export function hasDuplicateCookie(header: string | readonly string[] | undefine
  * ```
  */
 export function parseCookies(header: string | undefined, options: CookieParseOptions = {}): Record<string, string> {
-    const cookies: Record<string, string> = {};
+    // Null-prototype: `__proto__` is stored as an ordinary cookie name
+    // instead of being dropped by the prototype setter.
+    const cookies = Object.create(null) as Record<string, string>;
     if (!header || header.length === 0) return cookies;
     const maxCookies = options.maxCookies ?? DEFAULT_MAX_COOKIES;
     const maxValueBytes = options.maxValueBytes ?? DEFAULT_MAX_COOKIE_VALUE_BYTES;
 
-    for (const part of header.split(';')) {
-        const separator = part.indexOf('=');
-        if (separator <= 0) continue; // no '=' or empty name
-        const name = part.slice(0, separator).trim();
-        const value = part.slice(separator + 1).trim();
-        if (name.length === 0) continue;
-        if (Object.keys(cookies).length >= maxCookies) {
-            throw new RangeError(`Cookie header exceeds ${maxCookies} entries`);
+    let count = 0;
+    let start = 0;
+    const length = header.length;
+
+    // Single pass over the header: no split array, one slice per name/value.
+    while (start <= length) {
+        let end = header.indexOf(';', start);
+        if (end === -1) end = length;
+
+        const separator = header.indexOf('=', start);
+        if (separator !== -1 && separator < end) {
+            const name = header.slice(start, separator).trim();
+            const value = header.slice(separator + 1, end).trim();
+
+            if (name.length > 0) {
+                if (count >= maxCookies) {
+                    throw new RangeError(`Cookie header exceeds ${maxCookies} entries`);
+                }
+                if (Buffer.byteLength(value, 'utf-8') > maxValueBytes) {
+                    throw new RangeError(`Cookie value exceeds ${maxValueBytes} bytes`);
+                }
+                if (!Object.hasOwn(cookies, name)) {
+                    cookies[name] = value;
+                    count++;
+                }
+            }
         }
-        if (Buffer.byteLength(value, 'utf-8') > maxValueBytes) {
-            throw new RangeError(`Cookie value exceeds ${maxValueBytes} bytes`);
-        }
-        if (!(name in cookies)) {
-            cookies[name] = value;
-        }
+
+        start = end + 1;
     }
     return cookies;
 }

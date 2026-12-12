@@ -30,21 +30,20 @@ export function parseCookieHeader(input: string): Record<string, string> {
     while (pos <= len) {
         let end = input.indexOf('; ', pos);
         if (end === -1) end = len;
-        const pair = input.slice(pos, end);
-        const eqIdx = pair.indexOf('=');
-        if (eqIdx >= 0) {
-            const rawKey = pair.slice(0, eqIdx);
+
+        const eqIdx = input.indexOf('=', pos);
+        if (eqIdx >= 0 && eqIdx < end) {
+            const rawKey = input.slice(pos, eqIdx);
 
             const valueStart = eqIdx + 1;
             let valueEnd = valueStart;
-            const pairLen = pair.length;
-            while (valueEnd < pairLen) {
-                const ch = pair.charCodeAt(valueEnd);
+            while (valueEnd < end) {
+                const ch = input.charCodeAt(valueEnd);
                 // `;` `,` or whitespace terminates the value.
                 if (ch === 59 || ch === 44 || ch === 32 || ch === 9 || ch === 10 || ch === 13 || ch === 12) break;
                 valueEnd++;
             }
-            const rawValue = pair.slice(valueStart, valueEnd);
+            const rawValue = input.slice(valueStart, valueEnd);
 
             result[percentDecode(rawKey)] = percentDecode(rawValue);
         }

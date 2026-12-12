@@ -60,7 +60,9 @@ export class DelegatingPasswordEncoder implements PasswordEncoder {
     readonly #defaultId: string;
 
     constructor(encoders: Readonly<Record<string, PasswordEncoder>>, defaultId: string) {
-        if (!(defaultId in encoders)) {
+        // Own keys only: `in` would accept 'constructor'/'toString' from the
+        // prototype and then crash on .verify instead of failing loud.
+        if (!Object.hasOwn(encoders, defaultId)) {
             throw new UnknownPasswordSchemeError(`Default password scheme "{${defaultId}}" is not registered`);
         }
         this.#encoders = encoders;
@@ -107,7 +109,7 @@ export class DelegatingPasswordEncoder implements PasswordEncoder {
             throw new UnknownPasswordSchemeError('Missing scheme prefix: expected "{<scheme>}<encoded>"');
         }
         const [, id, body] = match;
-        if (!(id in this.#encoders)) {
+        if (!Object.hasOwn(this.#encoders, id)) {
             throw new UnknownPasswordSchemeError(`Unknown password scheme "{${id}}"`);
         }
         return { id, body };

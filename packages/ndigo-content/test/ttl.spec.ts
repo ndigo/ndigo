@@ -1,7 +1,7 @@
 /**
  */
 import { describe, test, expect, vi } from 'vitest';
-import { TTLContentSource } from '../src/ttl';
+import { TTLContentSource, type ContentLoader } from '../src/ttl';
 
 describe('TTLContentSource', () => {
     test('loads and caches content', async () => {
@@ -51,7 +51,7 @@ describe('TTLContentSource', () => {
     });
 
     test('keys containing a colon do not collide with the language separator', async () => {
-        const loader = vi.fn(async (key: string, language: string) => `${key}|${language}`);
+        const loader: ContentLoader = vi.fn(async (key, language) => `${key}|${language}`);
         const source = new TTLContentSource(loader);
 
         expect(await source.getContent('a:b', 'en')).toBe('a:b|en');

@@ -21,6 +21,7 @@ type AnyRequest = {
 type AnyTransaction = {
     oncomplete?: (() => void) | null;
     onerror?: (() => void) | null;
+    onabort?: (() => void) | null;
     error?: unknown;
     objectStore: (name: string) => unknown;
 };
@@ -62,6 +63,8 @@ class FakeStore {
 class FakeDatabase {
     closed = false;
     onversionchange: (() => void) | null = null;
+    /** Aborts the next transaction without firing an error event. */
+    abortNextTransaction = false;
     readonly #stores = new Map<string, FakeStore>();
 
     get objectStoreNames(): { contains: (name: string) => boolean } {
@@ -81,7 +84,14 @@ class FakeDatabase {
         }
 
         const transaction: AnyTransaction = { objectStore: () => store };
-        queueMicrotask(() => transaction.oncomplete?.());
+        queueMicrotask(() => {
+            if (this.abortNextTransaction) {
+                this.abortNextTransaction = false;
+                transaction.onabort?.();
+            } else {
+                transaction.oncomplete?.();
+            }
+        });
         return transaction;
     }
 
@@ -142,6 +152,20 @@ describe('IndexedDBResourceLoader', () => {
 
         await loader.removeItem('settings');
         expect(await loader.getItem('settings')).toBeNull();
+    });
+
+    test('rejects when a transaction aborts without an error event', async () => {
+        const fake = installFakeIndexedDB();
+        const loader = new IndexedDBResourceLoader();
+        await loader.setItem('k', 'v');
+
+        const db = fake.databases[0];
+        expect(db).toBeDefined();
+        if (db) {
+            db.abortNextTransaction = true;
+        }
+
+        await expect(loader.setItem('k2', 'v2')).rejects.toThrow(/aborted/u);
     });
 
     test('recovers after a transient open failure (PWB-REV-008)', async () => {

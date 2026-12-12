@@ -11,6 +11,8 @@ import { test } from 'vitest';
 import type { Route } from '@ndigo/router';
 import { JSONView } from '../src/json-view';
 import { CSVView } from '../src/csv-view';
+import { StringTemplateView } from '../src/view';
+import type { ViewTarget } from '../src/view-target';
 import { assertEquivalent, benchName, sink } from '../../../benchmarks/lib/verify';
 
 const BATCH = 1_000;
@@ -70,4 +72,22 @@ test('view — CSVView single-row vs many-row', async ({ bench }) => {
             for (let i = 0; i < BATCH; i++) retain((await view.renderTo(records, route)).body);
         })
     );
+});
+
+const templateTarget = {
+    prepare: () => undefined,
+    commit: () => undefined,
+    clear: () => undefined,
+} as ViewTarget;
+
+const templateModel = { user: { name: 'Ada', email: 'ada@example.com' }, items: [{ id: 7 }] };
+const TEMPLATE = '<li>{{user.name}} ({{user.email}}) #{{items[0].id}} {{missing}}</li>';
+
+test('view — StringTemplateView.render', async ({ bench }) => {
+    const view = new StringTemplateView();
+    view.template = TEMPLATE;
+    await view.render(templateModel, route, templateTarget);
+    await bench(benchName('StringTemplateView.render (4 placeholders)', BATCH), async () => {
+        for (let i = 0; i < BATCH; i++) await view.render(templateModel, route, templateTarget);
+    }).run();
 });

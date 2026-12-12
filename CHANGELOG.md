@@ -833,6 +833,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/http`: response bodies whose `Content-Type` carries parameters
+  (`application/json; charset=utf-8`) now use the matching default parser
+  instead of falling back to text; parser lookup strips the parameters while
+  preserving a structured-syntax suffix (`application/problem+json`).
+- `@ndigo/orm` / `@ndigo/orm-drizzle`: a nested transaction on a second data
+  source no longer joins the first data source's boundary and executes on its
+  connection; the async-context binding is scoped to its owning data source
+  (and manager for the in-memory implementation).
+- `@ndigo/platform-web`: `BrowserRouter` no longer pushes a duplicate history
+  entry on back/forward (`popstate`), so browser history stops ping-ponging.
+- `@ndigo/context`: a `@property` field keeps its initializer when the
+  property is absent instead of being overwritten with `undefined`.
+- Repo tooling: `internal/no-direct-integration-imports` exempts only the
+  package that owns an encapsulated library, so cross-integration direct
+  imports (`@ndigo/ai-sdk` → TOON, `@ndigo/signals` → `ai`) are reported.
 - `@ndigo/orm-drizzle`: the migration projector no longer emits
   `ALTER TABLE … ADD COLUMN … NOT NULL` without a default — SQLite rejects
   it ("NOT NULL requires a default other than NULL"), so the statement class

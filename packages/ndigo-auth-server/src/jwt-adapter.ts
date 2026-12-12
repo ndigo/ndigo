@@ -2,7 +2,14 @@
  * JWT authentication adapter: issuance, validation, refresh, and revocation.
  */
 import { jwtVerify, type JWTPayload } from 'jose';
-import { DefaultPrincipal, type AuthAdapter, type AuthResult, type Principal, type UserStore } from '@ndigo/auth-core';
+import {
+    DefaultPrincipal,
+    readScopes,
+    type AuthAdapter,
+    type AuthResult,
+    type Principal,
+    type UserStore,
+} from '@ndigo/auth-core';
 import { FrameworkError } from '@ndigo/core';
 import { JWTKeyResolver } from './_jwt-keys.js';
 import { JWTRevocationTracker } from './_jwt-revocation.js';
@@ -181,8 +188,16 @@ export class JWTAdapter implements AuthAdapter {
             },
             now + this.#accessTTLMs
         );
+        // The refresh token carries the granted scopes so a rotation can
+        // re-issue them: an access token refreshed without its scopes would
+        // silently lose authorization.
         const refreshToken = await this.#keys.sign(
-            { sub: identity.id, ver: identity.tokenVersion, token_use: 'refresh' },
+            {
+                sub: identity.id,
+                ver: identity.tokenVersion,
+                token_use: 'refresh',
+                ...(identity.scopes.length === 0 ? {} : { scope: identity.scopes.join(' ') }),
+            },
             now + this.#refreshTTLMs
         );
         return { accessToken, refreshToken, expiresAt: now + this.#accessTTLMs };
@@ -194,6 +209,7 @@ export class JWTAdapter implements AuthAdapter {
      * token (access and refresh alike) is dead the moment a refresh lands,
      * so replaying a rotated-out refresh token is rejected by the version
      * comparison. No rotation ledger needed: the family moves forward.
+     * Scopes snapshotted in the refresh token are re-granted on the new pair.
      *
      * @param token - The refresh token to rotate.
      * @returns The principal and the new access/refresh pair.
@@ -226,9 +242,13 @@ export class JWTAdapter implements AuthAdapter {
             throw new JWTTokenError('Refresh token superseded or revoked');
         }
         this.#revocation.cacheVersion(user.id, nextVer);
-        const issued = await this.issueTokens({ id: user.id });
+        // Re-grant the scopes the refresh token was issued with (it snapshots
+        // them at login). A legacy token without the claim refreshes with none,
+        // which is the fail-closed direction.
+        const scopes = readScopes(payload);
+        const issued = await this.issueTokens({ id: user.id, scopes });
         return {
-            principal: new DefaultPrincipal(user.id, user.username, user.roles ?? []),
+            principal: new DefaultPrincipal(user.id, user.username, user.roles ?? [], scopes),
             token: issued.accessToken,
             refreshToken: issued.refreshToken,
             expiresAt: issued.expiresAt,

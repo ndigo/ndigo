@@ -146,6 +146,28 @@ describe('AuthMatrixGuard', () => {
             expect(captured?.token).toBe('bearer-value');
         });
 
+        test('validates the winning credential against its own adapter only', async () => {
+            guard = new AuthMatrixGuard(authServer, {
+                schemes: [
+                    { adapterId: 'session', extract: () => null },
+                    { adapterId: 'jwt', extract: () => 'bearer-value' },
+                ],
+                onAuthenticated: (_route, principal, token) => {
+                    captured = { route: createMockRoute(), principal, token };
+                },
+            });
+            // The session adapter would accept the Bearer credential if it were
+            // offered it; only the scheme that extracted the token may validate.
+            AuthRegistry.register(createMockAdapter('session', createMockPrincipal('session-principal')));
+            AuthRegistry.register(createMockAdapter('jwt', createMockPrincipal('jwt-principal')));
+            const handlerMethod = handlerWith({ [AUTH_REQUIRED_KEY]: true });
+
+            const result = await guard.preHandle(createMockRoute(), handlerMethod);
+
+            expect(result).toBe(true);
+            expect(captured?.principal.id).toBe('jwt-principal');
+        });
+
         test('skips an empty-string credential and uses the next scheme', async () => {
             guard = new AuthMatrixGuard(authServer, {
                 schemes: [

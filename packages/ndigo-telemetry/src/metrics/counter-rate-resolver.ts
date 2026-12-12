@@ -157,10 +157,18 @@ export class CounterRateResolver {
             }
         }
 
-        this.#sampleHistory.push({ timestamp: now, values: currentValues });
+        // Skip a sample whose counter values are unchanged since the previous
+        // one: it adds no rate information but does shorten the window, so a
+        // host polling resolve()/resolveAlerts() twice per scrape would report
+        // spurious spikes.
+        const lastSample =
+            this.#sampleHistory.length > 0 ? this.#sampleHistory.get(this.#sampleHistory.length - 1) : undefined;
+        if (lastSample === undefined || !sameValues(lastSample.values, currentValues)) {
+            this.#sampleHistory.push({ timestamp: now, values: currentValues });
 
-        if (this.#sampleHistory.length > this.#windowSize + 1) {
-            this.#sampleHistory.shift();
+            if (this.#sampleHistory.length > this.#windowSize + 1) {
+                this.#sampleHistory.shift();
+            }
         }
 
         const snapshots: CounterRateSnapshot[] = [];
@@ -257,4 +265,23 @@ export class CounterRateResolver {
     #toStorageKey(feature: string, counterKey: string): string {
         return `${feature}::${counterKey}`;
     }
+}
+
+/**
+ * Whether two counter samples hold the same keys and values.
+ *
+ * @param left - The previous sample.
+ * @param right - The current sample.
+ * @returns `true` when nothing changed between them.
+ */
+function sameValues(left: Map<string, number>, right: Map<string, number>): boolean {
+    if (left.size !== right.size) {
+        return false;
+    }
+    for (const [key, value] of right) {
+        if (left.get(key) !== value) {
+            return false;
+        }
+    }
+    return true;
 }

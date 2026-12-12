@@ -267,6 +267,12 @@ export function configureBrowserTelemetry(config: BrowserTelemetryConfig): Brows
         activeTracerProvider = undefined;
         activeHandle = undefined;
         await Promise.all([tracerProvider.shutdown(), meterProvider.shutdown(), loggerProvider.shutdown()]);
+        // The OTel globals register once per process: without disabling
+        // them, a later configure's setGlobal* calls are silently ignored
+        // and the globals stay bound to the shut-down providers.
+        trace.disable();
+        metrics.disable();
+        logs.disable();
     };
 
     const handle: BrowserTelemetryHandle = { forceFlush, shutdown };

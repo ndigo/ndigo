@@ -11,6 +11,30 @@ describe('CounterRateResolver', () => {
         aggregator = new FeatureMetricAggregator();
     });
 
+    it('resolveAlerts reuses the latest sample instead of distorting the rate window', () => {
+        const nowSpy = vi.spyOn(Date, 'now');
+        nowSpy.mockReturnValue(0);
+        aggregator.incrementCounter('account', 'account.routeHandledCount', 0);
+        const resolver = new CounterRateResolver({ aggregator });
+        resolver.resolve();
+
+        nowSpy.mockReturnValue(1000);
+        aggregator.incrementCounter('account', 'account.routeHandledCount', 10);
+        expect(resolver.resolve()[0]?.ratePerSecond).toBe(10);
+
+        // A monitoring loop polls alerts far more often than it resolves.
+        for (const time of [1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900]) {
+            nowSpy.mockReturnValue(time);
+            resolver.resolveAlerts();
+        }
+
+        nowSpy.mockReturnValue(2000);
+        aggregator.incrementCounter('account', 'account.routeHandledCount', 10);
+        // Pre-fix each alert poll took a sample, so the window was 1900→2000:
+        // 10 counts in 100 ms = 100/s instead of 10/s.
+        expect(resolver.resolve()[0]?.ratePerSecond).toBe(10);
+    });
+
     it('returns zero rates on first resolve', () => {
         aggregator.incrementCounter('todo', 'todo.routeHandledCount', 4);
         aggregator.incrementCounter('account', 'account.routeHandledCount', 2);

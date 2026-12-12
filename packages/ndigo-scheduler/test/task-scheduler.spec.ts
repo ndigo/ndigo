@@ -2,6 +2,7 @@
  */
 import { describe, test, expect, vi } from 'vitest';
 import { delay } from '@ndigo/util';
+import { InProcessLockDriver } from '@ndigo/locks';
 import { CronSchedule, IntervalSchedule } from '../src/schedule';
 import { TaskScheduler } from '../src/task-scheduler';
 
@@ -180,6 +181,34 @@ describe('@ndigo/scheduler TaskScheduler', () => {
         expect(warnings).toHaveLength(1);
         expect(warnings[0]).toContain('exceeded maxRunTime');
         expect(scheduler.getStats('stuck')?.inFlight).toBe(false); // slot released
+
+        gate.release();
+        await scheduler.destroy();
+    });
+
+    test('maxRunTime keeps the lock until the capped run settles', async () => {
+        const gate = deferred();
+        const driver = new InProcessLockDriver();
+        const scheduler = new TaskScheduler({ clock: () => T0, lockDriver: driver });
+        let calls = 0;
+        scheduler.register({
+            name: 'stuck',
+            schedule: new IntervalSchedule('fixedRate', 1_000),
+            maxRunTimeMs: 10,
+            lockKey: 'stuck-lock',
+            run: () => {
+                calls += 1;
+                return gate.promise;
+            },
+        });
+
+        await scheduler.tick(at(10)); // times out; the run keeps going
+        expect(calls).toBe(1);
+
+        // A successor fire must skip on the still-held lease, not run
+        // concurrently with the timed-out task.
+        await scheduler.tick(at(11));
+        expect(calls).toBe(1);
 
         gate.release();
         await scheduler.destroy();

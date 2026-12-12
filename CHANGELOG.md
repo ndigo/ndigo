@@ -833,6 +833,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/locks`: the in-process driver sweeps expired leases instead of
+  accumulating one entry per lock key forever, and fencing tokens are
+  process-wide monotonic (a per-key counter could only stay safe by living
+  forever, which is the leak).
+- `@ndigo/scheduler`: when `maxRunTime` wins the race the lease stays with the
+  still-running task and is released on its settlement, so a successor fire
+  can no longer run concurrently with it.
+- `@ndigo/redis`: `RedisLockDriver.destroy()` settles every release and seals
+  the driver even when one fails, and closed-state rejections use
+  `IllegalStateError` consistently.
+- `@ndigo/jobs`: at most one heartbeat is in flight at a time, so a slow
+  backend cannot leave an older beat to land after the terminal transition.
+- `@ndigo/telemetry-web`: `shutdown()` disables the OTel globals, so a later
+  configure registers fresh providers instead of being silently ignored.
+- `@ndigo/management`: the process-global fallback metric snapshot source is
+  cleared when the context is destroyed.
+- `@ndigo/service`: a CRLF split across chunks no longer dispatches an SSE
+  event early, and `finish()` flushes a final lone CR without keeping it in
+  the value.
+- `@ndigo/telemetry`: a synchronous throw from a patched method ends its span,
+  and unchanged counter samples are skipped so polling `resolveAlerts()`
+  cannot shorten the rate window and report spikes.
+- `@ndigo/advice`: methods added after weaving stay bound to the target, so
+  `proxy.newMethod()` no longer breaks `#private` access.
+- `@ndigo/cache`: a failed cache-manager lookup warns in dev mode instead of
+  silently disabling caching.
 - `@ndigo/platform-node`: `HTTPServer` clears a rejected start promise so a
   failed `listen()` is retryable, and `close()` disposes an adapter that never
   started; session-cookie helpers append to `Set-Cookie` instead of replacing

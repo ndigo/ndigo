@@ -130,7 +130,7 @@ export class RedisConnection implements AsyncDestroyable {
      * @returns A promise that resolves once the client is ready.
      */
     connect(): Promise<void> {
-        if (this.#closed) return Promise.reject(new Error('RedisConnection is closed'));
+        if (this.#closed) return Promise.reject(new IllegalStateError('RedisConnection is closed'));
         this.#connecting ??= this.#owned ? this.#client.connect().then(() => undefined) : Promise.resolve();
         return this.#connecting;
     }

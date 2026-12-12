@@ -39,6 +39,7 @@ import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
 import {
     FeatureMetricAggregator,
     FeatureMetricAggregatorProvider,
+    getFallbackMetricSnapshotProvider,
     setFallbackMetricSnapshotProvider,
 } from '@ndigo/telemetry';
 import { HealthRegistry } from './health';
@@ -96,6 +97,8 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
     readonly #prometheusUnitSuffixes: boolean | undefined;
     readonly #buildInfoPath: string | false;
     readonly #metricAggregator = new FeatureMetricAggregator();
+    /** The fallback provider this configuration installs (and clears). */
+    readonly #fallbackMetricSnapshot = new FeatureMetricAggregatorProvider(this.#metricAggregator);
 
     constructor(options: ManagementAutoConfigurationOptions = {}) {
         super(); // AsApplicationContextAware mixin base (Null)
@@ -104,7 +107,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
         // resolution), so `/metrics` never dead-ends before the aggregator
         // entry is first requested. A telemetry pull reader registered via
         // `configureTelemetry` merges on top of it.
-        setFallbackMetricSnapshotProvider(new FeatureMetricAggregatorProvider(this.#metricAggregator));
+        setFallbackMetricSnapshotProvider(this.#fallbackMetricSnapshot);
         // Scoped to the management paths (computed at refresh — the guard
         // rides the shared platform mapping (no per-route interceptors),
         // so it must never deny (or rewrite) non-management routes.
@@ -117,6 +120,28 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
         // container processes the values it receives and dispatches the
         // processed entries, so the mapping never holds raw instances.)
         this.#configurationClasses = options.configurationClasses ?? [];
+    }
+
+    /**
+     * Registers the context teardown that drops the process-global fallback
+     * metric source this configuration installed.
+     *
+     * The fallback is module-scoped (it backs `/metrics` before any telemetry
+     * reader exists), so a closed context must clear it or it would keep the
+     * aggregator — and through it the whole context — reachable forever, and
+     * a second application would serve the first one's metrics.
+     *
+     * @param applicationContext - The owning application context.
+     */
+    override setApplicationContext(applicationContext: ApplicationContext): void {
+        super.setApplicationContext(applicationContext);
+        applicationContext.on('context:destroy', () => {
+            // Only clear our own provider: a later application may have
+            // replaced it in the meantime.
+            if (getFallbackMetricSnapshotProvider() === this.#fallbackMetricSnapshot) {
+                setFallbackMetricSnapshotProvider(undefined);
+            }
+        });
     }
 
     /**

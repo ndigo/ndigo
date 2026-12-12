@@ -299,7 +299,7 @@ export class JobRunner implements AsyncDestroyable {
         const timeoutMs = handler.timeoutMs ?? record.timeoutMs;
         const maxAttempts = handler.maxAttempts ?? record.maxAttempts;
         const controller = new AbortController();
-        const heartbeatState = { current: Promise.resolve() };
+        const heartbeatState = { current: Promise.resolve(), pending: false };
         const heartbeat = this.#startHeartbeat(record.id, driver, heartbeatState);
         let error: unknown;
 
@@ -353,20 +353,37 @@ export class JobRunner implements AsyncDestroyable {
         await driver.retry(record.id, runAt, message);
     }
 
-    #startHeartbeat(id: string, driver: JobDriver, state: { current: Promise<void> }): NodeJS.Timeout | undefined {
+    #startHeartbeat(
+        id: string,
+        driver: JobDriver,
+        state: { current: Promise<void>; pending: boolean }
+    ): NodeJS.Timeout | undefined {
         const intervalMs = Math.floor(this.#leaseMs / 2);
         if (intervalMs < 1) {
             return undefined;
         }
         return setInterval(() => {
+            // One beat at a time: overwriting `current` left the older beat in
+            // flight, so it could land after the terminal transition (the very
+            // race AD72-M3 closes) and a slow driver accumulated overlapping
+            // work. A skipped beat only means the lease gets less extension.
+            if (state.pending) {
+                return;
+            }
+            state.pending = true;
             // The promise is tracked (not fire-and-forget) so #execute can
             // await the last in-flight beat before the terminal transition
             // (AD72-M3). Failures are swallowed here: a lost heartbeat must
             // not fail the job — the lease simply lapses and the next claim
             // reclaims it.
-            state.current = driver.heartbeat(id, this.#leaseMs).catch((error: unknown) => {
-                this.#logger.warn(`[jobs] heartbeat failed for job ${id}: ${getErrorMessage(error)}`);
-            });
+            state.current = driver
+                .heartbeat(id, this.#leaseMs)
+                .catch((error: unknown) => {
+                    this.#logger.warn(`[jobs] heartbeat failed for job ${id}: ${getErrorMessage(error)}`);
+                })
+                .finally(() => {
+                    state.pending = false;
+                });
         }, intervalMs);
     }
 

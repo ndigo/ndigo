@@ -80,8 +80,12 @@ export function weaveMethodProxy(target: object, plans: readonly MethodIntercept
             }
 
             // Target-bound forwarding: getters, fields, later-added members,
-            // and symbols execute against the real instance.
-            return Reflect.get(current, key, current);
+            // and symbols execute against the real instance. A function added
+            // after weaving must stay bound to the target too, or
+            // `proxy.newMethod()` runs with `this === proxy` and breaks
+            // #private access.
+            const value = Reflect.get(current, key, current);
+            return typeof value === 'function' ? value.bind(current) : value;
         },
     };
 

@@ -23,8 +23,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 
 // Repo-owned deployment surface covered by the secondary manifest.
 const LOCAL_COVERED = ['opencode.json', '.opencode/plugins', 'AGENTS.md'];

@@ -60,5 +60,10 @@ ruleTester.run('no-uppercase-regexp-constants', noUppercaseRegexpConstants, {
             filename: '/packages/ndigo-eslint-plugin/src/rules/no-internal-file-imports.ts',
             errors: [{ messageId: 'uppercaseRegexp' }],
         },
+        {
+            code: 'class Patterns { static SEGMENT = /^[a-z]+$/; }',
+            filename: '/packages/ndigo-core/src/patterns.ts',
+            errors: [{ messageId: 'uppercaseRegexp' }],
+        },
     ],
 });

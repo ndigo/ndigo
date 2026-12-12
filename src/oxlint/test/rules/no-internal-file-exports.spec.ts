@@ -95,5 +95,16 @@ ruleTester.run('no-internal-file-exports', noInternalFileExports, {
                 },
             ],
         },
+        // Nested internal paths, not just a leading './_'.
+        {
+            code: "export * from './foo/_bar';",
+            filename: '/packages/ndigo-core/src/index.ts',
+            errors: [{ messageId: 'internalExport', data: { source: './foo/_bar' } }],
+        },
+        {
+            code: "export { x } from '../_shared';",
+            filename: '/packages/ndigo-core/src/metrics/index.ts',
+            errors: [{ messageId: 'internalExport', data: { source: '../_shared' } }],
+        },
     ],
 });

@@ -99,6 +99,23 @@ export default async function appGenerator(tree: Tree, schema: AppGeneratorSchem
         tmpl: '',
     });
 
+    // Register the app in the manifest `apps:index:check` reads, or the very
+    // next gate run fails on the fresh scaffold. An empty workspace has none
+    // yet, so start one.
+    const manifestPath = 'apps/manifest.json';
+    const manifestContent = tree.read(manifestPath, 'utf-8');
+    const manifest = (manifestContent === null ? { apps: [] } : JSON.parse(manifestContent)) as {
+        apps: Array<Record<string, unknown>>;
+    };
+    manifest.apps.push({
+        dir: dirName,
+        runtime: kind === 'browser' ? 'Browser (Vite)' : 'Node (`tsx`)',
+        port,
+        demonstrates: resolvedDescription,
+        blurb: resolvedDescription,
+    });
+    tree.write(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+
     // Presets layer extra files on top of the kind scaffold: `api` adds an
     // entity and a database adapter runner.
     if (preset === 'api') {

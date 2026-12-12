@@ -51,6 +51,13 @@ export const noInternalFileImports = {
             ExportAllDeclaration(node: ESTree.ExportAllDeclaration) {
                 checkSource(node.source);
             },
+            ImportExpression(node: ESTree.ImportExpression) {
+                const { source } = node;
+                // A computed specifier cannot be classified statically.
+                if (source.type === 'Literal' && typeof source.value === 'string') {
+                    checkSource(source);
+                }
+            },
         };
     },
 };

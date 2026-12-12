@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/rate-limit",
   "version": "0.0.1",
-  "description": "Fixed-window rate limiting for Node.js \u2014 the policy contract, the in-process default limiter, and the shared-store driver seam for Ndigo",
+  "description": "Fixed-window rate limiting for Node.js — the policy contract, the in-process default limiter, and the shared-store driver seam for Ndigo",
   "type": "module",
   "keywords": [
     "ndigo",
@@ -28,6 +28,9 @@
   },
   "author": "Jeff Rose <jeff_rose@outlook.com>",
   "license": "ISC",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "dependencies": {
     "@ndigo/core": "~0.0.1",
     "@ndigo/factory": "~0.0.1",

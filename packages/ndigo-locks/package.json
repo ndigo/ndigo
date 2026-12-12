@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/locks",
   "version": "0.0.1",
-  "description": "Distributed locks with fencing tokens for Node.js \u2014 the single-executor primitive behind multi-node @scheduled and cluster work",
+  "description": "Distributed locks with fencing tokens for Node.js — the single-executor primitive behind multi-node @scheduled and cluster work",
   "type": "module",
   "keywords": [
     "ndigo",
@@ -29,6 +29,9 @@
   },
   "author": "Jeff Rose <jeff_rose@outlook.com>",
   "license": "ISC",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "dependencies": {
     "@ndigo/core": "~0.0.1",
     "@ndigo/factory": "~0.0.1",

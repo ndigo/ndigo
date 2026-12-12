@@ -92,6 +92,7 @@ describe('component generator', () => {
         tree = createTreeWithEmptyWorkspace();
         // Create a minimal target package
         tree.write('packages/ndigo-core/package.json', JSON.stringify({ name: '@ndigo/core' }));
+        tree.write('packages/ndigo-core/src/index.ts', "export * from './existing';\n");
     });
 
     it('should generate source and test files', async () => {
@@ -144,6 +145,10 @@ describe('component generator', () => {
         }
         expect(testContent).toContain("from '@ndigo/core'");
         expect(testContent).toContain('MyService');
+
+        // ...and the barrel actually exports it, so that import resolves.
+        const barrel = tree.read('packages/ndigo-core/src/index.ts', 'utf-8');
+        expect(barrel).toContain("export * from './my-service';");
     });
 
     it('should allow custom class name', async () => {

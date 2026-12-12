@@ -40,7 +40,7 @@
 import { createRequire } from 'node:module';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
     buildCommandTree,
@@ -54,7 +54,7 @@ import {
 const require = createRequire(import.meta.url);
 const ts = require('typescript-6');
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const PACKAGES = join(ROOT, 'packages');
 const CLI_ENTRY = join(PACKAGES, 'ndigo-cli', 'lib', 'index.js');
 const CAPABILITIES_DIR = join(PACKAGES, 'ndigo-cli', 'assets', 'capabilities');
@@ -331,7 +331,7 @@ function stubSymbols(file, text) {
         if (tags.some((tag) => tag.tagName.getText() === 'internal')) continue;
         const examples = tags
             .filter((tag) => tag.tagName.getText() === 'example')
-            .map((tag) => (typeof tag.comment === 'string' ? tag.comment : ''))
+            .map((tag) => commentText(tag.comment))
             .join('\n');
         if (!examples.trim()) continue; // presence is `doc-coverage`'s gate
         if (!selfContainedExample.test(examples)) {
@@ -339,6 +339,29 @@ function stubSymbols(file, text) {
         }
     }
     return stubs;
+}
+
+/**
+ * Flattens a JSDoc comment: TypeScript returns a NodeArray of parts when the
+ * comment contains inline tags (`{@link …}`), not just a string.
+ *
+ * @param comment - The comment value from a JSDoc tag.
+ * @returns The joined comment text.
+ */
+function commentText(comment) {
+    if (typeof comment === 'string') {
+        return comment;
+    }
+    if (!Array.isArray(comment)) {
+        return '';
+    }
+    return comment
+        .map((part) => {
+            if (typeof part === 'string') return part;
+            if (typeof part?.text === 'string') return part.text;
+            return typeof part?.getText === 'function' ? part.getText() : '';
+        })
+        .join('');
 }
 
 const COMPILER_OPTIONS = {

@@ -17,13 +17,34 @@ import type { Context } from '@oxlint/plugins';
 
 /** Sniffs a top-of-file TSDoc block (slash-star-star … star-slash). */
 function topDocBlock(source: string): string | null {
-    const match = /^\s*\/\*\*[\s\S]*?\*\//u.exec(source);
+    // A shebang is allowed before the header.
+    let body = source;
+    if (body.startsWith('#!')) {
+        const lineEnd = body.indexOf('\n');
+        body = lineEnd === -1 ? '' : body.slice(lineEnd + 1);
+    }
+    const match = /^\s*\/\*\*[\s\S]*?\*\//u.exec(body);
     return match ? match[0] : null;
+}
+
+/**
+ * Whether a TSDoc block carries a one-line module summary: at least one
+ * non-empty content line that is not a tag.
+ *
+ * @param block - The raw TSDoc block.
+ * @returns `true` when a summary line exists.
+ */
+function hasSummary(block: string): boolean {
+    const inner = block.replace(/^\/\*\*/u, '').replace(/\*\/$/u, '');
+    return inner.split('\n').some((line) => {
+        const text = line.replace(/^\s*\*?\s?/u, '').trim();
+        return text.length > 0 && !text.startsWith('@');
+    });
 }
 
 /** Whether the file is one the convention applies to (source only). */
 function isCheckedFile(filename: string): boolean {
-    return /(^|[\\/])(src|client)([\\/]|$)/u.test(filename) && filename.endsWith('.ts');
+    return /(^|[\\/])(src|client)([\\/]|$)/u.test(filename) && /\.(?:ts|mts|cts|tsx)$/u.test(filename);
 }
 
 export const requireDocHeader = {
@@ -35,6 +56,8 @@ export const requireDocHeader = {
         messages: {
             missingHeader:
                 'Source file is missing the canonical doc header. Run \'nx generate @ndigo/generators:header --file {{file}} --summary "…"\'.',
+            missingSummary:
+                'Source file has a doc header without a one-line module summary. Run \'nx generate @ndigo/generators:header --file {{file}} --summary "…"\'.',
         },
         schema: [],
     } as const,
@@ -52,6 +75,12 @@ export const requireDocHeader = {
                     context.report({
                         node: context.sourceCode.ast,
                         messageId: 'missingHeader',
+                        data: { file: filename },
+                    });
+                } else if (!hasSummary(block)) {
+                    context.report({
+                        node: context.sourceCode.ast,
+                        messageId: 'missingSummary',
                         data: { file: filename },
                     });
                 }

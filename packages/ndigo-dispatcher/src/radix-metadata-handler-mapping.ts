@@ -330,10 +330,11 @@ export class RadixMetadataHandlerMapping
 
             const candidates = this.#candidatesByPattern.get(key);
             if (candidates !== undefined) {
-                // `remove` splices in place, so iterate a snapshot.
-                for (const entry of [...candidates]) {
-                    if (entry.mapping === mapping) {
-                        this.#candidatesByPattern.remove(key, entry);
+                // `remove` splices the array in place; iterating backwards keeps
+                // the remaining indexes valid without copying.
+                for (let index = candidates.length - 1; index >= 0; index--) {
+                    if (candidates[index].mapping === mapping) {
+                        this.#candidatesByPattern.remove(key, candidates[index]);
                     }
                 }
             }

@@ -9,7 +9,7 @@
     "packages/ndigo-auth-server/docs/llms.txt": "3ad740563f292b42360320d91d3867766320c786fb572dbb8711bda0ab7fad9d",
     "packages/ndigo-boot/docs/llms.txt": "7346ca19a48c362787800524600e038d4960994fd6bfb9589073cf8f5614384d",
     "packages/ndigo-cache/docs/llms.txt": "be4d3ae2ddbda769af142fa3c3510753c1ebbf3779d401f5e136178c31d5f8fb",
-    "packages/ndigo-cli/assets/agent/docs-index.md": "a0fdceb879bd4d201a313bac832cdd1049e71a30ce645a320b452a53cd7403a7",
+    "packages/ndigo-cli/assets/agent/docs-index.md": "2fb5a033ba537f8402dfee7cba30fc7a95c174d3fe14a5f6c0c312738e387f25",
     "packages/ndigo-cli/assets/agent/instructions.md": "1249348ec6d1953dec18bc4eeee65e264606f1cb7249703baa809ec409e166c5",
     "packages/ndigo-cli/assets/agent/skills/ndigo-agent/SKILL.md": "978912370f04c01bdd7911a470b6f178bc8d58848e71cf8d87c40f184524bfd8",
     "packages/ndigo-cli/assets/agent/skills/ndigo-app/SKILL.md": "b8841bc1cdec5f9e524c575d5c6b7fb5ad6bed7b64bc5984b43349a4bf27089f",
@@ -74,6 +74,6 @@
     "packages/ndigo-view-webcomponent/docs/llms.txt": "793c529935c64ae212e3e3ed65019c69456a01584498c87a9beb148d8e8ea338",
     "packages/ndigo-view/docs/llms.txt": "6d6ebb351cb62562d265dd7794e91d48bb3e70660350e1e39d198e4c69113c35",
     "packages/ndigo-view/skills/ndigo-views/SKILL.md": "415f2306981c423ea390f73b354b7a93ff985349cd0d5c78ea1732a11c1d3594",
-    "tools/agent-content/docs-index.md": "a0fdceb879bd4d201a313bac832cdd1049e71a30ce645a320b452a53cd7403a7"
+    "tools/agent-content/docs-index.md": "2fb5a033ba537f8402dfee7cba30fc7a95c174d3fe14a5f6c0c312738e387f25"
   }
 }

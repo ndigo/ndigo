@@ -94,6 +94,7 @@ export class STOMPClient {
     readonly #router: STOMPFrameRouter;
     readonly #connectorHost: STOMPConnectorHost;
     readonly #lifecycleHost: STOMPLifecycleHost;
+    readonly #disposeStatusWatch: () => void;
     readonly #failHost: STOMPFailHost;
     readonly #closedReader = new AsyncReader<void>();
     /** Session ended (socket closed or reconnect:false superseded). */
@@ -146,7 +147,7 @@ export class STOMPClient {
         // to subscriptions, resolve receipts, track session state. Started
         // in the constructor so the reader's queue never grows unbounded.
         void drainStompFrames(this.#socket.messages, this.#router);
-        watchStompStatus(() => this.#lifecycleHost);
+        this.#disposeStatusWatch = watchStompStatus(() => this.#lifecycleHost);
     }
 
     /** Completes on deliberate `disconnect()` or the socket going `closed`. */
@@ -208,6 +209,9 @@ export class STOMPClient {
      * stream, and rejects outstanding receipts.
      */
     disconnect(): void {
+        // Release the status watcher even when the session already ended on
+        // its own (the #done path below returns early).
+        this.#disposeStatusWatch();
         if (this.#done) {
             return;
         }

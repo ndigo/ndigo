@@ -148,27 +148,27 @@ export class AuthMatrixGuard implements RouteHandlerInterceptor {
             return true;
         }
 
-        // First non-empty credential wins, in declared scheme order.
+        // First non-empty credential wins, in declared scheme order, and the
+        // token is validated against THAT scheme's adapter only: offering it
+        // to every scheme lets a credential from one transport be accepted by
+        // an unrelated adapter.
         let token: string | null = null;
+        let adapterId: string | null = null;
         for (const scheme of this.#schemes) {
             const candidate = scheme.extract(route);
             if (candidate !== null && candidate !== '') {
                 token = candidate;
+                adapterId = scheme.adapterId;
                 break;
             }
         }
-        if (token === null) {
+        if (token === null || adapterId === null) {
             return this.#deny(401);
         }
 
         // Fail closed: an unregistered adapter id is a configuration error, but the
         // request is still denied — never let an error open a guarded route.
-        const principal: Principal | null = await this.#authServer
-            .validateAny(
-                token,
-                this.#schemes.map((scheme) => scheme.adapterId)
-            )
-            .catch(() => null);
+        const principal: Principal | null = await this.#authServer.validateAny(token, [adapterId]).catch(() => null);
         if (principal === null) {
             return this.#deny(401);
         }

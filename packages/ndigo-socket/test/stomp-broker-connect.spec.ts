@@ -71,6 +71,21 @@ describe('STOMPBroker CONNECT', () => {
         expect(rejected.closedCalls[0]?.code).toBe(1008);
     });
 
+    test('a rejecting verifier fails the handshake closed (ERROR + 1008)', async () => {
+        const broker = new STOMPBroker({
+            verifyCredentials: () => Promise.reject(new Error('verifier boom')),
+        });
+        const session = new FakeSession();
+        void session.handled(broker);
+        session.push('CONNECT', { 'accept-version': '1.2', host: 'example.com', login: 'alice', passcode: 'secret' });
+
+        await vi.waitFor(() => expect(session.closedCalls.length).toBe(1));
+        expect(session.sent.at(-1)?.command).toBe('ERROR');
+        expect(session.sent.at(-1)?.headers['message']).toBe('invalid credentials');
+        expect(session.closedCalls[0]?.code).toBe(1008);
+        expect(session.sent.some((f) => f.command === 'CONNECTED')).toBe(false);
+    });
+
     test('rejects a frame that is not CONNECT first', async () => {
         const broker = new STOMPBroker();
         const session = new FakeSession();

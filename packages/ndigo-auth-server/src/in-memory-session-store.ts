@@ -121,14 +121,19 @@ export class InMemorySessionStore implements SessionStore {
      */
     async rotate(sessionId: string, record: SessionRecord): Promise<{ id: string; expiresAt: number }> {
         const entry = this.#sessions.get(sessionId);
-        if (!entry) {
+        // An expired-but-unswept entry must not be rotated: that would
+        // resurrect it for the Math.max(1, …) floor.
+        if (!entry || entry.expiresAt <= Date.now()) {
+            this.#sessions.delete(sessionId);
             throw new IllegalStateError(`Session store: session "${sessionId}" not found`);
         }
         // Preserve the remaining TTL (absolute expiry kept) and report
-        // the effective expiry back to the caller.
+        // the effective expiry back to the caller. Insert first: a capacity
+        // throw must leave the old session in place, not lose it.
         const ttlMs = Math.max(1, entry.expiresAt - Date.now());
+        const inserted = this.#insert(record, ttlMs);
         this.#sessions.delete(sessionId);
-        return this.#insert(record, ttlMs);
+        return inserted;
     }
 
     /**

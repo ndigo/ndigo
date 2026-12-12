@@ -41,6 +41,12 @@ export interface MCPServerOptions {
      * `gen_ai.tool.call.source`; {@link startStdioServer} defaults to `'stdio'`.
      */
     readonly source?: string;
+    /**
+     * Pretty-print JSON tool results and resource bodies with two-space
+     * indentation. Default `false`: compact JSON is smaller and cheaper for
+     * the model consuming the result. Set `true` for human-readable transcripts.
+     */
+    readonly prettyResults?: boolean;
 }
 
 /**
@@ -57,6 +63,9 @@ export interface MCPServerOptions {
  */
 export function createMcpServer(registry: MCPToolRegistry, options: MCPServerOptions = {}): Server {
     const uiResources = options.uiResources ?? [];
+    // `undefined` makes JSON.stringify compact; compact is the default
+    // because every tool result is fed to a model.
+    const indent = options.prettyResults ? 2 : undefined;
     const server = new Server(
         { name: options.name ?? 'ndigo', version: options.version ?? '0.0.1' },
         {
@@ -87,7 +96,7 @@ export function createMcpServer(registry: MCPToolRegistry, options: MCPServerOpt
                 content: [
                     {
                         type: 'text' as const,
-                        text: typeof result === 'string' ? result : JSON.stringify(result, null, 2),
+                        text: typeof result === 'string' ? result : JSON.stringify(result, null, indent),
                     },
                 ],
             };
@@ -128,7 +137,9 @@ export function createMcpServer(registry: MCPToolRegistry, options: MCPServerOpt
             throw new IllegalStateError(`unknown MCP resource '${request.params.uri}'`);
         }
         return {
-            contents: [{ uri: request.params.uri, mimeType: 'application/json', text: JSON.stringify(body, null, 2) }],
+            contents: [
+                { uri: request.params.uri, mimeType: 'application/json', text: JSON.stringify(body, null, indent) },
+            ],
         };
     });
 

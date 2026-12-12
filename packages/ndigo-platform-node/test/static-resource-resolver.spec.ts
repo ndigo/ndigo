@@ -314,6 +314,22 @@ describe('StaticResourceResolver directory modes (D-7)', () => {
         expect(html).not.toContain('Parent Directory');
     });
 
+    test('listings hide dotfiles unless serveDotfiles is set', async () => {
+        const hidden = (await makeResolver().resolve('/', { listDirectories: true })).data?.toString('utf-8') ?? '';
+        expect(hidden).not.toContain('.env.json');
+
+        const shown =
+            (await makeResolver().resolve('/', { listDirectories: true, serveDotfiles: true })).data?.toString(
+                'utf-8'
+            ) ?? '';
+        expect(shown).toContain('.env.json');
+    });
+
+    test('an extensionless file is not served with a guessed type', async () => {
+        await writeFile(join(root, 'LICENSE'), 'license text');
+        expect((await makeResolver().resolve('/LICENSE')).kind).toBe('forbidden');
+    });
+
     test('listings carry no validators (generated payloads)', async () => {
         const result = await makeResolver().resolve('/docs', { listDirectories: true });
         expect(result.etag).toBeUndefined();

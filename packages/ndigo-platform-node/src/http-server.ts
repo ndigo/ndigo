@@ -187,7 +187,13 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
      */
     start(): Promise<void> {
         if (!this.#startPromise) {
-            this.#startPromise = this.#doStart();
+            // A failed listen (EADDRINUSE, bad host) must stay retryable:
+            // drop the rejected promise so the next start() tries again
+            // instead of re-throwing it forever.
+            this.#startPromise = this.#doStart().catch((error: unknown) => {
+                this.#startPromise = null;
+                throw error;
+            });
         }
         return this.#startPromise;
     }
@@ -235,9 +241,12 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
      * @returns A promise that resolves once closed.
      */
     async close(): Promise<void> {
-        if (!this.#adapter || !this.#started) {
+        if (!this.#adapter) {
             return;
         }
+        // Close even when the start never completed: a failed listen still
+        // built the adapter (and its socket registry), and the default
+        // adapter's close is a no-op before listening.
         await this.#adapter.close();
         // The adapter's teardown closes its socket registry (PLN-F10), and a
         // closed registry cannot be reconnected — drop the adapter so the

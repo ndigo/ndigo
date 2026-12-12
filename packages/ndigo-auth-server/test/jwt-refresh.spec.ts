@@ -85,7 +85,7 @@ describe('JWTAdapter token issuance', () => {
         const refreshed = await adapter.refresh(issued.refreshToken);
 
         expect((await claimsOf(refreshed.token)).scope).toBe('orders:read orders:write');
-        expect(refreshed.principal.scopes).toEqual(['orders:read', 'orders:write']);
+        expect(refreshed.principal?.scopes).toEqual(['orders:read', 'orders:write']);
     });
 
     test('issueTokens fails closed on an unknown user when a store is wired', async () => {

@@ -35,7 +35,7 @@ test('HTTP.request — instance headers and params', async ({ bench }) => {
         params: { version: '2' },
     });
     await bench(benchName('request prepared', 1), async () => {
-        const response = await client.request('/users/42', { params: { page: 2 } });
+        const response = await client.request('/users/42', { params: { page: '2' } });
         retain(await response.text());
     }).run();
 });

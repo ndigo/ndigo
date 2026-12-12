@@ -11,7 +11,9 @@ interface MutableFeatureMetrics {
     counters: Map<string, number>;
     durations: Map<string, Deque<number>>;
     gauges: Map<string, number>;
-    updatedAt: Date;
+    /** Cached duration summary; `null` after a write until the next read. */
+    durationsSummary: ReadonlyMap<string, DurationSummary> | null;
+    updatedAt: number;
 }
 
 /**
@@ -109,6 +111,8 @@ export class FeatureMetricAggregator {
     #featureMetricsMap: Map<string, MutableFeatureMetrics>;
     #maxDurationSamples: number;
     #maxFeatures: number;
+    /** Frozen feature-name view; invalidated whenever the feature map changes. */
+    #featureNames: readonly string[] | null = null;
 
     /**
      * Creates an instance of `FeatureMetricAggregator`.
@@ -124,7 +128,7 @@ export class FeatureMetricAggregator {
      * Returns a read-only array of all feature names currently being tracked by the aggregator.
      */
     get featureNames(): readonly string[] {
-        return Object.freeze(Array.from(this.#featureMetricsMap.keys()));
+        return (this.#featureNames ??= Object.freeze([...this.#featureMetricsMap.keys()]));
     }
 
     /**
@@ -132,6 +136,7 @@ export class FeatureMetricAggregator {
      */
     clear(): void {
         this.#featureMetricsMap.clear();
+        this.#featureNames = null;
     }
 
     /**
@@ -140,7 +145,11 @@ export class FeatureMetricAggregator {
      * @returns `true` if the feature was found and cleared, `false` otherwise.
      */
     clearFeature(feature: string): boolean {
-        return this.#featureMetricsMap.delete(feature);
+        const deleted = this.#featureMetricsMap.delete(feature);
+        if (deleted) {
+            this.#featureNames = null;
+        }
+        return deleted;
     }
 
     /**
@@ -158,11 +167,23 @@ export class FeatureMetricAggregator {
 
         return {
             counters: new Map(metrics.counters),
-            durations: this.#summarizeDurations(metrics.durations),
+            durations:
+                metrics.durationsSummary ?? (metrics.durationsSummary = this.#summarizeDurations(metrics.durations)),
             feature,
             gauges: new Map(metrics.gauges),
             updatedAt: new Date(metrics.updatedAt),
         };
+    }
+
+    /**
+     * The live counter values for a feature, without cloning or summarizing.
+     * Read-only by contract: consumers that only read counters (rate
+     * resolution) must not pay the duration-summary cost.
+     * @param feature - The name of the feature.
+     * @returns The counter map, or `undefined` when the feature is unknown.
+     */
+    getCounterValues(feature: string): ReadonlyMap<string, number> | undefined {
+        return this.#featureMetricsMap.get(feature)?.counters;
     }
 
     /**
@@ -181,7 +202,7 @@ export class FeatureMetricAggregator {
         const nextValue = currentValue + value;
 
         metrics.counters.set(name, nextValue);
-        metrics.updatedAt = new Date();
+        metrics.updatedAt = Date.now();
 
         return nextValue;
     }
@@ -199,7 +220,7 @@ export class FeatureMetricAggregator {
         const metrics = this.#resolveFeatureMetrics(feature);
 
         metrics.gauges.set(name, value);
-        metrics.updatedAt = new Date();
+        metrics.updatedAt = Date.now();
     }
 
     /**
@@ -231,7 +252,8 @@ export class FeatureMetricAggregator {
             samples.shift();
         }
 
-        metrics.updatedAt = new Date();
+        metrics.durationsSummary = null;
+        metrics.updatedAt = Date.now();
     }
 
     #assertMetricValue(value: number): void {
@@ -254,11 +276,13 @@ export class FeatureMetricAggregator {
         const created: MutableFeatureMetrics = {
             counters: new Map(),
             durations: new Map(),
+            durationsSummary: new Map(),
             gauges: new Map(),
-            updatedAt: new Date(),
+            updatedAt: Date.now(),
         };
 
         this.#featureMetricsMap.set(feature, created);
+        this.#featureNames = null;
 
         return created;
     }

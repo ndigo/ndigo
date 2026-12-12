@@ -226,3 +226,5 @@ release.
 - [Signals & Islands](signals-and-islands.md) — hydration
 - [`@ndigo/ui`](../../packages/ndigo-ui/README.md) — tokens, app-shell, conformance tests
 - [`@ndigo/view-webcomponent`](../../packages/ndigo-view-webcomponent/README.md) — FACE and hydration
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/) — the conformance target
+- [WAI-ARIA](https://www.w3.org/TR/wai-aria/) — the roles and states used here

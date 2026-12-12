@@ -108,14 +108,30 @@ describe('ServerSentEventParser', () => {
     test('splits on lone CR line terminators (WHATWG event-stream, REV-007)', () => {
         const parser = new ServerSentEventParser();
         // Pre-fix only CRLF/LF were recognized, so the lone-CR frame was
-        // never terminated and produced no event.
-        expect(parser.feed('event: tick\rdata: {"n":1}\r\r')).toEqual([{ event: 'tick', data: { n: 1 } }]);
+        // never terminated and produced no event. The final CR is held back
+        // (it may be half of a CRLF), so finish() flushes the blank line.
+        expect(parser.feed('event: tick\rdata: {"n":1}\r\r')).toEqual([]);
+        expect(parser.finish()).toEqual([{ event: 'tick', data: { n: 1 } }]);
     });
 
     test('a CRLF split across chunks still terminates one line', () => {
         const parser = new ServerSentEventParser();
         expect(parser.feed('data: a\r')).toEqual([]);
         expect(parser.feed('\n\n')).toEqual([{ event: 'message', data: 'a' }]);
+    });
+
+    test('a split CRLF does not fabricate a blank line', () => {
+        const parser = new ServerSentEventParser();
+        expect(parser.feed('data: a\r')).toEqual([]);
+        // The LF completes the previous CRLF: it is not a blank line, so the
+        // second field line joins the same event instead of dispatching early.
+        expect(parser.feed('\ndata: b\r\n\r\n')).toEqual([{ event: 'message', data: 'a\nb' }]);
+    });
+
+    test('finish flushes a final lone CR without keeping it in the value', () => {
+        const parser = new ServerSentEventParser();
+        parser.feed('data: tail\r');
+        expect(parser.finish()).toEqual([{ event: 'message', data: 'tail' }]);
     });
 
     test('strips a single leading byte order mark (REV-007)', () => {

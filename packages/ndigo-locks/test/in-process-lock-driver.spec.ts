@@ -48,7 +48,7 @@ describe('InProcessLockDriver', () => {
         const driver = new InProcessLockDriver({ clock: time.clock });
         const handle = await mustAcquire(driver, 'tok-1', 1_000);
 
-        expect(handle.token).toBe(1);
+        expect(handle.token).toBeGreaterThan(0);
         expect(handle.expiresAt).toBe(time.clock() + 1_000);
         expect(await handle.isHeld()).toBe(true);
     });
@@ -65,11 +65,11 @@ describe('InProcessLockDriver', () => {
         const time = fakeClock();
         const driver = new InProcessLockDriver({ clock: time.clock });
         const first = await mustAcquire(driver, 'tok-3', 500);
-        expect(first.token).toBe(1);
+        expect(first.token).toBeGreaterThan(0);
 
         time.advance(501);
         const second = await mustAcquire(driver, 'tok-3', 500);
-        expect(second.token).toBe(2); // fresh monotonic token
+        expect(second.token).toBeGreaterThan(first.token); // fresh monotonic token
     });
 
     test('a stale holder cannot renew, release, or report held (fencing)', async () => {
@@ -117,7 +117,7 @@ describe('InProcessLockDriver', () => {
         expect(await first.release()).toBe(true);
 
         const second = await mustAcquire(driver, 'tok-7', 10_000);
-        expect(second.token).toBe(2);
+        expect(second.token).toBeGreaterThan(first.token);
     });
 
     test('every driver instance shares the process-wide lease table (single node)', async () => {

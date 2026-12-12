@@ -302,18 +302,24 @@ export class RedisLockDriver implements LockDriver {
         // Releases are independent (each is token-checked server-side), so
         // they drain in parallel.
         const owned = [...this.#acquired.entries()];
-        this.#acquired.clear();
-        await Promise.all(
-            owned.map(([lockKey, token]) =>
-                this.#connection.run(async (client) => {
-                    await client.eval(RELEASE_SCRIPT, {
-                        keys: [lockKey],
-                        arguments: [String(token)],
-                    });
-                })
-            )
-        );
-        this.#closed = true;
+        try {
+            // One failed release must not abandon the rest or leave the
+            // driver 'open' with an emptied ledger, so settle all of them
+            // and seal the driver in `finally`.
+            await Promise.allSettled(
+                owned.map(([lockKey, token]) =>
+                    this.#connection.run(async (client) => {
+                        await client.eval(RELEASE_SCRIPT, {
+                            keys: [lockKey],
+                            arguments: [String(token)],
+                        });
+                    })
+                )
+            );
+        } finally {
+            this.#acquired.clear();
+            this.#closed = true;
+        }
     }
 
     #assertOpen(): void {

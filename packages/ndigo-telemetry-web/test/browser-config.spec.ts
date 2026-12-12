@@ -52,6 +52,21 @@ describe('configureBrowserTelemetry', () => {
         expect(logs.getLogger('test')).toBeTruthy();
     });
 
+    it('disables the OTel globals on shutdown so a later configure can register', async () => {
+        const traceDisable = vi.spyOn(trace, 'disable');
+        const metricsDisable = vi.spyOn(metrics, 'disable');
+        const logsDisable = vi.spyOn(logs, 'disable');
+
+        const handle = configureBrowserTelemetry({ serviceName: 'test-app' });
+        await handle.shutdown();
+
+        // Without this, a reconfigure's setGlobal* calls are ignored and the
+        // globals stay bound to the shut-down providers.
+        expect(traceDisable).toHaveBeenCalled();
+        expect(metricsDisable).toHaveBeenCalled();
+        expect(logsDisable).toHaveBeenCalled();
+    });
+
     it('configures LoggerFactory to open-telemetry type', () => {
         const setTypeSpy = vi.spyOn(LoggerFactory, 'setType');
 

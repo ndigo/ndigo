@@ -220,7 +220,7 @@ export class RedisSocketFanout implements SocketFanout, AsyncDestroyable {
      * @returns A promise that resolves once publisher and subscriber are ready.
      */
     connect(): Promise<void> {
-        if (this.#closed) return Promise.reject(new Error('RedisSocketFanout is closed'));
+        if (this.#closed) return Promise.reject(new IllegalStateError('RedisSocketFanout is closed'));
         this.#connecting ??= Promise.all([this.#publisher.connect(), this.#subscriber.connect()]).then(() => {
             this.#ready = true;
         });

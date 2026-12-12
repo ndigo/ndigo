@@ -343,6 +343,51 @@ describe('JobRunner', () => {
         expect(await driver.size()).toBe(0);
         await runner.destroy();
     });
+
+    test('heartbeats never overlap on a slow backend', async () => {
+        const { driver, registry } = makeRunner();
+        let beating = 0;
+        let maxBeating = 0;
+        const recording: JobRunnerOptions['driver'] = {
+            kind: 'recording',
+            enqueue: (request: JobRequest) => driver.enqueue(request),
+            claim: (options: ClaimOptions) => driver.claim(options),
+            complete: (id: string) => driver.complete(id),
+            retry: (id: string, runAt: number, error: string) => driver.retry(id, runAt, error),
+            fail: (id: string, error: string) => driver.fail(id, error),
+            heartbeat: async (id: string, leaseMs: number) => {
+                beating += 1;
+                maxBeating = Math.max(maxBeating, beating);
+                try {
+                    await delay(700); // slower than the 500 ms beat interval
+                    await driver.heartbeat(id, leaseMs);
+                } finally {
+                    beating -= 1;
+                }
+            },
+            size: () => driver.size(),
+            destroy: () => driver.destroy(),
+        };
+        const runner = new JobRunner({
+            driver: recording,
+            registry,
+            leaseMs: 1_000,
+            pollIntervalMs: 5,
+            clock: () => T0,
+        });
+        registry.register('slow', async () => {
+            await delay(1_200);
+        });
+        await driver.enqueue({ type: 'slow' });
+
+        await runner.tick();
+        await runner.drain();
+
+        // Pre-fix the interval overwrote the in-flight promise and started a
+        // second beat (maxBeating 2).
+        expect(maxBeating).toBe(1);
+        await runner.destroy();
+    });
 });
 
 /**

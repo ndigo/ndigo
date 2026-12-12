@@ -57,6 +57,8 @@ export class TaskExecutor {
     async #execute(state: TaskState): Promise<void> {
         const { definition } = state;
         let lease: LockHandle | null = null;
+        let runPromise: Promise<void> | undefined;
+        let timedOut = false;
         try {
             if (definition.lockKey !== undefined) {
                 lease = await this.#host.locks.acquire(definition);
@@ -67,16 +69,29 @@ export class TaskExecutor {
                     return;
                 }
             }
-            const runPromise = Promise.resolve(definition.run());
+            runPromise = Promise.resolve(definition.run());
             if (definition.maxRunTimeMs === undefined) {
                 await runPromise;
             } else {
-                await this.#raceMaxRunTime(state, runPromise, definition.maxRunTimeMs);
+                timedOut = await this.#raceMaxRunTime(state, runPromise, definition.maxRunTimeMs);
             }
         } catch (error) {
             this.#recordFailure(state, error);
         } finally {
-            await this.#host.locks.release(lease);
+            if (timedOut && lease !== null && runPromise !== undefined) {
+                // The capped run is still going: keep the lease with it and
+                // release on settlement, so a successor fire cannot acquire
+                // the lock and run concurrently with the timed-out task.
+                void runPromise
+                    .then(
+                        () => undefined,
+                        () => undefined
+                    )
+                    .then(() => this.#host.locks.release(lease))
+                    .catch(() => undefined);
+            } else {
+                await this.#host.locks.release(lease);
+            }
             state.inFlight = false;
             state.lastCompletedAt = this.#host.clock();
             const { schedule } = definition;
@@ -112,8 +127,9 @@ export class TaskExecutor {
      * @param state - The task state.
      * @param runPromise - The running task.
      * @param maxRunTimeMs - The cap in milliseconds.
+     * @returns Whether the cap won the race (the task is still running).
      */
-    async #raceMaxRunTime(state: TaskState, runPromise: Promise<void>, maxRunTimeMs: number): Promise<void> {
+    async #raceMaxRunTime(state: TaskState, runPromise: Promise<void>, maxRunTimeMs: number): Promise<boolean> {
         let timedOut = false;
         let capTimer: NodeJS.Timeout | undefined;
         const timer = new Promise<void>((resolve) => {
@@ -146,5 +162,6 @@ export class TaskExecutor {
                     'released the single-flight slot; the task continues running in the background'
             );
         }
+        return timedOut;
     }
 }

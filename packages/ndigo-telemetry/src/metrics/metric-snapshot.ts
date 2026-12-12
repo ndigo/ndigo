@@ -199,6 +199,17 @@ export function setFallbackMetricSnapshotProvider(provider: MetricSnapshotProvid
 }
 
 /**
+ * Returns the currently installed fallback metric snapshot source, so an
+ * owner (e.g. a management auto-configuration) can clear it on teardown only
+ * while it still owns it.
+ *
+ * @returns The fallback provider, or `undefined` when none is installed.
+ */
+export function getFallbackMetricSnapshotProvider(): MetricSnapshotProvider | undefined {
+    return fallback;
+}
+
+/**
  * Returns the merged metric snapshot source: one stable provider over the
  * active registrations (newest first) and the fallback, or `undefined` when
  * neither exists (no telemetry configured and no auto-configuration — the

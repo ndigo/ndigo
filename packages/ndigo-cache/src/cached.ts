@@ -342,7 +342,14 @@ function resolveCacheManager(target: object): CacheManager | undefined {
             // oxlint-disable-next-line @ndigo/no-string-token-lookup -- fallback for token-less registrations
             return context.getValue('cacheManager') as CacheManager;
         }
-    } catch {
+    } catch (error) {
+        // A lookup failure is distinct from "not configured": surface it in
+        // dev mode instead of silently running the method uncached.
+        if (isDevMode()) {
+            logger.warn('[@ndigo/cache] failed to resolve the cache manager from the application context:', {
+                error: getErrorMessage(error),
+            });
+        }
         return undefined;
     }
 

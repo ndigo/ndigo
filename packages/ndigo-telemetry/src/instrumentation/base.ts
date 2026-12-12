@@ -297,8 +297,22 @@ export abstract class AbstractBaseInstrumentation extends InstrumentationBase {
                         attributes: evaluateAttributes(config, this, args),
                     },
                     (span) => {
-                        return original
-                            .apply(this, args)
+                        let pending: Promise<Return>;
+                        try {
+                            pending = original.apply(this, args);
+                        } catch (error) {
+                            // A synchronous throw never reaches the promise
+                            // chain below: end the span here or it leaks.
+                            try {
+                                span.recordException(error);
+                                span.setStatus({ code: SpanStatusCode.ERROR });
+                                invokeOnEnd(config, span, { ok: false, error }, this, args);
+                            } finally {
+                                span.end();
+                            }
+                            throw error;
+                        }
+                        return pending
                             .then(
                                 (result) => {
                                     invokeOnEnd(config, span, { ok: true, value: result }, this, args);

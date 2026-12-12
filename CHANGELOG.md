@@ -833,6 +833,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/auth-server`: the multi-scheme guard validates the extracted
+  credential against the scheme that produced it, not every scheme's adapter;
+  JWT refresh re-grants the scopes snapshotted in the refresh token;
+  `InMemorySessionStore.rotate` refuses expired entries and keeps the old
+  session when the store is at capacity; and an unknown stored password scheme
+  yields the generic credentials denial instead of a 500.
+- `@ndigo/auth-core`: scrypt hashes enforce minimum salt and key lengths
+  (a degenerate stored hash reduced verification to a few bits) and the
+  encoder refuses costs its parser would reject; `DelegatingPasswordEncoder`
+  rejects prototype keys as scheme ids.
+- `@ndigo/auth-client`: refresh-token rotation keeps the original nonce
+  binding (the OIDC §12.2 check no longer disappears after the first
+  rotation), and an explicit `origins: null` attaches the token everywhere as
+  documented.
+- `@ndigo/socket`: rejecting `verifyCredentials`/`authorize` seams now fail
+  the session closed (ERROR + 1008) instead of escaping with the socket open;
+  an async `onMessage` resolving `false` suppresses fan-out; a failed fan-out
+  connect can be retried; and the STOMP status watcher is disposed on
+  disconnect.
 - `@ndigo/dispatcher`: an unregistered mapping no longer keeps dispatching
   (the radix index and candidate bucket are pruned); `/` and `/*` reject a
   second handler instead of silently overwriting; a copied execution chain

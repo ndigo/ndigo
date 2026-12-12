@@ -1,5 +1,12 @@
 /**
  * Internal helper functions for the event emitter.
+ *
+ * Deliberately one module: the listener registry and the emit path are
+ * mutually recursive (registering and removing listeners emit `:on`/`:off`
+ * through `emitEvent`, which reads the registry), so splitting them would
+ * introduce an import cycle the repository's cycle gate rejects. The file is
+ * a single-responsibility emitter-internals module (STYLE_GUIDE §4.5
+ * framework-integration exception), not a grab bag.
  */
 import { is, isFunction, isNil, isNumber, isString } from '@ndigo/util/types';
 import { createNull } from '@ndigo/core';

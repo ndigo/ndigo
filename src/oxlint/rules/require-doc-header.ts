@@ -11,7 +11,9 @@
  *   `nx generate @ndigo/generators:header --file <path> --summary "..."`
  *
  * Only files under `src/` (and app client directories) are checked; test
- * files and build configuration are exempt.
+ * files and build configuration are exempt. Package source must also carry a
+ * non-empty summary (it feeds the generated API page); app and tooling files
+ * only need the block.
  */
 import type { Context } from '@oxlint/plugins';
 
@@ -44,7 +46,23 @@ function hasSummary(block: string): boolean {
 
 /** Whether the file is one the convention applies to (source only). */
 function isCheckedFile(filename: string): boolean {
+    // Tests and build configuration are exempt, as documented.
+    if (/[\\/]test[\\/]|\.spec\.[cm]?ts$|\.test\.[cm]?ts$/u.test(filename)) {
+        return false;
+    }
     return /(^|[\\/])(src|client)([\\/]|$)/u.test(filename) && /\.(?:ts|mts|cts|tsx)$/u.test(filename);
+}
+
+/**
+ * Whether the file's summary must be non-empty: package source, whose module
+ * summary is lifted onto the generated API page. App and tooling headers are
+ * required to exist but not to carry a summary.
+ *
+ * @param filename - The checked file.
+ * @returns `true` for `packages/<pkg>/src/**`.
+ */
+function requiresSummary(filename: string): boolean {
+    return /[\\/]packages[\\/][^\\/]+[\\/]src[\\/]/u.test(filename);
 }
 
 export const requireDocHeader = {
@@ -77,7 +95,7 @@ export const requireDocHeader = {
                         messageId: 'missingHeader',
                         data: { file: filename },
                     });
-                } else if (!hasSummary(block)) {
+                } else if (requiresSummary(filename) && !hasSummary(block)) {
                     context.report({
                         node: context.sourceCode.ast,
                         messageId: 'missingSummary',

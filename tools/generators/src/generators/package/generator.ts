@@ -25,9 +25,13 @@ export interface PackageGeneratorSchema {
 }
 
 /**
- * Scaffolds a package skeleton (manifest, tsconfig, README stub, `src/index.ts`
- * with the canonical header) under `packages/ndigo-<name>`, validating the name
- * and refusing to overwrite an existing directory.
+ * Scaffolds a package skeleton (manifest, tsconfig, `src/index.ts` with the
+ * canonical header) under `packages/ndigo-<name>`, validating the name and
+ * refusing to overwrite an existing directory.
+ *
+ * The README is not generated here: the manifest gate requires the full
+ * documented section set, so run `nx generate @ndigo/generators:readme`
+ * afterwards.
  */
 export default async function packageGenerator(tree: Tree, schema: PackageGeneratorSchema): Promise<void> {
     const { name, description, jobs } = schema;

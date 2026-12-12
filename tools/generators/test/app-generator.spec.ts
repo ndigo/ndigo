@@ -115,6 +115,17 @@ describe('app generator', () => {
             JSON.stringify({ name: '@ndigo/hello-node', private: true })
         );
         tree.write('apps/02-ndigo-hello-node/src/index.ts', "process.env['PORT'] ??= '3010';\n");
+        tree.write('apps/manifest.json', JSON.stringify({ apps: [] }, null, 2) + '\n');
+    });
+
+    it('registers the new app in apps/manifest.json', async () => {
+        await appGenerator(tree, { name: 'manifest-widget', kind: 'node' });
+
+        const manifest = JSON.parse(tree.read('apps/manifest.json', 'utf-8') ?? '{"apps":[]}') as {
+            apps: Array<{ dir: string; port: number }>;
+        };
+        expect(manifest.apps.map((app) => app.dir)).toContain('03-ndigo-manifest-widget');
+        expect(manifest.apps[0]?.port).toBe(3020);
     });
 
     it('scaffolds the node kind at the next free number and port', async () => {

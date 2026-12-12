@@ -44,6 +44,9 @@
     "oxlint": ">=1.0.0"
   },
   "license": "ISC",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "author": "Jeff Rose <jeff_rose@outlook.com>",
   "sideEffects": false
 }

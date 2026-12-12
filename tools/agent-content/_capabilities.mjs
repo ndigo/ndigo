@@ -202,7 +202,7 @@ export function capabilityProblems(input) {
                 problems.push(`capability "${capability.id}" names unknown package "${packageName}"`);
             } else if (!factsByName.has(packageName)) {
                 problems.push(`capability "${capability.id}" names package "${packageName}" with no ndigo block`);
-            } else if (!factsByName.get(packageName).capabilities.includes(capability.id)) {
+            } else if (!(factsByName.get(packageName)?.capabilities ?? []).includes(capability.id)) {
                 problems.push(`capability "${capability.id}" names ${packageName}, but its ndigo block omits it`);
             }
         }
@@ -277,7 +277,6 @@ export function packageFacts(packages) {
                 description: pkg.manifest.description,
                 capabilities: [...(pkg.manifest.ndigo.capabilities ?? [])].sort((a, b) => a.localeCompare(b)),
                 surfaces: [...(pkg.manifest.ndigo.surfaces ?? [])].sort((a, b) => a.localeCompare(b)),
-                ...(pkg.manifest.ndigo.skill === undefined ? {} : { skill: pkg.manifest.ndigo.skill }),
                 ...(pkg.manifest.ndigo.skill === undefined ? {} : { skill: pkg.manifest.ndigo.skill }),
             }))
             .sort((left, right) => left.name.localeCompare(right.name)),

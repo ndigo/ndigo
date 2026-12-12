@@ -34,6 +34,10 @@ ruleTester.run('no-internal-file-imports', noInternalFileImports, {
             code: "export * from '@ndigo/http';",
             filename: '/packages/ndigo-core/src/container.ts',
         },
+        {
+            code: 'async function load(name: string) { return await import(name); }',
+            filename: '/packages/ndigo-core/src/container.ts',
+        },
     ],
     invalid: [
         {
@@ -68,6 +72,18 @@ ruleTester.run('no-internal-file-imports', noInternalFileImports, {
                     messageId: 'internalImport',
                     data: {
                         source: '@ndigo/http/_internal',
+                    },
+                },
+            ],
+        },
+        {
+            code: "async function load() { return await import('@ndigo/core/_util'); }",
+            filename: '/packages/ndigo-core/src/container.ts',
+            errors: [
+                {
+                    messageId: 'internalImport',
+                    data: {
+                        source: '@ndigo/core/_util',
                     },
                 },
             ],

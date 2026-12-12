@@ -36,6 +36,9 @@
   },
   "author": "Jeff Rose <jeff_rose@outlook.com>",
   "license": "ISC",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "devDependencies": {
     "@ndigo/context": "~0.0.1",
     "@opentelemetry/context-async-hooks": "catalog:",

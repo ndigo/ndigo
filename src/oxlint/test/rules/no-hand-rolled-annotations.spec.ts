@@ -79,5 +79,27 @@ ruleTester.run('no-hand-rolled-annotations', noHandRolledAnnotations, {
             filename: '/packages/ndigo-core/src/shared.ts',
             errors: [{ messageId: 'handRolledWrite' }],
         },
+        // TypeScript wrappers do not change the runtime target
+        {
+            code: 'export function mark(context: ClassDecoratorContext, key: string) {\n    (context.metadata as Record<string, unknown>)[key] = true;\n}',
+            filename: '/packages/ndigo-context/src/wrapped.ts',
+            errors: [{ messageId: 'handRolledWrite' }],
+        },
+        {
+            code: 'export function mark(context: ClassDecoratorContext, key: string) {\n    context.metadata![key] = true;\n}',
+            filename: '/packages/ndigo-context/src/non-null.ts',
+            errors: [{ messageId: 'handRolledWrite' }],
+        },
+        // Update operators and Object.assign are writes too
+        {
+            code: 'export function bump(context: ClassDecoratorContext) {\n    context.metadata.count++;\n}',
+            filename: '/packages/ndigo-context/src/counter.ts',
+            errors: [{ messageId: 'handRolledWrite' }],
+        },
+        {
+            code: 'export function copy(context: ClassDecoratorContext, other: object) {\n    Object.assign(context.metadata, other);\n}',
+            filename: '/packages/ndigo-context/src/copy.ts',
+            errors: [{ messageId: 'handRolledWrite' }],
+        },
     ],
 });

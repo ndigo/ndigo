@@ -38,11 +38,48 @@ ruleTester.run('require-doc-header', requireDocHeader, {
             code: 'console.log("no header needed");',
             filename: '/scripts/build.mjs',
         },
+        // A shebang before the header is fine.
+        {
+            code: `#!/usr/bin/env node\n${CANONICAL}export const x = 1;`,
+            filename: '/packages/ndigo-core/src/widget.ts',
+        },
+        // .mts/.cts/.tsx are source too.
+        {
+            code: `${CANONICAL}export const x = 1;`,
+            filename: '/packages/ndigo-core/src/widget.mts',
+        },
+        // The summary requirement is package-source only: app and tooling
+        // headers just need the block.
+        {
+            code: '/** */\nexport const x = 1;',
+            filename: '/apps/05-ndigo-api/src/upload-controller.ts',
+        },
+        // Test files are exempt even under src/.
+        {
+            code: 'export const x = 1;',
+            filename: '/packages/ndigo-core/src/oxlint/test/rules/widget.spec.ts',
+        },
     ],
     invalid: [
         {
             code: 'export const x = 1;',
             filename: '/packages/ndigo-core/src/widget.ts',
+            errors: [{ messageId: 'missingHeader' }],
+        },
+        // A header without a summary line is not the canonical header.
+        {
+            code: '/** */\nexport const x = 1;',
+            filename: '/packages/ndigo-core/src/widget.ts',
+            errors: [{ messageId: 'missingSummary' }],
+        },
+        {
+            code: '/** @internal */\nexport const x = 1;',
+            filename: '/packages/ndigo-core/src/widget.ts',
+            errors: [{ messageId: 'missingSummary' }],
+        },
+        {
+            code: 'export const x = 1;',
+            filename: '/packages/ndigo-core/src/widget.mts',
             errors: [{ messageId: 'missingHeader' }],
         },
     ],

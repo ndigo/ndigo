@@ -29,6 +29,9 @@
   },
   "author": "Jeff Rose <jeff_rose@outlook.com>",
   "license": "ISC",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "sideEffects": false,
   "dependencies": {
     "@ndigo/advice": "~0.0.1",

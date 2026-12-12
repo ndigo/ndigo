@@ -13,8 +13,9 @@
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const GUIDES = join(ROOT, 'docs/guides');
 const manifest = JSON.parse(readFileSync(join(GUIDES, 'guides.json'), 'utf8'));
 const manifestGuides = [...manifest.groups.flatMap((group) => group.guides), ...(manifest.contributing ?? [])];

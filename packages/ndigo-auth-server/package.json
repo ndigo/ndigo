@@ -13,6 +13,9 @@
   "types": "./lib/index.d.ts",
   "author": "Jeff Rose <jeff_rose@outlook.com>",
   "license": "ISC",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "devDependencies": {
     "@ndigo/test": "~0.0.1",
     "typescript": "catalog:"

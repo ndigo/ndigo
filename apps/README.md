@@ -356,7 +356,7 @@ apps on the next free port.
 | 3450        | `19-ndigo-hn` (Vite)                                                |
 | 3460        | `20-ndigo-ui-lab` (Vite)                                            |
 | 6007        | `22-ndigo-ui-storybook` (Storybook)                                 |
-| 4000–4200   | dedicated `pnpm apps:smoke` probe ports (never reused as dev ports) |
+| 4000–4220   | dedicated `pnpm apps:smoke` probe ports (never reused as dev ports) |
 
 <!-- apps-index:ports:end -->
 

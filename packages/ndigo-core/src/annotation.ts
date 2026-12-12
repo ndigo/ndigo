@@ -329,6 +329,28 @@ function readAnnotation<T>(target: unknown, metadataKey: string): T | undefined 
 }
 
 /**
+ * Whether a target's class hierarchy declares a metadata key at all.
+ *
+ * Presence, not definedness: an annotation whose value is `undefined` is
+ * still declared, so this walks the hierarchy with `Object.hasOwn` instead
+ * of reading the value.
+ *
+ * @param target - Class constructor or instance.
+ * @param metadataKey - The fully qualified metadata key.
+ * @returns `true` when any carrier in the hierarchy owns the key.
+ */
+function hasAnnotation(target: unknown, metadataKey: string): boolean {
+    let carrier = carrierOf(target);
+    while (isCarrier(carrier)) {
+        if (Object.hasOwn(metadataOf(carrier), metadataKey)) {
+            return true;
+        }
+        carrier = Object.getPrototypeOf(carrier);
+    }
+    return false;
+}
+
+/**
  * Builds the read/write half of a handle for one key. Pure — the same five
  * functions back for every handle, closed over the key.
  *
@@ -340,8 +362,7 @@ function handleMethods<T>(key: string): HandleMethods<T> {
     return {
         of: (target: unknown, member?: PropertyKey) => readAnnotation<T>(target, metadataKeyOf(key, member)),
 
-        has: (target: unknown, member?: PropertyKey) =>
-            readAnnotation<T>(target, metadataKeyOf(key, member)) !== undefined,
+        has: (target: unknown, member?: PropertyKey) => hasAnnotation(target, metadataKeyOf(key, member)),
 
         define: (target: unknown, value: T, member?: PropertyKey) => {
             ensureSymbolMetadata(target)[metadataKeyOf(key, member)] = value;

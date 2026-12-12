@@ -191,6 +191,18 @@ describe('the handle read/write surface', () => {
         expect(audited.of(Service, 'other')).toBeUndefined();
     });
 
+    test('has reports presence even when the annotation value is undefined', () => {
+        const optional = methodAnnotation<string | undefined>('orders:optional');
+        class Service {
+            @optional(undefined)
+            submit(): void {}
+        }
+
+        expect(optional.has(Service, 'submit')).toBe(true);
+        expect(optional.of(Service, 'submit')).toBeUndefined();
+        expect(optional.has(Service, 'other')).toBe(false);
+    });
+
     test('of resolves inherited declarations', () => {
         class Base {
             @audited({ action: 'base' })

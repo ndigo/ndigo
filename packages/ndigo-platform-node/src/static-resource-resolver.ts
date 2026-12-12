@@ -181,7 +181,12 @@ export class StaticResourceResolver {
         stats: { size: number; mtimeMs: number },
         options?: StaticResolveOptions
     ): Promise<StaticResourceResult> {
-        const extension = real.slice(real.lastIndexOf('.')).toLowerCase();
+        // From the basename: a dot in a parent directory must not count, and a
+        // dotless file has no extension at all (`lastIndexOf` on the whole
+        // path yielded its last character).
+        const basename = real.slice(real.lastIndexOf('/') + 1);
+        const dot = basename.lastIndexOf('.');
+        const extension = dot === -1 ? '' : basename.slice(dot).toLowerCase();
         const mediaType = MIME_BY_EXTENSION[extension];
         if (!mediaType) {
             // Serving unknown types risks content-type confusion; deny.
@@ -288,18 +293,27 @@ export class StaticResourceResolver {
             }
         }
         if (options?.listDirectories) {
-            return this._listing(real, relative);
+            return this._listing(real, relative, options);
         }
         return { kind: 'not-found' };
     }
 
     /** Generates an HTML directory listing — names escaped, hrefs relative. */
-    private async _listing(real: string, relative: string): Promise<StaticResourceResult> {
+    private async _listing(
+        real: string,
+        relative: string,
+        options?: StaticResolveOptions
+    ): Promise<StaticResourceResult> {
         let names: string[];
         try {
             names = await readdir(real);
         } catch {
             return { kind: 'internal-error' };
+        }
+        // The same dotfile policy as resolution: a listing must not disclose
+        // (or link to) entries the resolver refuses to serve.
+        if (!options?.serveDotfiles) {
+            names = names.filter((name) => !isDotfilePath(name));
         }
         names.sort(stringComparator.compare);
         const displayPath = `/${relative}`;

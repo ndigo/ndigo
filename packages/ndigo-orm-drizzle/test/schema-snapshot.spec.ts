@@ -174,6 +174,27 @@ describe('diffProjections', () => {
         expect(delta.drops).toEqual(['ALTER TABLE "t" DROP COLUMN "b"']);
     });
 
+    test('reports a primary-key column drop as unsupported instead of emitting DROP COLUMN', () => {
+        const before = table('t', [col('a'), col('pk', 'INTEGER', { primaryKey: true })]);
+        const after = table('t', [col('a')]);
+        const delta = diffProjections(before, after);
+
+        expect(delta.statements).toEqual([]);
+        expect(delta.drops).toEqual([]);
+        expect(delta.unsupported.join(' ')).toContain('requires a table rebuild');
+    });
+
+    test('reports an indexed column drop as unsupported', () => {
+        const before = table('t', [col('a'), col('b')], { indexes: [{ name: 'idx_b', columns: ['b'] }] });
+        const after = table('t', [col('a')]);
+        const delta = diffProjections(before, after);
+
+        // The index itself is dropped first, but the column cannot be.
+        expect(delta.statements).toEqual(['DROP INDEX IF EXISTS "idx_b"']);
+        expect(delta.drops).toEqual([]);
+        expect(delta.unsupported.join(' ')).toContain('"b"');
+    });
+
     test('emits DROP TABLE IF EXISTS for removed tables and CREATE TABLE for added ones', () => {
         const before = table('gone', [col('a')]);
         const after = table('fresh', [col('a')]);

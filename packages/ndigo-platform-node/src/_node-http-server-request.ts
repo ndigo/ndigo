@@ -332,7 +332,10 @@ export class NodeHTTPRequestPipeline {
 
             cleanedSegments.push(segmentValue);
 
-            const data: Record<string, string> = {};
+            // Null prototype like the query map: `;__proto__=x` must stay an
+            // ordinary parameter and `constructor`/`toString` must not shadow
+            // built-ins.
+            const data: Record<string, string> = Object.create(null);
             for (const param of matrixParams) {
                 const [key, value] = param.split('=');
                 data[key] = value ?? '';

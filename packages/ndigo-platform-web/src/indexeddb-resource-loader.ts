@@ -75,6 +75,10 @@ export class IndexedDBResourceLoader {
 
         const openPromise = new Promise<IDBDatabase>((resolve, reject) => {
             const request = indexedDB.open(this.#dbName, this.#version);
+            // A blocked open rejects, but the browser may still complete it
+            // later; the connection is then closed instead of left open with
+            // no owner (which would keep blocking other tabs' upgrades).
+            let settled = false;
 
             request.onupgradeneeded = () => {
                 const db = request.result;
@@ -85,6 +89,11 @@ export class IndexedDBResourceLoader {
 
             request.onsuccess = () => {
                 const db = request.result;
+                if (settled) {
+                    db.close();
+                    return;
+                }
+                settled = true;
 
                 // Another context wants to upgrade: release our connection so
                 // it is not blocked, and forget it so the next operation
@@ -96,9 +105,14 @@ export class IndexedDBResourceLoader {
 
                 resolve(db);
             };
-            request.onerror = () => reject(request.error);
-            request.onblocked = () =>
+            request.onerror = () => {
+                settled = true;
+                reject(request.error);
+            };
+            request.onblocked = () => {
+                settled = true;
                 reject(new Error(`IndexedDB open for "${this.#dbName}" is blocked by another connection`));
+            };
         });
 
         this.#dbPromise = openPromise.catch((error: unknown) => {
@@ -132,8 +146,7 @@ export class IndexedDBResourceLoader {
             const tx = db.transaction(this.#storeName, 'readwrite');
             const store = tx.objectStore(this.#storeName);
             store.put({ id: key, value, updatedAt: Date.now() });
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
+            settleTransaction(tx, resolve, reject);
         });
     }
 
@@ -155,6 +168,7 @@ export class IndexedDBResourceLoader {
                 resolve(result ? (result.value as T) : null);
             };
             request.onerror = () => reject(request.error);
+            tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
         });
     }
 
@@ -170,8 +184,7 @@ export class IndexedDBResourceLoader {
             const tx = db.transaction(this.#storeName, 'readwrite');
             const store = tx.objectStore(this.#storeName);
             store.delete(key);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
+            settleTransaction(tx, resolve, reject);
         });
     }
 
@@ -186,8 +199,7 @@ export class IndexedDBResourceLoader {
             const tx = db.transaction(this.#storeName, 'readwrite');
             const store = tx.objectStore(this.#storeName);
             store.clear();
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
+            settleTransaction(tx, resolve, reject);
         });
     }
 
@@ -205,6 +217,24 @@ export class IndexedDBResourceLoader {
 
             request.onsuccess = () => resolve(request.result as string[]);
             request.onerror = () => reject(request.error);
+            tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
         });
     }
+}
+
+/**
+ * Settles a transaction promise on completion, error, or abort.
+ *
+ * `onerror` alone is not enough: a transaction can abort without an error
+ * event (quota exceeded, or the connection closed by a `versionchange`),
+ * which used to leave the promise pending forever.
+ *
+ * @param tx - The transaction to observe.
+ * @param resolve - Resolves the wrapping promise.
+ * @param reject - Rejects the wrapping promise.
+ */
+function settleTransaction(tx: IDBTransaction, resolve: () => void, reject: (reason?: unknown) => void): void {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
 }

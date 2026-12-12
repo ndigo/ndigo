@@ -45,6 +45,7 @@ export interface OnlineReconnectTrigger extends ReconnectTrigger {
 export function createOnlineReconnectTrigger(): OnlineReconnectTrigger {
     const online = signal<boolean>(navigator.onLine);
     const listeners: Array<() => void> = [];
+    let disposed = false;
     const onOnline = (): void => {
         if (!online.value) {
             online.value = true;
@@ -61,6 +62,11 @@ export function createOnlineReconnectTrigger(): OnlineReconnectTrigger {
     return {
         online,
         onChange(listener: () => void): () => void {
+            // A disposed trigger never fires: registering would silently pin
+            // the listener forever.
+            if (disposed) {
+                return () => undefined;
+            }
             listeners.push(listener);
             return () => {
                 const index = listeners.indexOf(listener);
@@ -70,6 +76,10 @@ export function createOnlineReconnectTrigger(): OnlineReconnectTrigger {
             };
         },
         dispose(): void {
+            if (disposed) {
+                return;
+            }
+            disposed = true;
             window.removeEventListener('online', onOnline);
             window.removeEventListener('offline', onOffline);
             // Release client closures retained by the listener list (closed

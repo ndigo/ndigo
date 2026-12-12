@@ -23,15 +23,12 @@ import { Route } from './route';
 export default class RouterExecutionChain {
     #interceptors: RouterInterceptor[];
 
-    /** Index of the last interceptor whose `preHandle` ran. */
-    interceptorIndex: number;
-
     /**
-     * Whether `applyPreHandle` has run at least once. Distinguishes "no
-     * interceptor accepted yet" (a rejection at index 0) from "pre-handle was
-     * never invoked" (a direct post/complete call).
+     * Index of the last interceptor whose `preHandle` was invoked. The
+     * rejecting interceptor is included: its `afterCompletion` is the cleanup
+     * (and redirect) hook for its own rejection, as `commitRoute` documents.
      */
-    #preHandled: boolean = false;
+    interceptorIndex: number;
 
     get [Symbol.toStringTag](): string {
         return 'RouterExecutionChain';
@@ -90,10 +87,8 @@ export default class RouterExecutionChain {
         const interceptors = this.#interceptors;
         const length = interceptors.length;
         if (length) {
-            // A rejection at index 0 leaves interceptorIndex at -1: nothing to
-            // unwind. Only a direct call (applyPreHandle never ran) processes
-            // every interceptor.
-            if (this.interceptorIndex < 0 && !this.#preHandled) {
+            // If interceptorIndex wasn't set by applyPreHandle, process all interceptors
+            if (this.interceptorIndex < 0) {
                 this.interceptorIndex = length - 1;
             }
             for (let index = this.interceptorIndex; index >= 0; index--) {
@@ -112,9 +107,8 @@ export default class RouterExecutionChain {
         const interceptors = this.#interceptors;
         const length = interceptors.length;
         if (length) {
-            // Same rule as applyPostHandle: only unwound interceptors whose
-            // preHandle completed, unless pre-handle never ran at all.
-            if (this.interceptorIndex < 0 && !this.#preHandled) {
+            // If interceptorIndex wasn't set by applyPreHandle, process all interceptors
+            if (this.interceptorIndex < 0) {
                 this.interceptorIndex = length - 1;
             }
             for (let index = this.interceptorIndex; index >= 0; index--) {
@@ -131,18 +125,19 @@ export default class RouterExecutionChain {
      * @returns Whether navigation may proceed.
      */
     async applyPreHandle(route: Route): Promise<boolean> {
-        this.#preHandled = true;
         const interceptors = this.#interceptors,
             length = interceptors.length;
         if (length) {
             let index = 0;
             for (; index < length; index++) {
+                // Recorded before the call: the rejecting (or throwing)
+                // interceptor's own afterCompletion must still run, unwinding
+                // in reverse order including it.
+                this.interceptorIndex = index;
                 // eslint-disable-next-line no-await-in-loop -- sequential dispatch: preHandle short-circuits on false and tracks interceptorIndex
                 if ((await interceptors[index].preHandle?.(route)) === false) {
-                    this.interceptorIndex = index - 1;
                     return false;
                 }
-                this.interceptorIndex = index;
             }
         }
         return true;

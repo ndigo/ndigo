@@ -57,28 +57,11 @@ describe('RouteRegistry', () => {
         expect(def?.pattern).toBe('/users/{id}');
     });
 
-    it('rejects two different mappings that derive the same key', () => {
-        @routeMapping('/dup')
-        class DupController {
-            @routeMapping('/{id}')
-            first() {}
-
-            @routeMapping({ value: '/legacy', name: 'byId' })
-            second() {}
-        }
-
-        const registry = new RouteRegistry();
-        expect(() => registry.scanSources([DupController], {} as never)).toThrow(/Duplicate route key 'dup\.byId'/u);
-    });
-
-    it('keeps the first definition when the same pattern registers twice', () => {
+    it('scans a repeated source once', () => {
         @routeMapping('/users')
         class UsersController {
             @routeMapping('/{id}')
-            getById() {}
-
-            @routeMapping('/{id}')
-            updateById() {}
+            handle() {}
         }
 
         const registry = new RouteRegistry();

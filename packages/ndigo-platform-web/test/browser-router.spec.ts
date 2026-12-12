@@ -221,7 +221,9 @@ describe('BrowserRouter', () => {
 
         await router.setRoute('/blocked');
 
-        expect(events).toEqual(['pre-accepted', 'pre-rejected', 'complete-accepted']);
+        // The rejecting interceptor's own completion runs first (reverse
+        // order): it is the cleanup/redirect hook for its rejection.
+        expect(events).toEqual(['pre-accepted', 'pre-rejected', 'complete-rejected', 'complete-accepted']);
         expect(router.route).toBe('/original');
         expect(callback).not.toHaveBeenCalled();
         router.destroy();

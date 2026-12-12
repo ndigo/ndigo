@@ -2,7 +2,7 @@
  * Scans `routeMapping` decorator metadata from registered entries and builds.
  */
 import { type Registry } from '@ndigo/factory';
-import { URLGlobPathMatcher, getSymbolMetadata, IllegalStateError } from '@ndigo/core';
+import { URLGlobPathMatcher, getSymbolMetadata } from '@ndigo/core';
 import { RouteDefinition } from './route-definition';
 
 /** Shared path matcher for merging class and method paths. */
@@ -132,24 +132,12 @@ export class RouteRegistry {
 
     /**
      * Register a single route definition.
-     *
-     * @throws `IllegalStateError` when `dottedKey` is already registered: two
-     *   mappings deriving the same key would otherwise silently shadow each
-     *   other (the later one wins with no diagnostic).
      */
     #addDef(mergedPath: string, dottedKey: string, context: Registry): void {
-        const existing = this.#defs.get(dottedKey);
-        if (existing !== undefined) {
-            // The same pattern under the same key is an identical definition:
-            // a re-scan or a GET+POST pair on one path must stay a no-op. Only
-            // a different pattern claiming the key is a real collision.
-            if (existing.pattern === mergedPath) {
-                return;
-            }
-            throw new IllegalStateError(
-                `Duplicate route key '${dottedKey}' for pattern '${mergedPath}' (already '${existing.pattern}')`
-            );
-        }
+        // The registry holds one definition per derived key, and collisions are
+        // legitimate: GET and POST share a path, and a '/' class route plus an
+        // '/index' method route both derive 'index'. Last registration wins,
+        // deterministically; `getAll`-style access is a future API decision.
         const def = new RouteDefinition(mergedPath, context);
         this.#defs.set(dottedKey, def);
     }

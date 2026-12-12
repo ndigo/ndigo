@@ -1,6 +1,6 @@
 /**
  * Relation loading for the Drizzle entity manager: single-entity relation
- * fetch and batched eager loading over one `IN (…)` query per relation.
+ * fetch and batched eager loading over chunked `IN (…)` queries per relation.
  */
 import { Constructable, FrameworkError } from '@ndigo/core';
 import { getEntityMetadata, isEntity } from '@ndigo/orm';
@@ -96,8 +96,8 @@ export class DrizzleRelationLoader {
 
     /**
      * Eagerly loads declared relations for a batch of entities of the same
-     * class, issuing one query per relation over all distinct join keys rather
-     * than one query per entity. Each entity's relation field is
+     * class, issuing chunked queries per relation over all distinct join keys
+     * rather than one query per entity. Each entity's relation field is
      * assigned the loaded value, mirroring {@link fetchRelation} semantics.
      *
      * @param entities - Entities of one class; an empty batch is a no-op.

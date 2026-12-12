@@ -71,7 +71,7 @@ values alias the Ndigo themes.
 ```
 
 Themes override only the semantic color tokens; structural tokens stay shared,
-and every theme meets WCAG AA for the declared text/background pairs.
+and every theme meets [WCAG AA](https://www.w3.org/TR/WCAG22/) for the declared text/background pairs.
 
 To create or customize a theme programmatically:
 

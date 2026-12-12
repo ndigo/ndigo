@@ -96,7 +96,8 @@ treats a model or a tool result as trusted.
   removes gated tools entirely (fail closed without an evaluator). Bearer
   validation, `@authorized` role checks, and `@authorizedScopes` scope checks
   run in the route interceptor chain before the transport;
-  `protectedResourceMetadata` publishes RFC 9728 metadata. Each call emits one
+  `protectedResourceMetadata` publishes
+  [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html) metadata. Each call emits one
   `execute_tool` span.
 - **MCP Apps.** `createUiResource` escapes `body` by default;
   `trustedMarkup: true` is reserved for markup the application authored.

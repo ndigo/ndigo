@@ -50,6 +50,8 @@ export class TTLContentSource implements ContentSource {
     #loader: ContentLoader;
     #ttl: number;
     #cache: Map<string, { value: string; expiresAt: number }>;
+    /** Last time expired entries were swept (see the expiry sweep below). */
+    #lastSweep = 0;
 
     /**
      * Creates a TTL content source.
@@ -64,8 +66,9 @@ export class TTLContentSource implements ContentSource {
     }
 
     /**
-     * The number of entries currently held (expired entries are swept on
-     * write, so this reflects live-plus-not-yet-swept entries).
+     * The number of entries currently held (expired entries are swept at
+     * most once per TTL window, so this reflects live-plus-not-yet-swept
+     * entries).
      */
     get size(): number {
         return this.#cache.size;
@@ -75,8 +78,8 @@ export class TTLContentSource implements ContentSource {
      * Loads content via the loader when no unexpired cached value exists,
      * stores it, and returns it.
      *
-     * Expired entries are swept on every write so dynamic keys cannot retain
-     * memory indefinitely.
+     * Expired entries are swept at most once per TTL window so dynamic keys
+     * cannot retain memory indefinitely while writes stay O(1) amortized.
      *
      * @param key - The content key to resolve.
      * @param language - The requested language code.
@@ -90,10 +93,13 @@ export class TTLContentSource implements ContentSource {
         if (entry && Date.now() < entry.expiresAt) {
             return entry.value;
         }
+        if (entry) {
+            this.#cache.delete(cacheKey);
+        }
 
         const value = await this.#loader(key, lang);
 
-        this.#sweepExpired();
+        this.#sweepExpired(Date.now());
         this.#cache.set(cacheKey, {
             value,
             expiresAt: Date.now() + this.#ttl,
@@ -110,10 +116,15 @@ export class TTLContentSource implements ContentSource {
     }
 
     /**
-     * Removes every entry whose TTL has elapsed.
+     * Removes every entry whose TTL has elapsed, at most once per TTL window.
+     * A per-write sweep is O(n) on every write; amortizing it over the TTL
+     * keeps memory bounded in time without turning writes quadratic.
      */
-    #sweepExpired(): void {
-        const now = Date.now();
+    #sweepExpired(now: number): void {
+        if (now - this.#lastSweep < this.#ttl) {
+            return;
+        }
+        this.#lastSweep = now;
         for (const [key, entry] of this.#cache) {
             if (now >= entry.expiresAt) {
                 this.#cache.delete(key);

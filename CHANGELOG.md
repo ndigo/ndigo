@@ -833,6 +833,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/platform-node`: `HTTPServer` clears a rejected start promise so a
+  failed `listen()` is retryable, and `close()` disposes an adapter that never
+  started; session-cookie helpers append to `Set-Cookie` instead of replacing
+  other queued cookies; matrix parameters use a null-prototype map like query
+  parameters; static files take their extension from the basename only, and
+  directory listings apply the dotfile policy.
+- `@ndigo/platform-web`: the IndexedDB resource loader settles aborted
+  transactions (and closes a connection whose blocked open later succeeds);
+  retry-on-offline keeps a FIFO of pristine clones per method+url so concurrent
+  identical requests no longer overwrite each other; a disposed reconnect
+  trigger ignores new subscribers.
+- `@ndigo/orm-drizzle`: `DrizzleUnitOfWork.flush()` runs sequentially in
+  registration order and, with an optional `TransactionManager`, atomically;
+  `DrizzleDataSource.init()` provisions entities added in later calls; the
+  schema diff reports PK/UNIQUE/indexed/FK column drops as unsupported instead
+  of emitting migrations SQLite rejects; `findPage` converts `COUNT(*)` to a
+  number like `count()`.
 - `@ndigo/auth-server`: the multi-scheme guard validates the extracted
   credential against the scheme that produced it, not every scheme's adapter;
   JWT refresh re-grants the scopes snapshotted in the refresh token;

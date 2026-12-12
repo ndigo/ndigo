@@ -131,6 +131,36 @@ describe('DrizzleTransactionManager', () => {
         expect(tx.isActive()).toBe(false);
     });
 
+    test('a nested run on another data source does not join the open transaction', async () => {
+        const otherSource = new DrizzleDataSource({ url: ':memory:' });
+        await otherSource.init([Note]);
+        const manager = new DrizzleEntityManager(dataSource);
+        const otherManager = new DrizzleEntityManager(otherSource);
+        const tx = new DrizzleTransactionManager(dataSource);
+        const otherTx = new DrizzleTransactionManager(otherSource);
+
+        await expect(
+            tx.run(async () => {
+                // Pre-fix, the inner run joined this boundary and the second
+                // source's statements executed on this connection, so the
+                // outer rollback discarded them.
+                await otherTx.run(async () => {
+                    const note = new Note();
+                    note.title = 'independent';
+                    await otherManager.persist(note);
+                });
+                const note = new Note();
+                note.title = 'outer';
+                await manager.persist(note);
+                throw new Error('outer boom');
+            })
+        ).rejects.toThrow('outer boom');
+
+        // The independently committed inner boundary survives the outer rollback.
+        expect(await otherManager.findAll(Note)).toHaveLength(1);
+        expect(await manager.findAll(Note)).toHaveLength(0);
+    });
+
     test('a concurrent run queues behind the active boundary (DAT-F9)', async () => {
         const manager = new DrizzleEntityManager(dataSource);
         const tx = new DrizzleTransactionManager(dataSource);

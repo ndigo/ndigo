@@ -58,10 +58,14 @@ export interface TransactionManager {
 }
 
 /**
- * The open-boundary marker for the in-memory manager: a nested `run()` from
+ * The open-boundary marker for the in-memory managers: a nested `run()` from
  * the boundary's own async context joins instead of taking a second snapshot.
+ *
+ * Stores the owning manager, not a bare flag: the binding is process-wide, so
+ * a nested `run()` on a *different* manager must open its own boundary (and
+ * snapshot its own data source) rather than joining someone else's.
  */
-const inTransaction = new AsyncLocalStorage<boolean>();
+const inTransaction = new AsyncLocalStorage<InMemoryTransactionManager>();
 
 /**
  * An in-memory implementation of {@link TransactionManager} with snapshot
@@ -144,7 +148,7 @@ export class InMemoryTransactionManager implements TransactionManager {
      * @returns The work's result.
      */
     run<T>(fn: () => T | Promise<T>): Promise<T> {
-        if (inTransaction.getStore() === true) {
+        if (inTransaction.getStore() === this) {
             // Joined: the outermost boundary owns commit and rollback.
             return Promise.resolve().then(() => fn());
         }
@@ -167,7 +171,7 @@ export class InMemoryTransactionManager implements TransactionManager {
         this.#active = true;
         const snapshot = this.#dataSource.snapshot();
         try {
-            return await inTransaction.run(true, async () => fn());
+            return await inTransaction.run(this, async () => fn());
         } catch (error) {
             // Rollback: rewind the data source to the pre-transaction state.
             this.#dataSource.restore(snapshot);

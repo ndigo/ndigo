@@ -146,13 +146,13 @@ export class CounterRateResolver {
         const currentValues = new Map<string, number>();
 
         for (const feature of this.#aggregator.featureNames) {
-            const featureMetrics = this.#aggregator.getFeatureMetrics(feature);
+            const counters = this.#aggregator.getCounterValues(feature);
 
-            if (!featureMetrics) {
+            if (!counters) {
                 continue;
             }
 
-            for (const [counterKey, value] of featureMetrics.counters.entries()) {
+            for (const [counterKey, value] of counters.entries()) {
                 currentValues.set(this.#toStorageKey(feature, counterKey), value);
             }
         }
@@ -167,13 +167,13 @@ export class CounterRateResolver {
 
         if (this.#sampleHistory.length < 2) {
             for (const feature of this.#aggregator.featureNames) {
-                const featureMetrics = this.#aggregator.getFeatureMetrics(feature);
+                const counters = this.#aggregator.getCounterValues(feature);
 
-                if (!featureMetrics) {
+                if (!counters) {
                     continue;
                 }
 
-                for (const counterKey of featureMetrics.counters.keys()) {
+                for (const counterKey of counters.keys()) {
                     snapshots.push({
                         counterKey,
                         feature,
@@ -191,13 +191,13 @@ export class CounterRateResolver {
         const elapsedSeconds = elapsedMilliseconds > 0 ? elapsedMilliseconds / 1000 : 0;
 
         for (const feature of this.#aggregator.featureNames) {
-            const featureMetrics = this.#aggregator.getFeatureMetrics(feature);
+            const counters = this.#aggregator.getCounterValues(feature);
 
-            if (!featureMetrics) {
+            if (!counters) {
                 continue;
             }
 
-            for (const counterKey of featureMetrics.counters.keys()) {
+            for (const counterKey of counters.keys()) {
                 const storageKey = this.#toStorageKey(feature, counterKey);
                 const currentValue = currentSample.values.get(storageKey) ?? 0;
                 const oldestValue = oldestSample.values.get(storageKey) ?? currentValue;

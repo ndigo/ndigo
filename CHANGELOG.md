@@ -839,12 +839,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   appends the interceptors it is given; `!name=value` negates like
   `name!=value`; and re-registering a mapping replaces its path lookups
   instead of duplicating them.
-- `@ndigo/router`: `afterCompletion`/`postHandle` unwind only the
-  interceptors whose `preHandle` completed (a rejection at index 0 unwinds
-  nothing); `RouteDefinition.url()`/`href()` reject missing and unknown
-  parameters and URL-encode values, as documented; two mappings deriving the
-  same route key fail loudly; and partition routing prefers the longest
-  matching mount prefix over a root mount.
+- `@ndigo/router`: `afterCompletion` unwinds every interceptor whose
+  `preHandle` ran, including the one that rejected (its completion is the
+  documented redirect/cleanup hook); `RouteDefinition.url()`/`href()` reject
+  missing and unknown parameters and URL-encode values, as documented; and
+  partition routing prefers the longest matching mount prefix over a root
+  mount.
 - `@ndigo/view`: `ContentNegotiationManager` consults every structurally
   admitted file-extension resolver, not only `MappingMediaTypeFileExtensionResolver`
   subclasses.

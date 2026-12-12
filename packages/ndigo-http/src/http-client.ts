@@ -244,13 +244,19 @@ export class HTTP {
     #prepare(input: string, init: HTTPInit | null): { settings: HTTPInit; url: URL } {
         const settings = init === null ? assign({}, this.settings) : assign({}, this.settings, init);
 
-        const instanceHeaders = new Headers(this.settings.headers || {});
-        const requestHeaders = new Headers(settings.headers || {});
-
-        requestHeaders.forEach((value, key) => {
-            instanceHeaders.set(key, value);
-        });
-        settings.headers = instanceHeaders;
+        // Merge only when there is something to merge: an unconditional
+        // Headers construction is pure allocation on the common bare request.
+        // The merged copy is always fresh, so interceptors can never mutate
+        // the client's defaults.
+        const instanceHeaders = this.settings.headers;
+        const requestHeaders = init?.headers;
+        if (instanceHeaders !== undefined || requestHeaders !== undefined) {
+            const mergedHeaders = new Headers(instanceHeaders ?? undefined);
+            if (requestHeaders !== undefined) {
+                new Headers(requestHeaders ?? undefined).forEach((value, key) => mergedHeaders.set(key, value));
+            }
+            settings.headers = mergedHeaders;
+        }
 
         const candidateBase =
             settings.baseURL || (typeof location !== 'undefined' ? location.href : 'http://localhost/');
@@ -265,18 +271,19 @@ export class HTTP {
                   : 'http://localhost/';
         const url = new URL(input, baseURL);
 
-        // Merge instance and request query parameters
-        const mergedParams = new URLSearchParams(this.settings.params || {});
-        if (settings.params) {
-            new URLSearchParams(settings.params).forEach((value, key) => {
-                mergedParams.set(key, value);
+        // Merge instance and request query parameters, allocating the
+        // URLSearchParams pair only when a parameter source exists.
+        const instanceParams = this.settings.params;
+        const requestParams = init?.params;
+        if (instanceParams !== undefined || requestParams !== undefined) {
+            const mergedParams = new URLSearchParams(instanceParams ?? undefined);
+            if (requestParams !== undefined) {
+                new URLSearchParams(requestParams ?? undefined).forEach((value, key) => mergedParams.set(key, value));
+            }
+            mergedParams.forEach((value, key) => {
+                url.searchParams.set(key, value);
             });
         }
-
-        // Append merged params to the URL
-        mergedParams.forEach((value, key) => {
-            url.searchParams.set(key, value);
-        });
 
         return { settings, url };
     }

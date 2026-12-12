@@ -34,6 +34,28 @@ beforeEach(async () => {
     await dataSource.init([Note]);
 });
 
+test('init provisions entities added in a later call', async () => {
+    @entity('extras')
+    class Extra {
+        @generatedColumn()
+        @primaryColumn()
+        id!: number;
+
+        @column({ type: 'varchar' })
+        label!: string;
+    }
+
+    const source = new DrizzleDataSource({ url: ':memory:' });
+    await source.init([Note]);
+    await source.init([Extra]);
+
+    const manager = new DrizzleEntityManager(source);
+    const extra = new Extra();
+    extra.label = 'later';
+    await manager.persist(extra);
+    expect(await manager.findAll(Extra)).toHaveLength(1);
+});
+
 afterEach(async () => {
     for (const directory of directories.splice(0)) {
         // oxlint-disable-next-line no-await-in-loop -- sequential temp-dir cleanup keeps the spec deterministic.
@@ -274,6 +296,26 @@ describe('DrizzleUnitOfWork', () => {
 
         await uow.flush();
         expect(await manager.findAll(Note)).toHaveLength(2);
+    });
+
+    test('flush is atomic when a transaction manager is supplied', async () => {
+        const manager = new DrizzleEntityManager(dataSource);
+        const tx = new DrizzleTransactionManager(dataSource);
+        const uow = new DrizzleUnitOfWork(manager, tx);
+
+        const valid = new Note();
+        valid.title = 'committed-before-failure';
+        const invalid = new Note();
+        invalid.title = 'x'; // fails z.string().min(2)
+        uow.registerNew(valid);
+        uow.registerNew(invalid);
+
+        await expect(uow.flush()).rejects.toThrow('Entity validation failed');
+
+        // The earlier write rolled back with the boundary, and the
+        // registrations survive for a retry.
+        expect(await manager.findAll(Note)).toHaveLength(0);
+        expect(uow.getState(valid)).toBe('new');
     });
 });
 

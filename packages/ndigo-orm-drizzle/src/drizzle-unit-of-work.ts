@@ -1,7 +1,7 @@
 /**
  * Unit of work for the Drizzle-backed persistence layer.
  */
-import { EntityState } from '@ndigo/orm';
+import { EntityState, type TransactionManager } from '@ndigo/orm';
 import { DrizzleEntityManager } from './drizzle-entity-manager';
 
 /**
@@ -44,6 +44,7 @@ export class DrizzleUnitOfWork {
     }
 
     readonly #entityManager: DrizzleEntityManager;
+    readonly #transactionManager: TransactionManager | undefined;
     #newEntities: Set<object>;
     #dirtyEntities: Set<object>;
     #removedEntities: Set<object>;
@@ -52,9 +53,12 @@ export class DrizzleUnitOfWork {
      * Creates a unit of work over the given entity manager.
      *
      * @param entityManager - The Drizzle entity manager used to persist.
+     * @param transactionManager - Optional boundary; when given, `flush()`
+     *   runs atomically inside it.
      */
-    constructor(entityManager: DrizzleEntityManager) {
+    constructor(entityManager: DrizzleEntityManager, transactionManager?: TransactionManager) {
         this.#entityManager = entityManager;
+        this.#transactionManager = transactionManager;
         this.#newEntities = new Set<object>();
         this.#dirtyEntities = new Set<object>();
         this.#removedEntities = new Set<object>();
@@ -118,10 +122,30 @@ export class DrizzleUnitOfWork {
      * @returns A promise that resolves once all writes have completed.
      */
     async flush(): Promise<void> {
-        // Each registration batch is independent; writes run concurrently.
-        await Promise.all([...this.#newEntities].map((entity) => this.#entityManager.persist(entity)));
-        await Promise.all([...this.#dirtyEntities].map((entity) => this.#entityManager.persist(entity)));
-        await Promise.all([...this.#removedEntities].map((entity) => this.#entityManager.remove(entity)));
+        // Sequential in registration order: concurrent inserts let an FK
+        // child reach the database before its parent and interleaved failures
+        // leave a half-applied batch. With a transaction manager the whole
+        // flush is one boundary; registrations are cleared only on success.
+        const apply = async (): Promise<void> => {
+            for (const entity of this.#newEntities) {
+                // oxlint-disable-next-line no-await-in-loop -- registration order is the FK-safe order.
+                await this.#entityManager.persist(entity);
+            }
+            for (const entity of this.#dirtyEntities) {
+                // oxlint-disable-next-line no-await-in-loop -- one write at a time keeps failures attributable.
+                await this.#entityManager.persist(entity);
+            }
+            for (const entity of this.#removedEntities) {
+                // oxlint-disable-next-line no-await-in-loop -- one write at a time keeps failures attributable.
+                await this.#entityManager.remove(entity);
+            }
+        };
+
+        if (this.#transactionManager) {
+            await this.#transactionManager.run(apply);
+        } else {
+            await apply();
+        }
         this.clear();
     }
 

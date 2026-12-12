@@ -133,8 +133,25 @@ export function diffExistingTable(
     }
 
     const currentNames = new Set(table.columns.map((column) => column.name));
+    // SQLite refuses DROP COLUMN for a PK/UNIQUE column, an indexed column, or
+    // one a foreign key references; emitting it would produce a migration that
+    // fails at apply time instead of an unsupported report.
+    const indexedColumns = new Set(prev.indexes.flatMap((index) => index.columns));
+    const foreignKeyColumns = new Set(prev.foreignKeys.flatMap((foreignKey) => foreignKey.columns));
     for (const prevColumn of prev.columns) {
         if (!currentNames.has(prevColumn.name)) {
+            if (
+                prevColumn.primaryKey ||
+                prevColumn.unique ||
+                indexedColumns.has(prevColumn.name) ||
+                foreignKeyColumns.has(prevColumn.name)
+            ) {
+                unsupported.push(
+                    `dropped column "${prevColumn.name}" on "${table.name}" is a primary key, unique, ` +
+                        'indexed, or foreign-key column and requires a table rebuild'
+                );
+                continue;
+            }
             const statement = `ALTER TABLE "${table.name}" DROP COLUMN "${prevColumn.name}"`;
             statements.push(statement);
             drops.push(statement);

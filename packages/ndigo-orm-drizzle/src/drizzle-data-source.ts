@@ -79,6 +79,8 @@ export class DrizzleDataSource {
     readonly #db: LibSQLDatabase;
     readonly #url: string;
     #initialized = false;
+    /** Entity classes whose tables this source has provisioned. */
+    readonly #provisioned = new Set<Constructable>();
 
     constructor(options: DrizzleDataSourceOptions = {}) {
         this.#url = options.url ?? ':memory:';
@@ -123,16 +125,26 @@ export class DrizzleDataSource {
      * @returns A promise that resolves once the tables exist.
      */
     async init(entities: Constructable[] = []): Promise<void> {
-        if (this.#initialized) return;
         if (entities.length === 0) return;
+
+        // Provision only entities not seen before: a later init([OtherEntity])
+        // must still create its table (the first call used to seal the source).
+        const pending = entities.filter((entity) => !this.#provisioned.has(entity));
+        if (pending.length === 0) {
+            this.#initialized = true;
+            return;
+        }
 
         // DDL runs sequentially on one connection; parallel table creation can
         // race on shared catalog locks.
-        for (const sql of createTableStatements(entities)) {
+        for (const sql of createTableStatements(pending)) {
             // oxlint-disable-next-line no-await-in-loop -- DDL runs sequentially on one connection; parallel table creation can race on shared catalog locks.
             await this.#client.execute(sql);
         }
 
+        for (const entity of pending) {
+            this.#provisioned.add(entity);
+        }
         this.#initialized = true;
     }
 }

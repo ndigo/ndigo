@@ -112,7 +112,9 @@ export class DrizzleEntityQueries {
         const result = await this.#client.execute(sql);
 
         const totalResult = await this.#client.execute(`SELECT COUNT(*) AS total FROM "${meta.entityName}"`);
-        const total = (totalResult.rows[0] as Record<string, unknown>).total as number;
+        // A driver may return COUNT(*) as a bigint; Math.ceil throws on the
+        // mixed BigInt/number arithmetic, so convert like count() does.
+        const total = Number((totalResult.rows[0] as Record<string, unknown>).total);
 
         return {
             content: (result.rows as Record<string, unknown>[]).map((row) => mapRowToEntity(entityClass, row)),

@@ -167,6 +167,19 @@ describe('DOMElementViewTarget', () => {
         expect(el.textContent).toContain('Built with Ndigo');
     });
 
+    it('re-commits identical markup after the host was mutated externally', () => {
+        const el = document.createElement('div');
+        const target = new DOMElementViewTarget(el);
+
+        target.commit('<p>one</p>', {}, mockRoute);
+        // Another target or component code touches the host.
+        el.appendChild(document.createElement('span'));
+
+        target.commit('<p>one</p>', {}, mockRoute);
+
+        expect(el.innerHTML).toBe('<p>one</p>');
+    });
+
     it('commit replaces previous string output instead of stacking', () => {
         const el = document.createElement('div');
         const target = new DOMElementViewTarget(el);

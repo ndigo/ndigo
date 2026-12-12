@@ -319,9 +319,7 @@ export class HTTP {
      * @returns The final response.
      */
     async connect(input: string, init: HTTPInit = {}): Promise<Response> {
-        init ??= {};
-        init.method = 'CONNECT';
-        return this.request(input, init);
+        return this.request(input, { ...init, method: 'CONNECT' });
     }
 
     /**
@@ -332,9 +330,7 @@ export class HTTP {
      * @returns The final response.
      */
     async delete(input: string, init: HTTPInit = {}): Promise<Response> {
-        init ??= {};
-        init.method = 'DELETE';
-        return this.request(input, init);
+        return this.request(input, { ...init, method: 'DELETE' });
     }
 
     /**
@@ -345,9 +341,7 @@ export class HTTP {
      * @returns The final response.
      */
     async get(input: string, init: HTTPInit = {}): Promise<Response> {
-        init ??= {};
-        init.method = 'GET';
-        return this.request(input, init);
+        return this.request(input, { ...init, method: 'GET' });
     }
 
     /**
@@ -358,9 +352,7 @@ export class HTTP {
      * @returns The final response.
      */
     async head(input: string, init: HTTPInit = {}): Promise<Response> {
-        init ??= {};
-        init.method = 'HEAD';
-        return this.request(input, init);
+        return this.request(input, { ...init, method: 'HEAD' });
     }
 
     /**
@@ -371,9 +363,7 @@ export class HTTP {
      * @returns The final response.
      */
     async options(input: string, init: HTTPInit = {}): Promise<Response> {
-        init ??= {};
-        init.method = 'OPTIONS';
-        return this.request(input, init);
+        return this.request(input, { ...init, method: 'OPTIONS' });
     }
 
     /**
@@ -384,9 +374,7 @@ export class HTTP {
      * @returns The final response.
      */
     async patch(input: string, init: HTTPInit = {}): Promise<Response> {
-        init ??= {};
-        init.method = 'PATCH';
-        return this.request(input, init);
+        return this.request(input, { ...init, method: 'PATCH' });
     }
 
     /**
@@ -397,9 +385,7 @@ export class HTTP {
      * @returns The final response.
      */
     async post(input: string, init: HTTPInit = {}): Promise<Response> {
-        init ??= {};
-        init.method = 'POST';
-        return this.request(input, init);
+        return this.request(input, { ...init, method: 'POST' });
     }
 
     /**
@@ -410,9 +396,7 @@ export class HTTP {
      * @returns The final response.
      */
     async put(input: string, init: HTTPInit = {}): Promise<Response> {
-        init ??= {};
-        init.method = 'PUT';
-        return this.request(input, init);
+        return this.request(input, { ...init, method: 'PUT' });
     }
 
     /**
@@ -423,9 +407,7 @@ export class HTTP {
      * @returns The final response.
      */
     async trace(input: string, init: HTTPInit = {}): Promise<Response> {
-        init ??= {};
-        init.method = 'TRACE';
-        return this.request(input, init);
+        return this.request(input, { ...init, method: 'TRACE' });
     }
 
     /**

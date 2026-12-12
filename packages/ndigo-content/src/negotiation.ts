@@ -117,7 +117,11 @@ export class NegotiatingContentSource implements ContentSource {
      */
     async getContent(key: string, language: string | LanguageCode): Promise<string> {
         const lang = String(language);
-        let resolved = lang.includes(',') ? (parseAcceptLanguage(lang) ?? this.#defaultLanguage) : lang;
+        // A q parameter can appear on a single tag (`fr;q=0.9`), so parse
+        // whenever the value is a real header fragment, not just when it has
+        // multiple comma-separated entries.
+        const isHeader = lang.includes(',') || lang.includes(';');
+        const resolved = isHeader ? (parseAcceptLanguage(lang) ?? this.#defaultLanguage) : lang;
 
         // Strip region subtag (e.g. fr-CH → fr) for content lookup
         const baseLang = resolved.split('-')[0];

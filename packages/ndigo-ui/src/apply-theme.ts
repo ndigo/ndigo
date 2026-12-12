@@ -31,10 +31,24 @@ function resolveTarget(target?: ThemeTarget): ThemeTarget | undefined {
 }
 
 /**
+ * Token names this module applied to each target.
+ *
+ * `ThemeTarget.style` exposes no iteration, and `TokenName` admits any
+ * `--nd-*` name (not just the catalogue), so the applied set is the only way
+ * to clear a custom token on the next apply/remove.
+ */
+const appliedTokens = new WeakMap<ThemeTarget, Set<string>>();
+
+/**
  * Clears any inline `--nd-*` custom properties previously applied to `target`.
  * @param target - Element to clear.
  */
 function clearInlineTokens(target: ThemeTarget): void {
+    for (const name of appliedTokens.get(target) ?? []) {
+        target.style.removeProperty(name);
+    }
+    appliedTokens.delete(target);
+    // Safety net for tokens applied outside this module's tracking.
     for (const name of TOKEN_NAMES) {
         target.style.removeProperty(name);
     }
@@ -64,11 +78,14 @@ export function applyTheme(theme: Theme, target?: ThemeTarget): void {
 
     clearInlineTokens(resolved);
 
+    const applied = new Set<string>();
     for (const [name, value] of Object.entries(theme.tokens)) {
         if (typeof value === 'string') {
             resolved.style.setProperty(name, value);
+            applied.add(name);
         }
     }
+    appliedTokens.set(resolved, applied);
 
     resolved.style.colorScheme = theme.colorScheme;
     resolved.dataset.theme = theme.name;

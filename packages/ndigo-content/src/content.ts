@@ -96,7 +96,9 @@ export class StaticContentSource implements ContentSource {
      */
     async getContent(key: string, language: string | LanguageCode): Promise<string> {
         const lang = String(language);
-        const entry = this.#content[key] || {};
+        // Own keys only: `content['constructor']` would otherwise resolve to
+        // an inherited member and serve it as content.
+        const entry = (Object.hasOwn(this.#content, key) ? this.#content[key] : undefined) ?? {};
 
         if (typeof entry[lang] === 'string') {
             return entry[lang];
@@ -118,7 +120,7 @@ export class StaticContentSource implements ContentSource {
      */
     hasContent(key: string, language: string | LanguageCode): boolean {
         const lang = String(language);
-        const entry = this.#content[key] || {};
+        const entry = (Object.hasOwn(this.#content, key) ? this.#content[key] : undefined) ?? {};
         return typeof entry[lang] === 'string' || typeof entry[this.#defaultLanguage] === 'string';
     }
 }

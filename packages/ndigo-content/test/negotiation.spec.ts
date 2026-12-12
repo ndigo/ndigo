@@ -56,6 +56,11 @@ describe('NegotiatingContentSource', () => {
         expect(await negotiator.getContent('welcome', 'fr-CH, fr;q=0.9, en;q=0.8')).toBe('Bienvenue');
     });
 
+    test('parses a single tag carrying a q parameter', async () => {
+        const negotiator = new NegotiatingContentSource(source, 'en');
+        expect(await negotiator.getContent('welcome', 'fr;q=0.9')).toBe('Bienvenue');
+    });
+
     test('falls back to default language when translation is missing', async () => {
         const negotiator = new NegotiatingContentSource(source, 'en');
         // de exists for welcome but not for title

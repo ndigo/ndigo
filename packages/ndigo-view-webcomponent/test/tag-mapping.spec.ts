@@ -8,11 +8,14 @@ import { tagMapping } from '../src/tag-mapping.js';
 // getter-only accessor, so it is replaced through Vitest's global stub rather
 // than by assignment (which throws on the jsdom global in Vitest 5).
 const mockDefine = vi.fn();
-vi.stubGlobal('customElements', { define: mockDefine });
+const mockGet = vi.fn();
+vi.stubGlobal('customElements', { define: mockDefine, get: mockGet });
 
 describe('@tagMapping decorator (TC39)', () => {
     beforeEach(() => {
         mockDefine.mockClear();
+        mockGet.mockReset();
+        mockGet.mockReturnValue(undefined);
     });
 
     describe('Basic functionality', () => {
@@ -29,6 +32,31 @@ describe('@tagMapping decorator (TC39)', () => {
 
             expect(mockDefine).toHaveBeenCalledWith('my-component', MyComponent);
             expect(mockDefine).toHaveBeenCalledTimes(1);
+        });
+
+        it('is a no-op when the same class already owns the tag', () => {
+            const registry = new Map<string, CustomElementConstructor>();
+            mockDefine.mockImplementation((name: string, ctor: CustomElementConstructor) => registry.set(name, ctor));
+            mockGet.mockImplementation((name: string) => registry.get(name));
+
+            // Stacked decorators: the inner one defines, the outer sees it registered.
+            @tagMapping('reused-element')
+            @tagMapping('reused-element')
+            class ReusedElement extends HTMLElement {}
+
+            expect(mockDefine).toHaveBeenCalledTimes(1);
+            expect(tagMapping.get(ReusedElement)).toBe('reused-element');
+        });
+
+        it('throws a descriptive error when another class owns the tag', () => {
+            class FirstElement extends HTMLElement {}
+            mockGet.mockReturnValue(FirstElement);
+
+            expect(() => {
+                @tagMapping('shared-tag')
+                class SecondElement extends HTMLElement {}
+            }).toThrow(/already registered by FirstElement/u);
+            expect(mockDefine).not.toHaveBeenCalled();
         });
 
         it('stores tag name accessible from instance', () => {

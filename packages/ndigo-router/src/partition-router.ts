@@ -144,15 +144,24 @@ export class PartitionRouter extends AbstractRouter {
         const normalizedPath = path.startsWith('/') ? path : `/${path}`;
         this.#route = normalizedPath;
 
+        // Longest prefix wins: a root `/` mount matches everything and would
+        // otherwise shadow every feature mounted after it. Equal prefixes keep
+        // registration order (the strict `>` comparison).
+        let best: FeatureRouteMount | undefined;
         for (const mount of this.#mounts) {
             if (!matchesPartitionPath(normalizedPath, mount.prefix)) {
                 continue;
             }
-
-            mount.callback(new PathRoute(stripPartitionPrefix(normalizedPath, mount.prefix)));
-            return true;
+            if (best === undefined || mount.prefix.length > best.prefix.length) {
+                best = mount;
+            }
         }
 
-        return false;
+        if (best === undefined) {
+            return false;
+        }
+
+        best.callback(new PathRoute(stripPartitionPrefix(normalizedPath, best.prefix)));
+        return true;
     }
 }

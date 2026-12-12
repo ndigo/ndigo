@@ -136,10 +136,38 @@ export class RouteDefinition<TPattern extends string = string> implements Matcha
         return this.parse(path) !== null;
     }
 
+    /**
+     * Replaces `{name}` and `:name` placeholders with encoded parameter values.
+     *
+     * Rejects a missing parameter (a placeholder with no value) and an unknown
+     * one (a value no placeholder consumed), as the class contract promises.
+     *
+     * @param params - The path parameters.
+     * @returns The interpolated path.
+     */
     #interpolate(params: RouteParams<TPattern>): string {
-        let url: string = this.pattern;
-        for (const [key, value] of Object.entries(params ?? {})) {
-            url = url.replace(`{${key}}`, String(value));
+        const values = (params ?? {}) as Record<string, unknown>,
+            used = new Set<string>();
+        const url = this.pattern.replace(
+            /\{([^}]+)\}|:([A-Za-z0-9_]+)/gu,
+            (_match: string, braced?: string, colon?: string) => {
+                const raw = braced ?? colon ?? '';
+                // `{*rest}` binds `rest`; `{id:pattern}` binds `id`.
+                const key = raw.startsWith('*') ? raw.slice(1) : raw.split(':')[0];
+                const value = values[key];
+                if (value === undefined || value === null) {
+                    throw new IllegalStateError(`Route '${this.pattern}' is missing parameter '${key}'`);
+                }
+                used.add(key);
+                // A greedy segment keeps its slashes; every other value is one segment.
+                return raw.startsWith('*')
+                    ? String(value).split('/').map(encodeURIComponent).join('/')
+                    : encodeURIComponent(String(value));
+            }
+        );
+        const unknown = Object.keys(values).filter((key) => !used.has(key));
+        if (unknown.length > 0) {
+            throw new IllegalStateError(`Route '${this.pattern}' has no parameter(s) ${unknown.join(', ')}`);
         }
         return url;
     }

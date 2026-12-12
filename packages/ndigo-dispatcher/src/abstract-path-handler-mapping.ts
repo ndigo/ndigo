@@ -215,9 +215,19 @@ export abstract class AbstractPathHandlerMapping extends AbstractHandlerMapping 
             } else {
                 switch (p) {
                     case '/':
+                        if (this.rootHandler && this.rootHandler !== resolvedHandler) {
+                            throw new IllegalStateError(
+                                `Cannot map handler ${handler} to path "/". There is already ${this.rootHandler} mapped.`
+                            );
+                        }
                         this.rootHandler = resolvedHandler;
                         break;
                     case '/*':
+                        if (this.defaultHandler && this.defaultHandler !== resolvedHandler) {
+                            throw new IllegalStateError(
+                                `Cannot map handler ${handler} to path "/*". There is already ${this.defaultHandler} mapped.`
+                            );
+                        }
                         this.defaultHandler = resolvedHandler;
                         break;
                     default:

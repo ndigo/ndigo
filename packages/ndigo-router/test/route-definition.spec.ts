@@ -35,6 +35,26 @@ describe('RouteDefinition', () => {
             const def = new RouteDefinition('/users', {} as never);
             expect(def.url({} as never)).toBe('/users');
         });
+
+        it('rejects a missing parameter', () => {
+            const def = new RouteDefinition('/users/{id}', {} as never);
+            expect(() => def.url({} as never)).toThrow(/missing parameter 'id'/u);
+        });
+
+        it('rejects an unknown parameter', () => {
+            const def = new RouteDefinition('/users/{id}', {} as never);
+            expect(() => def.url({ id: '1', nope: '2' } as never)).toThrow(/no parameter\(s\) nope/u);
+        });
+
+        it('encodes parameter values', () => {
+            const def = new RouteDefinition('/users/{name}', {} as never);
+            expect(def.url({ name: 'Ada Lovelace' } as never)).toBe('/users/Ada%20Lovelace');
+        });
+
+        it('interpolates colon-style placeholders', () => {
+            const def = new RouteDefinition('/users/:id/posts/:postId', {} as never);
+            expect(def.url({ id: '1', postId: '2' } as never)).toBe('/users/1/posts/2');
+        });
     });
 
     describe('href()', () => {

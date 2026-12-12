@@ -66,14 +66,14 @@ export default class RouteHandlerExecutionChain {
         if (handler instanceof RouteHandlerExecutionChain) {
             const chain = handler;
             this.handler = chain.handler;
-            if (interceptors) {
-                this.addInterceptors(chain.interceptors);
-            }
+            // Copy the source chain, then append the caller's list. The
+            // argument is always an array (even empty), so testing it for
+            // truthiness both discarded the append and was always true.
+            this.addInterceptors(chain.interceptors);
+            this.addInterceptors(interceptors);
         } else {
             this.handler = handler;
-            if (interceptors) {
-                this.addInterceptors(interceptors);
-            }
+            this.addInterceptors(interceptors);
         }
 
         this.interceptorIndex = -1;

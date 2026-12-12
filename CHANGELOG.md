@@ -833,6 +833,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/dispatcher`: an unregistered mapping no longer keeps dispatching
+  (the radix index and candidate bucket are pruned); `/` and `/*` reject a
+  second handler instead of silently overwriting; a copied execution chain
+  appends the interceptors it is given; `!name=value` negates like
+  `name!=value`; and re-registering a mapping replaces its path lookups
+  instead of duplicating them.
+- `@ndigo/router`: `afterCompletion` unwinds every interceptor whose
+  `preHandle` ran, including the one that rejected (its completion is the
+  documented redirect/cleanup hook); `RouteDefinition.url()`/`href()` reject
+  missing and unknown parameters and URL-encode values, as documented; and
+  partition routing prefers the longest matching mount prefix over a root
+  mount.
+- `@ndigo/view`: `ContentNegotiationManager` consults every structurally
+  admitted file-extension resolver, not only `MappingMediaTypeFileExtensionResolver`
+  subclasses.
+- `@ndigo/view-webcomponent`: delegated events fire inside the shadow root
+  (origin resolved from the composed path); `on(type, methodName)` resolves
+  the method at registration instead of crashing at dispatch; a render
+  resumed after `IframeViewTarget.destroy()` aborts instead of rebuilding the
+  target; `SelectorViewTargeter` declines hosts whose target cannot be
+  constructed; a same-tag child is reused only when it is model-aware; and
+  `@tagMapping` is idempotent per class with a descriptive conflict error.
+  Form-associated controls follow native dirty-value semantics: a `value`
+  attribute write does not clobber an assigned live value, and form reset
+  restores the default and clears that state.
 - `@ndigo/core`: `MediaType` comparison and equality now include the
   structured-syntax suffix (`application/problem+json` no longer equals
   `application/problem+xml`); `experimental` is derived from the `x-`

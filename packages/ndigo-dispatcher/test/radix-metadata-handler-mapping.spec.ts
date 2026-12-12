@@ -664,4 +664,26 @@ describe('canonicalizeRouteMappingPath (REU-3)', () => {
             });
         }
     });
+
+    test('unregisterMapping removes the route from the radix index', () => {
+        const mapping = new RadixMetadataHandlerMapping();
+        const handler = { handle: () => 'ok' };
+        const info = new RouteMappingInfo(
+            null,
+            new PatternsRouteCondition('/gone'),
+            new QueryParamCondition(),
+            new MatrixParamCondition(),
+            null,
+            null,
+            new HTTPMethodCondition()
+        );
+        mapping.registerMapping(info, handler, 'handle');
+        const route = { path: '/gone', data: {}, length: 0 } as unknown as Route;
+        expect(mapping.getHandler(route)).not.toBeNull();
+
+        mapping.unregisterMapping(info);
+
+        expect(mapping.getHandler(route)).toBeNull();
+        expect(mapping.getHandlerMethods().size).toBe(0);
+    });
 });

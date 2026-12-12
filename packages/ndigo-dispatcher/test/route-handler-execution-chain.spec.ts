@@ -2,7 +2,11 @@ import { describe, expect, test } from 'vitest';
 import RouteHandlerExecutionChain from '../src/route-handler-execution-chain';
 import type { RouteHandlerInterceptor } from '../src/route-handler-interceptor';
 
-const interceptor = (): RouteHandlerInterceptor => ({});
+const interceptor = (): RouteHandlerInterceptor => ({
+    preHandle: () => true,
+    postHandle: () => undefined,
+    completeHandle: () => undefined,
+});
 
 describe('RouteHandlerExecutionChain', () => {
     test('copying a chain keeps its interceptors and appends the supplied ones', () => {

@@ -18,7 +18,7 @@ the canonical reference.
 - Bootstrap with `createNodeApplication` and control the manual `ApplicationBuilder` path.
 - Bind configuration classes and register `@entry` entries.
 - Map controllers and bind request arguments across every source.
-- Return the RFC 9457 error contract and shut the server down cleanly.
+- Return the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) error contract and shut the server down cleanly.
 
 ## 1. Bootstrap: `createNodeApplication`
 

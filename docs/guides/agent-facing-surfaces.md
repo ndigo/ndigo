@@ -166,7 +166,7 @@ export const metadata = protectedResourceMetadata({
 });
 ```
 
-`scopesSupported` is advertised RFC 9728 metadata and is enforced with
+`scopesSupported` is advertised [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html) metadata and is enforced with
 `@authorizedScopes(...)` on the handler. The guard reads the `scope` (OAuth
 2.0 string), `scp` (Azure AD array/string), or `scopes` (custom array) claim
 into the principal and denies with 403 when a required scope is missing. A
@@ -353,6 +353,8 @@ installed-component rendering and unknown-component rejection.
   [`@ndigo/view-webcomponent`](../../packages/ndigo-view-webcomponent/README.md)
 - [Views & Content Negotiation](views-and-content-negotiation.md)
 - [UI Components & Integration](component-integration.md)
+- [Model Context Protocol](https://modelcontextprotocol.io/) — the tool and app surface Ndigo projects into
+- [RFC 9728 — OAuth 2.0 Protected Resource Metadata](https://www.rfc-editor.org/rfc/rfc9728.html) — the metadata advertised beside the endpoint
 - [The Ndigo CLI](ndigo-cli.md)
 - [AI Agents & Streaming](ai-agents.md)
 - [Capabilities for Authoring Agents](capabilities-for-authoring-agents.md)

@@ -89,7 +89,7 @@ class ProductController {
 Class-level and method-level mappings compose: the class value is the prefix,
 the method value is appended. `@getMapping` and friends are method-only; a
 class-level verb mapping is a configuration error. `@requestMapping` accepts any
-method (including the RFC 9889 `QUERY` method).
+method (including the [RFC 10008](https://www.rfc-editor.org/rfc/rfc10008.html) `QUERY` method).
 
 ## 4. Conditions
 

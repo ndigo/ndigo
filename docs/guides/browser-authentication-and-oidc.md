@@ -201,3 +201,4 @@ server bridge when it can. The server side is [Authentication & Sessions](authen
 - [apps/18-ndigo-auth-playground](https://github.com/ndigo/ndigo/tree/main/apps/18-ndigo-auth-playground) — six auth modes, including OIDC + PKCE
 - [OAuth 2.0 (RFC 6749)](https://www.rfc-editor.org/rfc/rfc6749) — the authorization framework Ndigo implements
 - [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html) — the identity layer on top of OAuth 2.0
+- [RFC 7636 — Proof Key for Code Exchange (PKCE)](https://www.rfc-editor.org/rfc/rfc7636) — the code exchange this flow uses

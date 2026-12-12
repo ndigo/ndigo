@@ -23,7 +23,6 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `RequestAwareHTTPInterceptor` *(type)* — Allows a request object to be replaced before fetch executes.
 - `ResponseAwareHTTPInterceptor` *(type)* — Allows a response to be replaced after fetch completes.
 - `HTTPInterceptor` *(type)* — Supported HTTP interceptors recognized by HTTP.
-- `HTTPAware` *(type)* — Describes objects that can receive an HTTP instance.
 - `likeCompletionAwareHTTPInterceptor` — Tests whether a value exposes \`postComplete()\`.
 - `likeErrorAwareHTTPInterceptor` — Tests whether a value exposes \`postError()\`.
 - `likeInitializationAwareHTTPInterceptor` — Tests whether a value exposes \`preInit()\`.
@@ -243,3 +242,4 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `HTTP_CLIENT` — Token for the application's shared HTTP client entry. The Node and web auto-configurations register a default client under it; apps override the entry (e.g. to…
 - `AsHTTPAware` — Mixes HTTP-client awareness into a base class.
 - `likeHTTPAware` — Tests whether a value looks like HTTP-client-aware state.
+- `HTTPAware` *(type)* — Marks an object that can receive an HTTP client.

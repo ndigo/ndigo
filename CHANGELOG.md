@@ -833,6 +833,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/orm`: batched relation loading keys children by the raw foreign-key
+  value, matching the per-entity path and the store's own identity (mixed
+  `1`/`'1'` ids no longer match in one path only, and object ids no longer
+  collapse to `[object Object]`); identity counters are seeded from manually
+  assigned numeric ids so a later generated id cannot overwrite an entity;
+  and the snapshot memoizes cloned `Date`/`RegExp`/`ArrayBuffer` values so
+  shared references survive a restore.
+- `@ndigo/auth-client`: `ClientAuthGuard` enforces `@authorizedScopes` and
+  treats a scope requirement as implying authentication, matching the server
+  guards; `AuthRouteMetadata` now carries `requiredScopes`.
 - `@ndigo/ui`: switching or removing a theme clears custom `--nd-*` tokens
   too (the applied set is tracked; the catalogue alone missed them).
 - `@ndigo/view-ejs`: `EJSViewResolver` forwards an inline `template` option

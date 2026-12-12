@@ -4,7 +4,7 @@ import { describe, test, expect, beforeEach } from 'vitest';
 import { ClientAuthGuard, extractAuthMetadata } from '../src/client-guard';
 import { AuthClient } from '../src/client';
 import { AuthRegistry, Principal } from '@ndigo/auth-core';
-import { AUTH_REQUIRED_KEY, AUTH_ROLES_KEY } from '@ndigo/auth-core';
+import { AUTH_REQUIRED_KEY, AUTH_ROLES_KEY, AUTH_SCOPES_KEY } from '@ndigo/auth-core';
 
 function createMockPrincipal(id = '1', name = 'Test', roles: string[] = ['user'], scopes: string[] = []) {
     return {
@@ -76,6 +76,15 @@ describe('extractAuthMetadata', () => {
         const result = extractAuthMetadata(handler);
 
         expect(result.requiredRoles).toEqual(['admin', 'editor']);
+    });
+
+    test('detects class-level scopes and treats them as auth', () => {
+        const metadata = { [AUTH_SCOPES_KEY]: ['orders:read'] };
+        const handler = { constructor: { [Symbol.metadata]: metadata }, method: 'get' };
+        const result = extractAuthMetadata(handler);
+
+        expect(result.requiresAuth).toBe(true);
+        expect(result.requiredScopes).toEqual(['orders:read']);
     });
 
     test('only includes roles for matching method name', () => {
@@ -174,6 +183,30 @@ describe('ClientAuthGuard', () => {
             const result = await guard.preNavigate(handlerFn);
 
             expect(result).toBe('/forbidden');
+        });
+
+        test('returns forbidden redirect when the principal lacks a required scope', async () => {
+            const metadata = { [AUTH_SCOPES_KEY]: ['orders:read'] };
+            function handlerFn() {}
+            setHandlerMetadata(handlerFn, metadata);
+
+            await authenticateClient(createMockPrincipal('1', 'User', ['user'], ['orders:write']));
+
+            const result = await guard.preNavigate(handlerFn);
+
+            expect(result).toBe('/forbidden');
+        });
+
+        test('returns null when the principal holds the required scope', async () => {
+            const metadata = { [AUTH_SCOPES_KEY]: ['orders:read'] };
+            function handlerFn() {}
+            setHandlerMetadata(handlerFn, metadata);
+
+            await authenticateClient(createMockPrincipal('1', 'User', ['user'], ['orders:read']));
+
+            const result = await guard.preNavigate(handlerFn);
+
+            expect(result).toBeNull();
         });
 
         test('returns login redirect when unauthenticated and roles required', async () => {

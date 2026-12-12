@@ -124,6 +124,18 @@ describe('InMemoryEntityManager', () => {
             expect(user.id).toBe(42);
         });
 
+        it('seeds the generated-id counter from a manual id', () => {
+            const manual = new TestUser('Manual');
+            manual.id = 5;
+            entityManager.persist(manual);
+
+            const generated = new TestUser('Generated');
+            entityManager.persist(generated);
+
+            // Pre-fix the counter was still 0, so this got id 1.
+            expect(generated.id).toBe(6);
+        });
+
         it('throws IllegalStateError for non-entity class', () => {
             const plain = new PlainClass();
             expect(() => entityManager.persist(plain as unknown as TestUser)).toThrow(IllegalStateError);

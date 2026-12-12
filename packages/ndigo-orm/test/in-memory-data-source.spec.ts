@@ -117,6 +117,19 @@ describe('InMemoryDataSource snapshot/restore', () => {
         expect(restored).not.toBe(account);
     });
 
+    it('preserves shared references to built-in values across restore', () => {
+        const store = dataSource.getStore<{ when: Date; also: Date }>('accounts');
+        const when = new Date('2026-01-01T00:00:00Z');
+        store.set('shared', { when, also: when });
+
+        dataSource.restore(dataSource.snapshot());
+
+        const restored = dataSource.getStore<{ when: Date; also: Date }>('accounts').get('shared');
+        expect(restored?.when).toBeInstanceOf(Date);
+        // Pre-fix each field was cloned separately, duplicating the shared Date.
+        expect(restored?.when).toBe(restored?.also);
+    });
+
     it('re-points store keys when a primary key was reassigned', () => {
         const store = dataSource.getStore<Account>('accounts');
         const account = new Account('a1', 'Alice');

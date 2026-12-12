@@ -88,6 +88,8 @@ export class StatusHTTPInterceptor implements ResponseAwareHTTPInterceptor {
         const newHeaders = new Headers(response.headers);
         newHeaders.set('X-App-Status', normalizedStatus);
 
-        return rebuildResponse(response, response.body, newHeaders);
+        // Rebuild from a clone: moving the live body stream into a new
+        // Response leaves the original unreadable for anyone still holding it.
+        return rebuildResponse(response, response.clone().body, newHeaders);
     }
 }

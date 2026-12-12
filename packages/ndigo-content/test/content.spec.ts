@@ -18,6 +18,9 @@ describe('@ndigo/content content utilities', () => {
         expect(await source.getContent('welcome', 'es')).toBe('Bienvenido');
         expect(await source.getContent('welcome', 'fr')).toBe('Welcome');
         expect(await source.getContent('missing', 'en')).toBe('missing');
+        // Inherited object members are not content.
+        expect(await source.getContent('constructor', 'name')).toBe('constructor');
+        expect(source.hasContent('toString', 'en')).toBe(false);
     });
 
     test('AsContentSourceAware injects content source on instances', async () => {

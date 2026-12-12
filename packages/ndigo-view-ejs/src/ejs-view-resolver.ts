@@ -100,6 +100,9 @@ export class EJSViewResolver extends AbstractPathBasedViewResolver {
         return new EJSView(`${this.prefix}${name}${this.suffix}`, {
             engine: this.#options.engine,
             loader: this.#options.loader,
+            // The options type extends EJSViewOptions; dropping `template`
+            // silently ignored an inline template configured on the resolver.
+            ...(this.#options.template === undefined ? {} : { template: this.#options.template }),
         });
     }
 }

@@ -833,6 +833,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/ui`: switching or removing a theme clears custom `--nd-*` tokens
+  too (the applied set is tracked; the catalogue alone missed them).
+- `@ndigo/view-ejs`: `EJSViewResolver` forwards an inline `template` option
+  instead of silently dropping it.
+- `@ndigo/content`: the TTL content source coalesces concurrent misses (no
+  stampede) and keys the cache unambiguously (a colon in the key no longer
+  collides with the language separator); a single-tag `Accept-Language`
+  carrying a `q` parameter is parsed; static content reads own keys only.
+- `@ndigo/inspect`: configuration origin probes the exact declared key first
+  (mirroring presence), and a null route source throws the same typed
+  `FrameworkError` a null mapping source does.
+- `@ndigo/http`: verb helpers no longer mutate the caller's init object;
+  `Retry-After` honors the HTTP-date form; the status interceptor rebuilds
+  from a clone so the original response stays readable; if-modified stores
+  canonical validator keys and skips error responses.
+- `@ndigo/view-webcomponent`: the identical-markup memo verifies the host
+  still holds the committed nodes (an external mutation re-commits), and
+  islands without a serialized model hydrate with a null model instead of
+  being skipped by a selector that made the null branch unreachable.
 - `@ndigo/locks`: the in-process driver sweeps expired leases instead of
   accumulating one entry per lock key forever, and fencing tokens are
   process-wide monotonic (a per-key counter could only stay safe by living

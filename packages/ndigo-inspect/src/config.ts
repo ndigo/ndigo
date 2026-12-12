@@ -36,6 +36,10 @@ function hasValue(environment: Environment, key: string): boolean {
  * @returns The winning source name, or `null` when unknown.
  */
 function originOf(environment: Environment, key: string): string | null {
+    // Exact key first, mirroring hasValue: a value present only under the
+    // declared spelling must still report its origin.
+    const exact = environment.originOf(key);
+    if (exact !== null) return exact;
     for (const candidate of relaxedKeyCandidates(key)) {
         const origin = environment.originOf(candidate);
         if (origin !== null) return origin;

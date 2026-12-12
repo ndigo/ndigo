@@ -50,6 +50,8 @@ export class TTLContentSource implements ContentSource {
     #loader: ContentLoader;
     #ttl: number;
     #cache: Map<string, { value: string; expiresAt: number }>;
+    /** In-flight loads, so concurrent misses share one loader call. */
+    #pending: Map<string, Promise<string>>;
     /** Last time expired entries were swept (see the expiry sweep below). */
     #lastSweep = 0;
 
@@ -63,6 +65,7 @@ export class TTLContentSource implements ContentSource {
         this.#loader = loader;
         this.#ttl = ttl;
         this.#cache = new Map();
+        this.#pending = new Map();
     }
 
     /**
@@ -87,7 +90,7 @@ export class TTLContentSource implements ContentSource {
      */
     async getContent(key: string, language: string | LanguageCode): Promise<string> {
         const lang = String(language);
-        const cacheKey = `${key}:${lang}`;
+        const cacheKey = cacheKeyOf(key, lang);
         const entry = this.#cache.get(cacheKey);
 
         if (entry && Date.now() < entry.expiresAt) {
@@ -97,15 +100,28 @@ export class TTLContentSource implements ContentSource {
             this.#cache.delete(cacheKey);
         }
 
-        const value = await this.#loader(key, lang);
+        // Coalesce concurrent misses: without this every caller of a cold
+        // key runs the loader (the cache stampede).
+        const pending = this.#pending.get(cacheKey);
+        if (pending !== undefined) {
+            return pending;
+        }
 
-        this.#sweepExpired(Date.now());
-        this.#cache.set(cacheKey, {
-            value,
-            expiresAt: Date.now() + this.#ttl,
-        });
+        const load = this.#loader(key, lang)
+            .then((value) => {
+                this.#sweepExpired(Date.now());
+                this.#cache.set(cacheKey, {
+                    value,
+                    expiresAt: Date.now() + this.#ttl,
+                });
+                return value;
+            })
+            .finally(() => {
+                this.#pending.delete(cacheKey);
+            });
 
-        return value;
+        this.#pending.set(cacheKey, load);
+        return load;
     }
 
     /**
@@ -140,6 +156,17 @@ export class TTLContentSource implements ContentSource {
      * @returns Nothing; the entry is removed when present.
      */
     invalidateEntry(key: string, language: string | LanguageCode): void {
-        this.#cache.delete(`${key}:${String(language)}`);
+        this.#cache.delete(cacheKeyOf(key, String(language)));
     }
 }
+
+/**
+ * Composite cache key. NUL cannot appear in a language code and is
+ * vanishingly unlikely in a content key, so `a:b` + `en` and `a` + `b:en`
+ * no longer collide.
+ *
+ * @param key - The content key.
+ * @param language - The resolved language string.
+ * @returns The cache key.
+ */
+const cacheKeyOf = (key: string, language: string): string => `${key}\u0000${language}`;

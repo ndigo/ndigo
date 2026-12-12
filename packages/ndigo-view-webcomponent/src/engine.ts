@@ -103,6 +103,8 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
     #parsedMarkup = new BoundedCache<string, HTMLTemplateElement>({ maxSize: 16, policy: 'lru' });
     /** Markup currently in the host, or `null` when the host contents are unknown. */
     #lastMarkup: string | null = null;
+    /** The child nodes the last markup commit appended, to validate the memo. */
+    #lastCommittedNodes: Node[] = [];
     /** Whether the target has been destroyed. */
     destroyed: boolean;
 
@@ -223,6 +225,7 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
         // content must not tear down the event bridge that commit() reuses.
         this.#host.replaceChildren();
         this.#lastMarkup = null;
+        this.#lastCommittedNodes = [];
     }
 
     /**
@@ -255,6 +258,7 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
         // model-driven child state are no longer what the last string commit
         // produced.
         this.#lastMarkup = null;
+        this.#lastCommittedNodes = [];
         const element = output as HTMLElement,
             children = this.#host.children;
 
@@ -292,9 +296,10 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
      * @param route - The active route associated with the render pass.
      */
     #commitMarkup(markup: string, route: Route): void {
-        // Re-committing identical markup is a no-op: the DOM already matches,
-        // and re-parsing it would also reset element state for nothing.
-        if (this.#lastMarkup === markup && this.#host.childNodes.length > 0) {
+        // Re-committing identical markup is a no-op only while the host still
+        // holds exactly what this target committed: another target or
+        // component code may have mutated it since.
+        if (this.#lastMarkup === markup && this.#holdsCommittedContent()) {
             this.listen();
             return;
         }
@@ -311,7 +316,28 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
         // A template's content is consumed on append, so clone the cached parse.
         this.#host.appendChild(template.content.cloneNode(true));
         this.#lastMarkup = markup;
+        this.#lastCommittedNodes = [...this.#host.childNodes];
         this.listen();
+    }
+
+    /**
+     * Whether the host still holds exactly the nodes the last markup commit
+     * appended (same count, same identities, same order).
+     *
+     * @returns `true` when the markup memo is still valid.
+     */
+    #holdsCommittedContent(): boolean {
+        const committed = this.#lastCommittedNodes;
+        const children = this.#host.childNodes;
+        if (committed.length === 0 || children.length !== committed.length) {
+            return false;
+        }
+        for (let index = 0; index < committed.length; index++) {
+            if (children[index] !== committed[index]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -324,6 +350,7 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
         this.unlisten();
         this.#host.replaceChildren();
         this.#lastMarkup = null;
+        this.#lastCommittedNodes = [];
     }
 
     /**
@@ -338,6 +365,7 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
         this.#host.replaceChildren();
         this.#parsedMarkup.clear();
         this.#lastMarkup = null;
+        this.#lastCommittedNodes = [];
         this.#applicationContext = null;
         this.destroyed = true;
     }

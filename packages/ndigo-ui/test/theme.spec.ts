@@ -89,4 +89,23 @@ describe('applyTheme / removeTheme', () => {
         expect(root.style.getPropertyValue('--nd-color-bg')).toBe('');
         expect(root.dataset.theme).toBeUndefined();
     });
+
+    it('clears custom --nd-* tokens on the next apply and on remove', () => {
+        const root = document.documentElement;
+        const custom = createTheme({
+            name: 'custom',
+            colorScheme: 'dark',
+            tokens: { '--nd-custom-accent': '#ff0000' },
+        });
+
+        applyTheme(custom, root);
+        expect(root.style.getPropertyValue('--nd-custom-accent')).toBe('#ff0000');
+
+        applyTheme(SOLARIZED_DARK_THEME, root);
+        expect(root.style.getPropertyValue('--nd-custom-accent')).toBe('');
+
+        applyTheme(custom, root);
+        removeTheme(root);
+        expect(root.style.getPropertyValue('--nd-custom-accent')).toBe('');
+    });
 });

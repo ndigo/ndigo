@@ -36,6 +36,19 @@ describe('PartitionRouter', () => {
         expect(route.toString()).toBe('/');
     });
 
+    test('it should prefer the longest matching prefix over a root mount', () => {
+        const rootCallback = vi.fn();
+        const todoCallback = vi.fn();
+        const router = new PartitionRouter();
+
+        router.mount('/', rootCallback);
+        router.mount('/todo', todoCallback);
+
+        expect(router.navigate('/todo/active')).toBe(true);
+        expect(todoCallback).toHaveBeenCalledTimes(1);
+        expect(rootCallback).not.toHaveBeenCalled();
+    });
+
     test('it should return false when no mount matches', () => {
         const todoCallback = vi.fn();
         const router = new PartitionRouter();

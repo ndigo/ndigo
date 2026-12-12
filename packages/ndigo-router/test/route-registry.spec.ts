@@ -57,6 +57,20 @@ describe('RouteRegistry', () => {
         expect(def?.pattern).toBe('/users/{id}');
     });
 
+    it('rejects two mappings that derive the same key', () => {
+        @routeMapping('/dup')
+        class DupController {
+            @routeMapping('/same')
+            first() {}
+
+            @routeMapping('/same')
+            second() {}
+        }
+
+        const registry = new RouteRegistry();
+        expect(() => registry.scanSources([DupController], {} as never)).toThrow(/Duplicate route key 'dup\.same'/u);
+    });
+
     it('handles root-level class routes', () => {
         @routeMapping('/')
         class IndexController {

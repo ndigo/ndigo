@@ -45,6 +45,17 @@ describe('ContentNegotiationManager', () => {
         expect(result).toEqual(['json']);
     });
 
+    it('consults duck-typed resolvers, not only MappingMediaTypeFileExtensionResolver subclasses', () => {
+        manager.resolvers.push({
+            getAllFileExtensions: () => ['duck'],
+            resolveFileExtensions: (mediaType: MediaType) => (mediaType.equals(MediaTypes.IMAGE_PNG) ? ['duck'] : []),
+        });
+
+        expect(manager.getAllFileExtensions()).toContain('duck');
+        // No earlier resolver knows PNG, so the duck-typed one supplies it.
+        expect(manager.resolveFileExtensions(MediaTypes.IMAGE_PNG)).toEqual(['duck']);
+    });
+
     it('resolveMediaTypes returns media types from first strategy that matches', () => {
         const result = manager.resolveMediaTypes({});
         expect(result).toEqual([MediaTypes.APPLICATION_JSON, MediaTypes.TEXT_HTML]);

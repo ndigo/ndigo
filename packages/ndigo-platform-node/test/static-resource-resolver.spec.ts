@@ -334,7 +334,7 @@ describe('StaticResourceResolver realpath cache', () => {
             if (first.kind !== 'ok' || second.kind !== 'ok') {
                 throw new Error(`expected ok results, got ${first.kind}/${second.kind}`);
             }
-            expect(second.size).toBeGreaterThan(first.size);
+            expect(second.size ?? 0).toBeGreaterThan(first.size ?? 0);
             expect(second.etag).not.toBe(first.etag);
         } finally {
             await rm(dir, { recursive: true, force: true });
@@ -358,7 +358,9 @@ describe('StaticResourceResolver realpath cache', () => {
             await rm(link);
             await symlink(join(outside, 'secret.txt'), link);
             const second = await resolver.resolve('link.txt');
-            expect(second.kind === 'ok' ? second.path.startsWith(outside) : false).toBe(false);
+            expect(second.kind === 'ok' && second.path !== undefined ? second.path.startsWith(outside) : false).toBe(
+                false
+            );
         } finally {
             await rm(dir, { recursive: true, force: true });
             await rm(outside, { recursive: true, force: true });

@@ -204,6 +204,13 @@ export function setFallbackMetricSnapshotProvider(provider: MetricSnapshotProvid
  * while it still owns it.
  *
  * @returns The fallback provider, or `undefined` when none is installed.
+ *
+ * @example
+ * ```ts
+ * import { getFallbackMetricSnapshotProvider } from '@ndigo/telemetry';
+ *
+ * console.log(getFallbackMetricSnapshotProvider()); // undefined when none is installed
+ * ```
  */
 export function getFallbackMetricSnapshotProvider(): MetricSnapshotProvider | undefined {
     return fallback;

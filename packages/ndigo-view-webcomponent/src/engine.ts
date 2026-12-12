@@ -5,7 +5,7 @@ import { EventBridgeViewTarget } from '@ndigo/view';
 import { like } from '@ndigo/util/types';
 
 import { Route } from '@ndigo/router';
-import { IllegalStateError } from '@ndigo/core';
+import { BoundedCache, IllegalStateError } from '@ndigo/core';
 import type { Destroyable } from '@ndigo/factory';
 import { EventEmitter } from '@ndigo/context';
 import { ModelAwareElement } from './view';
@@ -56,6 +56,10 @@ export const likeDOMViewTarget = (value: unknown): value is DOMViewTarget =>
 /**
  * View target implementation that renders into a host DOM node.
  *
+ * Repeated identical markup commits are no-ops, parsed markup is reused from
+ * a bounded cache, and event listeners stay bound until the event map or
+ * application context changes.
+ *
  * @example
  * ```ts
  * import { DOMElementViewTarget } from '@ndigo/view-webcomponent';
@@ -91,6 +95,14 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
     #eventMap: Record<string, string>;
     #applicationContext: EventEmitter | null;
     #binder: DOMEventBinder;
+    /** Event map the binder is attached for; `null` when nothing is bound. */
+    #boundEventMap: Record<string, string> | null = null;
+    /** Application context the binder is attached for. */
+    #boundContext: EventEmitter | null = null;
+    /** Parsed markup reused by cloning on repeated renders (bounded). */
+    #parsedMarkup = new BoundedCache<string, HTMLTemplateElement>({ maxSize: 16, policy: 'lru' });
+    /** Markup currently in the host, or `null` when the host contents are unknown. */
+    #lastMarkup: string | null = null;
     /** Whether the target has been destroyed. */
     destroyed: boolean;
 
@@ -133,6 +145,8 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
             return;
         }
         this.#applicationContext = applicationContext;
+        // Explicit configuration always re-binds; only commits are idempotent.
+        this.unlisten();
         this.listen();
     }
 
@@ -146,24 +160,35 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
             return;
         }
         this.#eventMap = eventMap;
+        // Explicit configuration always re-binds; only commits are idempotent.
+        this.unlisten();
         this.listen();
     }
 
     /**
      * Installs DOM event listeners for the current event map.
      *
-     * Existing listeners are removed first so repeated calls stay idempotent.
+     * Idempotent for an unchanged event map and application context: a
+     * commit never rebinds listeners that are already attached. Call
+     * {@link unlisten} (or change the map/context) to force a rebind.
      */
     listen(): void {
         if (this.destroyed) {
             return;
         }
-        this.unlisten();
 
         const applicationContext = this.#applicationContext;
         if (!applicationContext) {
             return;
         }
+
+        if (this.#boundEventMap === this.#eventMap && this.#boundContext === applicationContext) {
+            return;
+        }
+
+        this.unlisten();
+        this.#boundEventMap = this.#eventMap;
+        this.#boundContext = applicationContext;
 
         Object.entries(this.#eventMap).forEach(([domEventName, contextEventName]) => {
             this.#binder.bind(domEventName, (event: Event) => {
@@ -178,10 +203,13 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
      */
     unlisten(): void {
         this.#binder.unbindAll();
+        this.#boundEventMap = null;
+        this.#boundContext = null;
     }
 
     /**
      * Prepares the target for a new render pass by clearing existing content.
+     * Event listeners live on the host and stay bound.
      *
      * @param route - The active route associated with the render pass.
      * @throws When the target has already been destroyed.
@@ -191,8 +219,10 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
         if (this.destroyed) {
             throw new IllegalStateError('Cannot prepare a destroyed DOMElementViewTarget.');
         }
-        this.unlisten();
+        // Listeners live on the host, not on its children, so replacing the
+        // content must not tear down the event bridge that commit() reuses.
         this.#host.replaceChildren();
+        this.#lastMarkup = null;
     }
 
     /**
@@ -200,9 +230,11 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
      *
      * A string is parsed as HTML and appended as a fragment (views that render
      * template strings, such as `StringTemplateView`, produce fragment markup).
-     * A single existing child whose tag name matches the output is reused by
-     * updating its model instead of being replaced, so web component model
-     * updates drive re-rendering in place.
+     * Consecutive identical markup is a no-op, and parsed markup is reused from
+     * a bounded cache, so repeated renders neither re-parse nor replace the
+     * subtree. A single existing child whose tag name matches the output is
+     * reused by updating its model instead of being replaced, so web component
+     * model updates drive re-rendering in place.
      *
      * @param output - The rendered DOM subtree or HTML string to attach.
      * @param model - The model passed through from the view engine.
@@ -219,6 +251,10 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
             return;
         }
 
+        // An element commit bypasses the markup memo: the host content and the
+        // model-driven child state are no longer what the last string commit
+        // produced.
+        this.#lastMarkup = null;
         const element = output as HTMLElement,
             children = this.#host.children;
 
@@ -253,12 +289,25 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
      * @param route - The active route associated with the render pass.
      */
     #commitMarkup(markup: string, route: Route): void {
-        const ownerDocument = (this.#host as Node).ownerDocument ?? (this.#host as Document),
-            template = ownerDocument.createElement('template');
+        // Re-committing identical markup is a no-op: the DOM already matches,
+        // and re-parsing it would also reset element state for nothing.
+        if (this.#lastMarkup === markup && this.#host.childNodes.length > 0) {
+            this.listen();
+            return;
+        }
 
-        template.innerHTML = markup;
+        const ownerDocument = (this.#host as Node).ownerDocument ?? (this.#host as Document);
+        let template = this.#parsedMarkup.get(markup);
+        if (template === undefined) {
+            template = ownerDocument.createElement('template');
+            template.innerHTML = markup;
+            this.#parsedMarkup.set(markup, template);
+        }
+
         this.prepare(route);
-        this.#host.appendChild(template.content);
+        // A template's content is consumed on append, so clone the cached parse.
+        this.#host.appendChild(template.content.cloneNode(true));
+        this.#lastMarkup = markup;
         this.listen();
     }
 
@@ -271,6 +320,7 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
         }
         this.unlisten();
         this.#host.replaceChildren();
+        this.#lastMarkup = null;
     }
 
     /**
@@ -283,6 +333,8 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
 
         this.unlisten();
         this.#host.replaceChildren();
+        this.#parsedMarkup.clear();
+        this.#lastMarkup = null;
         this.#applicationContext = null;
         this.destroyed = true;
     }

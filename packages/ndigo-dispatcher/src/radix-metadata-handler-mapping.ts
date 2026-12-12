@@ -308,4 +308,42 @@ export class RadixMetadataHandlerMapping
             []
         );
     }
+
+    /**
+     * Removes a mapping from the registry and the radix index.
+     *
+     * The base registry drop alone would leave the tree sentinel and the
+     * candidate index serving the removed handler, so a removed route would
+     * still dispatch. When other mappings still share the node, one survivor
+     * is re-inserted as the tree sentinel.
+     *
+     * @param mapping - The mapping metadata to remove.
+     */
+    override unregisterMapping(mapping: RouteMappingInfo): void {
+        const seen = new Set<string>();
+        for (const pattern of mapping.patterns()) {
+            const key = canonicalizeRouteMappingPath(pattern);
+            if (seen.has(key)) {
+                continue;
+            }
+            seen.add(key);
+
+            const candidates = this.#candidatesByPattern.get(key);
+            if (candidates !== undefined) {
+                // `remove` splices in place, so iterate a snapshot.
+                for (const entry of [...candidates]) {
+                    if (entry.mapping === mapping) {
+                        this.#candidatesByPattern.remove(key, entry);
+                    }
+                }
+            }
+
+            this.#radixTree.delete(pattern);
+            const remaining = this.#candidatesByPattern.get(key);
+            if (remaining !== undefined && remaining.length > 0) {
+                this.#radixTree.insert(pattern, remaining[0]);
+            }
+        }
+        super.unregisterMapping(mapping);
+    }
 }

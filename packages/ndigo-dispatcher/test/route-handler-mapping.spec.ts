@@ -96,6 +96,22 @@ describe('RouteHandlerMapping', () => {
             const chain = handlerMapping.getHandler({ path: '/tok' } as unknown as Route);
             expect(controllerOf(chain).id).toBe(fooController.id);
         });
+
+        test('it should reject a second handler for "/" and "/*"', () => {
+            // Registration happens in setApplicationContext, so each duplicate
+            // is applied and then re-registered.
+            const rootMapping = new SimplePathHandlerMapping();
+            rootMapping.setMappings({ '/': 'fooController' });
+            rootMapping.setApplicationContext(applicationContext);
+            rootMapping.setMappings({ '/': 'barController' });
+            expect(() => rootMapping.setApplicationContext(applicationContext)).toThrow(/already/);
+
+            const defaultMapping = new SimplePathHandlerMapping();
+            defaultMapping.setMappings({ '/*': 'fooController' });
+            defaultMapping.setApplicationContext(applicationContext);
+            defaultMapping.setMappings({ '/*': 'barController' });
+            expect(() => defaultMapping.setApplicationContext(applicationContext)).toThrow(/already/);
+        });
     });
 
     describe('RadixMetadataHandlerMapping', () => {

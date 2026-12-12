@@ -98,6 +98,11 @@ class MappingRegistry<T = unknown> {
      * @param directPaths - Paths that map directly to this entry.
      */
     register(mapping: T, handlerMethod: RouteHandlerMethod, mappingName: string, directPaths: string[] = []): void {
+        // Re-registration replaces the prior entry: drop its path/name
+        // lookups first so the indexes do not accumulate duplicates.
+        if (this.#registry.has(mapping)) {
+            this.unregister(mapping);
+        }
         this.#mappingLookup.set(mapping, handlerMethod);
         const length = directPaths.length;
         for (let i = 0; i < length; i++) {
@@ -125,14 +130,9 @@ class MappingRegistry<T = unknown> {
             this.#mappingLookup.delete(entry.mapping);
 
             for (let index = 0; index < length; index++) {
-                const path = directPaths[index];
-                if (this.#pathLookup.has(path)) {
-                    const list = this.#pathLookup.get(path) ?? [];
-                    const listIndex = list.indexOf(entry.mapping);
-                    if (listIndex !== -1) {
-                        list.splice(listIndex, 1);
-                    }
-                }
+                // MultiValueMap.remove deletes the key when its list empties,
+                // so unregistering does not leave `path: []` entries behind.
+                this.#pathLookup.remove(directPaths[index], entry.mapping);
             }
 
             this.#removeMappingName(entry);

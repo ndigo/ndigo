@@ -8,6 +8,7 @@
  */
 import { diag, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
 import type { Attributes, Span } from '@opentelemetry/api';
+import { toError } from '@ndigo/util';
 import { InstrumentationBase } from '@opentelemetry/instrumentation';
 import type { InstrumentationModuleDefinition } from '@opentelemetry/instrumentation';
 import { createLazyCounter } from '../metrics/lazy-counter';
@@ -304,7 +305,7 @@ export abstract class AbstractBaseInstrumentation extends InstrumentationBase {
                             // A synchronous throw never reaches the promise
                             // chain below: end the span here or it leaks.
                             try {
-                                span.recordException(error);
+                                span.recordException(toError(error));
                                 span.setStatus({ code: SpanStatusCode.ERROR });
                                 invokeOnEnd(config, span, { ok: false, error }, this, args);
                             } finally {

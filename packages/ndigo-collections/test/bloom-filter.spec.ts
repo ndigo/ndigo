@@ -8,6 +8,12 @@ describe('BloomFilter', () => {
         for (let i = 0; i < 1000; i++) expect(bf.has(`k${i}`)).toBe(true);
     });
 
+    it('rejects non-finite hashes instead of degenerating', () => {
+        expect(() => new BloomFilter(64, Number.NaN)).toThrow(RangeError);
+        expect(() => new BloomFilter(64, 0)).toThrow(RangeError);
+        expect(() => new BloomFilter(64, Number.POSITIVE_INFINITY)).toThrow(RangeError);
+    });
+
     it('serializes round-trip', () => {
         const bf = new BloomFilter(1024, 4);
         bf.add('a').add('b');

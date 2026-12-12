@@ -115,26 +115,34 @@ export class Trie<V = unknown> implements Serializable, Equatable<Trie<V>> {
      * @returns `true` when the word was present.
      */
     delete(word: string): boolean {
-        // recursive deletion
-        const remove = (node: TrieNode<V>, target: string, depth: number): boolean => {
-            if (depth === target.length) {
+        // Iterate code points, exactly like insert/search: indexing UTF-16
+        // code units would look up a lone surrogate for astral characters and
+        // never find the node insert created.
+        const chars = Array.from(word);
+        let deleted = false;
+        // Returns whether `node` became an empty non-terminal leaf and can be
+        // pruned from its parent; `deleted` records whether the word itself
+        // was removed (a word that is a prefix of another is deleted without
+        // pruning its children, and must still report true).
+        const remove = (node: TrieNode<V>, depth: number): boolean => {
+            if (depth === chars.length) {
                 if (!node.terminal) return false;
                 node.terminal = false;
                 node.value = undefined;
                 this.#size--;
+                deleted = true;
                 return node.children.size === 0;
             }
-            const ch = target[depth];
+            const ch = chars[depth];
             const child = node.children.get(ch);
             if (child === undefined) return false;
-            const shouldDeleteChild = remove(child, target, depth + 1);
-            if (shouldDeleteChild) {
+            if (remove(child, depth + 1)) {
                 node.children.delete(ch);
-                return !node.terminal && node.children.size === 0;
             }
-            return false;
+            return !node.terminal && node.children.size === 0;
         };
-        return remove(this.#root, word, 0);
+        remove(this.#root, 0);
+        return deleted;
     }
 
     /**

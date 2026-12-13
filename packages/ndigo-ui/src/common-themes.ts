@@ -23,7 +23,7 @@ const NDIGO_DARK_TOKENS = {
     '--nd-color-success': '#4ade80',
     '--nd-color-warning': '#fbbf24',
     '--nd-color-danger': '#f87171',
-    '--nd-color-info': '#60a5fa',
+    '--nd-color-info': '#54cec2',
     '--nd-color-tip': '#b07cff',
 } as const;
 
@@ -47,7 +47,7 @@ const NDIGO_LIGHT_TOKENS = {
     '--nd-color-success': '#15803d',
     '--nd-color-warning': '#866905',
     '--nd-color-danger': '#b91c1c',
-    '--nd-color-info': '#1d4ed8',
+    '--nd-color-info': '#007b71',
     '--nd-color-tip': '#5b3be0',
 } as const;
 

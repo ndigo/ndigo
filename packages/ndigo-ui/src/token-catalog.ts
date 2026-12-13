@@ -27,6 +27,23 @@ export const TOKENS = [
         description: 'Brand gradient spanning the three palette stops.',
     },
 
+    // Indigo tonal ramp (OKLCH H270); step 700 is the brand indigo.
+    { name: '--nd-palette-indigo-50', group: 'palette', description: 'Indigo tonal ramp, step 50 (lightest wash).' },
+    { name: '--nd-palette-indigo-100', group: 'palette', description: 'Indigo tonal ramp, step 100.' },
+    { name: '--nd-palette-indigo-200', group: 'palette', description: 'Indigo tonal ramp, step 200.' },
+    { name: '--nd-palette-indigo-300', group: 'palette', description: 'Indigo tonal ramp, step 300.' },
+    { name: '--nd-palette-indigo-400', group: 'palette', description: 'Indigo tonal ramp, step 400 (light indigo).' },
+    { name: '--nd-palette-indigo-500', group: 'palette', description: 'Indigo tonal ramp, step 500.' },
+    { name: '--nd-palette-indigo-600', group: 'palette', description: 'Indigo tonal ramp, step 600 (interactive).' },
+    {
+        name: '--nd-palette-indigo-700',
+        group: 'palette',
+        description: 'Indigo tonal ramp, step 700; the brand indigo.',
+    },
+    { name: '--nd-palette-indigo-800', group: 'palette', description: 'Indigo tonal ramp, step 800.' },
+    { name: '--nd-palette-indigo-900', group: 'palette', description: 'Indigo tonal ramp, step 900.' },
+    { name: '--nd-palette-indigo-950', group: 'palette', description: 'Indigo tonal ramp, step 950 (darkest).' },
+
     // Semantic colors
     { name: '--nd-color-bg', group: 'color', description: 'Page background.' },
     { name: '--nd-color-surface', group: 'color', description: 'Default surface for panels and cards.' },

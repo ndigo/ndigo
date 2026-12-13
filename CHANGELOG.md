@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `@ndigo/ui`: indigo tonal ramp `--nd-palette-indigo-50`–`950` (OKLCH H270; step 700 is the brand indigo `#293896`), catalogued in `token-catalog.ts`.
 - Migration lifecycle depth (`@ndigo/orm-drizzle`, `ndigo db migrate`):
   targeted forward apply (`--to <version>` / `migrate(migrations, { to })` —
   stage a rollout, never a rollback), a **dry-run preview**
@@ -504,6 +505,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@ndigo/ui`: `--nd-color-info` moves to the teal family (`#54cec2` dark, `#007b71` light) so informational status sits 82° from the accent hue instead of 3.7–13.4°.
 - Public interceptor classes and their options types now state their pipeline
   (`<Concern><Pipeline>Interceptor`): the colliding `RetryInterceptor` became
   `RetryHTTPInterceptor` (`@ndigo/http`) and `RetryMethodInterceptor`

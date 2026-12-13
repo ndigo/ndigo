@@ -12,6 +12,21 @@
     --nd-palette-violet-bright: #9a38ff;
     --nd-gradient-brand: linear-gradient(135deg, #293896 0%, #5b3be0 45%, #9a38ff 100%);
 
+    /* Indigo tonal ramp (OKLCH H270). Step 700 is the exact brand indigo.
+       Themes that replace the brand hue (solarized, high contrast) must
+       override the ramp when they start consuming it. */
+    --nd-palette-indigo-50: #f5f5f6;
+    --nd-palette-indigo-100: #eaebed;
+    --nd-palette-indigo-200: #d4d7e0;
+    --nd-palette-indigo-300: #b5bdd4;
+    --nd-palette-indigo-400: #8c9dce;
+    --nd-palette-indigo-500: #617ad0;
+    --nd-palette-indigo-600: #435bd6;
+    --nd-palette-indigo-700: #293896;
+    --nd-palette-indigo-800: #1b2874;
+    --nd-palette-indigo-900: #131c49;
+    --nd-palette-indigo-950: #0a1128;
+
     /* Typography */
     --nd-font-display: 'Michroma', 'Inter', system-ui, sans-serif;
     --nd-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -106,7 +121,7 @@
     --nd-color-success: #4ade80;
     --nd-color-warning: #fbbf24;
     --nd-color-danger: #f87171;
-    --nd-color-info: #60a5fa;
+    --nd-color-info: #54cec2;
     --nd-color-tip: #b07cff;
     color-scheme: dark;
 }
@@ -130,7 +145,7 @@
     --nd-color-success: #15803d;
     --nd-color-warning: #866905;
     --nd-color-danger: #b91c1c;
-    --nd-color-info: #1d4ed8;
+    --nd-color-info: #007b71;
     --nd-color-tip: #5b3be0;
     color-scheme: light;
 }
@@ -155,7 +170,7 @@
         --nd-color-success: #15803d;
         --nd-color-warning: #866905;
         --nd-color-danger: #b91c1c;
-        --nd-color-info: #1d4ed8;
+        --nd-color-info: #007b71;
         --nd-color-tip: #5b3be0;
         color-scheme: light;
     }

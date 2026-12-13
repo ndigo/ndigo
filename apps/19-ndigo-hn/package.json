@@ -40,7 +40,7 @@
   "devDependencies": {
     "@ndigo/test": "~0.0.1",
     "@tsmetadata/polyfill": "catalog:",
-    "msw": "~3.0.8",
+    "msw": "~3.0.10",
     "vite": "catalog:"
   }
 }

@@ -14,7 +14,6 @@
 export const LAYER_RANK: Record<string, number> = {
     // 0 — foundations: no framework imports
     log: 0,
-    ui: 0,
     util: 0,
     // 1 — kernel primitives
     core: 1,
@@ -71,7 +70,6 @@ export const LAYER_RANK: Record<string, number> = {
     mcp: 9,
     'telemetry-node': 9,
     'telemetry-web': 9,
-    'ui-web': 9,
 };
 
 /**

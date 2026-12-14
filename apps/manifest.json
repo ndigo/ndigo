@@ -149,27 +149,11 @@
       "portNote": "Vite"
     },
     {
-      "dir": "20-ndigo-ui-lab",
-      "runtime": "Browser (Vite)",
-      "port": 3460,
-      "demonstrates": "Browser — owned design system: full 42-item registry (tokens, native-first primitives, Zag.js behaviour, five blocks), typed token catalog, axe-clean",
-      "blurb": "Owned design system — full 42-item registry, tokens, and blocks",
-      "portNote": "Vite"
-    },
-    {
-      "dir": "21-ndigo-agent-lab",
+      "dir": "20-ndigo-agent-lab",
       "runtime": "Node (`tsx`)",
       "port": 3210,
       "demonstrates": "Node — local-model tool loop over MCP tools: MCP App (`ui://orders`), A2UI report, Streamable HTTP, SSE + one GenAI trace",
       "blurb": "Local-model tool loop — MCP tools, MCP App, A2UI, SSE + GenAI trace"
-    },
-    {
-      "dir": "22-ndigo-ui-storybook",
-      "runtime": "Node (Storybook)",
-      "port": 6007,
-      "demonstrates": "Storybook — owned design system catalog: interactive showcase of the 42-item @ndigo/ui registry (tokens, primitives, Zag.js behaviours, blocks)",
-      "blurb": "Storybook — owned design system catalog (42-item registry)",
-      "portNote": "Storybook"
     }
   ]
 }

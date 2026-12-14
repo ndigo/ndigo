@@ -23,16 +23,6 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '.');
 
 /** Ordered `@ndigo/*` → `packages/<pkg>/src` alias table consumed by every Vitest config. */
 export const ndigoAliases: { find: RegExp; replacement: string }[] = [
-    // Registry copy-in sources use the shadcn `@/` import prefix; the CLI
-    // rewrites it to the consumer's aliases, and tests resolve it to the
-    // package's registry tree.
-    { find: '@/lib', replacement: resolve(repoRoot, 'packages/ndigo-ui/registry/base') },
-
-    // The block controllers are imported from the canonical, un-installed
-    // registry sources by the Storybook app; the spec typecheck lane needs the
-    // same mapping so those story files resolve.
-    { find: /^@registry\//, replacement: resolve(repoRoot, 'packages/ndigo-ui/registry') },
-
     // Live `@ndigo/util` subpaths only — `function`/`list`/`logic`/`object`/`relation`
     // were aspirational imports with no `src/` directory (and no manifest export).
     { find: /^@ndigo\/util\/crypto/, replacement: resolve(repoRoot, 'packages/ndigo-util/src/crypto') },
@@ -43,8 +33,6 @@ export const ndigoAliases: { find: RegExp; replacement: string }[] = [
     { find: /^@ndigo\/advice$/, replacement: resolve(repoRoot, 'packages/ndigo-advice/src') },
     { find: /^@ndigo\/core$/, replacement: resolve(repoRoot, 'packages/ndigo-core/src') },
     { find: /^@ndigo\/util$/, replacement: resolve(repoRoot, 'packages/ndigo-util/src') },
-    { find: /^@ndigo\/ui$/, replacement: resolve(repoRoot, 'packages/ndigo-ui/src') },
-    { find: /^@ndigo\/ui-web$/, replacement: resolve(repoRoot, 'packages/ndigo-ui-web/src') },
     { find: /^@ndigo\/collections$/, replacement: resolve(repoRoot, 'packages/ndigo-collections/src') },
     { find: /^@ndigo\/factory$/, replacement: resolve(repoRoot, 'packages/ndigo-factory/src') },
     { find: /^@ndigo\/flags$/, replacement: resolve(repoRoot, 'packages/ndigo-flags/src') },

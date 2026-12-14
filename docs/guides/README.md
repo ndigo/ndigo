@@ -152,12 +152,12 @@ moving the file.
   stream and event bridges) and the island lifecycle: `IslandView` marker →
   `hydrateIslands` → SSE-driven re-render.
 - [UI Components & Integration](component-integration.md) —
-  ndigo-ui (tokens, the `ndigo ui`/shadcn registry, the `/ui` catalogue, MCP
-  discovery, copy-in ownership) as the optional default, plus third-party Web
-  Component libraries (Web Awesome): the vetting checklist, per-component
-  imports without wrappers, first-paint fallback, form participation, theming,
-  i18n, and CSP. The framework depends on none of them. Reference application:
-  `apps/20-ndigo-ui-lab`; `apps/07-ndigo-island` is the migrated island example.
+  adopting a UI library: the `ndigo ui`/shadcn registry channel, third-party
+  Web Component libraries (Web Awesome) with the vetting checklist,
+  per-component imports without wrappers, first-paint fallback, form
+  participation, theme negotiation, i18n, and CSP. ndigo-ui is the separate,
+  recommended design system. The framework depends on none of them.
+  `apps/07-ndigo-island` is the island example.
 - [Micro Frontends](micro-frontends.md) —
   `HostManager`, feature contexts, lazy chunks, shared-dependency validation,
   event relay, and feature routing.

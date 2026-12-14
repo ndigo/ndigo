@@ -67,7 +67,8 @@ curl -s localhost:3210/reports/orders -H 'accept: application/a2ui+json'
 
 The A2UI payload is a `createSurface` + `updateComponents` message array. The
 surface uses `Switch`, the simplest component the UI lab installs; A2UI renders
-only the components an application installed (see `apps/20-ndigo-ui-lab`).
+only the components an application installed (see the ndigo-ui design system's
+catalogue at [ndigo.dev/ui](https://ndigo.dev/ui)).
 
 ## Tests
 

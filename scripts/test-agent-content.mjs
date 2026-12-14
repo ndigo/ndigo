@@ -68,10 +68,10 @@ void test('the 120-line budget counts physical lines', () => {
 });
 
 void test('a quoted package frontmatter field is accepted and returned', () => {
-    const root = fixtureSkills('package: "@ndigo/ui"');
+    const root = fixtureSkills('package: "@ndigo/core"');
     try {
         const [skill] = readSkills(root);
-        assert.equal(skill.package, '@ndigo/ui');
+        assert.equal(skill.package, '@ndigo/core');
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
@@ -88,7 +88,7 @@ void test('a missing package frontmatter field stays undefined', () => {
 });
 
 void test('a package frontmatter field outside @ndigo/<name> is rejected', () => {
-    const root = fixtureSkills('package: ndigo-ui');
+    const root = fixtureSkills('package: plain-name');
     try {
         assert.throws(() => readSkills(root), /expected @ndigo\/<lower-case-name>/u);
     } finally {
@@ -293,20 +293,4 @@ void test('a direct dependency exposes the installed llms.txt through node_modul
     const text = readFileSync(index, 'utf8');
     assert.ok(text.length > 0);
     assert.match(text, /@ndigo\/core/u);
-});
-
-void test('a direct dependency exposes the packaged skill fallback through node_modules', () => {
-    const skill = join(
-        ROOT,
-        'apps',
-        '20-ndigo-ui-lab',
-        'node_modules',
-        '@ndigo',
-        'ui',
-        'skills',
-        'ndigo-ui',
-        'SKILL.md'
-    );
-    assert.ok(existsSync(skill), `expected ${skill}; run pnpm install and pnpm agent-content:build`);
-    assert.match(readFileSync(skill, 'utf8'), /name: ndigo-ui/u);
 });

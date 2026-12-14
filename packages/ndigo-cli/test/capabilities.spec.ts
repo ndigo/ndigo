@@ -77,7 +77,7 @@ const AGENT_SURFACE = {
 };
 
 describe('shipped catalog', () => {
-    it('loads the declared capabilities and the UI item index', () => {
+    it('loads the declared capabilities and an empty UI item index', () => {
         const catalog = loadCatalog();
         expect(catalog.errors).toEqual([]);
         expect(catalog.capabilities.map((capability) => capability.id)).toEqual([
@@ -93,8 +93,9 @@ describe('shipped catalog', () => {
             'shared-cache',
             'sse-stream',
         ]);
-        expect(catalog.items.length).toBeGreaterThan(0);
-        expect(catalog.items.every((item) => item.kind === 'item')).toBe(true);
+        // The framework ships no UI registry items (the design system lives in
+        // its own project); the generated index stays as an empty contract.
+        expect(catalog.items).toEqual([]);
     });
 
     it('passes reference integrity', () => {
@@ -203,13 +204,12 @@ describe('reference integrity', () => {
 });
 
 describe('ndigo capabilities', () => {
-    it('lists capabilities and items in one sorted index', async () => {
+    it('lists capabilities in one sorted index', async () => {
         const result = await runCli(['capabilities']);
         expect(result.code).toBe(0);
         const rows = result.out.trim().split('\n');
         expect(rows).toHaveLength(listCatalog().length);
         expect(rows[0]?.startsWith('a2ui\tcapability\t@ndigo/view')).toBe(true);
-        expect(rows[1]?.startsWith('a2ui-surface\titem\tndigo ui add a2ui-surface')).toBe(true);
         expect(rows).toContain('agent-surface\tcapability\t@ndigo/mcp');
     });
 
@@ -232,7 +232,7 @@ describe('ndigo capabilities', () => {
             summary: expect.any(String),
             packages: ['@ndigo/mcp'],
         });
-        expect(document.entries.find((entry) => entry.kind === 'item')?.install).toMatch(/^ndigo ui add /u);
+        expect(document.entries.some((entry) => entry.kind === 'item')).toBe(false);
     });
 
     it('returns one entry with its wiring operations', async () => {

@@ -7,6 +7,12 @@
 **Change type:** breaking (renames and per-dispatch resolution), with a
 one-minor deprecation window
 
+> **Note:** the visual-application half of this migration (`@ndigo/ui`,
+> `@ndigo/ui-web`) now lives in the separate `ndigo-ui` design-system project.
+> The framework-side negotiation (`@ndigo/content`, `@ndigo/context`,
+> `@ndigo/dispatcher`, `@ndigo/platform-*`, `@ndigo/router`) is unchanged and
+> documented here.
+
 ## Why
 
 "Theme" named three unrelated things: a content registry (`ThemeResolver`), a

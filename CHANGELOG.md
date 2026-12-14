@@ -821,6 +821,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The Ndigo UI design system moved to its own project: `@ndigo/ui`,
+  `@ndigo/ui-web`, the copy-in registry, and the `20-ndigo-ui-lab` /
+  `22-ndigo-ui-storybook` apps. The framework keeps the UI integration
+  contract (`@ndigo/view-webcomponent`, `@ndigo/platform-web`, theme
+  negotiation, and the generic `ndigo ui` registry client) and ships no
+  components or design system; the agent-lab reference app is renumbered to
+  `apps/20-ndigo-agent-lab`. See
+  [UI Components & Integration](docs/guides/component-integration.md).
 - `@ndigo/proxy` is removed with no alias;
   `@ndigo/advice` replaces it. Selection moves to the rule, weaving defaults to
   shadow weaving, and annotation keys move to the declaring package's namespace

@@ -126,7 +126,7 @@ and [apps/12-ndigo-petclinic](apps/12-ndigo-petclinic/README.md); the model is
 
 Then follow [AI Agents & Streaming](docs/guides/ai-agents.md)
 and [Agent-Facing Surfaces](docs/guides/agent-facing-surfaces.md);
-the reference app is [apps/21-ndigo-agent-lab](apps/21-ndigo-agent-lab/README.md).
+the reference app is [apps/20-ndigo-agent-lab](apps/20-ndigo-agent-lab/README.md).
 
 #### Use your AI coding agent
 
@@ -171,7 +171,7 @@ pnpm dev     # browser apps (Vite)
 pnpm start   # Node apps (tsx)
 ```
 
-All <!-- apps-index:count:start -->22<!-- apps-index:count:end --> apps — reading order, ports, what each demonstrates — are indexed in
+All <!-- apps-index:count:start -->20<!-- apps-index:count:end --> apps — reading order, ports, what each demonstrates — are indexed in
 [apps/README.md](apps/README.md); `pnpm apps:smoke` boots and probes every Node
 demo.
 
@@ -200,9 +200,7 @@ demo.
 | [ndigo-telemetry-lab](apps/17-ndigo-telemetry-lab/README.md)     | End-to-end observability — traces, metrics, sampling                |
 | [ndigo-auth-playground](apps/18-ndigo-auth-playground/README.md) | Auth matrix — cookies, JWT, roles, OIDC + PKCE                      |
 | [ndigo-hn](apps/19-ndigo-hn/README.md)                           | Hacker News reader — cached/offline HTTP client, long lists         |
-| [ndigo-ui-lab](apps/20-ndigo-ui-lab/README.md)                   | Owned design system — full 42-item registry, tokens, and blocks     |
-| [ndigo-agent-lab](apps/21-ndigo-agent-lab/README.md)             | Local-model tool loop — MCP tools, MCP App, A2UI, SSE + GenAI trace |
-| [ndigo-ui-storybook](apps/22-ndigo-ui-storybook/README.md)       | Storybook — owned design system catalog (42-item registry)          |
+| [ndigo-agent-lab](apps/20-ndigo-agent-lab/README.md)             | Local-model tool loop — MCP tools, MCP App, A2UI, SSE + GenAI trace |
 
 <!-- apps-index:table:end -->
 
@@ -264,11 +262,6 @@ AI & agents:
 - [ndigo-ai](packages/ndigo-ai/README.md) — provider-neutral agent contracts: messages, streaming, structured output, and a bounded tool loop
 - [ndigo-ai-sdk](packages/ndigo-ai-sdk/README.md) — Vercel AI SDK integration layer (the only package that imports it)
 - [ndigo-mcp](packages/ndigo-mcp/README.md) — MCP tools from dispatch metadata: stdio + Streamable HTTP, MCP Apps, GenAI spans
-
-UI & components:
-
-- [ndigo-ui](packages/ndigo-ui/README.md) — design-system tokens, opt-in base layer, typed token catalog, and the copy-in registry
-- [ndigo-ui-web](packages/ndigo-ui-web/README.md) — browser theme adapter: apply negotiated themes, persist the choice, keep DOM and context in sync
 
 Platforms:
 

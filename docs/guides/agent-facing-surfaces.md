@@ -8,7 +8,7 @@ You shouldn't have to describe the same endpoint twice — once for REST, once f
 
 One schema, many surfaces: `@parameters` and `validatedBy` are the only declarations you write.
 
-**Audience:** Node · browser · **Prerequisites:** Guides [Routing & Route Conditions](routing-and-route-conditions.md), [Argument Binding](argument-binding.md), [Request Validation](request-validation.md), [OpenAPI & API Docs](openapi-and-api-docs.md), [UI Components & Integration](component-integration.md), [The Ndigo CLI](ndigo-cli.md) · **Reference app:** [apps/21-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/21-ndigo-agent-lab) (Node), [apps/20-ndigo-ui-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-ui-lab) (browser)
+**Audience:** Node · browser · **Prerequisites:** Guides [Routing & Route Conditions](routing-and-route-conditions.md), [Argument Binding](argument-binding.md), [Request Validation](request-validation.md), [OpenAPI & API Docs](openapi-and-api-docs.md), [UI Components & Integration](component-integration.md), [The Ndigo CLI](ndigo-cli.md) · **Reference app:** [apps/20-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-agent-lab) (Node)
 
 ## What you'll learn
 
@@ -269,8 +269,8 @@ export class AgentLabConfiguration {
 curl -s localhost:3210/reports/orders -H 'accept: application/a2ui+json'
 ```
 
-The client renders the messages with `<nd-a2ui-surface>` from the `@ndigo/ui`
-registry:
+The client renders the messages with `<nd-a2ui-surface>` from the ndigo-ui
+design system's registry:
 
 ```ts
 const surface = document.querySelector<NdA2UISurface>('#a2ui-demo');
@@ -341,9 +341,9 @@ const tools = await registry.listTools();
 ```
 
 `packages/ndigo-mcp/test/parity.spec.ts` proves the projection itself;
-[apps/21-ndigo-agent-lab/test/parity.spec.ts](https://github.com/ndigo/ndigo/blob/main/apps/21-ndigo-agent-lab/test/parity.spec.ts) proves the demo wiring (tool list,
+[apps/20-ndigo-agent-lab/test/parity.spec.ts](https://github.com/ndigo/ndigo/blob/main/apps/20-ndigo-agent-lab/test/parity.spec.ts) proves the demo wiring (tool list,
 `_meta.ui`, the `lookup_order`schema against the generated operation, and A2UI
-serialization).[apps/20-ndigo-ui-lab/test/a2ui-surface.spec.ts](https://github.com/ndigo/ndigo/blob/main/apps/20-ndigo-ui-lab/test/a2ui-surface.spec.ts) covers
+serialization). The ndigo-ui design system's conformance suite covers
 installed-component rendering and unknown-component rejection.
 
 ## See also
@@ -359,4 +359,4 @@ installed-component rendering and unknown-component rejection.
 - [AI Agents & Streaming](ai-agents.md)
 - [Capabilities for Authoring Agents](capabilities-for-authoring-agents.md)
 - [The Agent Operate Contract](agent-operate-contract.md)
-- Reference apps: [apps/21-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/21-ndigo-agent-lab), [apps/20-ndigo-ui-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-ui-lab)
+- Reference app: [apps/20-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-agent-lab)

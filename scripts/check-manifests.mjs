@@ -166,7 +166,6 @@ const APP_TOOLING = new Set([
 const APP_ASSET_DEPS = new Set([
     'swagger-ui-dist', // ndigo-api serves the docs UI assets (asset-only, like the platform peer)
     'todomvc-app-css', // ndigo-todo-web copies the TodoMVC stylesheet
-    '@ndigo/ui', // Storybook consumes tokens/base CSS only
 ]);
 
 /**

@@ -46,9 +46,7 @@ and file-naming convention is in
 | 17  | `17-ndigo-telemetry-lab`   | `@ndigo/telemetry-lab`   | Node + built client | 3090        | Node — end-to-end observability: browser→server trace continuation, scheduled-task spans, socket metrics, sampling, console/OTLP exporters                                                                                         |
 | 18  | `18-ndigo-auth-playground` | `@ndigo/auth-playground` | Node + built client | 3110        | Node — auth matrix: secure cookies + session rotation, JWT expiry/refresh, role guards on HTTP and sockets, rate-limited login, durable LibSQL sessions, embedded OIDC issuer (code + PKCE S256)                                   |
 | 19  | `19-ndigo-hn`              | `@ndigo/hn`              | Browser (Vite)      | 3450        | Browser — Hacker News reader: cached/offline HTTP client, incremental long-list rendering, deep links, comment tree bounded to depth 3                                                                                             |
-| 20  | `20-ndigo-ui-lab`          | `@ndigo/ui-lab`          | Browser (Vite)      | 3460        | Browser — owned design system: full 42-item registry (tokens, native-first primitives, Zag.js behaviour, five blocks), typed token catalog, axe-clean                                                                              |
-| 21  | `21-ndigo-agent-lab`       | `@ndigo/agent-lab`       | Node (`tsx`)        | 3210        | Node — local-model tool loop over MCP tools: MCP App (`ui://orders`), A2UI report, Streamable HTTP, SSE + one GenAI trace                                                                                                          |
-| 22  | `22-ndigo-ui-storybook`    | `@ndigo/ui-storybook`    | Node (Storybook)    | 6007        | Storybook — owned design system catalog: interactive showcase of the 42-item @ndigo/ui registry (tokens, primitives, Zag.js behaviours, blocks)                                                                                    |
+| 20  | `20-ndigo-agent-lab`       | `@ndigo/agent-lab`       | Node (`tsx`)        | 3210        | Node — local-model tool loop over MCP tools: MCP App (`ui://orders`), A2UI report, Streamable HTTP, SSE + one GenAI trace                                                                                                          |
 
 <!-- apps-index:progression:end -->
 
@@ -286,20 +284,7 @@ cd apps/19-ndigo-hn && pnpm dev
 # open http://127.0.0.1:3450/
 ```
 
-### 20-ndigo-ui-lab
-
-A browser lab for the owned design system: the full 42-item `@ndigo/ui`
-registry installed as copy-in source (tokens, native-first primitives,
-Zag.js behaviour elements, five blocks), the typed token catalog, and
-axe-clean conformance checks. The committed tree is the registry install
-tracked by `ui.lock.json`.
-
-```bash
-cd apps/20-ndigo-ui-lab && pnpm dev
-# open http://127.0.0.1:3460/
-```
-
-### 21-ndigo-agent-lab
+### 20-ndigo-agent-lab
 
 A local-model tool loop over MCP tools: the MCP App (`ui://orders`), an A2UI
 report surface, Streamable HTTP, SSE streaming with one GenAI trace, and the
@@ -307,19 +292,8 @@ authoring eval harness. Requires a local model server (see the app README for
 the LM Studio setup).
 
 ```bash
-cd apps/21-ndigo-agent-lab && pnpm start
+cd apps/20-ndigo-agent-lab && pnpm start
 # open http://127.0.0.1:3210/
-```
-
-### 22-ndigo-ui-storybook
-
-Storybook catalog for the owned design system: interactive showcase of the
-42-item `@ndigo/ui` registry (tokens, native-first primitives, Zag.js
-behaviours, blocks), with axe-clean conformance checks.
-
-```bash
-cd apps/22-ndigo-ui-storybook && pnpm storybook
-# open http://127.0.0.1:6007/
 ```
 
 <!-- apps-index:applications:end -->
@@ -351,11 +325,9 @@ apps on the next free port.
 | 3110        | `18-ndigo-auth-playground` (client dev server 3440)                 |
 | 3160 / 3161 | `16-ndigo-redis-fanout` (two instances for the fan-out demo)        |
 | 3200 / 3280 | `07-ndigo-island` (dev / e2e)                                       |
-| 3210        | `21-ndigo-agent-lab`                                                |
+| 3210        | `20-ndigo-agent-lab`                                                |
 | 3400        | `10-ndigo-conduit-web` (Vite dev; proxies `/api` → 3040)            |
 | 3450        | `19-ndigo-hn` (Vite)                                                |
-| 3460        | `20-ndigo-ui-lab` (Vite)                                            |
-| 6007        | `22-ndigo-ui-storybook` (Storybook)                                 |
 | 4000–4220   | dedicated `pnpm apps:smoke` probe ports (never reused as dev ports) |
 
 <!-- apps-index:ports:end -->
@@ -380,7 +352,7 @@ pnpm apps:smoke
 
 ```bash
 # Browser apps — 01-ndigo-hello, 03-ndigo-todo-web, 06-ndigo-host-demo,
-# 08-ndigo-views, 10-ndigo-conduit-web, 19-ndigo-hn, 20-ndigo-ui-lab
+# 08-ndigo-views, 10-ndigo-conduit-web, 19-ndigo-hn
 cd apps/<app-dir> && pnpm build
 
 # 07-ndigo-island — builds only the client bundle; the server runs from source
@@ -426,9 +398,7 @@ endpoints, and what the app demonstrates:
 - [17-ndigo-telemetry-lab](17-ndigo-telemetry-lab/README.md)
 - [18-ndigo-auth-playground](18-ndigo-auth-playground/README.md)
 - [19-ndigo-hn](19-ndigo-hn/README.md)
-- [20-ndigo-ui-lab](20-ndigo-ui-lab/README.md)
-- [21-ndigo-agent-lab](21-ndigo-agent-lab/README.md)
-- [22-ndigo-ui-storybook](22-ndigo-ui-storybook/README.md)
+- [20-ndigo-agent-lab](20-ndigo-agent-lab/README.md)
 
 <!-- apps-index:readmes:end -->
 

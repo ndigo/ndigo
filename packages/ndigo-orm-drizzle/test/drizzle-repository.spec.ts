@@ -2,7 +2,7 @@
  */
 import '@tsmetadata/polyfill';
 import { describe, test, expect, vi } from 'vitest';
-import { entity as entityDecorator, generatedColumn, primaryColumn, column } from '@ndigo/orm';
+import { DEFAULT_MAX_PAGE_SIZE, entity as entityDecorator, generatedColumn, primaryColumn, column } from '@ndigo/orm';
 import type { AsyncRepository } from '@ndigo/orm';
 
 // Spec-side type wrapper; runtime-identical to the production `entity` decorator.
@@ -124,7 +124,11 @@ describe('DrizzleRepository.findPage', () => {
         // The runtime boundary also rejects untyped callers' non-integer limits.
         await expect(
             manager.findAllWhere(PagedNote, [], { limit: '1; DROP TABLE paged_notes' as unknown as number })
-        ).rejects.toThrow(/non-negative integer/);
+        ).rejects.toThrow(/integer between 0 and/);
+        // An unbounded limit would materialize unlimited rows in memory.
+        await expect(manager.findAllWhere(PagedNote, [], { limit: DEFAULT_MAX_PAGE_SIZE + 1 })).rejects.toThrow(
+            /integer between 0 and/
+        );
         // The declared-column path still works.
         const rows = await manager.findAllWhere(PagedNote, [{ columnName: 'priority', value: 1 }]);
         expect(rows).toEqual([]);

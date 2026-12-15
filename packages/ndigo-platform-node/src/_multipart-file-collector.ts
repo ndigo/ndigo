@@ -13,6 +13,20 @@ import { NodeMultipartContext, NodeMultipartFile, type Backing, type MultipartFi
 import type { ResolvedMultipartLimits } from './_multipart-limits.js';
 
 /**
+ * Opens a spill target for an upload part.
+ *
+ * `wx` (O_CREAT | O_EXCL) refuses an existing path instead of following it, so
+ * a pre-planted symlink in the shared temp directory can never redirect the
+ * write; `0o600` keeps the uploaded bytes owner-only while the file exists.
+ *
+ * @param tempPath - The generated temp-file path.
+ * @returns The writable spill stream.
+ */
+export function openSpillStream(tempPath: string): WriteStream {
+    return createWriteStream(tempPath, { flags: 'wx', mode: 0o600 });
+}
+
+/**
  * Consume one file part, buffering it in memory until it exceeds the spill
  * threshold, then streaming the remainder to a temp file. Resolves with the
  * finished {@link MultipartFile}; the parser discards it if an abort fired.
@@ -26,8 +40,8 @@ import type { ResolvedMultipartLimits } from './_multipart-limits.js';
  * @param onData - Byte-accounting callback (request cap).
  * @param onOverLimit - Cap-exceeded callback.
  * @param spills - Test seam: creates the spill target (defaults to
- *   `createWriteStream`); injecting a controllable writable lets specs drive
- *   backpressure and write errors deterministically.
+ *   {@link openSpillStream}); injecting a controllable writable lets specs
+ *   drive backpressure and write errors deterministically.
  * @returns The finished file part.
  */
 export function collectFile(
@@ -39,7 +53,7 @@ export function collectFile(
     limits: ResolvedMultipartLimits,
     onData: () => void,
     onOverLimit: () => void,
-    spills: (tempPath: string) => WriteStream = createWriteStream
+    spills: (tempPath: string) => WriteStream = openSpillStream
 ): Promise<MultipartFile> {
     return new Promise<MultipartFile>((resolve, reject) => {
         let mode: 'buffer' | 'temp' = 'buffer';
@@ -101,7 +115,9 @@ export function collectFile(
                 // PL-2: a threshold of 0 means "force disk for every part" —
                 // `size > 0` spills on the first byte.
                 if (size > limits.fileThreshold) {
-                    tempPath = join(tmpDir, `ndigo-upload-${randomHex(8)}`);
+                    // 16 random bytes: the name is unguessable even on a shared
+                    // host, and `openSpillStream` refuses an existing path.
+                    tempPath = join(tmpDir, `ndigo-upload-${randomHex(16)}`);
                     context.trackTemp(tempPath);
                     ws = spills(tempPath);
                     // A failing spill target (disk full, temp dir removed)

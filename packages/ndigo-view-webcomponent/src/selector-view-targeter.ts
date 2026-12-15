@@ -246,15 +246,23 @@ export class SelectorViewTargeter implements ViewTargeter, Destroyable {
 
         let target: DOMViewTarget & Destroyable;
 
-        switch (this.#mount) {
-            case 'shadow':
-                target = new ShadowRootViewTarget(host, { eventMap: this.#eventMap });
-                break;
-            case 'iframe':
-                target = new IframeViewTarget(host as HTMLIFrameElement, { eventMap: this.#eventMap });
-                break;
-            default:
-                target = new DOMElementViewTarget(host, { eventMap: this.#eventMap });
+        try {
+            switch (this.#mount) {
+                case 'shadow':
+                    target = new ShadowRootViewTarget(host, { eventMap: this.#eventMap });
+                    break;
+                case 'iframe':
+                    target = new IframeViewTarget(host as HTMLIFrameElement, { eventMap: this.#eventMap });
+                    break;
+                default:
+                    target = new DOMElementViewTarget(host, { eventMap: this.#eventMap });
+            }
+        } catch (error) {
+            // A matching host of the wrong kind (iframe mount on a div, closed
+            // shadow root) is a configuration bug: decline like a malformed
+            // selector instead of failing the render.
+            logger.debug(`Declining view-target selector "${selector}": ${String(error)}`);
+            return null;
         }
 
         if (this.#applicationContext && likeApplicationContextAware(target)) {

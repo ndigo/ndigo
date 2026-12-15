@@ -101,6 +101,24 @@ describe('AISDKModel', () => {
         });
     });
 
+    it('maps the provider finish reason onto the shared union', async () => {
+        const model = new MockLanguageModelV4({
+            provider: 'mock',
+            modelId: 'm1',
+            doGenerate: {
+                content: [],
+                finishReason: { unified: 'length', raw: 'max_tokens' },
+                usage: USAGE,
+                warnings: [],
+            },
+        });
+        const adapter = new AISDKModel(model);
+
+        const result = await adapter.generateStep({ messages: [{ role: 'user', content: 'x' }] });
+
+        expect(result.finishReason).toBe('length');
+    });
+
     it('generates a schema-validated object', async () => {
         const model = new MockLanguageModelV4({
             provider: 'mock',

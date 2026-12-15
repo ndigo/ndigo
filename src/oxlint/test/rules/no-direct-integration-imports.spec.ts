@@ -31,6 +31,10 @@ ruleTester.run('no-direct-integration-imports', noDirectIntegrationImports, {
             filename: '/packages/ndigo-signals/src/index.ts',
         },
         {
+            code: "import { decode } from '@toon-format/toon';",
+            filename: '/packages/ndigo-boot/src/configuration.ts',
+        },
+        {
             code: "import { generateText } from 'ai';",
             filename: '/packages/ndigo-core/test/something.spec.ts',
         },
@@ -66,6 +70,32 @@ ruleTester.run('no-direct-integration-imports', noDirectIntegrationImports, {
                     data: {
                         library: '@toon-format/toon',
                         integrationLayer: '@ndigo/boot or @ndigo/view-toon',
+                    },
+                },
+            ],
+        },
+        {
+            code: "import { encode } from '@toon-format/toon';",
+            filename: '/packages/ndigo-ai-sdk/src/index.ts',
+            errors: [
+                {
+                    messageId: 'directImport',
+                    data: {
+                        library: '@toon-format/toon',
+                        integrationLayer: '@ndigo/boot or @ndigo/view-toon',
+                    },
+                },
+            ],
+        },
+        {
+            code: "import { generateText } from 'ai';",
+            filename: '/packages/ndigo-signals/src/index.ts',
+            errors: [
+                {
+                    messageId: 'directImport',
+                    data: {
+                        library: 'ai',
+                        integrationLayer: '@ndigo/ai-sdk',
                     },
                 },
             ],

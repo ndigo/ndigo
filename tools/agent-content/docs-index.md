@@ -17,7 +17,7 @@ matches the task; do not guess APIs from memory.
 - `routing-and-route-conditions` — Routing & Route Conditions: A route is the value every Ndigo handler receives. It carries the path, the method, query and matrix data, parsed parameters, headers/cookies/body, and an attribute bag. Routing is the two-step decisi
 - `argument-binding` — Argument Binding: A handler shouldn't parse the request by hand. Argument binding turns path parameters, query strings, headers, cookies, and bodies into typed method arguments, with validation and conversion applied a
 - `request-validation` — Request Validation: Never trust the request. Validation runs after binding, checking that the data meets your rules before the handler executes. Ndigo combines coercive binding with Zod schemas, and can derive schemas di
-- `errors-and-problem-details` — Errors & Problem Details: Every Ndigo HTTP failure has a shape. Transport, binding, validation, auth, and handler failures all converge on an RFC 9457 application/problem+json document, and the dispatcher's resolver chain deci
+- `errors-and-problem-details` — Errors & Problem Details: Every Ndigo HTTP failure has a shape. Transport, binding, validation, auth, and handler failures all converge on an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) application/problem+json doc
 - `views-and-content-negotiation` — Views & Content Negotiation: A controller returns a result; a view turns that result into bytes. Ndigo keeps the two separate: handlers name a logical view or return a view instance, and the platform's view resolver chain chooses
 - `view-targeting` — View Targeting: A view target is where output lands — a DOM element, an HTTP response, a capture buffer; a view targeter is the strategy that chooses it for each render pass. [Views & Content Negotiation](views-and-c
 - `custom-view-engines` — Custom View Engines: If you want to render with React, Vue, Svelte, or a bespoke renderer, Ndigo's view engine contract lets you add one without touching the dispatcher. An engine implements View or ProducerView, optional
@@ -42,9 +42,9 @@ matches the task; do not guess APIs from memory.
 - `browser-authentication-and-oidc` — Browser Authentication & OIDC: Browser apps need three things a server session already has: a current principal, a guard that redirects unauthenticated navigation, and a safe way to obtain tokens from an identity provider. The auth
 - `security-hardening` — Security Hardening: Ndigo's security posture is defense in depth: the platform enables safe defaults, and each layer is explicit about what it does and does not protect. This guide is the task-oriented checklist — header
 - `signals-and-islands` — Signals & Islands: When one part of the UI changes, other parts need to update without a full re-render. Signals give you local reactive state — signal, computed, and effect — that web components and islands can subscri
-- `component-integration` — UI Components & Integration: Ndigo ships no mandatory UI library. The framework owns the bridge to the Web Component ecosystem — declarative shadow DOM first paint, form association, hydration, view resolution — and an applicatio
+- `component-integration` — UI Components & Integration: Ndigo ships no UI library. The framework owns the bridge to the Web Component ecosystem — declarative shadow DOM first paint, form association, hydration, view resolution, theme negotiation — and an a
 - `micro-frontends` — Micro Frontends: A Ndigo shell can compose independently built application slices without sharing source code. Each slice is a child application context, mounted under a route prefix, with its own services and lifecyc
-- `accessibility` — Accessibility: Accessibility is a property of the rendered page, not a library feature. Ndigo supplies the primitives — semantic HTML, form-associated custom elements, declarative-shadow first paint, and an ndigo-ui
+- `accessibility` — Accessibility: Accessibility is a property of the rendered page, not a library feature. Ndigo supplies the primitives — semantic HTML, form-associated custom elements, declarative-shadow first paint, and a component
 - `telemetry` — Telemetry: When a request is slow or failing in production, you need to see where it went and what it touched. Telemetry records traces, metrics, and logs across Node and the browser, with log/trace correlation
 - `management-endpoints` — Management Endpoints: When an app is running in production, operators need to answer: is it healthy? what are the metrics? what version is deployed? can I change a log level without restarting? Ndigo serves health, metrics
 - `feature-flags` — Feature Flags: Feature flags are runtime, refreshable switches. They are not boot-time conditions: boot conditions decide whether a configuration class registers; feature gates decide at request time whether a route
@@ -125,8 +125,6 @@ matches the task; do not guess APIs from memory.
 - `@ndigo/telemetry-node` — Node.js telemetry for Ndigo — NodeSDK configuration and Node platform instrumentations
 - `@ndigo/telemetry-web` — Browser telemetry for Ndigo — browser telemetry configuration and web instrumentations
 - `@ndigo/test` — Ndigo integration test harness — MockMVC-style in-process request dispatch
-- `@ndigo/ui` — Ndigo UI — brand tokens, theme layers, and the design-system registry contract
-- `@ndigo/ui-web` — Browser theme adapter for Ndigo UI — apply negotiated themes, persist the user's choice, and keep the DOM and context in sync
 - `@ndigo/util` — Zero-dependency helper utilities — type guards, strings, environment, crypto
 - `@ndigo/view` — Views, view targets, and content negotiation for Ndigo
 - `@ndigo/view-ejs` — Ndigo View EJS — server-side EJS template rendering as an isomorphic Ndigo view technology.

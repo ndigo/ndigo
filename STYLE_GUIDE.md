@@ -4539,6 +4539,20 @@ new patterns emerge. Accepted large-file exceptions:
   `AbstractFactory`).
 - Framework integration modules.
 
+### 4.8. Relative Import Extensions
+
+Both spellings are allowed in source: extensionless (`./deferred`) and
+`.js`-suffixed (`./deferred.js`). TypeScript resolves either under
+`moduleResolution: "Bundler"`, and the build's ESM post-pass
+(`scripts/fix-lib-esm.mjs`) adds the extension to the `lib/` output so native
+Node can load the published package.
+
+- Keep one style within a file; follow the file's existing imports when adding
+  a new one.
+- Never point a `.js` specifier at a source file that does not exist (the build
+  rewrites output, not the source graph).
+- Directory specifiers are only valid for an index module.
+
 ---
 
 ## 5. Documentation Blocks

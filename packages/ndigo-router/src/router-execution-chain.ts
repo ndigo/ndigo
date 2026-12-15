@@ -23,7 +23,11 @@ import { Route } from './route';
 export default class RouterExecutionChain {
     #interceptors: RouterInterceptor[];
 
-    /** Index of the last interceptor whose `preHandle` ran. */
+    /**
+     * Index of the last interceptor whose `preHandle` was invoked. The
+     * rejecting interceptor is included: its `afterCompletion` is the cleanup
+     * (and redirect) hook for its own rejection, as `commitRoute` documents.
+     */
     interceptorIndex: number;
 
     get [Symbol.toStringTag](): string {
@@ -126,12 +130,14 @@ export default class RouterExecutionChain {
         if (length) {
             let index = 0;
             for (; index < length; index++) {
+                // Recorded before the call: the rejecting (or throwing)
+                // interceptor's own afterCompletion must still run, unwinding
+                // in reverse order including it.
+                this.interceptorIndex = index;
                 // eslint-disable-next-line no-await-in-loop -- sequential dispatch: preHandle short-circuits on false and tracks interceptorIndex
                 if ((await interceptors[index].preHandle?.(route)) === false) {
-                    this.interceptorIndex = index - 1;
                     return false;
                 }
-                this.interceptorIndex = index;
             }
         }
         return true;

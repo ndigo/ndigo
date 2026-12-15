@@ -2,8 +2,9 @@
  * Renders EJS template strings to HTML with bounded include resolution.
  */
 import ejs from 'ejs';
+import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
-import { FrameworkError } from '@ndigo/core';
+import { BoundedCache, FrameworkError } from '@ndigo/core';
 
 /**
  * Raised when EJS `include(...)` recursion exceeds the depth bound, or revisits
@@ -111,11 +112,13 @@ function isContained(candidate: string, root: string): boolean {
  * Templates are **compiled once per (filename, source) key** and the compiled
  * function reused for every subsequent render — `ejs.render` re-compiles on
  * every call, and ejs's own cache requires `cache: true`. The filename is part
- * of the key because it changes how `include(...)` paths resolve. The compiled
- * cache is bounded: when it exceeds its cap it resets so long-lived processes
- * cannot grow it without limit. A template's compiled form therefore reflects
- * the first source seen for that key; inline templates are immutable strings,
- * so this is unobservable for all practical usage.
+ * of the key because it changes how `include(...)` paths resolve. Included
+ * partials are compiled once per resolved path (their file is read on the first
+ * include only). The compiled cache is bounded with LRU eviction, so long-lived
+ * processes cannot grow it without limit. A template's compiled form therefore
+ * reflects the first source seen for that key; inline templates are immutable
+ * strings, and a changed partial is picked up when it is evicted or the
+ * process restarts.
  *
  * `include(...)` targets are resolved and read from the filesystem by ejs. Each
  * render threads a guarded `include` local through the include chain, so a
@@ -152,7 +155,10 @@ export class EJSTemplateEngine {
     }
 
     readonly #options: ejs.Options;
-    readonly #compiled = new Map<string, ejs.AsyncTemplateFunction>();
+    readonly #compiled = new BoundedCache<string, ejs.AsyncTemplateFunction>({
+        maxSize: MAX_COMPILED,
+        policy: 'lru',
+    });
 
     constructor(options: EJSTemplateEngineOptions = {}) {
         // `async: true` is non-negotiable: locale helpers resolve to promises,
@@ -214,19 +220,46 @@ export class EJSTemplateEngine {
         const cacheKey = filename === undefined ? template : `${filename}\u0000${template}`;
         let compiled = this.#compiled.get(cacheKey);
         if (compiled === undefined) {
-            const asyncOptions = {
-                ...(this.#options as ejs.Options & { async: true; client?: false }),
-                filename,
-            };
-            // Options always carry `async: true` (forced in the constructor),
-            // so the compile overload resolution picks the async template fn.
-            compiled = ejs.compile(template, asyncOptions) as ejs.AsyncTemplateFunction;
-            if (this.#compiled.size >= MAX_COMPILED) {
-                this.#compiled.clear();
-            }
+            compiled = this.#compile(template, filename);
             this.#compiled.set(cacheKey, compiled);
         }
         return compiled;
+    }
+
+    /**
+     * Returns the compiled form of an included partial, keyed by its resolved
+     * path: the file is read on the first include and then served from the
+     * bounded cache. Path keys cannot collide with (filename, source) keys
+     * because a path never contains a NUL.
+     *
+     * @param resolved - The absolute path of the partial.
+     * @returns The compiled async template function.
+     */
+    async #compiledInclude(resolved: string): Promise<ejs.AsyncTemplateFunction> {
+        let compiled = this.#compiled.get(resolved);
+        if (compiled === undefined) {
+            compiled = this.#compile(await readFile(resolved, 'utf8'), resolved);
+            this.#compiled.set(resolved, compiled);
+        }
+        return compiled;
+    }
+
+    /**
+     * Compiles a template source with the engine options and the given
+     * filename (which drives relative `include(...)` resolution).
+     *
+     * @param template - The template source.
+     * @param filename - The template's filename, if known.
+     * @returns The compiled async template function.
+     */
+    #compile(template: string, filename: string | undefined): ejs.AsyncTemplateFunction {
+        const asyncOptions = {
+            ...(this.#options as ejs.Options & { async: true; client?: false }),
+            filename,
+        };
+        // Options always carry `async: true` (forced in the constructor),
+        // so the compile overload resolution picks the async template fn.
+        return ejs.compile(template, asyncOptions) as ejs.AsyncTemplateFunction;
     }
 
     /**
@@ -265,11 +298,11 @@ export class EJSTemplateEngine {
         state.depth += 1;
         state.open.add(resolved);
         try {
-            // ejs reads/compiles the file and, because the merged locals carry
-            // our guarded `include`, the child's `with (locals)` scope uses it.
-            return await ejs.renderFile(resolved, locals, {
-                ...(this.#options as ejs.Options & { async: true }),
-            });
+            // The compiled partial is cached by path; the merged locals carry
+            // our guarded `include`, so the child's `with (locals)` scope uses it.
+            return await (
+                await this.#compiledInclude(resolved)
+            )(locals);
         } finally {
             state.depth -= 1;
             state.open.delete(resolved);

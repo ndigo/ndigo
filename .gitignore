@@ -22,8 +22,6 @@ yarn-error.log
 # Hand-authored type declarations (not generated) — must not be ignored
 !packages/ndigo-util/src/_types/*.d.ts
 !packages/ndigo-util/src/_safe-regex.d.ts
-# Hand-authored Vite ambient types for the UI lab.
-!apps/20-ndigo-ui-lab/src/vite-env.d.ts
 # TypeScript development cache
 **/.tscache/
 # Note: .d.ts files in src/ are generated build artifacts (mirrors of .ts sources).
@@ -37,9 +35,6 @@ yarn-error.log
 # client. `git check-ignore` must stay silent for these.
 !apps/10-ndigo-conduit-web/src/lib/
 !apps/10-ndigo-conduit-web/src/lib/**
-# Registry copy-in foundation for the UI lab (the `lib` item targets @lib/).
-!apps/20-ndigo-ui-lab/src/lib/
-!apps/20-ndigo-ui-lab/src/lib/**
 *.tsbuildinfo
 
 # Build artifacts in package roots

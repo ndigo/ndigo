@@ -78,6 +78,16 @@ describe('JWTAdapter token issuance', () => {
         });
     });
 
+    test('refresh preserves the scopes snapshotted in the refresh token', async () => {
+        const { adapter } = buildAdapter();
+        const issued = await adapter.issueTokens({ id: 'alice', scopes: ['orders:read', 'orders:write'] });
+
+        const refreshed = await adapter.refresh(issued.refreshToken);
+
+        expect((await claimsOf(refreshed.token)).scope).toBe('orders:read orders:write');
+        expect(refreshed.principal?.scopes).toEqual(['orders:read', 'orders:write']);
+    });
+
     test('issueTokens fails closed on an unknown user when a store is wired', async () => {
         const { adapter } = buildAdapter();
         await expect(adapter.issueTokens({ id: 'ghost' })).rejects.toBeInstanceOf(JWTTokenError);

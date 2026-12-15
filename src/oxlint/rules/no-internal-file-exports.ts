@@ -3,6 +3,21 @@
  */
 import type { Context, ESTree } from '@oxlint/plugins';
 
+/**
+ * Whether a relative export specifier points at an internal (underscore)
+ * file or directory.
+ *
+ * @param source - The specifier text.
+ * @returns `true` for a relative path with any `_`-prefixed segment.
+ */
+function isInternalRelativeSpecifier(source: string): boolean {
+    if (!source.startsWith('.')) {
+        return false;
+    }
+    const path = source.split(/[?#]/u)[0].replaceAll('\\', '/');
+    return path.split('/').some((segment) => segment.startsWith('_') && segment !== '.' && segment !== '..');
+}
+
 function isPublicIndexFile(filename: string): boolean {
     // Match the package barrel (`src/index.ts`) and any sub-barrel at any depth
     // under `src/` (e.g. `src/metrics/index.ts`, `src/a/b/index.ts`). An earlier
@@ -36,8 +51,10 @@ export const noInternalFileExports = {
         }
 
         function checkSource(sourceNode: ESTree.StringLiteral): void {
-            // Only flag exports of internal underscore-prefixed relative files (e.g. './_foo').
-            if (!sourceNode.value.startsWith('./_')) {
+            // Flag any relative specifier carrying an underscore-prefixed
+            // segment: './_foo', './foo/_bar' and '../_shared' are all
+            // internal, at any barrel depth.
+            if (!isInternalRelativeSpecifier(sourceNode.value)) {
                 return;
             }
 

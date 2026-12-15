@@ -296,3 +296,15 @@ describe('HTTPExecutionChain', () => {
         expect(chain2.interceptors).toHaveProperty('length', 1);
     });
 });
+
+describe('HTTP verb helpers', () => {
+    test('do not mutate the caller init object', async () => {
+        const http = new HTTP([], {}, async () => new Response('ok'));
+        const init = { headers: { 'x-test': '1' } };
+
+        await http.get('http://localhost/resource', init);
+
+        expect(init).toEqual({ headers: { 'x-test': '1' } });
+        expect('method' in init).toBe(false);
+    });
+});

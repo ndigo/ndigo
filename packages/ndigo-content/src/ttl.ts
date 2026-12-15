@@ -50,6 +50,10 @@ export class TTLContentSource implements ContentSource {
     #loader: ContentLoader;
     #ttl: number;
     #cache: Map<string, { value: string; expiresAt: number }>;
+    /** In-flight loads, so concurrent misses share one loader call. */
+    #pending: Map<string, Promise<string>>;
+    /** Last time expired entries were swept (see the expiry sweep below). */
+    #lastSweep = 0;
 
     /**
      * Creates a TTL content source.
@@ -61,11 +65,13 @@ export class TTLContentSource implements ContentSource {
         this.#loader = loader;
         this.#ttl = ttl;
         this.#cache = new Map();
+        this.#pending = new Map();
     }
 
     /**
-     * The number of entries currently held (expired entries are swept on
-     * write, so this reflects live-plus-not-yet-swept entries).
+     * The number of entries currently held (expired entries are swept at
+     * most once per TTL window, so this reflects live-plus-not-yet-swept
+     * entries).
      */
     get size(): number {
         return this.#cache.size;
@@ -75,8 +81,8 @@ export class TTLContentSource implements ContentSource {
      * Loads content via the loader when no unexpired cached value exists,
      * stores it, and returns it.
      *
-     * Expired entries are swept on every write so dynamic keys cannot retain
-     * memory indefinitely.
+     * Expired entries are swept at most once per TTL window so dynamic keys
+     * cannot retain memory indefinitely while writes stay O(1) amortized.
      *
      * @param key - The content key to resolve.
      * @param language - The requested language code.
@@ -84,22 +90,38 @@ export class TTLContentSource implements ContentSource {
      */
     async getContent(key: string, language: string | LanguageCode): Promise<string> {
         const lang = String(language);
-        const cacheKey = `${key}:${lang}`;
+        const cacheKey = cacheKeyOf(key, lang);
         const entry = this.#cache.get(cacheKey);
 
         if (entry && Date.now() < entry.expiresAt) {
             return entry.value;
         }
+        if (entry) {
+            this.#cache.delete(cacheKey);
+        }
 
-        const value = await this.#loader(key, lang);
+        // Coalesce concurrent misses: without this every caller of a cold
+        // key runs the loader (the cache stampede).
+        const pending = this.#pending.get(cacheKey);
+        if (pending !== undefined) {
+            return pending;
+        }
 
-        this.#sweepExpired();
-        this.#cache.set(cacheKey, {
-            value,
-            expiresAt: Date.now() + this.#ttl,
-        });
+        const load = this.#loader(key, lang)
+            .then((value) => {
+                this.#sweepExpired(Date.now());
+                this.#cache.set(cacheKey, {
+                    value,
+                    expiresAt: Date.now() + this.#ttl,
+                });
+                return value;
+            })
+            .finally(() => {
+                this.#pending.delete(cacheKey);
+            });
 
-        return value;
+        this.#pending.set(cacheKey, load);
+        return load;
     }
 
     /**
@@ -110,10 +132,15 @@ export class TTLContentSource implements ContentSource {
     }
 
     /**
-     * Removes every entry whose TTL has elapsed.
+     * Removes every entry whose TTL has elapsed, at most once per TTL window.
+     * A per-write sweep is O(n) on every write; amortizing it over the TTL
+     * keeps memory bounded in time without turning writes quadratic.
      */
-    #sweepExpired(): void {
-        const now = Date.now();
+    #sweepExpired(now: number): void {
+        if (now - this.#lastSweep < this.#ttl) {
+            return;
+        }
+        this.#lastSweep = now;
         for (const [key, entry] of this.#cache) {
             if (now >= entry.expiresAt) {
                 this.#cache.delete(key);
@@ -129,6 +156,17 @@ export class TTLContentSource implements ContentSource {
      * @returns Nothing; the entry is removed when present.
      */
     invalidateEntry(key: string, language: string | LanguageCode): void {
-        this.#cache.delete(`${key}:${String(language)}`);
+        this.#cache.delete(cacheKeyOf(key, String(language)));
     }
 }
+
+/**
+ * Composite cache key. NUL cannot appear in a language code and is
+ * vanishingly unlikely in a content key, so `a:b` + `en` and `a` + `b:en`
+ * no longer collide.
+ *
+ * @param key - The content key.
+ * @param language - The resolved language string.
+ * @returns The cache key.
+ */
+const cacheKeyOf = (key: string, language: string): string => `${key}\u0000${language}`;

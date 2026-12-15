@@ -64,23 +64,51 @@ describe('session cookie helpers', () => {
     });
 
     test('setSessionCookie writes Set-Cookie on the node response', () => {
-        let written: string | undefined;
+        let written: string | string[] | undefined;
         const res = {
             headersSent: false,
-            setHeader: (name: string, value: string) => void (written = value),
+            getHeader: () => undefined,
+            setHeader: (name: string, value: string | string[]) => void (written = value),
         } as unknown as ServerResponse;
         setSessionCookie(fakeRoute(res), 'tok');
         expect(written).toBe('__Host-ndigo-session=tok; HttpOnly; SameSite=Lax; Path=/; Secure');
     });
 
     test('setSessionCookie honors a configured name', () => {
-        let written: string | undefined;
+        let written: string | string[] | undefined;
         const res = {
             headersSent: false,
-            setHeader: (name: string, value: string) => void (written = value),
+            getHeader: () => undefined,
+            setHeader: (name: string, value: string | string[]) => void (written = value),
         } as unknown as ServerResponse;
         setSessionCookie(fakeRoute(res), 'tok', { name: 'ndigo-session', secure: false });
         expect(written).toBe('ndigo-session=tok; HttpOnly; SameSite=Lax; Path=/');
+    });
+
+    test('setSessionCookie appends to a queued Set-Cookie header', () => {
+        let written: string | string[] | undefined;
+        const res = {
+            headersSent: false,
+            getHeader: () => 'csrf=abc; Path=/',
+            setHeader: (name: string, value: string | string[]) => void (written = value),
+        } as unknown as ServerResponse;
+        setSessionCookie(fakeRoute(res), 'tok');
+        expect(written).toEqual([
+            'csrf=abc; Path=/',
+            '__Host-ndigo-session=tok; HttpOnly; SameSite=Lax; Path=/; Secure',
+        ]);
+    });
+
+    test('clearSessionCookie appends to an array of queued cookies', () => {
+        let written: string | string[] | undefined;
+        const res = {
+            headersSent: false,
+            getHeader: () => ['a=1; Path=/', 'b=2; Path=/'],
+            setHeader: (name: string, value: string | string[]) => void (written = value),
+        } as unknown as ServerResponse;
+        clearSessionCookie(fakeRoute(res));
+        expect((written as string[]).slice(0, 2)).toEqual(['a=1; Path=/', 'b=2; Path=/']);
+        expect((written as string[])[2]).toContain('__Host-ndigo-session=;');
     });
 
     test('setSessionCookie is a no-op when headers were already sent', () => {

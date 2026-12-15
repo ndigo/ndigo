@@ -43,7 +43,7 @@ or failed transform throws the structured `ZodError`; a partial result never
 escapes. This is deliberate: implicit best-effort copying (the reference framework
 `EntryUtils`) hides drift until it reaches the client. Request-side mismatches
 were already 400 via `validatedBody`; a response-side failure is a handler
-bug and surfaces through the RFC 9457 error path.
+bug and surfaces through the [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) error path.
 
 ## Deriving DTO schemas from entities
 

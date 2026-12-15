@@ -190,7 +190,15 @@ export class CredentialsAuthAdapter implements AuthAdapter {
         // path so unknown/no-hash users cost the same as a real account.
         const stored =
             typeof user?.passwordHash === 'string' && user.passwordHash.length > 0 ? user.passwordHash : null;
-        const valid = this.#passwordEncoder.verify(password, stored ?? this.#dummyHashValue());
+        let valid = false;
+        try {
+            valid = this.#passwordEncoder.verify(password, stored ?? this.#dummyHashValue());
+        } catch {
+            // A corrupt/unknown stored scheme must produce the same generic
+            // denial as a wrong password, never a 500 that distinguishes an
+            // existing account from an unknown one.
+            valid = false;
+        }
         if (!valid || user === null || stored === null || user.disabled === true) {
             throw new InvalidCredentialsError();
         }

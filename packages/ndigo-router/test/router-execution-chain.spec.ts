@@ -53,4 +53,32 @@ describe('RouterExecutionChain', () => {
         expect(first).toHaveBeenCalledTimes(1);
         expect(second).toHaveBeenCalledTimes(1);
     });
+
+    test('it should unwind every interceptor whose pre-handle ran, including the rejecter', async () => {
+        const accepted = vi.fn();
+        const rejected = vi.fn();
+        const neverRan = vi.fn();
+        const chain = new RouterExecutionChain([
+            { preHandle: () => true, afterCompletion: accepted },
+            { preHandle: () => false, afterCompletion: rejected },
+            { preHandle: () => true, afterCompletion: neverRan },
+        ]);
+
+        expect(await chain.applyPreHandle(new PathRoute('/foo'))).toBe(false);
+        await chain.applyAfterCompletion(new PathRoute('/foo'));
+
+        expect(accepted).toHaveBeenCalledTimes(1);
+        expect(rejected).toHaveBeenCalledTimes(1);
+        expect(neverRan).not.toHaveBeenCalled();
+    });
+
+    test('a rejection at the first interceptor still unwinds it', async () => {
+        const first = vi.fn();
+        const chain = new RouterExecutionChain([{ preHandle: () => false, afterCompletion: first }]);
+
+        await chain.applyPreHandle(new PathRoute('/foo'));
+        await chain.applyAfterCompletion(new PathRoute('/foo'));
+
+        expect(first).toHaveBeenCalledTimes(1);
+    });
 });

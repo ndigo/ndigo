@@ -70,15 +70,14 @@ export function invokeChain(
     invocation: MethodInvocation,
     tail: () => unknown
 ): unknown {
-    const proceed =
-        (position: number): (() => unknown) =>
-        () => {
-            const interceptor = interceptors[position];
-            if (interceptor === undefined) {
-                return tail();
-            }
-            return interceptor.invoke(invocation, proceed(position + 1));
-        };
-
-    return proceed(0)();
+    // Build the continuation chain once, from the tail outward: every `next`
+    // is a stable closure, so an interceptor that calls next() repeatedly
+    // (retry/around advice) reuses it instead of allocating a new one per call.
+    let next: () => unknown = tail;
+    for (let index = interceptors.length - 1; index >= 0; index--) {
+        const interceptor = interceptors[index];
+        const inner = next;
+        next = () => interceptor.invoke(invocation, inner);
+    }
+    return next();
 }

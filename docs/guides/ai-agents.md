@@ -8,7 +8,7 @@ You want an LLM to call your application's own functions — look up an order, c
 
 The loop is provider-neutral: `@ndigo/ai` separates the agent from the adapter, and `@ndigo/ai-sdk` is the only package that imports the Vercel AI SDK.
 
-**Audience:** Node · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md), [Typed Service Clients & SSE](typed-service-clients-and-sse.md), [Telemetry](telemetry.md), [The Ndigo CLI](ndigo-cli.md) · **Reference app:** [apps/21-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/21-ndigo-agent-lab)
+**Audience:** Node · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md), [Typed Service Clients & SSE](typed-service-clients-and-sse.md), [Telemetry](telemetry.md), [The Ndigo CLI](ndigo-cli.md) · **Reference app:** [apps/20-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-agent-lab)
 
 ## What you'll learn
 
@@ -220,4 +220,4 @@ Configuration lives under `ai.*`: `baseURL`, `model`, `apiKey`, `maxSteps`, and
 - [Feature Flags](feature-flags.md) — runtime switches and rollout
 - [Resilience & Retries](method-interception-and-resilience.md) — advice and resilience
 - [The Ndigo CLI](ndigo-cli.md) — scaffolding and inspection
-- [apps/21-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/21-ndigo-agent-lab)
+- [apps/20-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-agent-lab)

@@ -57,6 +57,18 @@ describe('RouteRegistry', () => {
         expect(def?.pattern).toBe('/users/{id}');
     });
 
+    it('scans a repeated source once', () => {
+        @routeMapping('/users')
+        class UsersController {
+            @routeMapping('/{id}')
+            handle() {}
+        }
+
+        const registry = new RouteRegistry();
+        expect(() => registry.scanSources([UsersController, UsersController], {} as never)).not.toThrow();
+        expect(registry.get('users.byId')?.pattern).toBe('/users/{id}');
+    });
+
     it('handles root-level class routes', () => {
         @routeMapping('/')
         class IndexController {

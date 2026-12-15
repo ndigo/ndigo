@@ -17,6 +17,9 @@ import { join } from 'node:path';
 /** Skills stay small so an agent can load one without spending its context. */
 const MAX_SKILL_LINES = 120;
 
+/** Skill ids are `ndigo-` prefixed directory names, mirrored from ndigo-skills. */
+const skillIdPattern = /^ndigo-[a-z0-9-]+$/u;
+
 /**
  * The optional `package` frontmatter field links a skill to the workspace
  * package that ships it; the monorepo build emits the packaged copy into that
@@ -67,11 +70,12 @@ export function skillContent(root, id) {
     const file = join(root, id, 'SKILL.md');
     const text = readFileSync(file, 'utf8');
     const header = frontmatterHeader(text, file);
+    if (!skillIdPattern.test(id)) throw new Error(`${file}: skill id must match ${skillIdPattern.source}`);
     const name = /^name:\s*(.+)$/mu.exec(header)?.[1]?.trim();
     if (name !== id) throw new Error(`${file} declares name '${name}', expected '${id}'`);
     if (!/^description:\s*\S/mu.test(header)) throw new Error(`${file} is missing a description`);
     skillPackage(header, file); // validates the optional field when present
-    const bodyLines = text.split('\n').length;
+    const bodyLines = countLines(text);
     if (bodyLines > MAX_SKILL_LINES) {
         throw new Error(`${file} is ${bodyLines} lines; keep skills at or below ${MAX_SKILL_LINES}`);
     }
@@ -79,7 +83,7 @@ export function skillContent(root, id) {
 }
 
 function frontmatterHeader(text, file) {
-    const match = /^---\n([\s\S]*?)\n---\n/u.exec(text);
+    const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/u.exec(text);
     if (match === null) throw new Error(`${file} is missing its frontmatter block`);
     return match[1];
 }
@@ -122,4 +126,10 @@ function skillCompatibility(header, file) {
         );
     }
     return value;
+}
+
+/** Physical line count: a trailing newline does not start another line. */
+function countLines(text) {
+    const lines = text.split('\n');
+    return text.endsWith('\n') ? lines.length - 1 : lines.length;
 }

@@ -123,7 +123,9 @@ export class RouteRegistry {
      * @param context - The application context for resolving the Router.
      */
     scanSources(sources: Iterable<Function>, context: Registry): void {
-        for (const source of sources) {
+        // A controller can arrive twice (builder source and @entry); scanning
+        // it twice would trip the duplicate-key guard, so de-duplicate first.
+        for (const source of new Set(sources)) {
             this.#scanClass(source, context);
         }
     }
@@ -132,6 +134,10 @@ export class RouteRegistry {
      * Register a single route definition.
      */
     #addDef(mergedPath: string, dottedKey: string, context: Registry): void {
+        // The registry holds one definition per derived key, and collisions are
+        // legitimate: GET and POST share a path, and a '/' class route plus an
+        // '/index' method route both derive 'index'. Last registration wins,
+        // deterministically; `getAll`-style access is a future API decision.
         const def = new RouteDefinition(mergedPath, context);
         this.#defs.set(dottedKey, def);
     }

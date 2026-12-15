@@ -82,17 +82,23 @@ export class HeaderHTTPInterceptor implements RequestAwareHTTPInterceptor {
      * @returns A new Request object with the updated headers.
      */
     async preRequest(request: Request, http: HTTP): Promise<Request> {
+        const { csrfToken, channelId, generateRequestId } = this.#config;
+        // Nothing to add: skip the Headers + Request clones entirely.
+        if (!csrfToken && !channelId && !generateRequestId) {
+            return request;
+        }
+
         const headers = new Headers(request.headers);
 
-        if (this.#config.csrfToken) {
-            HTTPHeaders.X_CSRF_TOKEN.set(headers, this.#config.csrfToken);
+        if (csrfToken) {
+            HTTPHeaders.X_CSRF_TOKEN.set(headers, csrfToken);
         }
 
-        if (this.#config.channelId) {
-            HTTPHeaders.X_CHANNEL_ID.set(headers, this.#config.channelId);
+        if (channelId) {
+            HTTPHeaders.X_CHANNEL_ID.set(headers, channelId);
         }
 
-        if (this.#config.generateRequestId) {
+        if (generateRequestId) {
             HTTPHeaders.X_REQUEST_ID.set(headers, crypto.randomUUID());
         }
 

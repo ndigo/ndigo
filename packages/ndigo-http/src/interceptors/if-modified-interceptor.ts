@@ -65,7 +65,7 @@ export class IfModifiedHTTPInterceptor
     preInit(url: URL, settings: IfModifiedInit): boolean {
         if (settings.ifModified) {
             const headers = new Headers(settings.headers ?? {}),
-                fullURL = url.toString();
+                fullURL = normalizeValidatorURL(url.toString());
             if (this.#lastModified.has(fullURL)) {
                 IF_MODIFIED_SINCE.set(headers, this.#lastModified.get(fullURL));
             }
@@ -83,16 +83,35 @@ export class IfModifiedHTTPInterceptor
      * @param settings - The HTTP request settings.
      * @returns Whether or not the request should continue.
      */
-    async postResponse({ headers, url }: Response, settings: IfModifiedInit): Promise<void> {
-        if (settings.ifModified) {
+    async postResponse({ headers, url, status }: Response, settings: IfModifiedInit): Promise<void> {
+        // Store under the same canonical key preInit reads, and only for a
+        // successful representation: a validator from an error response would
+        // be replayed for a resource that failed.
+        if (settings.ifModified && url !== '' && status < 400) {
+            const key = normalizeValidatorURL(url);
             const lastModified = LAST_MODIFIED.get(headers);
             if (lastModified !== null) {
-                this.#lastModified.set(url, lastModified);
+                this.#lastModified.set(key, lastModified);
             }
             const eTag = ETAG.get(headers);
             if (eTag !== null) {
-                this.#eTag.set(url, eTag);
+                this.#eTag.set(key, eTag);
             }
         }
+    }
+}
+
+/**
+ * Canonicalizes a URL so the request-time key and the response-time key
+ * (which the platform may normalize differently) agree.
+ *
+ * @param value - The absolute URL string.
+ * @returns The canonical form, or the input when it does not parse.
+ */
+function normalizeValidatorURL(value: string): string {
+    try {
+        return new URL(value).toString();
+    } catch {
+        return value;
     }
 }

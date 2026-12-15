@@ -151,12 +151,16 @@ export class RetryOnOfflineHTTPInterceptor
      */
     readonly #pristineClones = new WeakMap<Request, Request>();
     /**
-     * The same clones keyed by `method + url`. A later interceptor may replace
-     * the `Request` object, so the identity map misses and `postResponse` must
-     * still find the undisturbed body. Cleared in `postComplete`
-     * so the map holds only in-flight requests.
+     * The same clones keyed by `method + url`, as a FIFO per key. A later
+     * interceptor may replace the `Request` object, so the identity map misses
+     * and `postResponse` must still find an undisturbed body; a single slot
+     * per key let concurrent identical requests overwrite each other. Entries
+     * are released in `postComplete` so the map holds only in-flight requests.
+     *
+     * The pairing is exact only for in-order completion: identical requests
+     * are indistinguishable once their `Request` identity is lost.
      */
-    readonly #pristineByKey = new Map<string, Request>();
+    readonly #pristineByKey = new Map<string, Request[]>();
     #queue: OfflineQueueEntry[];
     #timer: ReturnType<typeof setInterval> | null;
 
@@ -185,7 +189,13 @@ export class RetryOnOfflineHTTPInterceptor
         if (navigator.onLine) {
             const clone = request.clone();
             this.#pristineClones.set(request, clone);
-            this.#pristineByKey.set(requestKey(request), clone);
+            const key = requestKey(request),
+                queued = this.#pristineByKey.get(key);
+            if (queued) {
+                queued.push(clone);
+            } else {
+                this.#pristineByKey.set(key, [clone]);
+            }
             return;
         }
 
@@ -234,7 +244,7 @@ export class RetryOnOfflineHTTPInterceptor
             // then the method+url map — a later interceptor may have replaced
             // the Request object.
             const candidate =
-                this.#pristineClones.get(request) ?? this.#pristineByKey.get(requestKey(request)) ?? request;
+                this.#pristineClones.get(request) ?? this.#pristineByKey.get(requestKey(request))?.[0] ?? request;
 
             if (candidate.bodyUsed) {
                 // No undisturbed clone: replaying a consumed body would throw a
@@ -260,7 +270,15 @@ export class RetryOnOfflineHTTPInterceptor
      * @param request - The completed request.
      */
     postComplete(request: Request): void {
-        this.#pristineByKey.delete(requestKey(request));
+        const key = requestKey(request),
+            queued = this.#pristineByKey.get(key);
+        if (!queued) {
+            return;
+        }
+        queued.shift();
+        if (queued.length === 0) {
+            this.#pristineByKey.delete(key);
+        }
     }
 
     /**

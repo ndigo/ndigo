@@ -92,6 +92,7 @@ export class BloomFilter implements Serializable, Equatable<BloomFilter> {
 
     constructor(bits: number, hashes: number) {
         if (!Number.isFinite(bits) || bits <= 0) throw new RangeError('bits must be a positive finite number');
+        if (!Number.isFinite(hashes) || hashes <= 0) throw new RangeError('hashes must be a positive finite number');
         const m = Math.ceil(bits / 32) * 32;
         if (m > 0x100000000) throw new RangeError('bits exceeds maximum');
         this.#bits = m;

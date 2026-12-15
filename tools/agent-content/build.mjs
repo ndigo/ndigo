@@ -30,13 +30,7 @@ import { fileURLToPath } from 'node:url';
 
 import { renderPackageIndex } from './_package-index.mjs';
 import { readSkills } from './_skills.mjs';
-import {
-    capabilityProblems,
-    packageFacts,
-    readCapabilityCatalog,
-    renderCapabilityLine,
-    uiItems,
-} from './_capabilities.mjs';
+import { capabilityProblems, packageFacts, readCapabilityCatalog, renderCapabilityLine } from './_capabilities.mjs';
 
 const SOURCE = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(dirname(SOURCE));
@@ -190,7 +184,9 @@ function outputPlan(skills, packages, catalog) {
     );
     files.set(repoPath(join(CLI_ASSETS, 'docs-index.md')), docsIndex(catalog));
     files.set(repoPath(join(CAPABILITIES_ASSETS, 'packages.json')), jsonFile(packageFacts(packages)));
-    files.set(repoPath(join(CAPABILITIES_ASSETS, 'items.json')), jsonFile(uiItems(ROOT)));
+    // The framework ships no UI registry items: the design system lives in its
+    // own project (AD-131). The discovery index stays as an empty contract.
+    files.set(repoPath(join(CAPABILITIES_ASSETS, 'items.json')), jsonFile({ items: [] }));
     for (const { id, content } of skills) {
         files.set(repoPath(join(CLI_ASSETS, 'skills', id, 'SKILL.md')), content);
     }

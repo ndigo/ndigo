@@ -208,7 +208,10 @@ export class STOMPCommands {
         if (this.#host.authorize === null) {
             return true;
         }
-        const allowed = await this.#host.authorize(destination, action, session);
+        // A rejecting policy seam denies (fail closed) instead of escaping:
+        // the caller's contract is an ERROR + close 1008, not an abandoned
+        // socket with an unhandled rejection.
+        const allowed = await Promise.resolve(this.#host.authorize(destination, action, session)).catch(() => false);
         if (allowed === false) {
             return fail(session, frame, `${action} denied: ${destination}`, 1008);
         }
@@ -287,8 +290,15 @@ export class STOMPCommands {
         // path applies at COMMIT (authorize → onMessage → route), so an
         // application's interception no longer depends on how the client
         // framed the send.
-        const suppress = this.#host.onMessage?.(destination, frame.body, headers, session);
-        if (suppress === false) {
+        // Awaited: an async onMessage resolving false suppresses too (a bare
+        // promise is truthy). A rejection suppresses as well (fail closed: the
+        // app asked to intercept, so no fan-out) while the SEND keeps its
+        // receipt and the session stays open.
+        const suppress = await Promise.resolve(this.#host.onMessage?.(destination, frame.body, headers, session)).then(
+            (result) => result === false,
+            () => true
+        );
+        if (suppress) {
             return receipt(session, frame);
         }
         // User-scoped SEND: only the sender's own principal scope —

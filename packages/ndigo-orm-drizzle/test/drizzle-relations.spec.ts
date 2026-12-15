@@ -8,6 +8,7 @@ import type { AsyncRepository } from '@ndigo/orm';
 import { DrizzleDataSource } from '../src/drizzle-data-source';
 import { DrizzleEntityManager } from '../src/drizzle-entity-manager';
 import { DrizzleRepository } from '../src/drizzle-repository';
+import { IN_LIST_CHUNK_SIZE } from '../src/_drizzle-entity-queries';
 
 // Spec-side type wrapper; runtime-identical to the production `entity` decorator.
 const entity = entityDecorator as unknown as (tableName?: string) => ClassDecorator;
@@ -143,5 +144,25 @@ describe('DrizzleRepository relation fetch (Wave 3)', () => {
         const allNotes = await notes.findAll({ relations: ['author'] });
         expect(allNotes[0].author).toBeInstanceOf(DrizzleRelAuthor);
         expect(inQueries()).toHaveLength(2);
+    });
+
+    test('chunks a large eager batch under the IN-list bound (#1035)', async () => {
+        const { authors, dataSource } = await seeded();
+        // One more than a full chunk: the batch must split into two statements.
+        for (let index = 0; index < IN_LIST_CHUNK_SIZE; index++) {
+            // oxlint-disable-next-line no-await-in-loop -- inserts share one in-memory connection; sequential keeps ids deterministic.
+            await authors.save(new DrizzleRelAuthor(`Bulk ${index}`));
+        }
+        const total = IN_LIST_CHUNK_SIZE + 1;
+
+        const execute = vi.spyOn(dataSource.client, 'execute');
+        const inQueries = () => execute.mock.calls.filter(([sql]) => typeof sql === 'string' && sql.includes(' IN ('));
+
+        const all = await authors.findAll({ relations: ['notes'] });
+
+        expect(all).toHaveLength(total);
+        expect(inQueries()).toHaveLength(Math.ceil(total / IN_LIST_CHUNK_SIZE));
+        const ada = all.find((author) => author.name === 'Ada');
+        expect(ada?.notes.map((note) => note.title).sort()).toEqual(['First', 'Second']);
     });
 });

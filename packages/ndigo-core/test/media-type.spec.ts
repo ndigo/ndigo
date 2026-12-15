@@ -571,4 +571,31 @@ describe('MediaType registry round-trip (COR-5 / DSG-1 / DSG-2)', () => {
         expect(accepted[0].qualityFactor).toBe(1);
         expect(accepted[1].qualityFactor).toBe(0);
     });
+
+    test('the structured-syntax suffix participates in comparison and equality', () => {
+        const problemJson = MediaType.for('application/problem+json') as MediaType,
+            problemXml = MediaType.for('application/problem+xml') as MediaType;
+
+        expect(problemJson.subtype).toBe(problemXml.subtype);
+        expect(problemJson.suffix).toBe('json');
+        expect(problemXml.suffix).toBe('xml');
+        expect(problemJson.equals(problemXml)).toBe(false);
+        expect(problemJson.compareTo(problemXml)).not.toBe(0);
+        expect(problemJson.compareToIgnoreCase(problemXml)).not.toBe(0);
+        expect(problemJson.equals(MediaType.for('application/problem+json') as MediaType)).toBe(true);
+    });
+
+    test('experimental reflects the x- subtree', () => {
+        expect(MediaType.for('application/x-custom')?.experimental).toBe(true);
+        expect(MediaType.for('application/vnd.api')?.experimental).toBe(false);
+        expect(MediaType.for('text/html')?.experimental).toBe(false);
+    });
+
+    test('withCharset returns the interned instance in canonical parameter order', () => {
+        const fromExpression = MediaType.for('application/json;charset=utf-8') as MediaType,
+            fromMethod = (MediaType.for('application/json') as MediaType).withCharset('utf-8');
+
+        expect(fromMethod).toBe(fromExpression);
+        expect(fromMethod.toString()).toBe('application/json;charset=utf-8');
+    });
 });

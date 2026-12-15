@@ -323,15 +323,19 @@ export abstract class AbstractRepository<T extends object, ID> implements Reposi
             }
 
             const primaryColumn = metadata.primaryColumn;
-            const grouped = new Map<string, object[]>();
+            // Key by the raw value (Map identity), exactly like the per-entity
+            // path's `===` and the store's own Map: coercing with String made
+            // `1` match `'1'` here but not there, and collapsed object ids to
+            // '[object Object]'.
+            const grouped = new Map<unknown, object[]>();
             for (const row of this.#entityManager.storeRows(targetMetadata.entityName)) {
                 const foreignKey = (row as Record<string, unknown>)[inverseJoinColumn];
                 if (foreignKey === undefined || foreignKey === null) {
                     continue;
                 }
-                const bucket = grouped.get(String(foreignKey));
+                const bucket = grouped.get(foreignKey);
                 if (bucket === undefined) {
-                    grouped.set(String(foreignKey), [row]);
+                    grouped.set(foreignKey, [row]);
                 } else {
                     bucket.push(row);
                 }
@@ -339,7 +343,7 @@ export abstract class AbstractRepository<T extends object, ID> implements Reposi
 
             for (const entity of entities) {
                 const pk = (entity as Record<string, unknown>)[primaryColumn];
-                const children = pk === undefined || pk === null ? [] : (grouped.get(String(pk)) ?? []);
+                const children = pk === undefined || pk === null ? [] : (grouped.get(pk) ?? []);
                 for (const child of children) {
                     runEntityHooks(child, 'postLoad');
                 }

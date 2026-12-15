@@ -125,7 +125,8 @@ upload can't exhaust memory or disk. Defaults are bounded but generous:
 | `fileThreshold`  | 128 KiB | at/below this, a part stays in memory; above it spills to disk |
 
 Exceeding any limit throws a `RequestLimitError(413, …)` — the same class the body-limit path maps,
-so an oversized upload returns the identical RFC-9457 problem+json shape as an over-large JSON body.
+so an oversized upload returns the identical
+[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) problem+json shape as an over-large JSON body.
 A malformed boundary (or a non-multipart body reaching the parser) rejects with 400. The adapter
 bypasses `#readBody` for multipart, so the global `maxBodyBytes` cap never applies to uploads — tune
 the upload caps independently via the framework's configuration-properties mechanism.
@@ -160,3 +161,4 @@ empty-file spec in `upload.spec.ts`).
 - [Argument Binding](argument-binding.md) — the extractor pipeline
 - [Static Files](static-files.md) — serving the uploaded result
 - [`@ndigo/platform-node`](../../packages/ndigo-platform-node/README.md) — the multipart parser
+- [RFC 7578 — Returning Values from Forms: multipart/form-data](https://www.rfc-editor.org/rfc/rfc7578.html) — the upload media type

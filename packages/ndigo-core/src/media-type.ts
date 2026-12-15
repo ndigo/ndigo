@@ -665,7 +665,11 @@ export class MediaType
             const first = this.facets[0];
             this.vendor = first === 'vnd';
             this.personal = first === 'prs';
-            this.experimental = first === 'x' && this.subtype.substring(0, 2).toLowerCase() === 'x-';
+            // The experimental tree is the `x-` subtype prefix (RFC 6838).
+            // Testing the facet for exactly `x` never matched: a subtype like
+            // `x-custom` has the facet `x-custom`, and when the facet is
+            // exactly `x` the subtype starts with `x.`, not `x-`.
+            this.experimental = this.subtype.toLowerCase().startsWith('x-');
         }
 
         freeze(this);
@@ -687,6 +691,14 @@ export class MediaType
 
         // Compare subtype
         comparison = stringComparator.compare(this.subtype, mediaType.subtype);
+        if (comparison !== 0) {
+            return comparison;
+        }
+
+        // Compare the structured-syntax suffix: `subtype` excludes it, so
+        // `application/problem+json` and `application/problem+xml` would
+        // otherwise compare equal.
+        comparison = stringComparator.compare(this.suffix ?? '', mediaType.suffix ?? '');
         if (comparison !== 0) {
             return comparison;
         }
@@ -743,6 +755,12 @@ export class MediaType
 
         // Compare subtype
         comparison = stringComparator.compareIgnoreCase(this.subtype, mediaType.subtype);
+        if (comparison !== 0) {
+            return comparison;
+        }
+
+        // Compare the structured-syntax suffix (excluded from `subtype`).
+        comparison = stringComparator.compareIgnoreCase(this.suffix ?? '', mediaType.suffix ?? '');
         if (comparison !== 0) {
             return comparison;
         }
@@ -911,7 +929,14 @@ export class MediaType
         // The constructor splits `subtype+suffix`; re-join them so
         // `application/problem+json` does not degrade to `application/problem`.
         const subtype = this.suffix === null ? this.subtype : `${this.subtype}+${this.suffix}`;
-        return new MediaType(this.type, subtype, { ...this.parameters, charset });
+        // Go through the intern registry (the documented invariant: equal
+        // media types are the same instance) instead of the raw constructor;
+        // internComponents also sorts the parameters into canonical order.
+        const interned = MediaType.for(this.type, subtype, { ...this.parameters, charset });
+        if (interned === null) {
+            throw new IllegalStateError(`Cannot intern media type '${this.type}/${subtype}'`);
+        }
+        return interned;
     }
 }
 

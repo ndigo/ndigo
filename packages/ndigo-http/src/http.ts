@@ -21,7 +21,6 @@ export type {
     RequestAwareHTTPInterceptor,
     ResponseAwareHTTPInterceptor,
     HTTPInterceptor,
-    HTTPAware,
 } from './http-types';
 export {
     likeCompletionAwareHTTPInterceptor,

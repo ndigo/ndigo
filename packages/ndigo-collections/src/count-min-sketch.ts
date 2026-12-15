@@ -98,8 +98,16 @@ export class CountMinSketch implements Serializable, Equatable<CountMinSketch> {
      * @returns A sketch with the derived dimensions.
      */
     static withTargetError(expectedItems: number, falsePositiveRate: number): CountMinSketch {
-        // epsilon = 2/width, delta = 1/2^depth approximations
-        const width = Math.max(1, Math.ceil(2 / falsePositiveRate));
+        if (!Number.isFinite(expectedItems) || expectedItems <= 0) {
+            throw new RangeError('expectedItems must be a positive finite number');
+        }
+        if (!Number.isFinite(falsePositiveRate) || falsePositiveRate <= 0 || falsePositiveRate >= 1) {
+            throw new RangeError('falsePositiveRate must be a finite number in (0, 1)');
+        }
+        // epsilon = 2/width, delta = 1/2^depth approximations. The expected
+        // load floors the width so the additive overestimate stays <= 1 for
+        // the stream this sketch is sized for (error <= N/width).
+        const width = Math.max(1, Math.ceil(2 / falsePositiveRate), Math.ceil(expectedItems));
         const depth = Math.max(1, Math.ceil(Math.log(1 / falsePositiveRate) / Math.log(2)));
         return new CountMinSketch(depth, width);
     }

@@ -126,7 +126,7 @@ export function buildSessionCookieClear(options: SessionCookieOptions = {}): str
 export function setSessionCookie(route: Route, token: string, options?: SessionCookieOptions): void {
     const response = getNodeResponse(route);
     if (response && !response.headersSent) {
-        response.setHeader(HTTPHeaders.SET_COOKIE.name, buildSessionCookie(token, options));
+        appendSetCookie(response, buildSessionCookie(token, options));
     }
 }
 
@@ -146,8 +146,30 @@ export function setSessionCookie(route: Route, token: string, options?: SessionC
 export function clearSessionCookie(route: Route, options?: SessionCookieOptions): void {
     const response = getNodeResponse(route);
     if (response && !response.headersSent) {
-        response.setHeader(HTTPHeaders.SET_COOKIE.name, buildSessionCookieClear(options));
+        appendSetCookie(response, buildSessionCookieClear(options));
     }
+}
+
+/**
+ * Appends a `Set-Cookie` value instead of replacing what is already queued.
+ *
+ * `response.setHeader('Set-Cookie', value)` drops earlier cookies (CSRF,
+ * theme, a second session cookie); Node expects an array when a response
+ * carries more than one.
+ *
+ * @param response - The node response.
+ * @param cookie - The `Set-Cookie` value to append.
+ */
+function appendSetCookie(response: ServerResponse, cookie: string): void {
+    const name = HTTPHeaders.SET_COOKIE.name;
+    const existing = response.getHeader(name);
+    if (existing === undefined) {
+        response.setHeader(name, cookie);
+        return;
+    }
+    const queued = Array.isArray(existing) ? existing.map(String) : [String(existing)];
+    queued.push(cookie);
+    response.setHeader(name, queued);
 }
 
 function getNodeResponse(route: Route): ServerResponse | undefined {

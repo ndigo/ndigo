@@ -50,8 +50,8 @@ published for those targets.
 | Field    | Value                                         |
 | :------- | :-------------------------------------------- |
 | CPU      | AMD Ryzen AI MAX+ 395 (16 cores / 32 threads) |
-| OS       | Linux 7.0.0-42-generic                        |
-| Node     | 24.22.0                                       |
+| OS       | Linux 7.0.0-48-generic                        |
+| Node     | 26.14.0                                       |
 | pnpm     | 12.16.1                                       |
 | Governor | `performance`                                 |
 | Vitest   | 5.1.0                                         |
@@ -80,11 +80,11 @@ both sides.
 
 The clean serial baseline is
 [`benchmarks/baselines/reference.json`](benchmarks/baselines/reference.json)
-(run artifact `2026-11-11T17-32-40-d3fc4f3445fd.json`, commit `d3fc4f34`,
-`dirty: false`, 191 scenarios, 319 s). It supersedes the pre-serial-harness
-recording; regenerate it with `pnpm bench:update` whenever the harness or the
-estate changes materially. All values are `ns/op` (lower is better); ratios use
-the same artifact. The curated tables below are drawn from their own targeted
+(run artifact `2026-12-11T21-15-18-68b0b988d62e.json`, commit `68b0b988`,
+`dirty: false`, 220 scenarios, 367 s). It supersedes the previous recording;
+regenerate it with `pnpm bench:update` whenever the harness or the estate
+changes materially. All values are `ns/op` (lower is better); ratios use the
+same artifact. The curated tables below are drawn from their own targeted
 artifacts, named in each section; absolute numbers move with host state, so
 compare ratios within a run.
 
@@ -493,6 +493,35 @@ is a decorator, not a factory, so the bench had to use `@signal` (no call
 parens) rather than `@signal()`. The `lowerDecorators()` plugin (esbuild,
 ES2022) lowers field decorators correctly. Artifact
 `2026-11-11T02-33-06-f8d35703af8d.json` (commit `f8d35703a`).
+
+### Hot-path additions (2026-12 baseline)
+
+Five previously unmeasured hot paths now have rows in the reference baseline
+(artifact `2026-12-11T21-15-18-68b0b988d62e.json`, commit `68b0b988`).
+
+| Scenario                                    |        ns/op |                  RME |
+| :------------------------------------------ | -----------: | -------------------: |
+| Metric snapshot (100 features × 1k samples) | 8,221,931.43 |                0.26% |
+| `recordDuration` at the sample cap          |        87.45 | 2.40% (inconclusive) |
+| Cookie parse, Node (20 cookies)             |     2,733.22 |                0.25% |
+| Cookie split baseline                       |       334.58 |                0.18% |
+| Static resolve HTML                         |    11,888.83 |                1.10% |
+| Static resolve JS + `br` variant            |    22,497.19 |                1.09% |
+| Static `stat` floor                         |       691.69 |                0.12% |
+| HTTP request, plain GET                     |     4,758.89 | 2.24% (inconclusive) |
+| Bare fetch floor                            |     2,638.69 | 2.74% (inconclusive) |
+| HTTP request, headers + params              |     6,740.59 |                1.80% |
+| EJS render, 20 includes                     |   143,327.35 |                0.19% |
+| EJS render, 20 inline                       |     4,178.89 |                0.52% |
+
+Notes: these rows exist to gate the follow-up work in #1033–#1040 and are
+recorded here so each fix has a before number. The metric snapshot is ~8.2 ms
+per scrape at the default caps (the sort-and-clone read path, #1033); Node
+cookie parsing is 8.2× the split baseline (#1038); static resolution is
+17–32× the `stat` floor (#1039); HTTP client setup is 1.8× a bare fetch and
+2.6× for a prepared request (#1040); EJS includes are 34× an inline render
+(#1034). The high-RME rows are inconclusive by the methodology above and are
+not used as headline claims.
 
 ## What this does not prove
 

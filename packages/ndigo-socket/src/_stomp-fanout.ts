@@ -70,7 +70,12 @@ export class STOMPFanout {
                 });
             }
             this.#ready = true;
-        })();
+        })().catch((error: unknown) => {
+            // A failed attempt must not poison the memo: the next connect
+            // retries instead of awaiting the same rejection forever.
+            this.#connecting = undefined;
+            throw error;
+        });
         return this.#connecting;
     }
 

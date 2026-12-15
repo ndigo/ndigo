@@ -5,7 +5,6 @@ import { FrameworkError, MediaType } from '@ndigo/core';
 import { HTTPHeaders } from '@ndigo/http';
 import type { ContentNegotiationStrategy, MediaTypeFileExtensionResolver } from './content-negotiation-types.js';
 import { likeMediaTypeFileExtensionResolver } from './content-negotiation-types.js';
-import { MappingMediaTypeFileExtensionResolver } from './mapping-media-type-file-extension-resolver.js';
 
 /**
  * Aggregates content-negotiation strategies and file-extension resolvers.
@@ -74,7 +73,8 @@ export class ContentNegotiationManager implements ContentNegotiationStrategy, Me
         const seen = new Set<string>();
         const result: string[] = [];
         for (const resolver of this.resolvers) {
-            if (!(resolver instanceof MappingMediaTypeFileExtensionResolver)) continue;
+            // The constructor admitted these structurally; a class check here
+            // would silently drop every duck-typed resolver.
             for (const ext of resolver.getAllFileExtensions()) {
                 if (!seen.has(ext)) {
                     seen.add(ext);
@@ -93,7 +93,6 @@ export class ContentNegotiationManager implements ContentNegotiationStrategy, Me
      */
     resolveFileExtensions(mediaType: MediaType): string[] {
         for (const resolver of this.resolvers) {
-            if (!(resolver instanceof MappingMediaTypeFileExtensionResolver)) continue;
             const exts = resolver.resolveFileExtensions(mediaType);
             if (exts.length > 0) return exts;
         }

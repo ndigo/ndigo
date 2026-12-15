@@ -5,7 +5,7 @@
  * or explicit descriptors into sorted {@link InspectRoute} rows.
  */
 
-import { chainComparisons, compareBy, stringComparator } from '@ndigo/core';
+import { chainComparisons, compareBy, FrameworkError, stringComparator } from '@ndigo/core';
 import { like } from '@ndigo/util/types';
 
 import { deriveKey } from '@ndigo/router';
@@ -75,8 +75,16 @@ function toInspectRoute(item: RouteDefinition | InspectRoute): InspectRoute {
  * console.log(rows.map((r) => r.path));
  * ```
  */
-export function collectRoutes(source?: RouteSource): InspectRoute[] {
+export function collectRoutes(source?: RouteSource | null): InspectRoute[] {
     if (source === undefined) return [];
+    if (source === null) {
+        // Same contract as collectMappings: an explicit null is a caller
+        // error, not an empty source (an opaque TypeError would hide that).
+        throw new FrameworkError(
+            '@ndigo/inspect collectRoutes: expected a route source — a route registry or an iterable of route ' +
+                'definitions/entries/descriptors — but received null. Pass undefined to inspect no routes.'
+        );
+    }
 
     const rows = new Map<string, InspectRoute>();
     if (likeRouteRegistry(source)) {

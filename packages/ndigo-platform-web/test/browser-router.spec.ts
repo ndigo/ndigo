@@ -75,6 +75,34 @@ describe('BrowserRouter', () => {
         router.destroy();
     });
 
+    test('popstate does not push a duplicate history entry', async () => {
+        const router = new BrowserRouter(callback);
+        const pushStateSpy = vi.spyOn(history, 'pushState');
+        const handler = (addEventListener as Mock).mock.calls.find(([type]) => type === 'popstate')?.[1] as
+            | (() => void)
+            | undefined;
+        expect(handler).toBeDefined();
+
+        Object.defineProperty(window, 'location', {
+            value: { pathname: '/back', search: '', href: 'http://localhost/back' },
+            configurable: true,
+            writable: true,
+        });
+
+        handler?.();
+        await vi.waitFor(() => expect(callback).toHaveBeenCalled());
+
+        expect(pushStateSpy).not.toHaveBeenCalled();
+        expect(router.route).toBe('/back');
+        router.destroy();
+
+        Object.defineProperty(window, 'location', {
+            value: { pathname: '/', search: '', href: 'http://localhost/' },
+            configurable: true,
+            writable: true,
+        });
+    });
+
     test('destroy removes popstate listener', () => {
         const router = new BrowserRouter(callback);
         router.destroy();
@@ -193,7 +221,9 @@ describe('BrowserRouter', () => {
 
         await router.setRoute('/blocked');
 
-        expect(events).toEqual(['pre-accepted', 'pre-rejected', 'complete-accepted']);
+        // The rejecting interceptor's own completion runs first (reverse
+        // order): it is the cleanup/redirect hook for its rejection.
+        expect(events).toEqual(['pre-accepted', 'pre-rejected', 'complete-rejected', 'complete-accepted']);
         expect(router.route).toBe('/original');
         expect(callback).not.toHaveBeenCalled();
         router.destroy();

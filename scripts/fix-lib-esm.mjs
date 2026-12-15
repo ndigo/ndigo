@@ -50,17 +50,17 @@ function rewrite(source, directory, file) {
         if (trimmed.startsWith('*') || trimmed.startsWith('//')) return line;
 
         let next = line;
-        if (trimmed.startsWith('import ') || trimmed.startsWith('export ')) {
-            next = next.replace(/(\bfrom\s*["'])(\.\.?\/[^"']+)(["'])/g, (match, prefix, specifier, quote) => {
-                const resolved = resolveSpecifier(specifier, directory);
-                if (resolved === undefined) {
-                    unresolved.push({ file, specifier });
-                    return match;
-                }
-                if (resolved !== specifier) changes += 1;
-                return `${prefix}${resolved}${quote}`;
-            });
-        }
+        // Any line, not just one starting with import/export: a multi-line
+        // import closes with `} from './x';`, which the old guard skipped.
+        next = next.replace(/(\bfrom\s*["'])(\.\.?\/[^"']+)(["'])/g, (match, prefix, specifier, quote) => {
+            const resolved = resolveSpecifier(specifier, directory);
+            if (resolved === undefined) {
+                unresolved.push({ file, specifier });
+                return match;
+            }
+            if (resolved !== specifier) changes += 1;
+            return `${prefix}${resolved}${quote}`;
+        });
         next = next.replace(/(\bimport\s*\(\s*["'])(\.\.?\/[^"']+)(["'])/g, (match, prefix, specifier, quote) => {
             const resolved = resolveSpecifier(specifier, directory);
             if (resolved === undefined) {

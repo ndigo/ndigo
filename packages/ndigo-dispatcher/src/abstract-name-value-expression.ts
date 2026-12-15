@@ -89,14 +89,19 @@ export abstract class AbstractNameValueExpression<T> implements NameValueExpress
                 writable: false,
             });
         } else {
+            // Both spellings negate: `name!=value` (bang before `=`) and
+            // `!name=value` (leading bang), the latter matching the
+            // no-value branch's `!name` handling.
+            const negatedBeforeEquals = index > 0 && expression[index - 1] === '!',
+                leadingBang = expression.startsWith('!');
             defineProperty(this, 'isNegated', {
-                value: index > 0 && expression[index - 1] === '!',
+                value: negatedBeforeEquals || leadingBang,
                 configurable: true,
                 enumerable: false,
                 writable: false,
             });
             defineProperty(this, 'name', {
-                value: this.isNegated ? expression.substring(0, index - 1) : expression.substring(0, index),
+                value: expression.substring(leadingBang ? 1 : 0, negatedBeforeEquals ? index - 1 : index),
                 configurable: true,
                 enumerable: false,
                 writable: false,

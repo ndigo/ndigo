@@ -352,6 +352,16 @@ export class InMemoryEntityManager implements EntityManager {
 
         const record = entity as Record<string, unknown>;
         if (record[primaryColumn] !== undefined && record[primaryColumn] !== null) {
+            // Seed the counter from a manually assigned numeric id so a later
+            // generated id cannot collide and overwrite this entity.
+            const manual = record[primaryColumn];
+            if (
+                typeof manual === 'number' &&
+                Number.isSafeInteger(manual) &&
+                manual > (this.#identityCounters.get(entityName) ?? 0)
+            ) {
+                this.#identityCounters.set(entityName, manual);
+            }
             return;
         }
 

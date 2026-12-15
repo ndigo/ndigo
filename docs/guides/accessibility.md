@@ -2,7 +2,7 @@
 
 Accessibility is a property of the rendered page, not a library feature. Ndigo
 supplies the primitives — semantic HTML, form-associated custom elements,
-declarative-shadow first paint, and an ndigo-ui conformance suite — but every
+declarative-shadow first paint, and a component-conformance checklist — but every
 app still has to keep its landmarks, focus, labels, and keyboard paths intact.
 
 This guide is the working checklist: what the framework guarantees, what the
@@ -46,7 +46,7 @@ No amount of ARIA repairs a page without structure. Use native elements first:
   (`tabindex="-1"` makes the target focusable without adding it to the tab
   order).
 
-ndigo-ui's `app-shell` encodes this baseline and its test asserts the landmark,
+A well-built app shell encodes this baseline and its test asserts the landmark,
 skip-link, and heading contract. Use it as the starting point, not a substitute
 for reviewing the actual page.
 
@@ -55,7 +55,7 @@ for reviewing the actual page.
 Every interactive surface must be reachable and operable without a pointer:
 
 - **Visible focus** — style `:focus-visible`, never remove the outline without
-  a replacement. ndigo-ui's base layer provides a tokenized focus ring.
+  a replacement. A design-system base layer should provide a tokenized focus ring.
 - **No positive `tabindex`.** Let DOM order define the sequence.
 - **Focus moves with context** — opening a dialog moves focus inside; closing
   it returns focus to the trigger; a route change moves focus to the new
@@ -64,7 +64,7 @@ Every interactive surface must be reachable and operable without a pointer:
 - **No keyboard traps** except a modal dialog's intentional focus loop, which
   must still close with Escape.
 
-The ndigo-ui dialog is the reference: the trigger gets
+A conformant dialog is the reference: the trigger gets
 `aria-haspopup="dialog"`/`aria-expanded`, the content gets `role="dialog"`,
 opening moves focus inside, Escape closes and restores focus to the trigger.
 The menu uses roving highlight plus `aria-activedescendant` and typeahead; its
@@ -133,8 +133,8 @@ composite (rating, combobox, tag input).
   the state change, just without the movement.
 - **Color is not the only signal** — errors, required fields, and selected
   states need text/icon/ARIA, not just color.
-- **Contrast** — the ndigo-ui token suite enforces AA (4.5:1) for every
-  semantic foreground/background pair in all six built-in themes, including the
+- **Contrast** — a design-system token suite should enforce AA (4.5:1) for every
+  semantic foreground/background pair in every theme, including the
   high-contrast pair; component-specific colors still need a browser check.
   `data-color-scheme` lets the browser tint native widgets to match.
 - **RTL/logical properties** — use `margin-inline`, `padding-inline`,
@@ -171,9 +171,10 @@ The checklist's accessibility gate is not optional:
 - Reduced-motion and logical-property support.
 - No shadow-piercing hacks required for theming or focus styles.
 
-ndigo-ui ships a conformance suite for its registry items (axe, keyboard, focus,
-reduced motion, landmark/skip-link contract). For a third-party library, require
-the same evidence and add the axe/keyboard fixtures to your
+The ndigo-ui design system ships a conformance suite for its registry items
+(axe, keyboard, focus, reduced motion, landmark/skip-link contract), from its
+own project. For any library, require the same evidence and add the axe/keyboard
+fixtures to your
 own tests. A component that fails a gate is not made accessible by a wrapper.
 
 ## 7. Testing
@@ -224,5 +225,7 @@ release.
 - [Forms End-to-End](forms-end-to-end.md) — labels, errors, PRG
 - [Views & Content Negotiation](views-and-content-negotiation.md) — first paint and view targets
 - [Signals & Islands](signals-and-islands.md) — hydration
-- [`@ndigo/ui`](../../packages/ndigo-ui/README.md) — tokens, app-shell, conformance tests
+- [UI catalogue](https://ndigo.dev/ui) — the design system's registry and conformance docs
 - [`@ndigo/view-webcomponent`](../../packages/ndigo-view-webcomponent/README.md) — FACE and hydration
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/) — the conformance target
+- [WAI-ARIA](https://www.w3.org/TR/wai-aria/) — the roles and states used here

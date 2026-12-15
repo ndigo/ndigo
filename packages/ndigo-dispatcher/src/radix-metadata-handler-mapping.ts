@@ -189,7 +189,7 @@ export class RadixMetadataHandlerMapping
         // registered candidate — identical winner semantics to the old
         // `reduce` (strictly-less-than replaces, so an equal `compareTo`
         // keeps the earlier candidate).
-        const methodMismatchCandidates: RadixEntry[] = [];
+        let methodMismatchCandidates: RadixEntry[] | null = null;
         let winner: RadixEntry | null = null;
         let winnerMapping: RadixEntry['mapping'] | null = null;
         for (const candidate of candidates) {
@@ -197,7 +197,7 @@ export class RadixMetadataHandlerMapping
             if (mapping.queryCondition.match(route) === null) continue;
             if (mapping.matrixCondition.match(route) === null) continue;
             if (mapping.methodCondition.match(route) === null) {
-                methodMismatchCandidates.push(candidate);
+                (methodMismatchCandidates ??= []).push(candidate);
                 continue;
             }
             if (winnerMapping === null || mapping.compareTo(winnerMapping, route) < 0) {
@@ -212,17 +212,15 @@ export class RadixMetadataHandlerMapping
             // candidates that pass the non-method conditions. OPTIONS is exempt —
             // it is always allowable (RFC 9110 §9.3.7) and platform interceptors
             // (CORS preflight) finalize it, so it must reach dispatch.
-            if (route.method !== 'OPTIONS') {
-                if (methodMismatchCandidates.length > 0) {
-                    const allowed = [
-                        ...new Set(
-                            methodMismatchCandidates
-                                .map(({ mapping }) => mapping.method())
-                                .filter((method: HTTPMethod | undefined): method is HTTPMethod => method !== undefined)
-                        ),
-                    ].join(', ');
-                    setMethodNotAllowed(route, allowed);
-                }
+            if (route.method !== 'OPTIONS' && methodMismatchCandidates !== null) {
+                const allowed = [
+                    ...new Set(
+                        methodMismatchCandidates
+                            .map(({ mapping }) => mapping.method())
+                            .filter((method: HTTPMethod | undefined): method is HTTPMethod => method !== undefined)
+                    ),
+                ].join(', ');
+                setMethodNotAllowed(route, allowed);
             }
             return this._handleNoMatch([], path, route);
         }
@@ -309,5 +307,44 @@ export class RadixMetadataHandlerMapping
             this.namingStrategy?.getName(handlerMethod, mapping) ?? '',
             []
         );
+    }
+
+    /**
+     * Removes a mapping from the registry and the radix index.
+     *
+     * The base registry drop alone would leave the tree sentinel and the
+     * candidate index serving the removed handler, so a removed route would
+     * still dispatch. When other mappings still share the node, one survivor
+     * is re-inserted as the tree sentinel.
+     *
+     * @param mapping - The mapping metadata to remove.
+     */
+    override unregisterMapping(mapping: RouteMappingInfo): void {
+        const seen = new Set<string>();
+        for (const pattern of mapping.patterns()) {
+            const key = canonicalizeRouteMappingPath(pattern);
+            if (seen.has(key)) {
+                continue;
+            }
+            seen.add(key);
+
+            const candidates = this.#candidatesByPattern.get(key);
+            if (candidates !== undefined) {
+                // `remove` splices the array in place; iterating backwards keeps
+                // the remaining indexes valid without copying.
+                for (let index = candidates.length - 1; index >= 0; index--) {
+                    if (candidates[index].mapping === mapping) {
+                        this.#candidatesByPattern.remove(key, candidates[index]);
+                    }
+                }
+            }
+
+            this.#radixTree.delete(pattern);
+            const remaining = this.#candidatesByPattern.get(key);
+            if (remaining !== undefined && remaining.length > 0) {
+                this.#radixTree.insert(pattern, remaining[0]);
+            }
+        }
+        super.unregisterMapping(mapping);
     }
 }

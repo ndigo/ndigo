@@ -6,7 +6,7 @@
  * class it did not decorate.
  */
 import '@tsmetadata/polyfill';
-import { classAnnotation, type Constructable } from '@ndigo/core';
+import { classAnnotation, IllegalStateError, type Constructable } from '@ndigo/core';
 
 /**
  * `@tagMapping` annotation key: the custom-element name declared for a class.
@@ -32,7 +32,16 @@ export const tagMapping = Object.assign(
     (tagName: string) =>
         <T extends Constructable<HTMLElement>>(target: T, context: ClassDecoratorContext): T => {
             tagMappingOf(tagName)(target, context);
-            customElements.define(tagName, target as unknown as CustomElementConstructor);
+            // Re-evaluating the same module must stay a no-op; a different
+            // class claiming the tag is a real conflict worth naming.
+            const existing = customElements.get(tagName);
+            if (existing === undefined) {
+                customElements.define(tagName, target as unknown as CustomElementConstructor);
+            } else if (existing !== (target as unknown)) {
+                throw new IllegalStateError(
+                    `Cannot map <${tagName}> to ${target.name}: already registered by ${existing.name}`
+                );
+            }
             return target;
         },
     {

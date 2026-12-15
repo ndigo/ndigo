@@ -1,7 +1,8 @@
 # Errors & Problem Details
 
 Every Ndigo HTTP failure has a shape. Transport, binding, validation, auth, and
-handler failures all converge on an RFC 9457 `application/problem+json`
+handler failures all converge on an
+[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) `application/problem+json`
 document, and the dispatcher's resolver chain decides which handler or view
 turns a thrown error into that document. This guide covers the contract, the
 extension points, and the places where a domain app deliberately overrides the
@@ -197,3 +198,4 @@ any `>= 400` entity into problem+json, so a protocol-specific envelope must be a
 - [Routing & Route Conditions](routing-and-route-conditions.md) — 404/405 routing behavior
 - [Request Validation](request-validation.md) — the 422 document
 - [Views & Content Negotiation](views-and-content-negotiation.md) — `ProducerView` and 406
+- [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html) — the problem document contract

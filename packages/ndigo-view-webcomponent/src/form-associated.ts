@@ -123,13 +123,15 @@ function acquireInternals(element: HTMLElement): ElementInternals | undefined {
  *
  * | Callback                   | When the platform invokes it                     | Effect                                             |
  * | :------------------------- | :----------------------------------------------- | :------------------------------------------------- |
- * | `attributeChangedCallback` | `value` attribute set/removed (incl. SSR parse)  | records the default, publishes the value           |
+ * | `attributeChangedCallback` | `value` attribute set/removed (incl. SSR parse)  | records the default; publishes it unless dirty     |
  * | `formResetCallback`        | owning form `reset()`                            | restores the default value, re-`setFormValue`      |
  * | `formDisabledCallback`     | a `<fieldset disabled>` ancestor toggles         | sets `disabled`, reflects `data-ndigo-disabled`     |
  * | `formStateRestoreCallback` | browser restore / autofill                       | adopts a string state as the live value            |
  *
  * Assigning `value` calls `setFormValue`; the property never reflects back to
- * the attribute, so there is no feedback loop.
+ * the attribute, so there is no feedback loop. Once `.value` has been assigned,
+ * a `value` attribute write updates only the default (the native dirty-value
+ * rule), and `formResetCallback` clears that state.
  *
  * @param superclass - The base class to extend (typically `HTMLElement` or
  *   `AbstractWebComponent`).
@@ -167,6 +169,12 @@ export const AsFormAssociated = <T extends Constructable<HTMLElement>>(
         #value = '';
         #defaultValue = '';
         #disabled = false;
+        /**
+         * Whether `.value` was assigned (script, user input, restore). Mirrors
+         * the native dirty-value flag: a later `value` attribute write moves
+         * the default but must not clobber the live value.
+         */
+        #dirty = false;
 
         get internals(): ElementInternals | undefined {
             return this.#internals;
@@ -195,6 +203,12 @@ export const AsFormAssociated = <T extends Constructable<HTMLElement>>(
         }
 
         set value(value: string) {
+            this.#dirty = true;
+            this.#publish(value);
+        }
+
+        /** Stores the live value and submits it, without touching the dirty flag. */
+        #publish(value: string): void {
             this.#value = value;
             // `setFormValue` is absent on ARIA-only ElementInternals shims
             // (jsdom); the optional call keeps that degradation silent.
@@ -224,7 +238,11 @@ export const AsFormAssociated = <T extends Constructable<HTMLElement>>(
                 return;
             }
             this.#defaultValue = newValue ?? '';
-            this.value = this.#defaultValue;
+            // Native semantics: the attribute feeds the default, and the live
+            // value only while nothing has assigned it (dirty flag).
+            if (!this.#dirty) {
+                this.#publish(this.#defaultValue);
+            }
         }
 
         /**
@@ -233,7 +251,10 @@ export const AsFormAssociated = <T extends Constructable<HTMLElement>>(
          * carries the reset value instead of the stale one.
          */
         formResetCallback(): void {
-            this.value = this.#defaultValue;
+            // A reset restores the default and clears the dirty flag, as the
+            // platform does for native controls.
+            this.#dirty = false;
+            this.#publish(this.#defaultValue);
         }
 
         /**

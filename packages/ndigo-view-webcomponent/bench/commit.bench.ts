@@ -52,3 +52,14 @@ test('event-map rebind cycles', async ({ bench }) => {
     }).run();
     target.destroy();
 });
+
+test('identical markup re-commit', async ({ bench }) => {
+    const el = document.createElement('div');
+    const target = new DOMElementViewTarget(el);
+    target.commit(MARKUP, MODEL, route);
+    await bench(benchName('repeated identical commit', OPS), () => {
+        target.commit(MARKUP, MODEL, route);
+        sink(el.childElementCount);
+    }).run();
+    target.destroy();
+});

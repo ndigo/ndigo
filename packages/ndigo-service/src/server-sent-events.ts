@@ -92,10 +92,17 @@ export class ServerSentEventParser {
 
         let lineEnd: number;
         while ((lineEnd = this.#buffer.search(/\r\n|\r|\n/)) !== -1) {
+            // A CR at the very end of the buffer may be the first half of a
+            // CRLF split across chunks: wait for the next chunk instead of
+            // treating it as a lone-CR terminator (which would make the
+            // following LF look like a blank line and dispatch early).
+            // finish() flushes a genuinely trailing lone CR.
+            if (this.#buffer[lineEnd] === '\r' && lineEnd === this.#buffer.length - 1) {
+                break;
+            }
             const line = this.#buffer.slice(0, lineEnd);
             // A CR immediately followed by LF is one CRLF terminator;
-            // otherwise the CR alone is the terminator (and a following LF
-            // in the next chunk reads as the blank line, as it should).
+            // otherwise the CR alone is the terminator.
             const width = this.#buffer[lineEnd] === '\r' && this.#buffer[lineEnd + 1] === '\n' ? 2 : 1;
             this.#buffer = this.#buffer.slice(lineEnd + width);
             this.#processLine(line, events);
@@ -112,7 +119,9 @@ export class ServerSentEventParser {
     finish(): ServerSentEvent[] {
         const events: ServerSentEvent[] = [];
         if (this.#buffer.length > 0) {
-            this.#processLine(this.#buffer, events);
+            // A final lone CR is a line terminator, not part of the value.
+            const line = this.#buffer.endsWith('\r') ? this.#buffer.slice(0, -1) : this.#buffer;
+            this.#processLine(line, events);
             this.#buffer = '';
         }
         this.#emit(events);

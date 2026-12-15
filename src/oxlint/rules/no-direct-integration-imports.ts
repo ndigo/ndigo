@@ -3,7 +3,7 @@
  */
 import type { Context, ESTree } from '@oxlint/plugins';
 
-import { INTEGRATION_LAYER_MAP, INTEGRATION_LAYER_PACKAGES } from '../_constants.ts';
+import { INTEGRATION_LAYER_MAP } from '../_constants.ts';
 
 function getCurrentPackageName(filename: string): string | null {
     const match = /[\\/]packages[\\/]ndigo-([^\\/]+)[\\/]/u.exec(filename);
@@ -56,10 +56,7 @@ export const noDirectIntegrationImports = {
         const filename = context.filename ?? context.getFilename?.() ?? '';
         const currentPackageName = getCurrentPackageName(filename);
 
-        const isInsideIntegrationLayerPackage =
-            currentPackageName !== null && INTEGRATION_LAYER_PACKAGES.includes(currentPackageName);
-
-        if (isInsideIntegrationLayerPackage || isTestFile(filename)) {
+        if (isTestFile(filename)) {
             return {};
         }
 
@@ -72,6 +69,18 @@ export const noDirectIntegrationImports = {
 
             if (!match) {
                 return;
+            }
+
+            // Only the package(s) that own this specific library are exempt:
+            // being an integration layer for one dependency never licenses a
+            // direct import of another. `INTEGRATION_LAYER_MAP` is the single
+            // ownership list.
+            if (currentPackageName !== null) {
+                const owners = INTEGRATION_LAYER_MAP[match.library];
+                const ownerList = typeof owners === 'string' ? [owners] : owners;
+                if (ownerList.includes(currentPackageName)) {
+                    return;
+                }
             }
 
             context.report({

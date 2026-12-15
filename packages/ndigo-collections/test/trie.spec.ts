@@ -24,4 +24,27 @@ describe('Trie', () => {
         expect(t.has('foo')).toBe(false);
         expect(t.size).toBe(0);
     });
+
+    it('delete reports true when the word is a prefix of another', () => {
+        const t = new Trie<number>();
+        t.insert('foo', 1).insert('foobar', 2);
+
+        expect(t.delete('foo')).toBe(true);
+        expect(t.has('foo')).toBe(false);
+        expect(t.has('foobar')).toBe(true);
+        expect(t.size).toBe(1);
+        expect(t.delete('foo')).toBe(false);
+    });
+
+    it('delete handles astral characters like insert and search', () => {
+        const t = new Trie<number>();
+        t.insert('😀', 1).insert('😀x', 2);
+
+        expect(t.has('😀')).toBe(true);
+        expect(t.delete('😀')).toBe(true);
+        expect(t.has('😀')).toBe(false);
+        expect(t.has('😀x')).toBe(true);
+        expect(t.delete('😀x')).toBe(true);
+        expect(t.size).toBe(0);
+    });
 });

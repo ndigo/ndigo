@@ -92,6 +92,20 @@ describe('AbstractNameValueExpression implements Matchable<Route> (MTC-1)', () =
         expect(expression.matches(route)).toBe(expression.match(route));
     });
 
+    test('negates both !name=value and name!=value spellings', () => {
+        const route = { path: '/', method: 'GET', data: { lang: 'en' }, attributes: {} } as unknown as PathRoute;
+
+        const leading = new QueryParamExpression('!lang=en');
+        expect(leading.isNegated).toBe(true);
+        expect(leading.name).toBe('lang');
+        expect(leading.match(route)).toBe(false);
+
+        const trailing = new QueryParamExpression('lang!=en');
+        expect(trailing.isNegated).toBe(true);
+        expect(trailing.name).toBe('lang');
+        expect(trailing.match(route)).toBe(false);
+    });
+
     test('matches() reports non-matching routes like match()', () => {
         const expression = new QueryParamExpression('lang=en');
         const route = { path: '/', method: 'GET', data: { lang: 'de' }, attributes: {} } as unknown as PathRoute;

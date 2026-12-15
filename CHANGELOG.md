@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `@ndigo/ui`: indigo tonal ramp `--nd-palette-indigo-50`–`950` (OKLCH H270; step 700 is the brand indigo `#293896`), catalogued in `token-catalog.ts`.
 - Migration lifecycle depth (`@ndigo/orm-drizzle`, `ndigo db migrate`):
   targeted forward apply (`--to <version>` / `migrate(migrations, { to })` —
   stage a rollout, never a rollback), a **dry-run preview**
@@ -504,6 +505,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@ndigo/ui`: `--nd-color-info` moves to the teal family (`#54cec2` dark, `#007b71` light) so informational status sits 82° from the accent hue instead of 3.7–13.4°.
 - Public interceptor classes and their options types now state their pipeline
   (`<Concern><Pipeline>Interceptor`): the colliding `RetryInterceptor` became
   `RetryHTTPInterceptor` (`@ndigo/http`) and `RetryMethodInterceptor`
@@ -819,6 +821,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The Ndigo UI design system moved to its own project: `@ndigo/ui`,
+  `@ndigo/ui-web`, the copy-in registry, and the `20-ndigo-ui-lab` /
+  `22-ndigo-ui-storybook` apps. The framework keeps the UI integration
+  contract (`@ndigo/view-webcomponent`, `@ndigo/platform-web`, theme
+  negotiation, and the generic `ndigo ui` registry client) and ships no
+  components or design system; the agent-lab reference app is renumbered to
+  `apps/20-ndigo-agent-lab`. See
+  [UI Components & Integration](docs/guides/component-integration.md).
 - `@ndigo/proxy` is removed with no alias;
   `@ndigo/advice` replaces it. Selection moves to the rule, weaving defaults to
   shadow weaving, and annotation keys move to the declaring package's namespace
@@ -833,6 +843,160 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/orm`: batched relation loading keys children by the raw foreign-key
+  value, matching the per-entity path and the store's own identity (mixed
+  `1`/`'1'` ids no longer match in one path only, and object ids no longer
+  collapse to `[object Object]`); identity counters are seeded from manually
+  assigned numeric ids so a later generated id cannot overwrite an entity;
+  and the snapshot memoizes cloned `Date`/`RegExp`/`ArrayBuffer` values so
+  shared references survive a restore.
+- `@ndigo/auth-client`: `ClientAuthGuard` enforces `@authorizedScopes` and
+  treats a scope requirement as implying authentication, matching the server
+  guards; `AuthRouteMetadata` now carries `requiredScopes`.
+- `@ndigo/ui`: switching or removing a theme clears custom `--nd-*` tokens
+  too (the applied set is tracked; the catalogue alone missed them).
+- `@ndigo/view-ejs`: `EJSViewResolver` forwards an inline `template` option
+  instead of silently dropping it.
+- `@ndigo/content`: the TTL content source coalesces concurrent misses (no
+  stampede) and keys the cache unambiguously (a colon in the key no longer
+  collides with the language separator); a single-tag `Accept-Language`
+  carrying a `q` parameter is parsed; static content reads own keys only.
+- `@ndigo/inspect`: configuration origin probes the exact declared key first
+  (mirroring presence), and a null route source throws the same typed
+  `FrameworkError` a null mapping source does.
+- `@ndigo/http`: verb helpers no longer mutate the caller's init object;
+  `Retry-After` honors the HTTP-date form; the status interceptor rebuilds
+  from a clone so the original response stays readable; if-modified stores
+  canonical validator keys and skips error responses.
+- `@ndigo/view-webcomponent`: the identical-markup memo verifies the host
+  still holds the committed nodes (an external mutation re-commits), and
+  islands without a serialized model hydrate with a null model instead of
+  being skipped by a selector that made the null branch unreachable.
+- `@ndigo/locks`: the in-process driver sweeps expired leases instead of
+  accumulating one entry per lock key forever, and fencing tokens are
+  process-wide monotonic (a per-key counter could only stay safe by living
+  forever, which is the leak).
+- `@ndigo/scheduler`: when `maxRunTime` wins the race the lease stays with the
+  still-running task and is released on its settlement, so a successor fire
+  can no longer run concurrently with it.
+- `@ndigo/redis`: `RedisLockDriver.destroy()` settles every release and seals
+  the driver even when one fails, and closed-state rejections use
+  `IllegalStateError` consistently.
+- `@ndigo/jobs`: at most one heartbeat is in flight at a time, so a slow
+  backend cannot leave an older beat to land after the terminal transition.
+- `@ndigo/telemetry-web`: `shutdown()` disables the OTel globals, so a later
+  configure registers fresh providers instead of being silently ignored.
+- `@ndigo/management`: the process-global fallback metric snapshot source is
+  cleared when the context is destroyed.
+- `@ndigo/service`: a CRLF split across chunks no longer dispatches an SSE
+  event early, and `finish()` flushes a final lone CR without keeping it in
+  the value.
+- `@ndigo/telemetry`: a synchronous throw from a patched method ends its span,
+  and unchanged counter samples are skipped so polling `resolveAlerts()`
+  cannot shorten the rate window and report spikes.
+- `@ndigo/advice`: methods added after weaving stay bound to the target, so
+  `proxy.newMethod()` no longer breaks `#private` access.
+- `@ndigo/cache`: a failed cache-manager lookup warns in dev mode instead of
+  silently disabling caching.
+- `@ndigo/platform-node`: `HTTPServer` clears a rejected start promise so a
+  failed `listen()` is retryable, and `close()` disposes an adapter that never
+  started; session-cookie helpers append to `Set-Cookie` instead of replacing
+  other queued cookies; matrix parameters use a null-prototype map like query
+  parameters; static files take their extension from the basename only, and
+  directory listings apply the dotfile policy.
+- `@ndigo/platform-web`: the IndexedDB resource loader settles aborted
+  transactions (and closes a connection whose blocked open later succeeds);
+  retry-on-offline keeps a FIFO of pristine clones per method+url so concurrent
+  identical requests no longer overwrite each other; a disposed reconnect
+  trigger ignores new subscribers.
+- `@ndigo/orm-drizzle`: `DrizzleUnitOfWork.flush()` runs sequentially in
+  registration order and, with an optional `TransactionManager`, atomically;
+  `DrizzleDataSource.init()` provisions entities added in later calls; the
+  schema diff reports PK/UNIQUE/indexed/FK column drops as unsupported instead
+  of emitting migrations SQLite rejects; `findPage` converts `COUNT(*)` to a
+  number like `count()`.
+- `@ndigo/auth-server`: the multi-scheme guard validates the extracted
+  credential against the scheme that produced it, not every scheme's adapter;
+  JWT refresh re-grants the scopes snapshotted in the refresh token;
+  `InMemorySessionStore.rotate` refuses expired entries and keeps the old
+  session when the store is at capacity; and an unknown stored password scheme
+  yields the generic credentials denial instead of a 500.
+- `@ndigo/auth-core`: scrypt hashes enforce minimum salt and key lengths
+  (a degenerate stored hash reduced verification to a few bits) and the
+  encoder refuses costs its parser would reject; `DelegatingPasswordEncoder`
+  rejects prototype keys as scheme ids.
+- `@ndigo/auth-client`: refresh-token rotation keeps the original nonce
+  binding (the OIDC §12.2 check no longer disappears after the first
+  rotation), and an explicit `origins: null` attaches the token everywhere as
+  documented.
+- `@ndigo/socket`: rejecting `verifyCredentials`/`authorize` seams now fail
+  the session closed (ERROR + 1008) instead of escaping with the socket open;
+  an async `onMessage` resolving `false` suppresses fan-out; a failed fan-out
+  connect can be retried; and the STOMP status watcher is disposed on
+  disconnect.
+- `@ndigo/dispatcher`: an unregistered mapping no longer keeps dispatching
+  (the radix index and candidate bucket are pruned); `/` and `/*` reject a
+  second handler instead of silently overwriting; a copied execution chain
+  appends the interceptors it is given; `!name=value` negates like
+  `name!=value`; and re-registering a mapping replaces its path lookups
+  instead of duplicating them.
+- `@ndigo/router`: `afterCompletion` unwinds every interceptor whose
+  `preHandle` ran, including the one that rejected (its completion is the
+  documented redirect/cleanup hook); `RouteDefinition.url()`/`href()` reject
+  missing and unknown parameters and URL-encode values, as documented; and
+  partition routing prefers the longest matching mount prefix over a root
+  mount.
+- `@ndigo/view`: `ContentNegotiationManager` consults every structurally
+  admitted file-extension resolver, not only `MappingMediaTypeFileExtensionResolver`
+  subclasses.
+- `@ndigo/view-webcomponent`: delegated events fire inside the shadow root
+  (origin resolved from the composed path); `on(type, methodName)` resolves
+  the method at registration instead of crashing at dispatch; a render
+  resumed after `IframeViewTarget.destroy()` aborts instead of rebuilding the
+  target; `SelectorViewTargeter` declines hosts whose target cannot be
+  constructed; a same-tag child is reused only when it is model-aware; and
+  `@tagMapping` is idempotent per class with a descriptive conflict error.
+  Form-associated controls follow native dirty-value semantics: a `value`
+  attribute write does not clobber an assigned live value, and form reset
+  restores the default and clears that state.
+- `@ndigo/core`: `MediaType` comparison and equality now include the
+  structured-syntax suffix (`application/problem+json` no longer equals
+  `application/problem+xml`); `experimental` is derived from the `x-`
+  subtree instead of a condition that could never be true; `withCharset`
+  returns the interned instance in canonical parameter order, as documented.
+  `AnnotationHandle.has` reports declaration presence, so an annotation
+  defined with an `undefined` value is no longer reported absent.
+- `@ndigo/collections`: `Trie.delete` reports `true` for a word that is a
+  prefix of another and iterates code points like `insert`/`search`, so
+  astral keys are deletable; `BloomFilter` rejects non-finite `hashes`
+  (NaN made `has()` vacuously true); `CountMinSketch.withTargetError`
+  validates its rate and sizes the width for the expected load.
+- `@ndigo/http`: one `HTTPAware` contract (`setHttp`, the one the barrel
+  exports and `AsHTTPAware` implements) instead of a conflicting
+  `setHTTP` declaration.
+- `@ndigo/mcp`: the tool registry no longer mutates the dispatcher's shared
+  handler methods to install its resolver chain; response entities are
+  recognized by class rather than by `{ status, body }` keys; and tool body
+  arguments are merged/rebuilt so primitive and multiple body parameters
+  all bind.
+- `@ndigo/ai-sdk`: provider finish reasons map explicitly onto
+  `AIFinishReason` (`abort` → `interrupted`, `toolCall` → `tool-calls`)
+  instead of being cast through.
+- `@ndigo/http`: response bodies whose `Content-Type` carries parameters
+  (`application/json; charset=utf-8`) now use the matching default parser
+  instead of falling back to text; parser lookup strips the parameters while
+  preserving a structured-syntax suffix (`application/problem+json`).
+- `@ndigo/orm` / `@ndigo/orm-drizzle`: a nested transaction on a second data
+  source no longer joins the first data source's boundary and executes on its
+  connection; the async-context binding is scoped to its owning data source
+  (and manager for the in-memory implementation).
+- `@ndigo/platform-web`: `BrowserRouter` no longer pushes a duplicate history
+  entry on back/forward (`popstate`), so browser history stops ping-ponging.
+- `@ndigo/context`: a `@property` field keeps its initializer when the
+  property is absent instead of being overwritten with `undefined`.
+- Repo tooling: `internal/no-direct-integration-imports` exempts only the
+  package that owns an encapsulated library, so cross-integration direct
+  imports (`@ndigo/ai-sdk` → TOON, `@ndigo/signals` → `ai`) are reported.
 - `@ndigo/orm-drizzle`: the migration projector no longer emits
   `ALTER TABLE … ADD COLUMN … NOT NULL` without a default — SQLite rejects
   it ("NOT NULL requires a default other than NULL"), so the statement class

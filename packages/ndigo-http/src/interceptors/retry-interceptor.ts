@@ -213,9 +213,21 @@ export class RetryHTTPInterceptor implements ErrorAwareHTTPInterceptor, RequestA
         if (this.#config.retryHeader && responseError.headers) {
             const headerValue = responseError.headers.get(this.#config.retryHeader);
             if (headerValue !== null) {
-                const parsed = parseInt(headerValue, 10);
-                if (!isNaN(parsed) && parsed >= 1 && parsed <= 120) {
-                    bufferInterval = parsed;
+                // Retry-After is either delay-seconds or an HTTP-date
+                // (RFC 9110 §10.2.3); parseInt only understood the former.
+                const seconds = Number(headerValue);
+                if (Number.isFinite(seconds)) {
+                    if (seconds >= 1 && seconds <= 120) {
+                        bufferInterval = seconds;
+                    }
+                } else {
+                    const at = Date.parse(headerValue);
+                    if (!Number.isNaN(at)) {
+                        const waitSeconds = Math.ceil(Math.max(0, at - Date.now()) / 1000);
+                        if (waitSeconds >= 1 && waitSeconds <= 120) {
+                            bufferInterval = waitSeconds;
+                        }
+                    }
                 }
             }
         }

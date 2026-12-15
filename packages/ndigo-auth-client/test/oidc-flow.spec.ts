@@ -34,6 +34,8 @@ let refreshOverride: { status: number; body: unknown } | null = null;
 let refreshSub = '42';
 /** The `refresh_token` the refresh grant returns; null models a non-rotating provider. */
 let refreshTokenResponse: string | null = 'rt-rotated';
+/** When set, the refreshed ID token carries this nonce (nonce-retention control). */
+let refreshNonce: string | null = null;
 /** The alg the refreshed ID token is signed with. */
 let refreshAlg = 'RS256';
 /** Overrides the refreshed ID token's issuer (issuer-mismatch control). */
@@ -125,7 +127,12 @@ beforeAll(async () => {
                     res.end(JSON.stringify(refreshOverride.body));
                     return;
                 }
-                const refreshedSigning = new SignJWT({ sub: refreshSub, name: 'Flow User', roles: ['user'] })
+                const refreshedSigning = new SignJWT({
+                    sub: refreshSub,
+                    name: 'Flow User',
+                    roles: ['user'],
+                    ...(refreshNonce === null ? {} : { nonce: refreshNonce }),
+                })
                     .setProtectedHeader({ alg: refreshAlg })
                     .setIssuer(refreshIssuerOverride ?? issuer())
                     .setAudience('my-client')
@@ -526,6 +533,7 @@ describe('OIDCAdapter refresh-token grant', () => {
         refreshOverride = null;
         refreshSub = '42';
         refreshTokenResponse = 'rt-rotated';
+        refreshNonce = null;
         refreshAlg = 'RS256';
         refreshIssuerOverride = null;
         refreshRequests.length = 0;
@@ -568,6 +576,17 @@ describe('OIDCAdapter refresh-token grant', () => {
 
         const second = await adapter.refresh('rt-rotated');
         expect(second.principal?.id).toBe('42');
+    });
+
+    test('rotation keeps the original nonce binding for the next refresh', async () => {
+        const adapter = makeAdapter();
+        const refreshToken = await exchangeForRefreshToken(adapter);
+        await adapter.refresh(refreshToken);
+
+        // The rotated binding must still carry the authorization request's
+        // nonce; a mismatched ID-token nonce is rejected on the next refresh.
+        refreshNonce = 'attacker-nonce';
+        await expect(adapter.refresh('rt-rotated')).rejects.toMatchObject({ code: 'invalid_nonce' });
     });
 
     test('a non-rotating provider keeps the presented token redeemable', async () => {

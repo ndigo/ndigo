@@ -1,6 +1,6 @@
 # ndigo Decision Records (ADRs)
 
-Architecture Decision Records for the ndigo monorepo — **AD-01..AD-130**,
+Architecture Decision Records for the ndigo monorepo — **AD-01..AD-131**,
 contiguous. Every record captures a decision with its context, the evidence
 (plan, code, commits), the decided shape, consequences, and a revisit trigger.
 
@@ -104,14 +104,14 @@ contiguous. Every record captures a decision with its context, the evidence
 | **AD-85**  | 2026-11-01    | Accepted                     | [App scaffolding — `ndigo new` in-repo now, `create-ndigo-app` at publish](2026-11-01_AD85_APP_SCAFFOLDING.md)                                                                                                                 |
 | **AD-86**  | 2026-10-31    | Superseded in part           | [`packages/` is the consumer surface — repo-only lint rules live in root `src/`](2026-10-31_AD86_LINT_RULE_SURFACE.md)                                                                                                         |
 | **AD-87**  | 2026-11-01    | Accepted                     | [OpenFeature bridge — adopt the standard behind the `FlagEvaluator` SPI](2026-11-01_AD87_OPENFEATURE_BRIDGE.md)                                                                                                                |
-| **AD-88**  | 2026-11-03    | Accepted                     | [Project rename — ndigo → ndigo](2026-11-03_AD88_NDIGO_RENAME.md)                                                                                                                                                              |
+| **AD-88**  | 2026-11-03    | Accepted                     | [Project rename to ndigo (from the historic name)](2026-11-03_AD88_NDIGO_RENAME.md)                                                                                                                                            |
 | **AD-89**  | 2026-11-03    | Accepted                     | [Layer-boundary enforcement — derived ranks, not named tiers](2026-11-03_AD89_LAYER_BOUNDARIES.md)                                                                                                                             |
 | **AD-90**  | 2026-11-05    | Accepted                     | [Application lifecycle presets — entrypoint defaults, not configuration classes](2026-11-05_AD90_APPLICATION_LIFECYCLE_PRESETS.md)                                                                                             |
 | **AD-91**  | 2026-11-02    | Accepted                     | [The 1.0 API freeze — reviewed surface and accepted shapes](2026-11-02_AD91_1_0_API_FREEZE.md)                                                                                                                                 |
 | **AD-92**  | 2026-11-05    | Accepted                     | [`create-ndigo-app` — standalone scaffold ships at 1.0](2026-11-05_AD92_CREATE_NDIGO_APP_AT_1_0.md)                                                                                                                            |
 | **AD-93**  | 2026-11-05    | Accepted                     | [`packages/` stays consumer-only — the generator collection moves to `tools/`](2026-11-05_AD93_INTERNALIZE_GENERATORS.md)                                                                                                      |
 | **AD-94**  | 2026-11-06    | Accepted                     | [Error lineage — `IllegalStateError` for closed-state guards, `FrameworkError`/`ApplicationError` as the package bases](2026-11-06_AD94_ERROR_LINEAGE.md)                                                                      |
-| **AD-95**  | 2026-11-08    | Accepted                     | [ndigo-ui — an owned design system distributed as a code registry, superseding AD-69 D-1/D-5 and AD-71](2026-11-08_AD95_NDIGO_UI.md)                                                                                           |
+| **AD-95**  | 2026-11-08    | Superseded in part           | [ndigo-ui — an owned design system distributed as a code registry, superseding AD-69 D-1/D-5 and AD-71](2026-11-08_AD95_NDIGO_UI.md) — the design system's location by [AD-131](2026-12-13_AD131_NDIGO_UI_EXTRACTION.md)       |
 | **AD-96**  | 2026-11-10    | Accepted                     | [Agent and LLM integration — two audiences, one derived surface (consolidated)](2026-11-10_AD96_LLM_AGENT_INTEGRATION.md)                                                                                                      |
 | **AD-102** | 2026-11-10    | Accepted                     | [TOON as an opt-in representation — `@ndigo/view-toon`, the prompt encoder, AD-66 D-3 narrowed in part](2026-11-10_AD102_TOON_REPRESENTATION.md)                                                                               |
 | **AD-103** | 2026-11-11    | Accepted                     | [Validation-error stack capture — one stack per failure](2026-11-11_AD103_VALIDATION_ERROR_STACK_POLICY.md)                                                                                                                    |
@@ -142,6 +142,7 @@ contiguous. Every record captures a decision with its context, the evidence
 | **AD-128** | 2026-12-09    | Accepted                     | [Migration lifecycle — targeted forward apply, checksums, a SQLite-native lease, and a preview; no `down()`](2026-12-09_AD128_MIGRATION_LIFECYCLE.md)                                                                          |
 | **AD-129** | 2026-12-09    | Accepted                     | [Micro frontend postures — the Page model, island catalog, and runtime self-registration are deferred with recorded sketches](2026-12-09_AD129_MICRO_FRONTEND_POSTURES.md)                                                     |
 | **AD-130** | 2026-12-10    | Accepted                     | [Conventions split — a condensed map in Concepts, the Style Guide in Reference, and a permanent redirect](2026-12-10_AD130_CONVENTIONS_SPLIT.md)                                                                               |
+| **AD-131** | 2026-12-13    | Accepted                     | [ndigo-ui extraction — the design system moves to its own project; the framework focuses on UI integration](2026-12-13_AD131_NDIGO_UI_EXTRACTION.md)                                                                           |
 
 ## Archived ADRs
 

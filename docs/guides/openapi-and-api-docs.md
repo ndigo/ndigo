@@ -209,7 +209,8 @@ options, until it forwards them.)
   document to the ecosystem generators (openapi-generator, openapi-typescript).
 - **Response schemas** are not inferred (the framework keeps no return-type
   metadata); declare them with `@apiDocs({ responses })`, otherwise the
-  operation documents `200 OK`. The RFC 9457 `application/problem+json` error
+  operation documents `200 OK`. The
+  [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) `application/problem+json` error
   envelope as a `default` response is a recorded follow-up.
 - **Assets are local** — no CDN; Swagger UI is served from
   `swagger-ui-dist` with the platform's static-file machinery (ETag,
@@ -221,3 +222,4 @@ options, until it forwards them.)
 - [Authentication & Sessions](authentication-and-sessions.md) — guarding the docs endpoints
 - [`@ndigo/openapi`](../../packages/ndigo-openapi/README.md) — the generator surface
 - [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) — the document Ndigo generates
+- [JSON Schema](https://json-schema.org/) — the schema vocabulary behind the generated document

@@ -73,6 +73,15 @@ describe('InMemorySessionStore', () => {
         await expect(store.get(rotated.id)).resolves.toEqual({ ...record, issuedAt: expect.any(Number) });
     });
 
+    test('rotate refuses an expired session instead of resurrecting it', async () => {
+        const store = new InMemorySessionStore();
+        const id = await store.create(record, 20);
+        await delay(40);
+
+        await expect(store.rotate(id, record)).rejects.toThrow(/not found/i);
+        await expect(store.get(id)).resolves.toBeNull();
+    });
+
     test('rotate throws for an unknown id (fail closed)', async () => {
         const store = new InMemorySessionStore();
         await expect(store.rotate('nope', record)).rejects.toThrow(/not found/i);

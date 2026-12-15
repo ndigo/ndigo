@@ -45,12 +45,39 @@ interface LeaseRecord {
 }
 
 /**
- * Process-wide lease table (single-node truth) and per-key token counters.
+ * Process-wide lease table (single-node truth).
+ *
  * Module scope is deliberate: every in-process driver in the process shares
- * the same lock space, mirroring one node.
+ * the same lock space, mirroring one node. Expired leases are swept
+ * periodically so per-request lock keys do not accumulate for the process
+ * lifetime.
  */
 const LEASE_TABLE = new Map<string, LeaseRecord>();
-const TOKEN_COUNTERS = new Map<string, number>();
+/**
+ * Process-wide monotonic fencing counter.
+ *
+ * A per-key counter would have to live forever to stay safe (a reset could
+ * hand a stale handle's token to a future lease), which is the unbounded
+ * growth the sweep exists to avoid. One global counter keeps every token
+ * unique and monotonic per key while needing no per-key storage.
+ */
+let NEXT_TOKEN = 0;
+/** Acquisitions between expired-lease sweeps. */
+const SWEEP_INTERVAL = 256;
+let acquisitionsSinceSweep = 0;
+
+/**
+ * Drops every expired lease from {@link LEASE_TABLE}.
+ *
+ * @param now - The current epoch milliseconds.
+ */
+function sweepExpiredLeases(now: number): void {
+    for (const [key, lease] of LEASE_TABLE) {
+        if (lease.expiresAt <= now) {
+            LEASE_TABLE.delete(key);
+        }
+    }
+}
 
 /**
  * Validates a lease duration.
@@ -151,12 +178,18 @@ export class InProcessLockDriver implements LockDriver {
         }
         const lockKey = `${this.#prefix}:${key}`;
         const now = this.#clock();
-        const current = LEASE_TABLE.get(lockKey);
-        if (current !== undefined && current.expiresAt > now) {
-            return null; // held — non-blocking contract
+        if (++acquisitionsSinceSweep >= SWEEP_INTERVAL) {
+            acquisitionsSinceSweep = 0;
+            sweepExpiredLeases(now);
         }
-        const token = (TOKEN_COUNTERS.get(lockKey) ?? 0) + 1;
-        TOKEN_COUNTERS.set(lockKey, token);
+        const current = LEASE_TABLE.get(lockKey);
+        if (current !== undefined) {
+            if (current.expiresAt > now) {
+                return null; // held — non-blocking contract
+            }
+            LEASE_TABLE.delete(lockKey); // expired: drop it rather than overwrite
+        }
+        const token = ++NEXT_TOKEN;
         LEASE_TABLE.set(lockKey, { token, expiresAt: now + ttlMs });
         this.#acquired.set(lockKey, token);
         return this.#handle(lockKey, token, now + ttlMs);

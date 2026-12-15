@@ -241,6 +241,11 @@ export class IframeViewTarget implements DOMViewTarget, Destroyable {
             throw new IllegalStateError('Cannot prepare a destroyed IframeViewTarget.');
         }
         await this.#ensureLoaded();
+        // `destroy()` settles the pending load, so the render can resume after
+        // teardown; re-check before touching (or recreating) the inner target.
+        if (this.#destroyed) {
+            throw new IllegalStateError('Cannot prepare a destroyed IframeViewTarget.');
+        }
         this.#innerTarget().prepare(route);
     }
 
@@ -257,6 +262,11 @@ export class IframeViewTarget implements DOMViewTarget, Destroyable {
             throw new IllegalStateError('Cannot commit to a destroyed IframeViewTarget.');
         }
         await this.#ensureLoaded();
+        // See prepare(): destroy() resolves the pending load, so the resumed
+        // render must not rebuild the inner target it just tore down.
+        if (this.#destroyed) {
+            throw new IllegalStateError('Cannot commit to a destroyed IframeViewTarget.');
+        }
         this.#innerTarget().commit(output, model, route);
     }
 

@@ -48,6 +48,27 @@ class NoInternalsHost {
 class NoInternalsElement extends AsFormAssociated(NoInternalsHost as unknown as Constructable<HTMLElement>) {}
 
 describe('AsFormAssociated', () => {
+    test('a value attribute write does not clobber an assigned live value', () => {
+        const element = createRatingInput();
+
+        element.setAttribute('value', '5');
+        expect(element.value).toBe('5');
+
+        element.value = '9';
+        element.setAttribute('value', '7');
+
+        // Native dirty-value semantics: the attribute moves the default only.
+        expect(element.value).toBe('9');
+        expect(element.defaultValue).toBe('7');
+
+        element.formResetCallback();
+        expect(element.value).toBe('7');
+
+        // A reset clears the dirty state, so the next attribute write applies.
+        element.setAttribute('value', '3');
+        expect(element.value).toBe('3');
+    });
+
     test('marks the element form-associated via the static flag', () => {
         expect(RatingInputClass.formAssociated).toBe(true);
     });

@@ -52,14 +52,14 @@ body. A method with no `responseSchema` returns the raw `Response`.
 
 ## 2. Calls and arguments
 
-| Decorator     | Method             |
-| ------------- | ------------------ |
-| `@getCall`    | `GET`              |
-| `@postCall`   | `POST`             |
-| `@putCall`    | `PUT`              |
-| `@patchCall`  | `PATCH`            |
-| `@deleteCall` | `DELETE`           |
-| `@queryCall`  | `QUERY` (RFC 9889) |
+| Decorator     | Method                                                              |
+| ------------- | ------------------------------------------------------------------- |
+| `@getCall`    | `GET`                                                               |
+| `@postCall`   | `POST`                                                              |
+| `@putCall`    | `PUT`                                                               |
+| `@patchCall`  | `PATCH`                                                             |
+| `@deleteCall` | `DELETE`                                                            |
+| `@queryCall`  | `QUERY` ([RFC 10008](https://www.rfc-editor.org/rfc/rfc10008.html)) |
 
 Path slots (`:id`) are filled from the method arguments in order. For
 body-carrying methods, the first object argument becomes the JSON request body:
@@ -177,3 +177,4 @@ caching compose around the service call. `ServiceExecutionChain` and the
 - [Signals & Islands](signals-and-islands.md) — `streamToSignal` over an SSE call
 - [`@ndigo/service`](../../packages/ndigo-service/README.md) — the full client/stream surface
 - [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island) — SSE → signals in a real app
+- [WHATWG HTML: Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html) — the wire format

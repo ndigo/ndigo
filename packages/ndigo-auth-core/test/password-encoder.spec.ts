@@ -83,6 +83,20 @@ describe('ScryptPasswordEncoder', () => {
         expect(() => encoder.verify('pw', '$ln=17$salt$hash')).toThrow(UnknownPasswordSchemeError);
     });
 
+    test('rejects degenerate stored hashes (tiny salt or key)', () => {
+        const encoder = freshScrypt();
+        // A 1-byte key would reduce verification to an 8-bit check.
+        expect(() => encoder.verify('pw', '$ln=10,r=8,p=1$c2FsdHNhbHQ$AA')).toThrow(UnknownPasswordSchemeError);
+        // A zero-byte salt carries no entropy.
+        expect(() => encoder.verify('pw', `$ln=10,r=8,p=1$AA$${'A'.repeat(43)}`)).toThrow(UnknownPasswordSchemeError);
+    });
+
+    test('constructor rejects costs the parser would refuse', () => {
+        expect(() => freshScrypt({ ln: 19 })).toThrow(RangeError);
+        expect(() => freshScrypt({ keyLength: 8 })).toThrow(RangeError);
+        expect(() => new ScryptPasswordEncoder({ saltBytes: 4 })).toThrow(RangeError);
+    });
+
     test('invalid option values fail loud', () => {
         expect(() => new ScryptPasswordEncoder({ ln: 0 })).toThrow(RangeError);
         expect(() => new ScryptPasswordEncoder({ r: -1 })).toThrow(RangeError);
@@ -127,6 +141,14 @@ describe('DelegatingPasswordEncoder', () => {
         const encoder = delegating();
         expect(() => encoder.verify('pw', 'plaintext')).toThrow(UnknownPasswordSchemeError);
         expect(() => encoder.verify('pw', '')).toThrow(UnknownPasswordSchemeError);
+    });
+
+    test('rejects prototype keys as scheme ids', () => {
+        const encoder = delegating();
+        expect(() => encoder.verify('pw', '{constructor}whatever')).toThrow(UnknownPasswordSchemeError);
+        expect(() => new DelegatingPasswordEncoder({ scrypt: freshScrypt() }, 'toString')).toThrow(
+            UnknownPasswordSchemeError
+        );
     });
 
     test('needsRehash is false for a fresh hash under the default scheme', () => {

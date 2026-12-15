@@ -184,7 +184,9 @@ function renderPorts(apps) {
     const rows = [...apps]
         .sort((a, b) => a.port - b.port)
         .map((app) => [portLabel(app), `\`${app.dir}\`` + (app.portNote ? ` (${app.portNote})` : '')]);
-    rows.push(['4000–4200', 'dedicated `pnpm apps:smoke` probe ports (never reused as dev ports)']);
+    // Covers every probe port registered in scripts/apps-smoke.mjs (highest
+    // currently 4210); keep the two in sync when adding an app.
+    rows.push(['4000–4220', 'dedicated `pnpm apps:smoke` probe ports (never reused as dev ports)']);
     return renderTable(header, rows);
 }
 

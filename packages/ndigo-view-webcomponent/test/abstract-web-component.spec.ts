@@ -18,6 +18,61 @@ class DeclarativeShadowHost extends AbstractWebComponent {
 }
 customElements.define('declarative-host', DeclarativeShadowHost);
 
+class EventHost extends AbstractWebComponent {
+    static get observedAttributes() {
+        return [];
+    }
+
+    seen: string[] = [];
+
+    render(): void {}
+
+    acquire(init?: ShadowRootInit): ShadowRoot {
+        return this.ensureShadowRoot(init);
+    }
+
+    handleInner(event: Event): void {
+        // event.target is retargeted to the host: the real origin is only in
+        // the composed path.
+        this.seen.push((event.composedPath()[0] as Element).className);
+    }
+
+    handleName(detail: unknown): void {
+        this.seen.push(String(detail));
+    }
+}
+customElements.define('event-host', EventHost);
+
+describe('AbstractWebComponent event binding', () => {
+    test('delegated events fire for elements inside the shadow root', () => {
+        const element = document.createElement('event-host') as EventHost;
+        document.body.appendChild(element);
+        const root = element.acquire();
+        root.innerHTML = '<button class="btn">go</button>';
+        element.bindEvents({ 'click .btn': 'handleInner' });
+
+        root.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+
+        expect(element.seen).toEqual(['btn']);
+        element.remove();
+    });
+
+    test('method-name listeners resolve at registration', () => {
+        const element = document.createElement('event-host') as EventHost;
+        element.on('custom', 'handleName');
+
+        element.emit('custom', 'payload');
+
+        expect(element.seen).toEqual(['payload']);
+    });
+
+    test('an unknown method name fails fast', () => {
+        const element = document.createElement('event-host') as EventHost;
+
+        expect(() => element.on('custom', 'missingMethod')).toThrow(TypeError);
+    });
+});
+
 describe('AbstractWebComponent.ensureShadowRoot', () => {
     test('attaches an open shadow root when none exists', () => {
         const element = document.createElement('declarative-host') as DeclarativeShadowHost;

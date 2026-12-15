@@ -53,6 +53,8 @@ describe('HeaderHTTPInterceptor', () => {
 
         const result = await interceptor.preRequest(originalRequest, mockHTTP);
 
+        // Nothing to add: the fast path returns the same Request, no clones.
+        expect(result).toBe(originalRequest);
         expect(result.headers.get('X-CSRF-Token')).toBeNull();
         expect(result.headers.get('X-Channel-ID')).toBeNull();
         expect(result.headers.get('X-Request-ID')).toBeNull();

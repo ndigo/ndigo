@@ -166,10 +166,9 @@ export class RadixTree<V> implements Serializable {
      * Splits a path into segments using single-pass manual scan, removing leading slash and filtering empty strings.
      *
      * @param path - The path to split.
-     * @param starts - Optional collector receiving each segment's start offset.
      * @returns An array of path segments.
      */
-    #splitPath(path: string, starts?: number[]): string[] {
+    #splitPath(path: string): string[] {
         const segments: string[] = [];
         let start = path.charCodeAt(0) === 47 /* '/' */ ? 1 : 0;
         const len = path.length;
@@ -177,12 +176,29 @@ export class RadixTree<V> implements Serializable {
             if (i === len || path.charCodeAt(i) === 47) {
                 if (i > start) {
                     segments.push(path.slice(start, i));
-                    starts?.push(start);
                 }
                 start = i + 1;
             }
         }
         return segments;
+    }
+
+    /**
+     * Start offset of a segment in the original path, computed on demand so a
+     * lookup without greedy children never materializes the offsets array.
+     *
+     * @param path - The original path.
+     * @param segments - The path's non-empty segments.
+     * @param index - The segment index.
+     * @returns The character offset where the segment starts.
+     */
+    #segmentStart(path: string, segments: string[], index: number): number {
+        let offset = path.charCodeAt(0) === 47 /* '/' */ ? 1 : 0;
+        for (let current = 0; current < index; current++) {
+            offset += segments[current].length;
+            while (offset < path.length && path.charCodeAt(offset) === 47 /* '/' */) offset++;
+        }
+        return offset;
     }
 
     /**
@@ -313,6 +329,9 @@ export class RadixTree<V> implements Serializable {
      * masking a surviving sibling on a deeper dead-end.
      */
     #firstGreedy(node: RadixNode<V>): RadixNode<V> | null {
+        if (node.greedyChildren.size === 0) {
+            return null;
+        }
         let fallback: RadixNode<V> | null = null;
         for (const child of node.greedyChildren.values()) {
             if (child.value !== null) {
@@ -336,9 +355,8 @@ export class RadixTree<V> implements Serializable {
      * @returns A match object if found, otherwise null.
      */
     lookup(path: string): RadixMatch<V> | null {
-        const starts: number[] = [];
-        const segments = this.#splitPath(path, starts);
-        return this.#match(this.#root, path, segments, starts, 0, null, null);
+        const segments = this.#splitPath(path);
+        return this.#match(this.#root, path, segments, 0, null, null);
     }
 
     /**
@@ -355,13 +373,10 @@ export class RadixTree<V> implements Serializable {
         node: RadixNode<V>,
         path: string,
         segments: string[],
-        starts: number[],
         index: number,
         params: Record<string, string> | null,
         greedy: GreedyCandidate<V> | null
     ): RadixMatch<V> | null {
-        const segmentStart = index < starts.length ? starts[index] : path.length;
-
         if (index === segments.length) {
             if (node.value !== null && node.pattern !== null) {
                 return { value: node.value, params, pattern: node.pattern };
@@ -369,18 +384,16 @@ export class RadixTree<V> implements Serializable {
             // A node's own zero-segment greedy (`/static/{*file}` vs `/static`)
             // takes precedence over any recorded fallback; once one is present
             // its result is final (matching the single-child semantics).
-            let terminalGreedy = false;
-            for (const greedyChild of node.greedyChildren.values()) {
-                terminalGreedy = true;
-                const match = this.#takeGreedy(
-                    { node: greedyChild, restStart: segmentStart, params: params === null ? null : { ...params } },
-                    path
-                );
-                if (match !== null) {
-                    return match;
+            if (node.greedyChildren.size > 0) {
+                for (const greedyChild of node.greedyChildren.values()) {
+                    const match = this.#takeGreedy(
+                        { node: greedyChild, restStart: path.length, params: params === null ? null : { ...params } },
+                        path
+                    );
+                    if (match !== null) {
+                        return match;
+                    }
                 }
-            }
-            if (terminalGreedy) {
                 return null;
             }
             return greedy === null ? null : this.#takeGreedy(greedy, path);
@@ -391,7 +404,11 @@ export class RadixTree<V> implements Serializable {
         const descendGreedy: GreedyCandidate<V> | null =
             firstGreedyChild === null
                 ? greedy
-                : { node: firstGreedyChild, restStart: segmentStart, params: params === null ? null : { ...params } };
+                : {
+                      node: firstGreedyChild,
+                      restStart: this.#segmentStart(path, segments, index),
+                      params: params === null ? null : { ...params },
+                  };
 
         // Strict per-node kind precedence: the most specific kind present wins
         // and its result is final. Distinct registrations within a kind —
@@ -399,14 +416,14 @@ export class RadixTree<V> implements Serializable {
         // registration order until one yields a match.
         const staticChild = node.staticChildren.get(segment);
         if (staticChild !== undefined) {
-            return this.#match(staticChild, path, segments, starts, index + 1, params, descendGreedy);
+            return this.#match(staticChild, path, segments, index + 1, params, descendGreedy);
         }
 
         if (node.paramChildren.size > 0) {
             for (const paramChild of node.paramChildren.values()) {
                 const nextParams: Record<string, string> = params === null ? {} : { ...params };
                 nextParams[paramChild.label] = segment;
-                const match = this.#match(paramChild, path, segments, starts, index + 1, nextParams, descendGreedy);
+                const match = this.#match(paramChild, path, segments, index + 1, nextParams, descendGreedy);
                 if (match !== null) {
                     return match;
                 }
@@ -415,24 +432,23 @@ export class RadixTree<V> implements Serializable {
         }
 
         if (node.wildcardChild !== null) {
-            return this.#match(node.wildcardChild, path, segments, starts, index + 1, params, descendGreedy);
+            return this.#match(node.wildcardChild, path, segments, index + 1, params, descendGreedy);
         }
 
         // This node's own greedy children take precedence over the recorded
         // fallback; once one exists its (possibly null) result is final, so a
         // deleted greedy route does not silently defer to an ancestor's `**`.
-        let ownGreedy = false;
-        for (const greedyChild of node.greedyChildren.values()) {
-            ownGreedy = true;
-            const match = this.#takeGreedy(
-                { node: greedyChild, restStart: segmentStart, params: params === null ? null : { ...params } },
-                path
-            );
-            if (match !== null) {
-                return match;
+        if (node.greedyChildren.size > 0) {
+            const restStart = this.#segmentStart(path, segments, index);
+            for (const greedyChild of node.greedyChildren.values()) {
+                const match = this.#takeGreedy(
+                    { node: greedyChild, restStart, params: params === null ? null : { ...params } },
+                    path
+                );
+                if (match !== null) {
+                    return match;
+                }
             }
-        }
-        if (ownGreedy) {
             return null;
         }
 
@@ -447,7 +463,11 @@ export class RadixTree<V> implements Serializable {
      */
     #takeGreedy(candidate: GreedyCandidate<V>, path: string): RadixMatch<V> | null {
         let captured = candidate.params;
-        const rest = path.slice(candidate.restStart).replace(/\/+$/, '');
+        // Trim trailing slashes by index, then slice once: the previous
+        // slice+regex allocated a substring and ran a regexp per greedy match.
+        let end = path.length;
+        while (end > candidate.restStart && path.charCodeAt(end - 1) === 47 /* '/' */) end--;
+        const rest = path.slice(candidate.restStart, end);
         if (candidate.node.label !== '') {
             if (captured === null) {
                 captured = {};

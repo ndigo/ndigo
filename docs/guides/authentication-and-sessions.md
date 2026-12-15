@@ -315,7 +315,7 @@ Rules:
   non-trusted valid IP wins — so a client's spoofed leftmost values can
   never win.
 - Malformed config (hostnames, ports, bad prefixes) **fails at startup**,
-  not silently; RFC 7239 `Forwarded` and `X-Forwarded-Proto`/`-Host`
+  not silently; [RFC 7239](https://www.rfc-editor.org/rfc/rfc7239.html) `Forwarded` and `X-Forwarded-Proto`/`-Host`
   rewriting remain deferrals.
 - Everything reading `remoteAddress` benefits automatically: rate limiting
   keys per resolved client instead of collapsing into one proxy bucket.
@@ -335,3 +335,4 @@ tokens). None blocks the 1.0 credential + session story.
 - [Security Hardening](security-hardening.md) — CORS, CSRF, headers, and rate limits
 - [Browser Authentication & OIDC](browser-authentication-and-oidc.md) — the browser client and OIDC flow
 - [apps/18-ndigo-auth-playground](https://github.com/ndigo/ndigo/tree/main/apps/18-ndigo-auth-playground) — the runnable auth matrix
+- [RFC 7519 — JSON Web Token (JWT)](https://www.rfc-editor.org/rfc/rfc7519) — the token format issued, refreshed, and revoked here

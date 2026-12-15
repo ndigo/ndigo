@@ -3,7 +3,7 @@
  */
 import { readdir, realpath, stat } from 'node:fs/promises';
 import { sep, resolve, isAbsolute } from 'node:path';
-import { MediaTypes, stringComparator } from '@ndigo/core';
+import { BoundedCache, MediaTypes, stringComparator } from '@ndigo/core';
 import {
     COMPRESSIBLE_EXTENSIONS,
     MIME_BY_EXTENSION,
@@ -53,6 +53,12 @@ export class StaticResourceResolver {
 
     #base: string | null = null;
     readonly #rawBase: string;
+    /**
+     * realpath results keyed by target + identity stamp. Static serving hits
+     * the same handful of paths per request, and realpath resolves every
+     * path component while stat is a single syscall.
+     */
+    readonly #realPaths = new BoundedCache<string, string>({ maxSize: 1_024, policy: 'lru' });
 
     /**
      * @param basePath - The directory to serve files from. Canonicalized on
@@ -70,6 +76,26 @@ export class StaticResourceResolver {
     async base(): Promise<string> {
         this.#base ??= await realpath(this.#rawBase);
         return this.#base;
+    }
+
+    /**
+     * Canonicalizes a path, reusing a cached result for the same target.
+     * Static roots are deployment artifacts: a retargeted symlink or replaced
+     * file keeps the cached canonical path until LRU eviction or restart.
+     * Containment is re-checked by the caller on every result, so a stale
+     * entry can never widen the served root.
+     *
+     * @param target - The path to canonicalize.
+     * @returns The canonical path.
+     */
+    async #realPath(target: string): Promise<string> {
+        const cached = this.#realPaths.get(target);
+        if (cached !== undefined) {
+            return cached;
+        }
+        const real = await realpath(target);
+        this.#realPaths.set(target, real);
+        return real;
     }
 
     /**
@@ -121,7 +147,7 @@ export class StaticResourceResolver {
             // Resolve symlinks; the real path must remain inside the base.
             let real: string;
             try {
-                real = await realpath(candidate);
+                real = await this.#realPath(candidate);
             } catch {
                 return { kind: 'not-found' };
             }
@@ -155,7 +181,12 @@ export class StaticResourceResolver {
         stats: { size: number; mtimeMs: number },
         options?: StaticResolveOptions
     ): Promise<StaticResourceResult> {
-        const extension = real.slice(real.lastIndexOf('.')).toLowerCase();
+        // From the basename: a dot in a parent directory must not count, and a
+        // dotless file has no extension at all (`lastIndexOf` on the whole
+        // path yielded its last character).
+        const basename = real.slice(real.lastIndexOf('/') + 1);
+        const dot = basename.lastIndexOf('.');
+        const extension = dot === -1 ? '' : basename.slice(dot).toLowerCase();
         const mediaType = MIME_BY_EXTENSION[extension];
         if (!mediaType) {
             // Serving unknown types risks content-type confusion; deny.
@@ -219,7 +250,7 @@ export class StaticResourceResolver {
         const variantPath = `${real}.${encoding === 'br' ? 'br' : 'gz'}`;
         let resolved: string;
         try {
-            resolved = await realpath(variantPath);
+            resolved = await this.#realPath(variantPath);
         } catch {
             // Missing variant (or a broken symlink): nothing to serve.
             return null;
@@ -262,18 +293,27 @@ export class StaticResourceResolver {
             }
         }
         if (options?.listDirectories) {
-            return this._listing(real, relative);
+            return this._listing(real, relative, options);
         }
         return { kind: 'not-found' };
     }
 
     /** Generates an HTML directory listing — names escaped, hrefs relative. */
-    private async _listing(real: string, relative: string): Promise<StaticResourceResult> {
+    private async _listing(
+        real: string,
+        relative: string,
+        options?: StaticResolveOptions
+    ): Promise<StaticResourceResult> {
         let names: string[];
         try {
             names = await readdir(real);
         } catch {
             return { kind: 'internal-error' };
+        }
+        // The same dotfile policy as resolution: a listing must not disclose
+        // (or link to) entries the resolver refuses to serve.
+        if (!options?.serveDotfiles) {
+            names = names.filter((name) => !isDotfilePath(name));
         }
         names.sort(stringComparator.compare);
         const displayPath = `/${relative}`;

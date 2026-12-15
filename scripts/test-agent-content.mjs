@@ -25,12 +25,12 @@ import { readSkills } from '../tools/agent-content/_skills.mjs';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
 /** Creates a throwaway skills tree with one probe skill. */
-function fixtureSkills(packageLine, compatibilityLine = 'compatibility: ">=0.0.1 <0.1.0"') {
+function fixtureSkills(packageLine, compatibilityLine = 'compatibility: ">=0.0.1 <0.1.0"', id = 'ndigo-probe') {
     const root = mkdtempSync(join(tmpdir(), 'ndigo-skills-'));
-    mkdirSync(join(root, 'probe-skill'));
+    mkdirSync(join(root, id));
     const frontmatter = [
         '---',
-        'name: probe-skill',
+        `name: ${id}`,
         'description: Probe skill.',
         compatibilityLine,
         packageLine,
@@ -39,15 +39,39 @@ function fixtureSkills(packageLine, compatibilityLine = 'compatibility: ">=0.0.1
         '# Probe',
         '',
     ].join('\n');
-    writeFileSync(join(root, 'probe-skill', 'SKILL.md'), frontmatter, 'utf8');
+    writeFileSync(join(root, id, 'SKILL.md'), frontmatter, 'utf8');
     return root;
 }
 
+void test('a skill directory outside ndigo-<name> is rejected', () => {
+    const root = fixtureSkills('', undefined, 'probe-skill');
+    try {
+        assert.throws(() => readSkills(root), /skill id must match/u);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+void test('the 120-line budget counts physical lines', () => {
+    const root = fixtureSkills('');
+    try {
+        const file = join(root, 'ndigo-probe', 'SKILL.md');
+        const text = readFileSync(file, 'utf8');
+        const current = text.split('\n').length - 1;
+        writeFileSync(file, `${text}${'line\n'.repeat(120 - current)}`, 'utf8');
+        assert.equal(readSkills(root).length, 1);
+        writeFileSync(file, `${text}${'line\n'.repeat(121 - current)}`, 'utf8');
+        assert.throws(() => readSkills(root), /at or below 120/u);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
 void test('a quoted package frontmatter field is accepted and returned', () => {
-    const root = fixtureSkills('package: "@ndigo/ui"');
+    const root = fixtureSkills('package: "@ndigo/core"');
     try {
         const [skill] = readSkills(root);
-        assert.equal(skill.package, '@ndigo/ui');
+        assert.equal(skill.package, '@ndigo/core');
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
@@ -64,7 +88,7 @@ void test('a missing package frontmatter field stays undefined', () => {
 });
 
 void test('a package frontmatter field outside @ndigo/<name> is rejected', () => {
-    const root = fixtureSkills('package: ndigo-ui');
+    const root = fixtureSkills('package: plain-name');
     try {
         assert.throws(() => readSkills(root), /expected @ndigo\/<lower-case-name>/u);
     } finally {
@@ -269,20 +293,4 @@ void test('a direct dependency exposes the installed llms.txt through node_modul
     const text = readFileSync(index, 'utf8');
     assert.ok(text.length > 0);
     assert.match(text, /@ndigo\/core/u);
-});
-
-void test('a direct dependency exposes the packaged skill fallback through node_modules', () => {
-    const skill = join(
-        ROOT,
-        'apps',
-        '20-ndigo-ui-lab',
-        'node_modules',
-        '@ndigo',
-        'ui',
-        'skills',
-        'ndigo-ui',
-        'SKILL.md'
-    );
-    assert.ok(existsSync(skill), `expected ${skill}; run pnpm install and pnpm agent-content:build`);
-    assert.match(readFileSync(skill, 'utf8'), /name: ndigo-ui/u);
 });

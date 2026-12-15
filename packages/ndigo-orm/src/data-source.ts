@@ -265,11 +265,17 @@ function cloneStoredValue<T>(value: T, seen: Map<object, unknown>): T {
     }
 
     if (value instanceof Date) {
-        return new Date(value.getTime()) as T;
+        // Memoized like every other clone: the doc promises shared
+        // references survive a snapshot/restore round trip.
+        const clone = new Date(value.getTime()) as T;
+        seen.set(value, clone);
+        return clone;
     }
 
     if (value instanceof RegExp || value instanceof ArrayBuffer || ArrayBuffer.isView(value)) {
-        return structuredClone(value) as T;
+        const clone = structuredClone(value) as T;
+        seen.set(value, clone);
+        return clone;
     }
 
     if (Array.isArray(value)) {

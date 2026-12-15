@@ -146,34 +146,42 @@ export class CounterRateResolver {
         const currentValues = new Map<string, number>();
 
         for (const feature of this.#aggregator.featureNames) {
-            const featureMetrics = this.#aggregator.getFeatureMetrics(feature);
+            const counters = this.#aggregator.getCounterValues(feature);
 
-            if (!featureMetrics) {
+            if (!counters) {
                 continue;
             }
 
-            for (const [counterKey, value] of featureMetrics.counters.entries()) {
+            for (const [counterKey, value] of counters.entries()) {
                 currentValues.set(this.#toStorageKey(feature, counterKey), value);
             }
         }
 
-        this.#sampleHistory.push({ timestamp: now, values: currentValues });
+        // Skip a sample whose counter values are unchanged since the previous
+        // one: it adds no rate information but does shorten the window, so a
+        // host polling resolve()/resolveAlerts() twice per scrape would report
+        // spurious spikes.
+        const lastSample =
+            this.#sampleHistory.length > 0 ? this.#sampleHistory.get(this.#sampleHistory.length - 1) : undefined;
+        if (lastSample === undefined || !sameValues(lastSample.values, currentValues)) {
+            this.#sampleHistory.push({ timestamp: now, values: currentValues });
 
-        if (this.#sampleHistory.length > this.#windowSize + 1) {
-            this.#sampleHistory.shift();
+            if (this.#sampleHistory.length > this.#windowSize + 1) {
+                this.#sampleHistory.shift();
+            }
         }
 
         const snapshots: CounterRateSnapshot[] = [];
 
         if (this.#sampleHistory.length < 2) {
             for (const feature of this.#aggregator.featureNames) {
-                const featureMetrics = this.#aggregator.getFeatureMetrics(feature);
+                const counters = this.#aggregator.getCounterValues(feature);
 
-                if (!featureMetrics) {
+                if (!counters) {
                     continue;
                 }
 
-                for (const counterKey of featureMetrics.counters.keys()) {
+                for (const counterKey of counters.keys()) {
                     snapshots.push({
                         counterKey,
                         feature,
@@ -191,13 +199,13 @@ export class CounterRateResolver {
         const elapsedSeconds = elapsedMilliseconds > 0 ? elapsedMilliseconds / 1000 : 0;
 
         for (const feature of this.#aggregator.featureNames) {
-            const featureMetrics = this.#aggregator.getFeatureMetrics(feature);
+            const counters = this.#aggregator.getCounterValues(feature);
 
-            if (!featureMetrics) {
+            if (!counters) {
                 continue;
             }
 
-            for (const counterKey of featureMetrics.counters.keys()) {
+            for (const counterKey of counters.keys()) {
                 const storageKey = this.#toStorageKey(feature, counterKey);
                 const currentValue = currentSample.values.get(storageKey) ?? 0;
                 const oldestValue = oldestSample.values.get(storageKey) ?? currentValue;
@@ -257,4 +265,23 @@ export class CounterRateResolver {
     #toStorageKey(feature: string, counterKey: string): string {
         return `${feature}::${counterKey}`;
     }
+}
+
+/**
+ * Whether two counter samples hold the same keys and values.
+ *
+ * @param left - The previous sample.
+ * @param right - The current sample.
+ * @returns `true` when nothing changed between them.
+ */
+function sameValues(left: Map<string, number>, right: Map<string, number>): boolean {
+    if (left.size !== right.size) {
+        return false;
+    }
+    for (const [key, value] of right) {
+        if (left.get(key) !== value) {
+            return false;
+        }
+    }
+    return true;
 }

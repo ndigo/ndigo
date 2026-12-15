@@ -243,13 +243,17 @@ function joinWithinRoot(base, target) {
 
 for (const file of files) {
     const raw = readFileSync(file, 'utf8');
-    const text = withoutCodeFences(raw);
+    // Mask inline code too (same length, so reported offsets stay accurate):
+    // a link written as an example inside backticks is not a real link.
+    const text = withoutCodeFences(raw).replace(/`[^`]*`/g, (span) => ' '.repeat(span.length));
     // Headings are matched against the raw text: legacy docs contain
     // unbalanced fences (session logs), so a heading inside one is still a
     // real anchor target; link extraction stays fence-stripped to avoid
     // code-sample false positives.
     const ownSlugs = headingSlugs(raw);
-    const linkRe = /\[[^\]]*\]\(([^)]+)\)/g;
+    // One level of balanced parentheses inside the target: a bare `[^)]+`
+    // truncates `[x](docs/foo_(bar).md)` at the first `)`.
+    const linkRe = /\[[^\]]*\]\(((?:[^()]|\([^()]*\))+)\)/g;
     for (const m of text.matchAll(linkRe)) {
         let target = m[1].trim();
         // Strip optional title

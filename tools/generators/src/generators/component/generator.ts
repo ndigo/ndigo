@@ -42,5 +42,17 @@ export default async function componentGenerator(tree: Tree, schema: ComponentGe
         tmpl: '',
     });
 
+    // The generated spec imports from the package barrel, so the component
+    // must be exported there or the scaffold fails its own test.
+    const indexPath = `${projectRoot}/src/index.ts`;
+    if (!tree.exists(indexPath)) {
+        throw new Error(`Package barrel not found: ${indexPath}`);
+    }
+    const barrel = tree.read(indexPath, 'utf-8') ?? '';
+    const exportLine = `export * from './${name}';`;
+    if (!barrel.split('\n').some((line) => line.trim() === exportLine)) {
+        tree.write(indexPath, `${barrel.trimEnd()}\n${exportLine}\n`);
+    }
+
     await formatFiles(tree);
 }

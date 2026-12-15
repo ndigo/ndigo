@@ -75,7 +75,9 @@ export class AuthHeaderHTTPInterceptor implements RequestAwareHTTPInterceptor {
      */
     constructor(session: AuthSession, options: AuthHeaderHTTPInterceptorOptions = {}) {
         this.#session = session;
-        this.#origins = options.origins === undefined ? null : new Set(options.origins);
+        // `origins: null` is the documented default ("attach everywhere"), so
+        // it must behave like omitting the option, not like an empty allowlist.
+        this.#origins = options.origins === undefined || options.origins === null ? null : new Set(options.origins);
     }
 
     /**

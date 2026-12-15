@@ -212,6 +212,11 @@ A target is stateful — `DOMElementViewTarget` holds event listeners and a
   context — including targets created later, because `SelectorViewTargeter`
   stores it and applies it at creation.
 
+`DOMElementViewTarget` also treats `commit` as idempotent: listeners are bound
+once per event map/context (a commit does not rebind them), and consecutive
+identical markup commits are no-ops backed by a bounded parsed-markup cache.
+Explicit `setEventMap`/`setApplicationContext` calls always re-bind.
+
 ## 6. Platform defaults and configuration
 
 | Layer                                       | Default chain            | Fallback when no targeter matches                      |

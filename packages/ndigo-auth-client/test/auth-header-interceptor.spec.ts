@@ -92,6 +92,14 @@ describe('AuthHeaderHTTPInterceptor', () => {
             expect(result).toBeUndefined();
         });
 
+        test('an explicit null allowlist keeps injecting everywhere', async () => {
+            const interceptor = new AuthHeaderHTTPInterceptor(authenticatedSession(), { origins: null });
+
+            const result = await interceptor.preRequest(new Request('https://api.example.com/me'), new HTTP());
+
+            expect((result as Request).headers.get('Authorization')).toBe('Bearer session-token');
+        });
+
         test('a non-configured interceptor keeps injecting everywhere (existing contract)', async () => {
             const interceptor = new AuthHeaderHTTPInterceptor(authenticatedSession());
 

@@ -196,6 +196,9 @@ export class PathRoute implements Route<Record<string, string>>, Serializable, M
 
     [n: number]: RouteSegment;
 
+    /** Number of path segments, fixed at construction. */
+    readonly #length: number;
+
     /** The query/matrix data. */
     readonly data!: JSONObject;
     /** The raw query string. */
@@ -218,12 +221,7 @@ export class PathRoute implements Route<Record<string, string>>, Serializable, M
      * @returns The number of route segments.
      */
     get length(): number {
-        return (
-            Object.keys(this).reduce((maxIndex: number, key: string) => {
-                const index = key === '' ? NaN : Number(key);
-                return !Number.isNaN(index) && index > maxIndex ? index : maxIndex;
-            }, -1) + 1
-        );
+        return this.#length;
     }
 
     /**
@@ -264,6 +262,7 @@ export class PathRoute implements Route<Record<string, string>>, Serializable, M
             segments = splitPathIntoSegments(parts[0]),
             queryString = parts[1],
             length = segments.length;
+        this.#length = length;
         let index = 0,
             path: string[] = new Array<string>(length);
 

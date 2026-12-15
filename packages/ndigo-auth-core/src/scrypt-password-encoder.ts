@@ -63,6 +63,13 @@ const MAX_R = 16;
 const MAX_P = 4;
 const MAX_SALT_BYTES = 64;
 const MAX_KEY_LENGTH = 64;
+/**
+ * Floors for values decoded from a stored hash. A degenerate stored hash (a
+ * 1-byte key, an empty salt) would reduce verification to a handful of bits
+ * or make `timingSafeEqual` compare two empty buffers successfully.
+ */
+const MIN_SALT_BYTES = 8;
+const MIN_KEY_LENGTH = 16;
 
 /**
  * The reference {@link PasswordEncoder} implementation: scrypt via
@@ -116,11 +123,23 @@ export class ScryptPasswordEncoder implements PasswordEncoder {
     readonly #saltBytes: number;
 
     constructor(options: ScryptOptions = {}) {
-        this.#ln = validatePositiveInt(options.ln ?? DEFAULT_LN, 'ln');
-        this.#r = validatePositiveInt(options.r ?? DEFAULT_R, 'r');
-        this.#p = validatePositiveInt(options.p ?? DEFAULT_P, 'p');
-        this.#keyLength = validatePositiveInt(options.keyLength ?? DEFAULT_KEY_LENGTH, 'keyLength');
-        this.#saltBytes = validatePositiveInt(options.saltBytes ?? DEFAULT_SALT_BYTES, 'saltBytes');
+        // The same bounds the parser enforces: a configured value outside them
+        // would produce hashes this encoder itself refuses to verify.
+        this.#ln = validateCost(options.ln ?? DEFAULT_LN, 'ln', 1, MAX_LN);
+        this.#r = validateCost(options.r ?? DEFAULT_R, 'r', 1, MAX_R);
+        this.#p = validateCost(options.p ?? DEFAULT_P, 'p', 1, MAX_P);
+        this.#keyLength = validateCost(
+            options.keyLength ?? DEFAULT_KEY_LENGTH,
+            'keyLength',
+            MIN_KEY_LENGTH,
+            MAX_KEY_LENGTH
+        );
+        this.#saltBytes = validateCost(
+            options.saltBytes ?? DEFAULT_SALT_BYTES,
+            'saltBytes',
+            MIN_SALT_BYTES,
+            MAX_SALT_BYTES
+        );
     }
 
     /**
@@ -219,12 +238,15 @@ export class ScryptPasswordEncoder implements PasswordEncoder {
             parsed.ln > MAX_LN ||
             parsed.r > MAX_R ||
             parsed.p > MAX_P ||
+            parsed.salt.length < MIN_SALT_BYTES ||
             parsed.salt.length > MAX_SALT_BYTES ||
+            parsed.hash.length < MIN_KEY_LENGTH ||
             parsed.hash.length > MAX_KEY_LENGTH
         ) {
             throw new UnknownPasswordSchemeError(
                 `scrypt hash parameters out of range: ` +
-                    `ln<=${MAX_LN}, r<=${MAX_R}, p<=${MAX_P}, salt<=${MAX_SALT_BYTES}B, key<=${MAX_KEY_LENGTH}B`
+                    `ln<=${MAX_LN}, r<=${MAX_R}, p<=${MAX_P}, ` +
+                    `salt ${MIN_SALT_BYTES}..${MAX_SALT_BYTES}B, key ${MIN_KEY_LENGTH}..${MAX_KEY_LENGTH}B`
             );
         }
         return parsed;
@@ -236,4 +258,12 @@ function validatePositiveInt(value: number, name: string): number {
         throw new RangeError(`ScryptPasswordEncoder option "${name}" must be a positive integer, got ${value}`);
     }
     return value;
+}
+
+function validateCost(value: number, name: string, min: number, max: number): number {
+    const validated = validatePositiveInt(value, name);
+    if (validated < min || validated > max) {
+        throw new RangeError(`ScryptPasswordEncoder option "${name}" must be between ${min} and ${max}, got ${value}`);
+    }
+    return validated;
 }

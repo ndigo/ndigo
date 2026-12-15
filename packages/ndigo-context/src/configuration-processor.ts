@@ -108,6 +108,12 @@ class ConfigurationParser {
             const path = getPropertyMetadata(config, key);
             if (path !== undefined) {
                 const value = this.environment.getProperty(path);
+                // An absent property must not erase the field's initializer:
+                // `@property('server.port') port = 8080` keeps 8080 when the
+                // key is unset. Only a resolved value replaces the field.
+                if (value === undefined) {
+                    continue;
+                }
                 defineProperty(config, key, {
                     value: value,
                     configurable: true,

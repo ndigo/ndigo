@@ -100,6 +100,8 @@ function buildAdapter(options: { sessionTTLMs?: number } = {}) {
         // account whose stored hash is the empty string.
         { id: 'u1', username: 'federated-user', passwordHash: null, roles: ['user'] },
         { id: 'erin', username: 'erin', passwordHash: '', roles: ['user'] },
+        // A corrupt/migrated scheme in stored data.
+        { id: 'frank', username: 'frank', passwordHash: '{unknown}whatever', roles: [] },
     ]);
     const adapter = new CredentialsAuthAdapter({
         userStore: users,
@@ -186,6 +188,14 @@ describe('CredentialsAuthAdapter', () => {
         const error = await adapter
             .authenticate({ username: 'erin', password: 'ndigo-dummy-password-for-timing-equalization' })
             .catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(InvalidCredentialsError);
+        expect((error as Error).name).not.toBe('UnknownPasswordSchemeError');
+        expect((error as Error).message).toBe(INVALID);
+    });
+
+    test('an unknown stored scheme is a generic denial, not a 500', async () => {
+        const { adapter } = buildAdapter();
+        const error = await adapter.authenticate({ username: 'frank', password: 'x' }).catch((e: unknown) => e);
         expect(error).toBeInstanceOf(InvalidCredentialsError);
         expect((error as Error).name).not.toBe('UnknownPasswordSchemeError');
         expect((error as Error).message).toBe(INVALID);

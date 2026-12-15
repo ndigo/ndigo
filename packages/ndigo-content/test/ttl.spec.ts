@@ -1,7 +1,7 @@
 /**
  */
 import { describe, test, expect, vi } from 'vitest';
-import { TTLContentSource } from '../src/ttl';
+import { TTLContentSource, type ContentLoader } from '../src/ttl';
 
 describe('TTLContentSource', () => {
     test('loads and caches content', async () => {
@@ -24,6 +24,38 @@ describe('TTLContentSource', () => {
 
         expect(await source.getContent('welcome', 'fr')).toBe('Bonjour');
         expect(await source.getContent('welcome', 'en')).toBe('Bonjour');
+        expect(loader).toHaveBeenCalledTimes(2);
+    });
+
+    test('coalesces concurrent misses into one loader call', async () => {
+        const loader = vi.fn().mockResolvedValue('Hello');
+        const source = new TTLContentSource(loader);
+
+        const [first, second, third] = await Promise.all([
+            source.getContent('welcome', 'en'),
+            source.getContent('welcome', 'en'),
+            source.getContent('welcome', 'en'),
+        ]);
+
+        expect([first, second, third]).toEqual(['Hello', 'Hello', 'Hello']);
+        expect(loader).toHaveBeenCalledTimes(1);
+    });
+
+    test('a retried load runs again after a rejection', async () => {
+        const loader = vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce('Hello');
+        const source = new TTLContentSource(loader);
+
+        await expect(source.getContent('welcome', 'en')).rejects.toThrow('boom');
+        expect(await source.getContent('welcome', 'en')).toBe('Hello');
+        expect(loader).toHaveBeenCalledTimes(2);
+    });
+
+    test('keys containing a colon do not collide with the language separator', async () => {
+        const loader: ContentLoader = vi.fn(async (key, language) => `${key}|${language}`);
+        const source = new TTLContentSource(loader);
+
+        expect(await source.getContent('a:b', 'en')).toBe('a:b|en');
+        expect(await source.getContent('a', 'b:en')).toBe('a|b:en');
         expect(loader).toHaveBeenCalledTimes(2);
     });
 

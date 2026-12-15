@@ -230,7 +230,12 @@ export class OIDCTokenFlow {
         // current (the provider still accepts it).
         if (tokens.refreshToken !== null) {
             await this.#refresh.delete(hashRefreshToken(token));
-            await this.#refresh.set(hashRefreshToken(tokens.refreshToken), { subject: binding.subject });
+            // Carry the original nonce forward: dropping it would silently
+            // disable the OIDC §12.2 check after the first rotation.
+            await this.#refresh.set(hashRefreshToken(tokens.refreshToken), {
+                subject: binding.subject,
+                nonce: binding.nonce,
+            });
         }
 
         return {

@@ -202,7 +202,7 @@ export function capabilityProblems(input) {
                 problems.push(`capability "${capability.id}" names unknown package "${packageName}"`);
             } else if (!factsByName.has(packageName)) {
                 problems.push(`capability "${capability.id}" names package "${packageName}" with no ndigo block`);
-            } else if (!factsByName.get(packageName).capabilities.includes(capability.id)) {
+            } else if (!(factsByName.get(packageName)?.capabilities ?? []).includes(capability.id)) {
                 problems.push(`capability "${capability.id}" names ${packageName}, but its ndigo block omits it`);
             }
         }
@@ -278,38 +278,9 @@ export function packageFacts(packages) {
                 capabilities: [...(pkg.manifest.ndigo.capabilities ?? [])].sort((a, b) => a.localeCompare(b)),
                 surfaces: [...(pkg.manifest.ndigo.surfaces ?? [])].sort((a, b) => a.localeCompare(b)),
                 ...(pkg.manifest.ndigo.skill === undefined ? {} : { skill: pkg.manifest.ndigo.skill }),
-                ...(pkg.manifest.ndigo.skill === undefined ? {} : { skill: pkg.manifest.ndigo.skill }),
             }))
             .sort((left, right) => left.name.localeCompare(right.name)),
     };
-}
-
-/**
- * Projects the UI registry into the discovery index shipped with the CLI.
- *
- * @param {string} root - repository root.
- * @returns {{ items: object[] }} sorted UI items, without file contents.
- */
-export function uiItems(root) {
-    const registry = JSON.parse(readFileSync(join(root, 'packages', 'ndigo-ui', 'registry.json'), 'utf8'));
-    const seen = new Set();
-    const items = [];
-    for (const item of registry.items ?? []) {
-        if (typeof item.name !== 'string' || typeof item.type !== 'string') continue;
-        if (seen.has(item.name)) throw new Error(`duplicate UI registry item "${item.name}"`);
-        seen.add(item.name);
-        items.push({
-            kind: 'item',
-            id: item.name,
-            type: item.type,
-            title: typeof item.title === 'string' ? item.title : item.name,
-            ...(typeof item.description === 'string' && item.description !== '' ? { summary: item.description } : {}),
-            ...(Array.isArray(item.categories) && item.categories.length > 0
-                ? { categories: [...item.categories].sort((a, b) => a.localeCompare(b)) }
-                : {}),
-        });
-    }
-    return { items: items.sort((left, right) => left.id.localeCompare(right.id)) };
 }
 
 /**

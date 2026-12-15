@@ -34,6 +34,28 @@ beforeEach(async () => {
     await dataSource.init([Note]);
 });
 
+test('init provisions entities added in a later call', async () => {
+    @entity('extras')
+    class Extra {
+        @generatedColumn()
+        @primaryColumn()
+        id!: number;
+
+        @column({ type: 'varchar' })
+        label!: string;
+    }
+
+    const source = new DrizzleDataSource({ url: ':memory:' });
+    await source.init([Note]);
+    await source.init([Extra]);
+
+    const manager = new DrizzleEntityManager(source);
+    const extra = new Extra();
+    extra.label = 'later';
+    await manager.persist(extra);
+    expect(await manager.findAll(Extra)).toHaveLength(1);
+});
+
 afterEach(async () => {
     for (const directory of directories.splice(0)) {
         // oxlint-disable-next-line no-await-in-loop -- sequential temp-dir cleanup keeps the spec deterministic.
@@ -129,6 +151,36 @@ describe('DrizzleTransactionManager', () => {
         expect(await manager.findAll(Note)).toHaveLength(1);
 
         expect(tx.isActive()).toBe(false);
+    });
+
+    test('a nested run on another data source does not join the open transaction', async () => {
+        const otherSource = new DrizzleDataSource({ url: ':memory:' });
+        await otherSource.init([Note]);
+        const manager = new DrizzleEntityManager(dataSource);
+        const otherManager = new DrizzleEntityManager(otherSource);
+        const tx = new DrizzleTransactionManager(dataSource);
+        const otherTx = new DrizzleTransactionManager(otherSource);
+
+        await expect(
+            tx.run(async () => {
+                // Pre-fix, the inner run joined this boundary and the second
+                // source's statements executed on this connection, so the
+                // outer rollback discarded them.
+                await otherTx.run(async () => {
+                    const note = new Note();
+                    note.title = 'independent';
+                    await otherManager.persist(note);
+                });
+                const note = new Note();
+                note.title = 'outer';
+                await manager.persist(note);
+                throw new Error('outer boom');
+            })
+        ).rejects.toThrow('outer boom');
+
+        // The independently committed inner boundary survives the outer rollback.
+        expect(await otherManager.findAll(Note)).toHaveLength(1);
+        expect(await manager.findAll(Note)).toHaveLength(0);
     });
 
     test('a concurrent run queues behind the active boundary (DAT-F9)', async () => {
@@ -244,6 +296,26 @@ describe('DrizzleUnitOfWork', () => {
 
         await uow.flush();
         expect(await manager.findAll(Note)).toHaveLength(2);
+    });
+
+    test('flush is atomic when a transaction manager is supplied', async () => {
+        const manager = new DrizzleEntityManager(dataSource);
+        const tx = new DrizzleTransactionManager(dataSource);
+        const uow = new DrizzleUnitOfWork(manager, tx);
+
+        const valid = new Note();
+        valid.title = 'committed-before-failure';
+        const invalid = new Note();
+        invalid.title = 'x'; // fails z.string().min(2)
+        uow.registerNew(valid);
+        uow.registerNew(invalid);
+
+        await expect(uow.flush()).rejects.toThrow('Entity validation failed');
+
+        // The earlier write rolled back with the boundary, and the
+        // registrations survive for a retry.
+        expect(await manager.findAll(Note)).toHaveLength(0);
+        expect(uow.getState(valid)).toBe('new');
     });
 });
 

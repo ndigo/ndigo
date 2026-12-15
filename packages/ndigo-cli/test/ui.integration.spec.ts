@@ -7,16 +7,15 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { createRegistryFixture, type RegistryFixture } from './_ui-registry-fixture.js';
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(TEST_DIR, '../../..');
 const BIN = resolve(TEST_DIR, '..', 'bin', 'run.js');
-const REGISTRY = join(REPO_ROOT, 'registry.json');
 
 interface CliRun {
     readonly code: number;
@@ -37,28 +36,30 @@ function runCli(args: readonly string[]): Promise<CliRun> {
 }
 
 let app: string;
+let fixture: RegistryFixture;
+let REGISTRY: string;
 
 beforeAll(() => {
     if (!existsSync(BIN)) throw new Error(`build @ndigo/cli first: ${BIN}`);
-    app = join(tmpdir(), `ndigo-ui-cli-${String(process.pid)}`);
-    mkdirSync(app, { recursive: true });
-    writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'ui-cli-app', private: true }));
+    fixture = createRegistryFixture();
+    app = fixture.app;
+    REGISTRY = fixture.registry;
 });
 
 afterAll(() => {
-    rmSync(app, { recursive: true, force: true });
+    fixture.cleanup();
 });
 
 describe('ndigo ui (real bin)', () => {
-    test('lists the repository registry', async () => {
+    test('lists the fixture registry', async () => {
         const { code, out } = await runCli(['ui', 'list', '--registry', REGISTRY]);
 
         expect(code).toBe(0);
         expect(out).toContain('dialog');
-        expect(out).toContain('button');
+        expect(out).toContain('lib');
     });
 
-    test('validates the repository registry', async () => {
+    test('validates the fixture registry', async () => {
         const { code, out } = await runCli(['ui', 'validate', '--registry', REGISTRY]);
 
         expect(code).toBe(0);
@@ -66,7 +67,7 @@ describe('ndigo ui (real bin)', () => {
     });
 
     test('emits the A2UI catalog for installed items', async () => {
-        const install = await runCli(['ui', 'add', 'button', '--dir', app, '--registry', REGISTRY, '--skipInstall']);
+        const install = await runCli(['ui', 'add', 'dialog', '--dir', app, '--registry', REGISTRY, '--skipInstall']);
         expect(install.code).toBe(0);
 
         const json = await runCli(['ui', 'catalog', '--dir', app, '--json']);
@@ -76,13 +77,13 @@ describe('ndigo ui (real bin)', () => {
             components: Record<string, { 'x-ndigo-item': string }>;
         };
         expect(catalog.catalogId).toBe('ndigo-ui');
-        expect(Object.keys(catalog.components)).toContain('Button');
-        expect(catalog.components.Button?.['x-ndigo-item']).toBe('button');
+        expect(Object.keys(catalog.components)).toContain('Dialog');
+        expect(catalog.components.Dialog?.['x-ndigo-item']).toBe('dialog');
 
         const human = await runCli(['ui', 'catalog', '--dir', app]);
         expect(human.code).toBe(0);
         expect(human.out).toContain('catalog ndigo-ui');
-        expect(human.out).toContain('Button');
+        expect(human.out).toContain('Dialog');
     });
 
     test('writes ndigo.ui.json', async () => {
@@ -93,15 +94,15 @@ describe('ndigo ui (real bin)', () => {
         expect(config.registry).toBe(REGISTRY);
     });
 
-    test('installs button and reports unchanged on the second run', async () => {
-        const first = await runCli(['ui', 'add', 'button', '--dir', app, '--registry', REGISTRY, '--skipInstall']);
+    test('installs dialog and reports unchanged on the second run', async () => {
+        const first = await runCli(['ui', 'add', 'dialog', '--dir', app, '--registry', REGISTRY, '--skipInstall']);
         expect(first.code).toBe(0);
-        expect(existsSync(join(app, 'src/ui/nd-button/nd-button.css'))).toBe(true);
+        expect(existsSync(join(app, 'src/ui/dialog.ts'))).toBe(true);
         expect(existsSync(join(app, 'ui.lock.json'))).toBe(true);
 
-        const second = await runCli(['ui', 'add', 'button', '--dir', app, '--registry', REGISTRY, '--skipInstall']);
+        const second = await runCli(['ui', 'add', 'dialog', '--dir', app, '--registry', REGISTRY, '--skipInstall']);
         expect(second.code).toBe(0);
-        expect(second.out).toContain('unchanged src/ui/nd-button/nd-button.css');
+        expect(second.out).toContain('unchanged src/ui/dialog.ts');
     });
 
     test('fails unknown items with a usage error', async () => {

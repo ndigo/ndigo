@@ -11,6 +11,7 @@ import { createFileTransaction, type FileTransaction } from '../helpers/transact
 import { CAPABILITIES_DIR } from './catalog.js';
 import type { CapabilityEntry } from './catalog.js';
 import { isSafeRelativePath } from './validate.js';
+import { pointerSegments, readPointer, setPointer } from './_json-pointer.js';
 
 /**
  * Whether the caller is planning or applying.
@@ -586,51 +587,4 @@ function renderTemplate(
         return value;
     });
     return { content, missing: [...missing] };
-}
-
-/** Splits an RFC 6901 pointer into unescaped segments. */
-function pointerSegments(pointer: string): string[] {
-    return pointer
-        .split('/')
-        .slice(1)
-        .map((segment) => segment.replace(/~1/gu, '/').replace(/~0/gu, '~'));
-}
-
-interface PointerRead {
-    readonly exists: boolean;
-    readonly value?: unknown;
-    /** The first non-object parent, when the pointer cannot be traversed. */
-    readonly blockedAt?: string;
-}
-
-function readPointer(root: unknown, segments: readonly string[]): PointerRead {
-    let current: unknown = root;
-    for (const [index, segment] of segments.entries()) {
-        if (typeof current !== 'object' || current === null || Array.isArray(current)) {
-            return { exists: false, blockedAt: segments.slice(0, index).join('/') };
-        }
-        const record = current as Record<string, unknown>;
-        if (!Object.hasOwn(record, segment)) return { exists: false };
-        current = record[segment];
-    }
-    return { exists: true, value: current };
-}
-
-function setPointer(root: Record<string, unknown>, segments: readonly string[], value: unknown): void {
-    let current = root;
-    for (const segment of segments.slice(0, -1)) {
-        const next = current[segment];
-        if (next === undefined) {
-            const created: Record<string, unknown> = {};
-            current[segment] = created;
-            current = created;
-        } else if (typeof next === 'object' && next !== null && !Array.isArray(next)) {
-            current = next as Record<string, unknown>;
-        } else {
-            throw new Error(`cannot set ${segments.join('/')}: ${segment} is not an object`);
-        }
-    }
-    const last = segments.at(-1);
-    if (last === undefined) throw new Error('cannot set the JSON root');
-    current[last] = value;
 }

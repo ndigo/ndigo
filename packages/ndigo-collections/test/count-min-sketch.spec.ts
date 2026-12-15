@@ -9,6 +9,17 @@ describe('CountMinSketch', () => {
         expect(cms.estimate('b')).toBeGreaterThanOrEqual(7);
     });
 
+    it('sizes for the expected load and rejects invalid targets', () => {
+        const cms = CountMinSketch.withTargetError(1000, 0.01);
+        expect(cms.width).toBeGreaterThanOrEqual(1000);
+        expect(cms.depth).toBeGreaterThanOrEqual(1);
+
+        expect(() => CountMinSketch.withTargetError(1000, 0)).toThrow(RangeError);
+        expect(() => CountMinSketch.withTargetError(1000, 1)).toThrow(RangeError);
+        expect(() => CountMinSketch.withTargetError(1000, Number.NaN)).toThrow(RangeError);
+        expect(() => CountMinSketch.withTargetError(0, 0.01)).toThrow(RangeError);
+    });
+
     it('serializes round-trip', () => {
         const cms = new CountMinSketch(3, 64);
         cms.add('x', 5).add('y', 2);

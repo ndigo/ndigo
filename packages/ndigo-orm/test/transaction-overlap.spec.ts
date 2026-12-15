@@ -54,6 +54,39 @@ describe('InMemoryTransactionManager boundary contract (DAT-F2)', () => {
         dataSource.destroy();
     });
 
+    test('a nested run on a different manager opens its own boundary', async () => {
+        const firstSource = new InMemoryDataSource();
+        firstSource.init();
+        const secondSource = new InMemoryDataSource();
+        secondSource.init();
+        firstSource.createStore('items');
+        secondSource.createStore('items');
+        const first = new InMemoryTransactionManager(firstSource);
+        const second = new InMemoryTransactionManager(secondSource);
+
+        await expect(
+            first.run(async () => {
+                // The inner boundary must snapshot the second source, so its
+                // failure rolls back only the second source while the outer
+                // boundary keeps running.
+                await second
+                    .run(() => {
+                        secondSource.getStore('items').set(2, 'inner');
+                        throw new Error('inner boom');
+                    })
+                    .catch(() => undefined);
+                firstSource.getStore('items').set(3, 'outer');
+                return 'done';
+            })
+        ).resolves.toBe('done');
+
+        expect(secondSource.getStore('items').has(2)).toBe(false);
+        expect(firstSource.getStore('items').get(3)).toBe('outer');
+
+        firstSource.destroy();
+        secondSource.destroy();
+    });
+
     test('sequential runs succeed once the previous transaction settled', async () => {
         const dataSource = new InMemoryDataSource();
         dataSource.init();

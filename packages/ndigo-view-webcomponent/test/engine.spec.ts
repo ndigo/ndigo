@@ -9,6 +9,14 @@ import { viewMapping } from '../src/view-mapping';
 
 const mockRoute = { path: '/test' } as Route;
 
+/** A model-aware custom element: assigning `model` re-renders it. */
+class ExistingElement extends HTMLElement {
+    model: unknown;
+
+    connectedCallback(): void {}
+}
+customElements.define('existing-el', ExistingElement);
+
 // ── tagMapping Decorator ─────────────────────────────────────────
 
 describe('tagMapping', () => {
@@ -131,6 +139,21 @@ describe('DOMElementViewTarget', () => {
         expect(el.children[0].tagName.toLowerCase()).toBe('my-view');
     });
 
+    it('commit replaces a same-tag non-model-aware child instead of discarding the output', () => {
+        const el = document.createElement('div');
+        const existing = document.createElement('span');
+        existing.textContent = 'old';
+        el.appendChild(existing);
+        const target = new DOMElementViewTarget(el);
+
+        const rendered = document.createElement('span');
+        rendered.textContent = 'new';
+        target.commit(rendered, {}, mockRoute);
+
+        expect(el.children.length).toBe(1);
+        expect(el.textContent).toBe('new');
+    });
+
     it('commit parses string output as a fragment', () => {
         // `StringTemplateView` and other fragment views produce markup, and
         // `ViewTarget.commit` receives `unknown` — a string is valid output.
@@ -142,6 +165,19 @@ describe('DOMElementViewTarget', () => {
         expect(el.children.length).toBe(1);
         expect((el.firstElementChild as HTMLElement).tagName.toLowerCase()).toBe('footer');
         expect(el.textContent).toContain('Built with Ndigo');
+    });
+
+    it('re-commits identical markup after the host was mutated externally', () => {
+        const el = document.createElement('div');
+        const target = new DOMElementViewTarget(el);
+
+        target.commit('<p>one</p>', {}, mockRoute);
+        // Another target or component code touches the host.
+        el.appendChild(document.createElement('span'));
+
+        target.commit('<p>one</p>', {}, mockRoute);
+
+        expect(el.innerHTML).toBe('<p>one</p>');
     });
 
     it('commit replaces previous string output instead of stacking', () => {
@@ -211,7 +247,7 @@ describe('DOMElementViewTarget', () => {
         expect(likeDOMViewTarget({})).toBe(false);
     });
 
-    it('commit re-uses a single matching element and updates its model', () => {
+    it('commit re-uses a single matching model-aware element and updates its model', () => {
         const el = document.createElement('div');
         el.innerHTML = '<existing-el></existing-el>';
         const existing = el.firstElementChild as HTMLElement;

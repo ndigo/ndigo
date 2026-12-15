@@ -69,9 +69,10 @@ const UNPARSEABLE = Symbol('unparseable model');
  * ```
  */
 export function hydrateIslands(root: ParentNode = document): number {
-    const markers = root.querySelectorAll<HTMLElement>(
-        `[data-ndigo-island][data-ndigo-model]:not([${HYDRATED_ATTRIBUTE}])`
-    );
+    // No `[data-ndigo-model]` in the selector: readModel treats an absent
+    // attribute as a null model, so the null branch is reachable and an
+    // island without a serialized model is hydrated like an empty one.
+    const markers = root.querySelectorAll<HTMLElement>(`[data-ndigo-island]:not([${HYDRATED_ATTRIBUTE}])`);
     let hydrated = 0;
 
     markers.forEach((inert) => {

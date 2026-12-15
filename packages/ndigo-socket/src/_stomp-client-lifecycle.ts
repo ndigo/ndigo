@@ -32,9 +32,12 @@ export interface STOMPLifecycleHost {
  * re-SUBSCRIBE, then flush.
  *
  * @param getHost - Reads live session state on each status change.
+ * @returns The effect disposer, so the client can release the subscription
+ *   on teardown instead of observing the socket for its whole lifetime.
  */
-export function watchStompStatus(getHost: () => STOMPLifecycleHost): void {
-    effect(() => {
+export function watchStompStatus(getHost: () => STOMPLifecycleHost): () => void {
+    let dispose: () => void = () => undefined;
+    dispose = effect(() => {
         const host = getHost();
         if (host.status === 'open') {
             if (host.shouldOpen()) {
@@ -49,6 +52,10 @@ export function watchStompStatus(getHost: () => STOMPLifecycleHost): void {
             }
         } else if (host.status === 'closed') {
             host.closed();
+            // Terminal status: release the subscription once this effect pass
+            // finishes (the disposer is not assigned while the first pass runs).
+            queueMicrotask(() => dispose());
         }
     });
+    return dispose;
 }

@@ -871,7 +871,7 @@
       "description": "Renders A2UI 1.0 surfaces with the installed ndigo-ui custom elements.",
       "author": "Ndigo <https://ndigo.dev>",
       "categories": ["ui", "agent", "behaviour"],
-      "dependencies": ["@a2ui/web_core@~0.15.0"],
+      "dependencies": ["@a2ui/web_core@~0.17.0"],
       "registryDependencies": ["lib"],
       "files": [
         {

@@ -16,6 +16,7 @@
     "api",
     "docs",
     "lib",
+    "registry.json",
     "tokens",
     "theme",
     "skills"

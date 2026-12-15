@@ -437,7 +437,7 @@
       "files": [
         {
           "target": "src/ui/nd-card/nd-card.css",
-          "sha256": "77a968c05cdd3815d0c7a65d8d5ed9e11c9db2897f5d56962756a0e01e9e4c0f"
+          "sha256": "cd7efeec44d16f92156b2cbab4c6dc1394261ab9cf241dfce8ab808c99f86587"
         },
         {
           "target": "src/ui/nd-card/nd-card.ts",

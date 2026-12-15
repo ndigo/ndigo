@@ -1,6 +1,9 @@
 /* nd-card — content surface built on the design tokens. */
 
-.nd-card {
+/* The element selector styles server-rendered `<nd-card>` markup before the
+   bundle upgrades it; `.nd-card` keeps the class-only form working. */
+.nd-card,
+nd-card {
     margin: 0 !important;
     display: flex;
     flex-direction: column;

@@ -4,7 +4,7 @@
  * drive the application's own manager the same way.
  */
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -37,7 +37,51 @@ export function detectPackageManager(dir: string): PackageManager {
 }
 
 /**
+ * Returns the package name of a specifier (`@scope/name@1.2.3` becomes `@scope/name`).
+ *
+ * @param specifier - A package name with or without a version.
+ * @returns The bare package name.
+ */
+function packageName(specifier: string): string {
+    const at = specifier.lastIndexOf('@');
+    return at > 0 ? specifier.slice(0, at) : specifier;
+}
+
+/** Manifest fields that declare a dependency. */
+const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'] as const;
+
+/**
+ * Collects the packages an app manifest already declares.
+ *
+ * @param dir - Application directory.
+ * @returns Every declared package name (empty when there is no readable manifest).
+ */
+function declaredPackages(dir: string): Set<string> {
+    const declared = new Set<string>();
+    const manifestPath = join(dir, 'package.json');
+    if (!existsSync(manifestPath)) return declared;
+    let manifest: Record<string, unknown>;
+    try {
+        manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')) as Record<string, unknown>;
+    } catch {
+        return declared;
+    }
+    for (const field of DEPENDENCY_FIELDS) {
+        const section = manifest[field];
+        if (section === null || typeof section !== 'object') continue;
+        for (const name of Object.keys(section)) declared.add(name);
+    }
+    return declared;
+}
+
+/**
  * Adds packages with the application's package manager.
+ *
+ * Packages the app already declares are skipped: in a consumer app that
+ * installs `@ndigo/*` from a mirror, `pnpm add <name>` resolves the name
+ * against the public registry and 404s even though the declaration (plus the
+ * mirror override) is already enough. A package that is not declared yet is
+ * still added normally.
  *
  * Rejects with the manager's failure; call sites decide the exit-code policy.
  * The install is deadline-bounded: a hung manager is SIGTERMed, then SIGKILLed
@@ -54,7 +98,7 @@ export function detectPackageManager(dir: string): PackageManager {
  * @param stdio - Where the manager's output goes. MCP servers must pass
  * `stderr` because stdout carries the protocol.
  * @param options - `timeoutMs` overrides the install deadline.
- * @returns When the manager exits zero.
+ * @returns When the manager exits zero, or when every package is already declared.
  */
 export async function addPackages(
     dir: string,
@@ -62,8 +106,12 @@ export async function addPackages(
     stdio: 'inherit' | 'stderr' = 'inherit',
     options: { timeoutMs?: number } = {}
 ): Promise<void> {
+    const declared = declaredPackages(dir);
+    const missing = packages.filter((specifier) => !declared.has(packageName(specifier)));
+    if (missing.length === 0) return;
+
     const manager = detectPackageManager(dir);
-    const args = manager === 'npm' ? ['install', ...packages] : ['add', ...packages];
+    const args = manager === 'npm' ? ['install', ...missing] : ['add', ...missing];
     // fd 2 is the parent's stderr: an MCP server's stdout is the protocol channel.
     const child =
         stdio === 'stderr'

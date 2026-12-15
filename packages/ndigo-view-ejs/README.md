@@ -49,7 +49,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 
 - **`EJSView`** — a producer view that renders an EJS template into a fragment `ViewTarget` (islands, client-side DOM) or a whole document (servlet-style SSR), per the `ProducerView` contract
 - **`EJSTemplateEngine`** — compiles templates once per source string and reuses the compiled function; renders at ~1µs after the first pass
-- **`EJSViewResolver`** — path-based resolver mapping logical names through a prefix/suffix (e.g. `views/` + name + `.html`), with an explicit `viewNames` allow-list option
+- **`EJSViewResolver`** — path-based resolver mapping logical names through a prefix/suffix (e.g. `views/` + name + `.html`), with an explicit `viewNames` allow-list (constructor option or property). A name whose template the loader cannot find resolves to `null`, so a composed resolver chain falls through instead of shadowing later resolvers; view names are one flat namespace across technologies, so give each representation distinct names
 
 ## Development
 

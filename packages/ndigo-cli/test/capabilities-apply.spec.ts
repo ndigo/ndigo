@@ -30,6 +30,17 @@ import { loadCatalog } from '../src/capabilities/catalog.js';
 
 /** The compiled bin — the nx lane runs build:lib before test. */
 const BIN = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'run.js');
+/** Root oxlint binary, run outside the repo so the repo config does not apply. */
+const OXLINT = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    '..',
+    'node_modules',
+    'oxlint',
+    'bin',
+    'oxlint'
+);
 
 const catalog = loadCatalog();
 const surface = catalog.capabilities.find((capability) => capability.id === 'agent-surface');
@@ -67,8 +78,8 @@ interface Result {
     readonly err: string;
 }
 
-function runCli(args: string[]): Promise<Result> {
-    const proc = spawn(process.execPath, [BIN, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+function runProcess(command: string, args: string[], cwd?: string): Promise<Result> {
+    const proc = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], cwd });
     const out: string[] = [];
     const err: string[] = [];
     if (proc.stdout !== null) {
@@ -84,6 +95,10 @@ function runCli(args: string[]): Promise<Result> {
     return new Promise<number>((resolveCode) => {
         proc.once('close', resolveCode);
     }).then((code) => ({ code, out: out.join(''), err: err.join('') }));
+}
+
+function runCli(args: string[]): Promise<Result> {
+    return runProcess(process.execPath, [BIN, ...args]);
 }
 
 describe('capability resolution', () => {
@@ -304,6 +319,15 @@ describe('plan and apply', () => {
         expect(applied.written).toEqual(['src/ai-config.ts', 'src/ai-verify.ts']);
         expect(applied.edited).toEqual(['package.json#/scripts/agent-model:verify']);
         expect(readFileSync(join(dir, 'src', 'ai-verify.ts'), 'utf8')).toContain('max-steps');
+
+        // Run from the temp app so the repo's config does not govern the
+        // generated files: a fresh apply must have no unused-import warnings.
+        const lint = await runProcess(
+            process.execPath,
+            [OXLINT, '--deny', 'no-unused-vars', 'src/ai-config.ts', 'src/ai-verify.ts'],
+            dir
+        );
+        expect(lint.code, `${lint.out}${lint.err}`).toBe(0);
     });
 
     it('applies http-api and mounts the sample controller', async () => {

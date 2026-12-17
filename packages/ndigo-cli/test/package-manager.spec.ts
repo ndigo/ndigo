@@ -1,6 +1,7 @@
 /**
- * addPackages: an already-declared dependency is not re-added through the
- * registry (a mirrored consumer app would 404 on `pnpm add @ndigo/<pkg>`).
+ * addPackages: an already-declared dependency is skipped only when its
+ * declared range satisfies the requested range; a differing range is passed
+ * to the manager so it is updated rather than silently skipped.
  */
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -56,14 +57,40 @@ describe('addPackages', () => {
         }
     });
 
-    test('skips a declared package even when the specifier carries a version', async () => {
-        const { dir, marker, restorePath } = fixture('versioned', {
+    test('skips a declared package whose range satisfies the requested range', async () => {
+        const { dir, marker, restorePath } = fixture('satisfied', {
             name: 'a',
-            devDependencies: { '@ndigo/view': '0.0.1' },
+            devDependencies: { '@a2ui/web_core': '~0.17.0' },
         });
         try {
-            await addPackages(dir, ['@ndigo/view@~0.0.1'], 'inherit', { timeoutMs: 200 });
+            await addPackages(dir, ['@a2ui/web_core@~0.17.0'], 'inherit', { timeoutMs: 200 });
             expect(() => readFileSync(marker)).toThrow();
+        } finally {
+            restorePath();
+        }
+    });
+
+    test('updates a declared package when its range does not satisfy the requested range', async () => {
+        const { dir, marker, restorePath } = fixture('mismatched', {
+            name: 'a',
+            dependencies: { '@a2ui/web_core': '~0.15.0' },
+        });
+        try {
+            await addPackages(dir, ['@a2ui/web_core@~0.17.0'], 'inherit', { timeoutMs: 200 });
+            expect(readFileSync(marker, 'utf-8').trim()).toBe('add @a2ui/web_core@~0.17.0');
+        } finally {
+            restorePath();
+        }
+    });
+
+    test('installs only the packages that are undeclared or have a mismatched range', async () => {
+        const { dir, marker, restorePath } = fixture('mixed', {
+            name: 'a',
+            dependencies: { '@ndigo/mcp': '0.0.1', '@a2ui/web_core': '~0.15.0' },
+        });
+        try {
+            await addPackages(dir, ['@ndigo/mcp', '@a2ui/web_core@~0.17.0'], 'inherit', { timeoutMs: 200 });
+            expect(readFileSync(marker, 'utf-8').trim()).toBe('add @a2ui/web_core@~0.17.0');
         } finally {
             restorePath();
         }

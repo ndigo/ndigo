@@ -56,8 +56,12 @@ In a checkout without the CLI on `PATH`, use `node packages/ndigo-cli/bin/run.js
 `ui init` writes `ndigo.ui.json` with the registry source and aliases
 (`@ui` → `src/ui`, `@lib` → `src/lib`, `@components` → `src/components`,
 `@hooks` → `src/hooks`). `ui add` resolves registry dependencies, writes the
-files, records a SHA-256 per file in `ui.lock.json`, and installs the item's npm
-dependencies. Use `--skipInstall`, `--dryRun`, and `--overwrite` as needed.
+files, installs each item's `README.md` markup contract beside its first target,
+records a SHA-256 per file and the README path in `ui.lock.json`, and installs
+the item's npm dependencies. Use `--skipInstall`, `--dryRun`, and `--overwrite`
+as needed. The installed README is the offline contract for the element's
+attributes, events, methods, and keyboard/ARIA behavior; `ndigo ui view <item>`
+reads it without a registry or network connection.
 
 External applications can use the shadcn channel directly. Configure the
 namespace in `components.json`:
@@ -84,7 +88,8 @@ commands, targets, and READMEs.
 Agents can run `ndigo ui mcp --dir <app> --registry <source>` to expose the same
 registry over MCP. The server provides `list_items`, `search_items`, `get_item`,
 `get_catalog`, `install_items`, and `validate_registry`; installs plan by
-default (`dryRun: false` writes), and `--readOnly` omits the install tool.
+default (`dryRun: false` writes), `get_item` includes the item README and falls
+back to the installed copy offline, and `--readOnly` omits the install tool.
 
 Ownership rules for any copy-in registry:
 

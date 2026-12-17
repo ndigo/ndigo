@@ -4,14 +4,14 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, join, normalize, relative } from 'node:path';
+import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import { compareBy, stringComparator } from '@ndigo/core';
 import { usageError } from '../helpers/app-scripts.js';
 import { addPackages } from '../helpers/package-manager.js';
 import { createFileTransaction } from '../helpers/transaction.js';
 import { UI_LOCK_FILE, resolveTargetPath } from './config.js';
 import type { UIAliases } from './config.js';
-import { isRemoteSource, readRegistryFile, resolveItemClosure } from './registry.js';
+import { isRemoteSource, readRegistryFile, readRegistryReadme, resolveItemClosure } from './registry.js';
 import type { LoadedRegistry } from './registry-types.js';
 
 /**
@@ -27,6 +27,10 @@ export interface InstallPlanItem {
     readonly name: string;
     /** Registry item type. */
     readonly type: string;
+    /** Install/usage note, when declared. */
+    readonly docs?: string;
+    /** Application-relative README target, when the item ships one. */
+    readonly readme?: string;
 }
 
 /**
@@ -123,6 +127,10 @@ export interface UILockEntry {
     readonly registry: string;
     /** Registry item type. */
     readonly type: string;
+    /** Install/usage note, when declared. */
+    readonly docs?: string;
+    /** Application-relative README target, when the item ships one. */
+    readonly readme?: string;
     /** Installed files and their content hashes. */
     readonly files: readonly { readonly target: string; readonly sha256: string }[];
     /** Installation timestamp (ISO 8601). */
@@ -164,10 +172,12 @@ export async function planInstall(
 ): Promise<InstallPlan> {
     const closure = resolveItemClosure(registry, names);
     const files = new Map<string, InstallPlanFile>();
+    const items: InstallPlanItem[] = [];
     const dependencies = new Set<string>();
 
     for (const item of closure) {
         for (const dependency of item.dependencies ?? []) dependencies.add(dependency);
+        let firstTarget: string | undefined;
         for (const file of item.files ?? []) {
             if (file.target === undefined) {
                 throw usageError(`item '${item.name}' file '${file.path}' has no target`);
@@ -177,6 +187,7 @@ export async function planInstall(
             if (isAbsolute(normalizedTarget) || normalizedTarget.startsWith('..')) {
                 throw usageError(`refusing target outside the application: ${target}`);
             }
+            firstTarget ??= normalizedTarget;
             // oxlint-disable-next-line no-await-in-loop -- reads stay sequential to bound remote fetches and keep error order deterministic
             const content = await readRegistryFile(item, file);
             const sha256 = createHash('sha256').update(content).digest('hex');
@@ -186,11 +197,32 @@ export async function planInstall(
             }
             if (existing === undefined) files.set(target, { item: item.name, target, content, sha256 });
         }
+
+        // oxlint-disable-next-line no-await-in-loop -- README reads follow the item's file reads deterministically
+        const readme = await readRegistryReadme(item);
+        let readmeTarget: string | undefined;
+        if (readme !== undefined && firstTarget !== undefined) {
+            readmeTarget = normalize(join(dirname(firstTarget), 'README.md'));
+            const sha256 = createHash('sha256').update(readme).digest('hex');
+            const existing = files.get(readmeTarget);
+            if (existing !== undefined && existing.content !== readme) {
+                throw usageError(`two registry files target '${readmeTarget}' with different content`);
+            }
+            if (existing === undefined) {
+                files.set(readmeTarget, { item: item.name, target: readmeTarget, content: readme, sha256 });
+            }
+        }
+        items.push({
+            name: item.name,
+            type: item.type,
+            ...(item.docs === undefined ? {} : { docs: item.docs }),
+            ...(readmeTarget === undefined ? {} : { readme: readmeTarget }),
+        });
     }
 
     return {
         source: registry.source,
-        items: closure.map((item) => ({ name: item.name, type: item.type })),
+        items,
         files: [...files.values()].sort(compareBy((file) => file.target, stringComparator.compare)),
         dependencies: [...dependencies].sort(stringComparator.compare),
     };
@@ -272,6 +304,8 @@ function lockDocument(dir: string, plan: InstallPlan): { document: UILockFile; b
         lock.items[item.name] = {
             registry: portableSource(plan.source, dir),
             type: item.type,
+            ...(item.docs === undefined ? {} : { docs: item.docs }),
+            ...(item.readme === undefined ? {} : { readme: item.readme }),
             files: itemFiles,
             installedAt,
         };

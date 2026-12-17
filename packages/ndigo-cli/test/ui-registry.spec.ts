@@ -9,6 +9,7 @@ import {
     loadRegistry,
     normalizeRegistrySource,
     readRegistryFile,
+    readRegistryReadme,
     resolveItemClosure,
     validateRegistry,
 } from '../src/ui/registry.js';
@@ -59,11 +60,34 @@ describe('registry loader', () => {
     it('reports a missing local file', async () => {
         const fixture = createRegistryFixture();
         cleanup = fixture.cleanup;
-        unlinkSync(join(fixture.root, 'pkg', 'files', 'dialog.ts'));
+        unlinkSync(join(fixture.root, 'pkg', 'ui', 'dialog.ts'));
 
         const errors = validateRegistry(await loadRegistry(fixture.registry));
 
         expect(errors.some((message) => message.includes('does not exist'))).toBe(true);
+    });
+
+    it('reads an item README beside its first file and tolerates absent READMEs', async () => {
+        const fixture = createRegistryFixture();
+        cleanup = fixture.cleanup;
+        const registry = await loadRegistry(fixture.registry);
+
+        expect(await readRegistryReadme(item(registry.items, 'dialog'))).toContain('## Attributes');
+        expect(await readRegistryReadme(item(registry.items, 'lib'))).toBeUndefined();
+    });
+
+    it('prefers an inline item README when declared', async () => {
+        const fixture = createRegistryFixture();
+        cleanup = fixture.cleanup;
+        writeFileSync(
+            join(fixture.root, 'pkg', 'registry.json'),
+            JSON.stringify({
+                items: [{ name: 'inline', type: 'registry:ui', readme: '# Inline\n\nContract.\n', files: [] }],
+            })
+        );
+        const registry = await loadRegistry(fixture.registry);
+
+        expect(await readRegistryReadme(item(registry.items, 'inline'))).toBe('# Inline\n\nContract.\n');
     });
 
     it('rejects registry file paths that escape the selected registry', async () => {

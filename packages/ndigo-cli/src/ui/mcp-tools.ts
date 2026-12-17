@@ -2,14 +2,21 @@
  * Registry operations behind the `ndigo ui mcp` tools: discovery, inspection,
  * install planning, and validation.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { chainComparisons, compareBy, stringComparator } from '@ndigo/core';
 import { resolveAppDir } from '../helpers/app-scripts.js';
 import { resolveAliases, resolveRegistrySource } from './config.js';
+import { readInstalledItem } from './installed.js';
+import type { InstalledUIItem } from './installed.js';
 import { applyInstall, planInstall } from './install.js';
 import { buildCatalog, readInstalledItems, readInstalledRegistry } from './catalog.js';
-import { isRemoteSource, loadRegistry, normalizeRegistrySource, validateRegistry } from './registry.js';
+import {
+    isRemoteSource,
+    loadRegistry,
+    normalizeRegistrySource,
+    readRegistryReadme,
+    validateRegistry,
+} from './registry.js';
 import type { LoadedRegistry, LocatedRegistryItem } from './registry-types.js';
 
 /** Server-wide registry context. */
@@ -114,9 +121,27 @@ export async function getItem(
     context: RegistryToolContext,
     request: { readonly name: string; readonly includeReadme?: boolean; readonly registry?: string }
 ) {
-    const { registry, source } = await loadFor(context, request.registry);
+    const includeReadme = request.includeReadme !== false;
+    let loaded: Loaded;
+    try {
+        loaded = await loadFor(context, request.registry);
+    } catch (error) {
+        if (request.registry !== undefined) throw error;
+        const installed = readInstalledItem(context.dir, request.name);
+        if (installed === undefined) throw error;
+        return installedView(installed, includeReadme);
+    }
+    const { registry, source } = loaded;
     const item = registry.items.find((candidate) => candidate.name === request.name);
-    if (item === undefined) throw new Error(`unknown registry item '${request.name}'`);
+    if (item === undefined) {
+        const installed = request.registry === undefined ? readInstalledItem(context.dir, request.name) : undefined;
+        if (installed !== undefined) return installedView(installed, includeReadme);
+        throw new Error(`unknown registry item '${request.name}'`);
+    }
+    let readme = includeReadme ? await readRegistryReadme(item) : undefined;
+    if (includeReadme && readme === undefined && request.registry === undefined) {
+        readme = readInstalledItem(context.dir, request.name)?.readme;
+    }
     return {
         source,
         item: {
@@ -126,7 +151,27 @@ export async function getItem(
             dependencies: item.dependencies,
             files: (item.files ?? []).map((file) => ({ path: file.path, type: file.type, target: file.target })),
         },
-        readme: request.includeReadme === false ? undefined : readReadme(item),
+        readme,
+    };
+}
+
+function installedView(installed: InstalledUIItem, includeReadme: boolean) {
+    return {
+        source: 'installed',
+        item: {
+            name: installed.name,
+            type: installed.type,
+            author: undefined,
+            docs: installed.docs,
+            dependencies: undefined,
+            files: installed.files.map((file) => ({
+                path: file.target,
+                type: installed.type,
+                target: file.target,
+                sha256: file.sha256,
+            })),
+        },
+        readme: includeReadme ? installed.readme : undefined,
     };
 }
 
@@ -257,12 +302,4 @@ function compactItem(item: LocatedRegistryItem) {
         categories: item.categories,
         registryDependencies: item.registryDependencies,
     };
-}
-
-function readReadme(item: LocatedRegistryItem): string | undefined {
-    if (isRemoteSource(item.base)) return undefined;
-    const first = item.files?.[0];
-    if (first === undefined) return undefined;
-    const path = join(item.base, dirname(first.path), 'README.md');
-    return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 }

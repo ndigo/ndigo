@@ -87,7 +87,7 @@ resolves item dependencies, and installs the files into the aliases from
 | :----------------------- | :------------------------------------------------------------------------------------------------------------- |
 | `ndigo ui init [dir]`    | Writes `ndigo.ui.json` with the registry and alias defaults (`--force` overwrites).                            |
 | `ndigo ui list`          | Lists registry items (`--registry`, `--json`).                                                                 |
-| `ndigo ui view <item>`   | Shows one item's type, dependencies, and files (`--registry`, `--json`).                                       |
+| `ndigo ui view <item>`   | Shows one item's metadata and README markup contract, installed copy first (`--dir`, `--registry`, `--json`).  |
 | `ndigo ui validate`      | Validates item shape, targets, and local file existence (`--registry`).                                        |
 | `ndigo ui add <item...>` | Installs items and `registryDependencies` (`--dir`, `--registry`, `--dryRun`, `--overwrite`, `--skipInstall`). |
 | `ndigo ui catalog`       | Emits the A2UI catalog of installed items (`--dir`, `--registry`, `--json`).                                   |
@@ -95,8 +95,16 @@ resolves item dependencies, and installs the files into the aliases from
 
 `ui add` writes `ui.lock.json` with a SHA-256 per installed file and installs
 the item's npm dependencies with the application's package manager (detected
-from its lockfile). Use `--skipInstall` when the dependencies are managed
-separately.
+from its lockfile). When an item ships a `README.md` markup contract, `ui add`
+installs it beside the item's first target (`<target dir>/README.md`) and
+records `readme` and `docs` on the lock entry. Use `--skipInstall` when the
+dependencies are managed separately.
+
+`ui view <item>` prints the item's metadata and README markup contract. Without
+`--registry` it reads the installed copy recorded in `ui.lock.json` first, so
+it works offline for an installed application; `--json` includes the `readme`
+body. `ui mcp`'s `get_item` returns the same README and falls back to the
+installed copy when the registry is unreachable.
 
 `ui catalog` projects the registry and `ui.lock.json` into an A2UI 1.0 catalog;
 only installed `registry:ui` and `registry:block` items appear.

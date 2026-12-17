@@ -26,7 +26,8 @@ export interface RegistryFixture {
 export function createRegistryFixture(): RegistryFixture {
     const root = mkdtempSync(join(tmpdir(), 'ndigo-ui-'));
     const app = join(root, 'app');
-    mkdirSync(join(root, 'pkg', 'files'), { recursive: true });
+    mkdirSync(join(root, 'pkg', 'lib'), { recursive: true });
+    mkdirSync(join(root, 'pkg', 'ui'), { recursive: true });
     mkdirSync(app, { recursive: true });
     writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'ui-fixture-app', private: true }));
     writeFileSync(join(root, 'registry.json'), JSON.stringify({ name: 'fixture', include: ['pkg/registry.json'] }));
@@ -37,20 +38,25 @@ export function createRegistryFixture(): RegistryFixture {
                 {
                     name: 'lib',
                     type: 'registry:lib',
-                    files: [{ path: 'files/base.ts', type: 'registry:lib', target: '@lib/base.ts' }],
+                    files: [{ path: 'lib/base.ts', type: 'registry:lib', target: '@lib/base.ts' }],
                 },
                 {
                     name: 'dialog',
                     type: 'registry:ui',
+                    docs: 'A modal dialog; see the item README.',
                     dependencies: ['@zag-js/dialog@~1.47.0'],
                     registryDependencies: ['lib'],
-                    files: [{ path: 'files/dialog.ts', type: 'registry:ui', target: '@ui/dialog.ts' }],
+                    files: [{ path: 'ui/dialog.ts', type: 'registry:ui', target: '@ui/dialog.ts' }],
                 },
             ],
         })
     );
-    writeFileSync(join(root, 'pkg', 'files', 'base.ts'), 'export const base = true;\n');
-    writeFileSync(join(root, 'pkg', 'files', 'dialog.ts'), 'export const dialog = true;\n');
+    writeFileSync(join(root, 'pkg', 'lib', 'base.ts'), 'export const base = true;\n');
+    writeFileSync(join(root, 'pkg', 'ui', 'dialog.ts'), 'export const dialog = true;\n');
+    writeFileSync(
+        join(root, 'pkg', 'ui', 'README.md'),
+        '# Dialog\n\nA modal.\n\n## Attributes\n\n- `open` (boolean)\n'
+    );
     return {
         root,
         registry: join(root, 'registry.json'),

@@ -118,18 +118,51 @@ export async function readRegistryFile(item: LocatedRegistryItem, file: Registry
     if (file.content !== undefined) return file.content;
     const location = ensureRegistryPathInsideRoot(item.source, item.base, file.path, 'item');
     if (isRemoteSource(location)) {
-        const response = await fetch(location, { signal: AbortSignal.timeout(10_000) });
-        if (!response.ok) {
-            throw usageError(`registry file fetch failed (${response.status}): ${location}`);
-        }
-        const content = await response.text();
-        if (Buffer.byteLength(content, 'utf8') > MAX_REGISTRY_BYTES) {
-            throw usageError(`registry file is larger than the ${MAX_REGISTRY_BYTES} byte cap: ${location}`);
-        }
+        const content = await fetchRegistryText(location, false);
+        if (content === undefined) throw usageError(`registry file fetch failed: ${location}`);
         return content;
     }
     if (!existsSync(location)) throw usageError(`registry file not found: ${location}`);
     return readFileSync(location, 'utf8');
+}
+
+/**
+ * Reads an item's README markup contract: inline `readme` when declared,
+ * otherwise `README.md` beside the item's first file. A missing README is not
+ * an error, and remote registries treat a `404` as absent.
+ * @param item - Item whose README to read.
+ * @returns The README body, or `undefined` when the item has none.
+ *
+ * @example
+ * ```ts
+ * await readRegistryReadme(item);
+ * ```
+ */
+export async function readRegistryReadme(item: LocatedRegistryItem): Promise<string | undefined> {
+    if (item.readme !== undefined) return item.readme;
+    const first = item.files?.[0];
+    if (first === undefined) return undefined;
+    const candidate = isRemoteSource(first.path)
+        ? new URL('README.md', first.path).href
+        : join(dirname(first.path), 'README.md');
+    const location = ensureRegistryPathInsideRoot(item.source, item.base, candidate, 'item');
+    if (isRemoteSource(location)) return fetchRegistryText(location, true);
+    if (!existsSync(location)) return undefined;
+    if (statSync(location).size > MAX_REGISTRY_BYTES) {
+        throw usageError(`registry file is larger than the ${MAX_REGISTRY_BYTES} byte cap: ${location}`);
+    }
+    return readFileSync(location, 'utf8');
+}
+
+async function fetchRegistryText(location: string, optional: boolean): Promise<string | undefined> {
+    const response = await fetch(location, { signal: AbortSignal.timeout(10_000) });
+    if (optional && response.status === 404) return undefined;
+    if (!response.ok) throw usageError(`registry file fetch failed (${response.status}): ${location}`);
+    const content = await response.text();
+    if (Buffer.byteLength(content, 'utf8') > MAX_REGISTRY_BYTES) {
+        throw usageError(`registry file is larger than the ${MAX_REGISTRY_BYTES} byte cap: ${location}`);
+    }
+    return content;
 }
 
 /**

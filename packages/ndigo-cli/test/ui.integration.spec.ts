@@ -7,7 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -98,11 +98,86 @@ describe('ndigo ui (real bin)', () => {
         const first = await runCli(['ui', 'add', 'dialog', '--dir', app, '--registry', REGISTRY, '--skipInstall']);
         expect(first.code).toBe(0);
         expect(existsSync(join(app, 'src/ui/dialog.ts'))).toBe(true);
+        expect(existsSync(join(app, 'src/ui/README.md'))).toBe(true);
         expect(existsSync(join(app, 'ui.lock.json'))).toBe(true);
+        const lock = JSON.parse(readFileSync(join(app, 'ui.lock.json'), 'utf8')) as {
+            items: Record<string, { readme?: string }>;
+        };
+        expect(lock.items['dialog']?.readme).toBe('src/ui/README.md');
 
         const second = await runCli(['ui', 'add', 'dialog', '--dir', app, '--registry', REGISTRY, '--skipInstall']);
         expect(second.code).toBe(0);
         expect(second.out).toContain('unchanged src/ui/dialog.ts');
+        expect(second.out).toContain('unchanged src/ui/README.md');
+    });
+
+    test('views an item docs and README markup contract from the registry', async () => {
+        const { code, out } = await runCli(['ui', 'view', 'dialog', '--dir', app, '--registry', REGISTRY]);
+
+        expect(code).toBe(0);
+        expect(out).toContain('dialog (registry:ui)');
+        expect(out).toContain('ui/dialog.ts → @ui/dialog.ts');
+        expect(out).toContain('docs: A modal dialog; see the item README.');
+        expect(out).toContain('## Attributes');
+        expect(out).toContain('`open` (boolean)');
+
+        const json = await runCli(['ui', 'view', 'dialog', '--dir', app, '--registry', REGISTRY, '--json']);
+        expect(json.code).toBe(0);
+        const payload = JSON.parse(json.out) as { name: string; docs?: string; readme?: string };
+        expect(payload.name).toBe('dialog');
+        expect(payload.docs).toContain('A modal dialog');
+        expect(payload.readme).toContain('`open` (boolean)');
+    });
+
+    test('views an installed README offline without a registry', async () => {
+        const local = createRegistryFixture();
+        try {
+            const install = await runCli([
+                'ui',
+                'add',
+                'dialog',
+                '--dir',
+                local.app,
+                '--registry',
+                local.registry,
+                '--skipInstall',
+            ]);
+            expect(install.code).toBe(0);
+            rmSync(join(local.root, 'pkg'), { recursive: true, force: true });
+            unlinkSync(local.registry);
+
+            const human = await runCli(['ui', 'view', 'dialog', '--dir', local.app]);
+            expect(human.code).toBe(0);
+            expect(human.out).toContain('dialog (registry:ui)');
+            expect(human.out).toContain('docs: A modal dialog; see the item README.');
+            expect(human.out).toContain('src/ui/README.md');
+            expect(human.out).toContain('## Attributes');
+            expect(human.out).toContain('`open` (boolean)');
+
+            const json = await runCli(['ui', 'view', 'dialog', '--dir', local.app, '--json']);
+            expect(json.code).toBe(0);
+            const payload = JSON.parse(json.out) as {
+                name: string;
+                installed?: boolean;
+                docs?: string;
+                readmePath?: string;
+                readme?: string;
+            };
+            expect(payload).toMatchObject({
+                name: 'dialog',
+                installed: true,
+                docs: 'A modal dialog; see the item README.',
+                readmePath: 'src/ui/README.md',
+            });
+            expect(payload.readme).toContain('`open` (boolean)');
+
+            const dependency = await runCli(['ui', 'view', 'lib', '--dir', local.app]);
+            expect(dependency.code).toBe(0);
+            expect(dependency.out).toContain('lib (registry:lib)');
+            expect(dependency.out).toContain('no installed README');
+        } finally {
+            local.cleanup();
+        }
     });
 
     test('fails unknown items with a usage error', async () => {

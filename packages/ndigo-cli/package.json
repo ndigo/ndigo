@@ -43,10 +43,12 @@
     "@ndigo/cluster": "~0.0.1",
     "@ndigo/core": "~0.0.1",
     "@stricli/core": "^1.3.0",
+    "semver": "^7.8.6",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@toon-format/toon": "catalog:",
+    "@types/semver": "^7.8.0",
     "@ndigo/boot": "~0.0.1",
     "@ndigo/jobs": "~0.0.1",
     "@ndigo/context": "~0.0.1",

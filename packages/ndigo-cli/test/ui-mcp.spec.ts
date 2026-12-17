@@ -6,7 +6,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRegistryServer } from '../src/ui/mcp-server.js';
@@ -77,7 +77,6 @@ describe('ndigo ui mcp', () => {
     it('returns one item with its README', async () => {
         const fixture = createRegistryFixture();
         cleanup = fixture.cleanup;
-        writeFileSync(join(fixture.root, 'pkg', 'files', 'README.md'), '# Dialog\n\nA modal.\n');
         const client = await connect({ dir: fixture.app, registry: fixture.registry });
 
         const result = (await call(client, 'get_item', { name: 'dialog' })) as {
@@ -88,6 +87,29 @@ describe('ndigo ui mcp', () => {
         expect(result.item.name).toBe('dialog');
         expect(result.item.files[0]?.target).toBe('@ui/dialog.ts');
         expect(result.readme).toContain('A modal.');
+        expect(result.readme).toContain('`open` (boolean)');
+    });
+
+    it('reads an installed README offline when the registry is unavailable', async () => {
+        const fixture = createRegistryFixture();
+        cleanup = fixture.cleanup;
+        const client = await connect({ dir: fixture.app, registry: fixture.registry });
+
+        await call(client, 'install_items', { items: ['dialog'], dryRun: false, skipInstall: true });
+        rmSync(join(fixture.root, 'pkg'), { recursive: true, force: true });
+        unlinkSync(fixture.registry);
+
+        const result = (await call(client, 'get_item', { name: 'dialog' })) as {
+            source: string;
+            item: { name: string; docs?: string; files: { target?: string }[] };
+            readme?: string;
+        };
+
+        expect(result.source).toBe('installed');
+        expect(result.item.name).toBe('dialog');
+        expect(result.item.docs).toBe('A modal dialog; see the item README.');
+        expect(result.item.files.some((file) => file.target === 'src/ui/README.md')).toBe(true);
+        expect(result.readme).toContain('`open` (boolean)');
     });
 
     it('dry-runs installs by default and writes only on request', async () => {
@@ -112,9 +134,10 @@ describe('ndigo ui mcp', () => {
         expect(existsSync(join(fixture.app, 'src/lib/base.ts'))).toBe(true);
         expect(existsSync(join(fixture.app, 'src/ui/dialog.ts'))).toBe(true);
         const lock = JSON.parse(readFileSync(join(fixture.app, 'ui.lock.json'), 'utf8')) as {
-            items: Record<string, unknown>;
+            items: Record<string, { readme?: string }>;
         };
         expect(Object.keys(lock.items).sort()).toEqual(['dialog', 'lib']);
+        expect(lock.items['dialog']?.readme).toBe('src/ui/README.md');
     });
 
     it('validates a registry and reports missing files', async () => {
@@ -125,7 +148,7 @@ describe('ndigo ui mcp', () => {
         const valid = (await call(client, 'validate_registry', {})) as { valid: boolean; items: number };
         expect(valid).toMatchObject({ valid: true, items: 2 });
 
-        unlinkSync(join(fixture.root, 'pkg', 'files', 'dialog.ts'));
+        unlinkSync(join(fixture.root, 'pkg', 'ui', 'dialog.ts'));
         const invalid = (await call(client, 'validate_registry', {})) as { valid: boolean; errors: string[] };
         expect(invalid.valid).toBe(false);
         expect(invalid.errors.some((message) => message.includes('does not exist'))).toBe(true);

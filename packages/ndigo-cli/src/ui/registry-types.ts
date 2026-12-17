@@ -44,6 +44,8 @@ export interface RegistryItem {
     readonly categories?: readonly string[];
     /** Install/usage note shown by the catalogue and MCP tools. */
     readonly docs?: string;
+    /** Inline README markup contract; falls back to `README.md` beside the first file. */
+    readonly readme?: string;
     /** npm dependencies required by the item. */
     readonly dependencies?: readonly string[];
     /** Registry item names this item needs. */

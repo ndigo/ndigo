@@ -2,6 +2,9 @@
 /**
  * Install-plan and apply specs: target mapping, dry runs, conflicts, lockfile.
  */
+import { createServer } from 'node:http';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -12,8 +15,14 @@ import { loadRegistry } from '../src/ui/registry.js';
 import { createRegistryFixture } from './_ui-registry-fixture.js';
 
 let cleanup: (() => void) | undefined;
+let server: Server | undefined;
 
-afterEach(() => {
+afterEach(async () => {
+    if (server !== undefined) {
+        const closing = server;
+        server = undefined;
+        await new Promise<void>((resolveClose) => closing.close(() => resolveClose()));
+    }
     cleanup?.();
     cleanup = undefined;
 });
@@ -32,8 +41,69 @@ describe('install planning', () => {
         const plan = await planInstall(registry, ['dialog'], aliases);
 
         expect(plan.items.map((entry) => entry.name)).toEqual(['lib', 'dialog']);
-        expect(plan.files.map((entry) => entry.target)).toEqual(['src/lib/base.ts', 'src/ui/dialog.ts']);
+        expect(plan.items.find((entry) => entry.name === 'dialog')?.readme).toBe('src/ui/README.md');
+        expect(plan.items.find((entry) => entry.name === 'lib')?.readme).toBeUndefined();
+        expect(plan.files.map((entry) => entry.target)).toEqual([
+            'src/lib/base.ts',
+            'src/ui/README.md',
+            'src/ui/dialog.ts',
+        ]);
         expect(plan.dependencies).toEqual(['@zag-js/dialog@~1.47.0']);
+    });
+
+    it('fetches remote item READMEs and tolerates a missing one', async () => {
+        const { fixture, aliases } = await setup();
+        const responses = new Map<string, { status: number; body: string }>([
+            [
+                '/registry.json',
+                {
+                    status: 200,
+                    body: JSON.stringify({
+                        items: [
+                            {
+                                name: 'widget',
+                                type: 'registry:ui',
+                                files: [
+                                    {
+                                        path: 'widget/widget.ts',
+                                        type: 'registry:ui',
+                                        target: '@ui/nd-widget/widget.ts',
+                                    },
+                                ],
+                            },
+                            {
+                                name: 'plain',
+                                type: 'registry:ui',
+                                files: [
+                                    { path: 'plain/plain.ts', type: 'registry:ui', target: '@ui/nd-plain/plain.ts' },
+                                ],
+                            },
+                        ],
+                    }),
+                },
+            ],
+            ['/widget/widget.ts', { status: 200, body: 'export const widget = true;\n' }],
+            ['/widget/README.md', { status: 200, body: '# Widget\n\n## Attributes\n\n- `open`\n' }],
+            ['/plain/plain.ts', { status: 200, body: 'export const plain = true;\n' }],
+        ]);
+        server = createServer((request, response) => {
+            const entry = responses.get(request.url ?? '');
+            response.writeHead(entry?.status ?? 404, { 'content-type': 'text/plain' });
+            response.end(entry?.body ?? 'not found');
+        });
+        await new Promise<void>((resolveListen) => server?.listen(0, '127.0.0.1', resolveListen));
+        const port = (server.address() as AddressInfo).port;
+        const registry = await loadRegistry(`http://127.0.0.1:${String(port)}/registry.json`);
+
+        const plan = await planInstall(registry, ['widget', 'plain'], aliases);
+
+        expect(plan.items.find((entry) => entry.name === 'widget')?.readme).toBe('src/ui/nd-widget/README.md');
+        expect(plan.items.find((entry) => entry.name === 'plain')?.readme).toBeUndefined();
+        const readme = plan.files.find((entry) => entry.target === 'src/ui/nd-widget/README.md');
+        expect(readme?.content).toContain('`open`');
+        const result = await applyInstall(plan, { dir: fixture.app, install: false });
+        expect(result.written).toContain('src/ui/nd-widget/README.md');
+        expect(readFileSync(join(fixture.app, 'src/ui/nd-widget/README.md'), 'utf8')).toBe(readme?.content);
     });
 
     it('rejects a target that escapes the application', async () => {
@@ -80,31 +150,41 @@ describe('install application', () => {
 
         const result = await applyInstall(plan, { dir: fixture.app, dryRun: true, install: false });
 
-        expect(result.written).toEqual(['src/lib/base.ts', 'src/ui/dialog.ts']);
+        expect(result.written).toEqual(['src/lib/base.ts', 'src/ui/README.md', 'src/ui/dialog.ts']);
         expect(existsSync(join(fixture.app, 'src/lib/base.ts'))).toBe(false);
+        expect(existsSync(join(fixture.app, 'src/ui/README.md'))).toBe(false);
         expect(existsSync(join(fixture.app, 'ui.lock.json'))).toBe(false);
     });
 
-    it('writes files, lock entries, and is idempotent', async () => {
+    it('writes files, READMEs, lock entries, and is idempotent', async () => {
         const { fixture, registry, aliases } = await setup();
         const plan = await planInstall(registry, ['dialog'], aliases);
 
         const first = await applyInstall(plan, { dir: fixture.app, install: false });
 
-        expect(first.written).toEqual(['src/lib/base.ts', 'src/ui/dialog.ts']);
+        expect(first.written).toEqual(['src/lib/base.ts', 'src/ui/README.md', 'src/ui/dialog.ts']);
         expect(readFileSync(join(fixture.app, 'src/ui/dialog.ts'), 'utf8')).toBe('export const dialog = true;\n');
+        expect(readFileSync(join(fixture.app, 'src/ui/README.md'), 'utf8')).toContain('`open` (boolean)');
         const lock = JSON.parse(readFileSync(join(fixture.app, 'ui.lock.json'), 'utf8')) as {
             version: number;
-            items: Record<string, { registry: string; files: { target: string; sha256: string }[] }>;
+            items: Record<
+                string,
+                { registry: string; docs?: string; readme?: string; files: { target: string; sha256: string }[] }
+            >;
         };
         expect(lock.version).toBe(1);
         expect(Object.keys(lock.items)).toEqual(['lib', 'dialog']);
-        expect(lock.items['dialog']?.files[0]?.target).toBe('src/ui/dialog.ts');
+        expect(lock.items['dialog']?.docs).toBe('A modal dialog; see the item README.');
+        expect(lock.items['dialog']?.readme).toBe('src/ui/README.md');
+        expect(lock.items['dialog']?.files.map((file) => file.target)).toEqual([
+            'src/ui/README.md',
+            'src/ui/dialog.ts',
+        ]);
         expect(lock.items['dialog']?.registry).toBe('../registry.json');
 
         const second = await applyInstall(plan, { dir: fixture.app, install: false });
         expect(second.written).toEqual([]);
-        expect(second.unchanged).toEqual(['src/lib/base.ts', 'src/ui/dialog.ts']);
+        expect(second.unchanged).toEqual(['src/lib/base.ts', 'src/ui/README.md', 'src/ui/dialog.ts']);
     });
 
     it('refuses a conflicting file unless overwrite is set', async () => {

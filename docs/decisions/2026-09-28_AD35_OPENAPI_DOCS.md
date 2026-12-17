@@ -78,8 +78,9 @@ registration path. Per `RouteMappingInfo`:
 - **Exclusions**: `accessCondition`-`private` mappings are excluded
   (framework-internal), as are `@apiDocs({ hidden: true })` handlers (D-4)
   and mappings excluded by an `include` filter option.
-- **Deduplication**: mappings overlap (each mapping detects the same handler
-  entries; dispatch order decides). Generation keys on
+- **Deduplication**: controller-detecting mappings overlap (each mapping
+  detects the same handler entries; dispatch order decides); the docs mapping
+  registers only its own routes (#1088). Generation keys on
   `{method} {canonicalPath}` and keeps the first — identical to dispatch
   precedence.
 
@@ -159,6 +160,17 @@ follow-up if needed). The docs endpoints carry a **private access condition**
 paths) so the spec does not self-reference; dispatch never reads the access
 condition.
 
+_Amended (#1088):_ the docs mapping is a private subclass overriding `init()`
+as a no-op, so it serves only the three explicitly registered routes and never
+discovers application controllers. Previously the base mapping's refresh-time
+scan copied every `@routeMapping` controller onto the docs mapping; since the
+docs mapping is processed first in the `handlerMappings` collection, it could
+claim non-docs routes with only its own interceptor chain (security headers +
+optional `accessGuard`), shadowing the platform mapping and bypassing its
+session, auth, feature-gate, rate-limit and CORS interceptors. Application
+routes now always stay on the platform mapping; the docs mapping keeps its
+own chain and an explicit `accessGuard`.
+
 ### D-6 — Swagger UI served from `swagger-ui-dist`, no CDN
 
 The UI page is served at `{uiPath}`, with the three asset files
@@ -196,9 +208,11 @@ documentation (Risks).
   metadata, so it cannot drift — but it inherits metadata's limits
   (no return-type inference, no methodless mappings, no greedy segments).
   Each is documented and recorded as follow-ups rather than papered over.
-- **Multi-mapping duplication**: every mapping detects all handler entries;
-  without dedup, operations would repeat. Generation keying
-  (`{method} {path}`, first-wins) matches dispatch precedence exactly.
+- **Multi-mapping duplication**: controller-detecting mappings (platform,
+  management) each detect all handler entries; without dedup, operations would
+  repeat. The docs mapping detects none — it holds only its explicit routes
+  (#1088). Generation keying (`{method} {path}`, first-wins) matches dispatch
+  precedence exactly.
 
 ## Verification
 

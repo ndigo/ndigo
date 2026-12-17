@@ -120,9 +120,22 @@ export function resolveOpenAPIDocsOptions(options: OpenAPIDocsAutoConfigurationO
 }
 
 /**
+ * Handler mapping for the docs endpoints. Routes are registered explicitly at
+ * construction, so `init()` must not discover application handlers from the
+ * context: the base mapping's scan registers every `@routeMapping` controller
+ * on this mapping too, which would let it claim non-docs routes with only the
+ * docs interceptor chain — shadowing the platform mapping and dropping its
+ * session, auth, feature-gate, rate-limit and CORS interceptors (#1088).
+ */
+class DocsHandlerMapping extends RadixMetadataHandlerMapping {
+    override init(): void {
+        // Explicit routes only; see the class doc comment.
+    }
+}
+
+/**
  * Scopes a guard to the docs endpoints so it never denies (or rewrites)
- * non-docs routes — this mapping shares the platform's dispatch chain via
- * handler detection, and the guard must not leak outside the docs paths.
+ * non-docs routes.
  */
 function scopedToDocsPaths(
     guard: RouteHandlerInterceptor,
@@ -223,13 +236,16 @@ export class OpenAPIDocsAutoConfiguration {
      *
      * Declared as the `handlerMappings` collection entry (the resolution
      * the strategy checks first), immune to registration-order clobbering.
+     * Only the explicitly registered docs routes live here; application
+     * routes stay on the platform mapping so its interceptor chain (auth
+     * guards, session restore, rate limiting, CORS) is never bypassed.
      *
      * @returns The docs mapping.
      */
     @entry()
     handlerMappings(): RadixMetadataHandlerMapping[] {
         if (!this.#options.enabled) return [];
-        const mapping = new RadixMetadataHandlerMapping();
+        const mapping = new DocsHandlerMapping();
         // The default-on security-header set for every Node response
         // (same instance shape as the main mapping in NodeAutoConfiguration) —
         // /v3/api-docs, the UI page and its assets otherwise bypass the

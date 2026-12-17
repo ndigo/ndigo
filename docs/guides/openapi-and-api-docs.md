@@ -56,6 +56,11 @@ class SecureDocsConfiguration extends OpenAPIDocsAutoConfiguration {
 ```
 
 The guard is scoped to the docs paths — it never touches other routes.
+The docs auto-configuration contributes a dedicated mapping for only these
+endpoints; it does not discover or claim application controllers, so the
+registration order above is safe — application routes stay on the platform
+mapping and keep its full interceptor chain (session restore, auth guards,
+feature gate, rate limiting, CORS).
 Because the docs endpoints carry no `@authenticated`/`@authorized`
 metadata, a metadata-driven guard such as `AuthRouteGuard` (which derives
 every requirement from handler metadata) would always permit them — use an
@@ -205,6 +210,10 @@ options, until it forwards them.)
   `@ndigo/openapi` takes any `getHandlerMethods`-providing mapping and
   returns the document — use it for offline CI generation or serving under a
   custom route without the auto-configuration.
+- **The docs mapping is deliberately narrow**: it holds only the three docs
+  routes, never discovered application handlers. It therefore cannot shadow
+  the platform mapping regardless of where `OpenAPIDocsAutoConfiguration` is
+  registered in the configuration list.
 - **Typed-client generation** is deferred (post-1.0): feed the served
   document to the ecosystem generators (openapi-generator, openapi-typescript).
 - **Response schemas** are not inferred (the framework keeps no return-type

@@ -16,6 +16,7 @@ export const CLI_ROUTE_NAMES = [
     'mcp',
     'commands',
     'capabilities',
+    'docs',
     'doctor',
     'info',
     'build',

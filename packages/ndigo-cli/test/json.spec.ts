@@ -34,6 +34,7 @@ const TOP_LEVEL = [
     'config',
     'db',
     'dev',
+    'docs',
     'doctor',
     'env',
     'format',

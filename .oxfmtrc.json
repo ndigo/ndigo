@@ -16,6 +16,8 @@
     "/API.md",
     "packages/*/api/",
     "packages/ndigo-cli/assets/agent/docs-index.md",
+    "packages/ndigo-cli/assets/agent/guides.json",
+    "packages/ndigo-cli/assets/agent/guides/",
     "packages/ndigo-cli/assets/agent/skills/",
     "packages/ndigo-cli/assets/capabilities/items.json",
     "packages/ndigo-cli/assets/capabilities/packages.json",

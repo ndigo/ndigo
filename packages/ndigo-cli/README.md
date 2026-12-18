@@ -121,6 +121,14 @@ reading a broader path.
 
 ### Agents
 
+`ndigo docs [guide]` lists the shipped framework guides (slug + title) or
+prints one guide body by slug. The bodies ship with the CLI under
+`node_modules/@ndigo/cli/assets/agent/guides/<slug>.md` alongside `guides.json`,
+so an installed application can read every guide named in `docs-index.md`
+offline; `--json` returns `{ version, count, guides }` or
+`{ slug, title, url, content }`. Published copies live at
+`https://ndigo.dev/guides/<slug>/`.
+
 `ndigo mcp [dir]` runs the application's introspection tools as a stdio MCP
 server: `get_manifest`, `get_commands`, `get_routes`, `get_config_keys`
 (presence only), `get_best_practices`, `run_doctor`, `get_logs`, and the
@@ -141,6 +149,7 @@ application processes. `--live` delegates to the application's own `scripts.mcp`
 | :-------------------- | :---------------------------------------------------------------------------------------- |
 | `ndigo commands`      | Lists every verb with its flags, positionals, and exit codes (`--json`).                  |
 | `ndigo capabilities`  | Lists, shows, or validates capabilities and UI items (`list`, `get`, `check`; `--json`).  |
+| `ndigo docs [guide]`  | Lists or prints a shipped framework guide body by slug (`--json`).                        |
 | `ndigo ai`            | Generates agent context: `init`, `check`, `update` (`--skills`, `--mcp`, `--force`).      |
 | `ndigo doctor`        | Environment diagnostics — the issue-report starter.                                       |
 | `ndigo info`          | `doctor` plus the installed `@ndigo/*` packages.                                          |

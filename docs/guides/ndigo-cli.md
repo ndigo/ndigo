@@ -141,10 +141,13 @@ skills repository with `npx skills add ndigo/ndigo-skills`.
 
 An agent working inside an installed application reads the same content from
 `node_modules/@ndigo/cli/assets/agent/` — `instructions.md`, `docs-index.md`,
-and `skills/<id>/SKILL.md`. Some skills also ship with the package they
-describe, at `node_modules/@ndigo/<pkg>/skills/<id>/SKILL.md`, when that package
-is a direct dependency; the CLI copy remains authoritative. Every `@ndigo/*`
-package additionally ships a version-matched export index at
+`guides.json`, `guides/<slug>.md`, and `skills/<id>/SKILL.md`. `ndigo docs
+<slug>` prints a guide body and `ndigo docs` lists every slug, so reading a
+guide named in the docs index needs neither the framework checkout nor network
+access. Some skills also ship with the package they describe, at
+`node_modules/@ndigo/<pkg>/skills/<id>/SKILL.md`, when that package is a direct
+dependency; the CLI copy remains authoritative. Every `@ndigo/*` package
+additionally ships a version-matched export index at
 `node_modules/@ndigo/<pkg>/docs/llms.txt`.
 
 ### Agent tools
@@ -175,6 +178,7 @@ Projection, transports, policy, MCP Apps, and WebMCP are covered end-to-end in
 | :------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------ |
 | `ndigo commands`     | (CLI-owned: every verb, flag, positional, exit code, route family, and default command; `--json`)                             | `ndigo commands --json`                           |
 | `ndigo capabilities` | `list`/`get`/`check` over the shipped catalog and UI registry items (`--json`)                                                | `ndigo capabilities check`                        |
+| `ndigo docs`         | lists every shipped framework guide, or prints one guide body by slug (`--json`)                                              | `ndigo docs argument-binding`                     |
 | `ndigo ai`           | `init`/`check`/`update` — `AGENTS.md` rules, `.agents/skills/`, optional `.mcp.json`                                          | `ndigo ai init`                                   |
 | `ndigo doctor`       | (self-diagnostics: versions, workspace, git, checks)                                                                          | `ndigo doctor`                                    |
 | `ndigo info`         | `doctor` + installed `@ndigo/*` packages                                                                                      | `ndigo info`                                      |
@@ -200,9 +204,9 @@ failures, … }`; `logs` returns one snapshot (and rejects `--follow`);
 `config list` returns `{ entries }`; `env` returns `{ file, entries, missing,
 ok }`; `routes` returns `{ routes }`; `lint`, `typecheck`, and `db status`
 return `{ target, exitCode, stdout, stderr }`; `openapi` emits the document
-itself; `commands` returns the full index; `ui catalog` returns the A2UI
-catalog. `serve`, `build`, `test`, `inspect`, and `mcp` deliberately have no
-`--json`.
+itself; `commands` returns the full index; `docs` returns the guide list or one
+guide body with its published URL; `ui catalog` returns the A2UI catalog.
+`serve`, `build`, `test`, `inspect`, and `mcp` deliberately have no `--json`.
 
 ## `ndigo dev` and server watch
 

@@ -21,8 +21,11 @@ Facts come from these commands; the skills below carry workflows and traps.
 
 Every `@ndigo/*` package ships a version-matched export index at
 `node_modules/@ndigo/<pkg>/docs/llms.txt`, alongside its README. Read the index
-before guessing a package's public surface. The CLI carries the guide index and
-all skills under `node_modules/@ndigo/cli/assets/agent/`.
+before guessing a package's public surface. The CLI carries the guide index,
+the guide bodies, and all skills under `node_modules/@ndigo/cli/assets/agent/`;
+open a guide named in the docs index with `ndigo docs <slug>`, or read
+`node_modules/@ndigo/cli/assets/agent/guides/<slug>.md` directly (published
+copies: https://ndigo.dev/guides/<slug>/).
 
 ## Rules
 

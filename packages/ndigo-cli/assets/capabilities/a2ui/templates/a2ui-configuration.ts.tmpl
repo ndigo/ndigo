@@ -1,7 +1,21 @@
 /**
- * Registers the A2UI report and makes the `a2ui-report` view negotiable:
- * JSON stays first, so an unopinionated Accept header keeps the JSON
- * default, and `application/a2ui+json` switches to the A2UI envelope.
+ * Registers the A2UI report and builds the resolver that makes
+ * `a2ui-report` negotiable: JSON stays first, so an unopinionated Accept
+ * header keeps the JSON default, and `application/a2ui+json` switches to the
+ * A2UI envelope.
+ *
+ * The resolver is exported rather than registered: an application has one
+ * `viewResolvers` collection entry, and every resolver (EJS pages, negotiated
+ * representations) must be composed into it. A second single `viewResolver`
+ * entry would silently replace the first, and the replaced resolver's routes
+ * turn into 404s. Compose it in your configuration:
+ *
+ * ```ts
+ * @entry()
+ * viewResolvers(): ViewResolver[] {
+ *     return [ejsResolver, createA2UIViewResolver()];
+ * }
+ * ```
  */
 import '@tsmetadata/polyfill';
 import { configuration, entry } from '@ndigo/context';
@@ -16,6 +30,28 @@ import {
 } from '@ndigo/view';
 import { A2UIReportController } from './a2ui-report-controller.js';
 
+/**
+ * Builds the resolver that negotiates JSON and A2UI for `a2ui-report`.
+ *
+ * @returns The configured content-negotiation resolver.
+ */
+export function createA2UIViewResolver(): ViewResolver {
+    const manager = new ContentNegotiationManager([
+        new PathExtensionContentNegotiationStrategy(
+            new Map([
+                ['json', MediaTypes.APPLICATION_JSON],
+                ['a2ui', MediaTypes.APPLICATION_A2UI_JSON],
+            ])
+        ),
+    ]);
+    const resolver = new ContentNegotiationViewResolver(manager);
+    const jsonReport: ViewResolver = {
+        resolveViewName: async (name: string) => (name === 'a2ui-report' ? new JSONView() : null),
+    };
+    resolver.viewResolvers = [jsonReport, a2uiViewResolver('a2ui-report')];
+    return resolver;
+}
+
 /** The A2UI assembly contribution. */
 @configuration
 export default class A2UIConfiguration {
@@ -27,26 +63,5 @@ export default class A2UIConfiguration {
     @entry()
     reportController(): A2UIReportController {
         return this.#reports;
-    }
-
-    /**
-     * @returns The resolver that negotiates JSON and A2UI representations.
-     */
-    @entry()
-    viewResolver(): ContentNegotiationViewResolver {
-        const manager = new ContentNegotiationManager([
-            new PathExtensionContentNegotiationStrategy(
-                new Map([
-                    ['json', MediaTypes.APPLICATION_JSON],
-                    ['a2ui', MediaTypes.APPLICATION_A2UI_JSON],
-                ])
-            ),
-        ]);
-        const resolver = new ContentNegotiationViewResolver(manager);
-        const jsonReport: ViewResolver = {
-            resolveViewName: async (name: string) => (name === 'a2ui-report' ? new JSONView() : null),
-        };
-        resolver.viewResolvers = [jsonReport, a2uiViewResolver('a2ui-report')];
-        return resolver;
     }
 }

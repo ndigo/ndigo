@@ -13,7 +13,7 @@
     },
     {
       "name": "applicationFile",
-      "description": "Module (without extension) that exports the application factory."
+      "description": "Module path relative to `src/` (without extension) that exports the application factory."
     }
   ],
   "ops": [

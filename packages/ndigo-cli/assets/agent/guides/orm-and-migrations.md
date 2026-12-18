@@ -270,6 +270,28 @@ class IncidentRepository extends DrizzleDerivedQueryRepository<Incident, number>
 }
 ```
 
+- JSON array columns filter in SQL through `where` on `findPage`. Declare the
+  column with `type: 'json'` and use a `jsonArrayContains` predicate; the
+  predicate runs before ordering, slicing, and totals, so a matching row
+  anywhere in the table is returned even beyond the first page. Target fields
+  must be declared `json` columns and operands must be JSON scalars (string,
+  finite number, boolean, or `null`); unknown fields, other column families,
+  and non-scalar values fail loud before any SQL runs.
+
+```ts
+import type { Incident } from './incident';
+import type { DrizzleRepository } from '@ndigo/orm-drizzle';
+
+// Incident declares `@column({ type: 'json' }) tags: string[];`
+async function withTag(repository: DrizzleRepository<Incident, number>, tag: string) {
+    return repository.findPage({
+        page: 1,
+        size: 20,
+        where: [{ property: 'tags', operator: 'jsonArrayContains', value: tag }],
+    });
+}
+```
+
 Anti-pattern: `const rows = await repository.findAll(); rows.sort(…)`. It
 works in development and then scans the table on every request — reach for
 `findPage` (or a derived query) the first time ordering is needed.

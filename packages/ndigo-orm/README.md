@@ -104,6 +104,28 @@ ordering or relation-loading semantics.
 Context integration: `DATA_SOURCE` token, `DataSourceAware` / `AsDataSourceAware` /
 `likeDataSourceAware` mixin, and `OrmAutoConfiguration` for an in-memory default.
 
+### Filtered JSON-array pages
+
+`PageRequest.where` carries typed predicates applied before ordering, slicing,
+and totals in both in-memory and Drizzle-backed repositories. A
+`jsonArrayContains` predicate matches a JSON scalar member of a declared
+`type: 'json'` column with JSON type identity, so matches anywhere in the table
+are returned rather than only those in the first page:
+
+```typescript
+import type { PageRequest } from '@ndigo/orm';
+
+const request: PageRequest = {
+    page: 1,
+    size: 20,
+    where: [{ property: 'tags', operator: 'jsonArrayContains', value: 'incident' }],
+};
+```
+
+Targets must be declared `json` columns and operands must be JSON scalars
+(string, finite number, boolean, or `null`); invalid predicates fail loud
+before any query runs.
+
 ## Development
 
 ```bash

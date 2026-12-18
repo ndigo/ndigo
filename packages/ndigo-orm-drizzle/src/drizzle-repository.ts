@@ -132,10 +132,12 @@ export class DrizzleRepository<T extends object, ID> implements AsyncRepository<
     }
 
     /**
-     * Retrieves one page of entities; ordering and slicing happen in SQL.
+     * Retrieves one page of entities; filtering, ordering, slicing, and totals
+     * happen in SQL. `where` predicates target declared `json` columns and
+     * apply before pagination, so matches beyond the first page are returned.
      *
-     * @param request - The page index (1-based), size, and optional sort orders.
-     * @returns The requested page with totals.
+     * @param request - The page index (1-based), size, optional predicates, and optional sort orders.
+     * @returns The requested page with totals over matching rows.
      */
     findPage(request: PageRequest): Promise<Page<T>> {
         return this.#entityManager.findPage(this.#entityClass, request);

@@ -90,14 +90,15 @@ export class DrizzleEntityManager {
     }
 
     /**
-     * Retrieves one page of entities with SQL-side ordering and slicing.
-     * Sort properties must name declared entity fields (validated before any
-     * SQL runs); column and direction fragments are allowlisted and quoted,
-     * so the request can never inject SQL.
+     * Retrieves one page of entities with SQL-side filtering, ordering, and
+     * slicing. Sort properties must name declared entity fields and predicates
+     * must target `json` columns (validated before any SQL runs); column and
+     * direction fragments are allowlisted and quoted, so the request can never
+     * inject SQL.
      *
      * @param entityClass - The entity class to page.
-     * @param request - The page index (1-based), size, and sort orders.
-     * @returns The requested page with totals.
+     * @param request - The page index (1-based), size, predicates, and sort orders.
+     * @returns The requested page with totals over matching rows.
      */
     async findPage<T extends object>(entityClass: Constructable<T>, request: PageRequest): Promise<Page<T>> {
         return this.#queries.findPage(entityClass, request);

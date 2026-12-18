@@ -843,6 +843,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/openapi`: schema projection failures now identify the route, handler,
+  and schema site (`POST /api/echo (APIController.echo) request body schema …`)
+  plus Zod's reason, instead of surfacing a bare `Transforms cannot be
+  represented in JSON Schema`. The [OpenAPI guide](docs/guides/openapi-and-api-docs.md#schema-projection-rules)
+  documents both rules: bound schemas must be JSON-Schema-representable, and
+  document-visible bounds use `.min()`/`.max()`/`.regex()` because `.refine()`
+  does not project.
+- `ndigo verify`: failed app-script checks quote the child's first error line
+  instead of the last five stack lines, so `ndigo verify --full` shows the
+  failing schema's route/handler error directly.
 - `@ndigo/orm`: batched relation loading keys children by the raw foreign-key
   value, matching the per-entity path and the store's own identity (mixed
   `1`/`'1'` ids no longer match in one path only, and object ids no longer

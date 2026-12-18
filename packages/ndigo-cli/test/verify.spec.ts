@@ -32,6 +32,8 @@ interface FixtureOptions {
     readonly noReadOnlyTool?: boolean;
     /** Publish a read-only no-input tool after one that takes input. */
     readonly readOnlySecond?: boolean;
+    /** Make the openapi script throw a schema-projection stack. */
+    readonly openapiError?: boolean;
 }
 
 /** The manifest the fixture's inspect script prints. */
@@ -98,7 +100,14 @@ function createApp(options: FixtureOptions = {}): string {
                   },
               }
             : { openapi: '3.1.0', paths: { '/orders/{id}': { get: { operationId: 'getOrder' } } } };
-    writeFileSync(join(dir, 'openapi.mjs'), `process.stdout.write(${JSON.stringify(JSON.stringify(openapi))});\n`);
+    if (options.openapiError === true) {
+        writeFileSync(
+            join(dir, 'openapi.mjs'),
+            "throw new Error('OpenAPI schema projection failed for POST /api/echo (APIController.echo), request body schema: Transforms cannot be represented in JSON Schema');\n"
+        );
+    } else {
+        writeFileSync(join(dir, 'openapi.mjs'), `process.stdout.write(${JSON.stringify(JSON.stringify(openapi))});\n`);
+    }
     writeFileSync(
         join(dir, 'mcp.mjs'),
         `
@@ -326,6 +335,27 @@ describe('ndigo verify', () => {
         // One malformed script must not discard the checks around it.
         expect(report.checks.find((check) => check.id === 'doctor')?.status).toBe('pass');
         expect(report.checks.find((check) => check.id === 'mcp-stdio:tools/list')?.status).toBe('pass');
+    });
+
+    it('shows the child script first error line rather than its stack tail in --full', async () => {
+        const dir = createApp({ openapiError: true });
+        const human = await runCli(['verify', '--full', dir]);
+        expect(human.code).toBe(1);
+        expect(human.out).toContain(
+            '"openapi" exited 1: Error: OpenAPI schema projection failed for POST /api/echo (APIController.echo)'
+        );
+        expect(human.out).not.toContain('    at ');
+        const json = await runCli(['verify', '--full', '--json', dir]);
+        expect(json.code).toBe(1);
+        const report = JSON.parse(json.out) as Document;
+        const parity = report.checks.find((check) => check.id === 'route-parity:*');
+        expect(parity).toMatchObject({
+            status: 'fail',
+            message: expect.stringContaining(
+                '"openapi" exited 1: Error: OpenAPI schema projection failed for POST /api/echo'
+            ),
+        });
+        expect(parity?.message).not.toContain('    at ');
     });
 
     it('caps the probe buffer when the mcp script floods stdout', async () => {

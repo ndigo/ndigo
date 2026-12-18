@@ -5,6 +5,7 @@
  * registration path.
  */
 import { describe, it, expect } from 'vitest';
+import { FrameworkError } from '@ndigo/core';
 import { GenericApplicationContext } from '@ndigo/context';
 import { RadixMetadataHandlerMapping } from '@ndigo/dispatcher';
 import {
@@ -21,6 +22,7 @@ import {
     requestPart,
     routeMapping,
     validatedBody,
+    validatedBy,
 } from '@ndigo/dispatcher';
 import { z } from 'zod';
 import { apiDocs } from '../src/api-docs';
@@ -215,6 +217,16 @@ class APIController {
     uploadMixed(data: z.infer<typeof EchoSchema>, file: unknown) {
         return { data, file };
     }
+}
+
+/** Runs `action`, returning the error it throws. */
+function thrownBy(action: () => unknown): unknown {
+    try {
+        action();
+    } catch (error) {
+        return error;
+    }
+    throw new Error('expected the action to throw');
 }
 
 describe('OpenAPISpecGenerator', () => {
@@ -490,5 +502,86 @@ describe('OpenAPISpecGenerator', () => {
             properties: { file: { type: 'string', format: 'binary' } },
             required: ['file'],
         });
+    });
+
+    it('names the route, handler, and schema site when a request body schema cannot be projected', () => {
+        const TransformSchema = z.object({ label: z.string() }).transform((value) => value);
+        @requestMapping('/api')
+        class BodyTransformController {
+            @postMapping('/echo')
+            @parameters({ data: validatedBody(TransformSchema) })
+            echo(data: z.infer<typeof TransformSchema>) {
+                return data;
+            }
+        }
+        const thrown = thrownBy(() => new OpenAPISpecGenerator().generate([register(new BodyTransformController())]));
+        expect(thrown).toBeInstanceOf(FrameworkError);
+        expect((thrown as Error).message).toBe(
+            'OpenAPI schema projection failed for POST /api/echo (BodyTransformController.echo) ' +
+                "request body schema (requestBody.content['application/json'].schema): " +
+                'Transforms cannot be represented in JSON Schema'
+        );
+        expect((thrown as Error).cause).toEqual(
+            expect.objectContaining({ message: 'Transforms cannot be represented in JSON Schema' })
+        );
+    });
+
+    it('names response schemas when a declared response cannot be projected', () => {
+        const ResponseTransformSchema = z.object({ ok: z.boolean() }).transform((value) => value);
+        @requestMapping('/api')
+        class ResponseTransformController {
+            @getMapping('/report')
+            @apiDocs({ responses: { '200': ResponseTransformSchema } })
+            report() {
+                return { ok: true };
+            }
+        }
+        const thrown = thrownBy(() =>
+            new OpenAPISpecGenerator().generate([register(new ResponseTransformController())])
+        );
+        expect((thrown as Error).message).toBe(
+            'OpenAPI schema projection failed for GET /api/report (ResponseTransformController.report) ' +
+                "response 200 schema (responses['200'].content['application/json'].schema): " +
+                'Transforms cannot be represented in JSON Schema'
+        );
+    });
+
+    it('names query parameters when a bound parameter schema cannot be projected', () => {
+        const FilterTransformSchema = z.string().transform((value) => value.trim());
+        @requestMapping('/api')
+        class QueryTransformController {
+            @getMapping('/search')
+            @parameters({ filter: validatedBy(FilterTransformSchema, queryValue('filter')) })
+            search(filter: string) {
+                return filter;
+            }
+        }
+        const thrown = thrownBy(() => new OpenAPISpecGenerator().generate([register(new QueryTransformController())]));
+        expect((thrown as Error).message).toBe(
+            'OpenAPI schema projection failed for GET /api/search (QueryTransformController.search) ' +
+                "query parameter 'filter' schema (parameters[name='filter'].schema): " +
+                'Transforms cannot be represented in JSON Schema'
+        );
+    });
+
+    it('names multipart parts when a part schema cannot be projected', () => {
+        const PartTransformSchema = z.object({ label: z.string() }).transform((value) => value);
+        @requestMapping('/api')
+        class MultipartTransformController {
+            @postMapping('/uploads-transform')
+            @parameters({ meta: validatedBy(PartTransformSchema, requestPart('meta')) })
+            upload(meta: z.infer<typeof PartTransformSchema>) {
+                return meta;
+            }
+        }
+        const thrown = thrownBy(() =>
+            new OpenAPISpecGenerator().generate([register(new MultipartTransformController())])
+        );
+        expect((thrown as Error).message).toBe(
+            'OpenAPI schema projection failed for POST /api/uploads-transform (MultipartTransformController.upload) ' +
+                "multipart part 'meta' schema " +
+                "(requestBody.content['multipart/form-data'].schema.properties['meta']): " +
+                'Transforms cannot be represented in JSON Schema'
+        );
     });
 });

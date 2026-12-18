@@ -61,6 +61,7 @@ import { dbRollbackCommand } from './commands/db/rollback.js';
 import { uiRouteMap } from './commands/ui/index.js';
 import { aiRouteMap } from './commands/ai/index.js';
 import { capabilitiesCommand } from './commands/capabilities.js';
+import { docsCommand } from './commands/docs.js';
 import { commandsCommand } from './commands/commands.js';
 import { collectCommandIndex, setCommandIndex, toContractExitCode } from './commands/_command-registry.js';
 
@@ -102,6 +103,7 @@ export function buildCliApp() {
             mcp: mcpCommand,
             commands: commandsCommand,
             capabilities: capabilitiesCommand,
+            docs: docsCommand,
             doctor: doctorCommand,
             info: infoCommand,
             build: buildCmd,

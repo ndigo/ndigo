@@ -294,3 +294,32 @@ void test('a direct dependency exposes the installed llms.txt through node_modul
     assert.ok(text.length > 0);
     assert.match(text, /@ndigo\/core/u);
 });
+
+void test('every manifest guide ships with its body and manifest in the CLI assets', () => {
+    const sourceDir = join(ROOT, 'docs', 'guides');
+    const assetsDir = join(ROOT, 'packages', 'ndigo-cli', 'assets', 'agent');
+    const manifestText = readFileSync(join(sourceDir, 'guides.json'), 'utf8');
+    assert.equal(readFileSync(join(assetsDir, 'guides.json'), 'utf8'), manifestText);
+    const manifest = JSON.parse(manifestText);
+    const guides = [...manifest.groups.flatMap((group) => group.guides), ...(manifest.contributing ?? [])];
+    assert.ok(guides.length >= 50, `expected a substantial guide set, got ${guides.length}`);
+    assert.deepEqual(readdirSync(join(assetsDir, 'guides')).sort(), guides.map((guide) => `${guide.slug}.md`).sort());
+    for (const guide of guides) {
+        assert.equal(
+            readFileSync(join(assetsDir, 'guides', `${guide.slug}.md`), 'utf8'),
+            readFileSync(join(sourceDir, `${guide.slug}.md`), 'utf8'),
+            guide.slug
+        );
+    }
+});
+
+void test('the docs index points agents at the shipped guides and published copies', () => {
+    const sourceDir = join(ROOT, 'docs', 'guides');
+    const manifest = JSON.parse(readFileSync(join(sourceDir, 'guides.json'), 'utf8'));
+    const guides = [...manifest.groups.flatMap((group) => group.guides), ...(manifest.contributing ?? [])];
+    const index = readFileSync(join(ROOT, 'packages', 'ndigo-cli', 'assets', 'agent', 'docs-index.md'), 'utf8');
+    assert.match(index, /`ndigo docs <slug>`/u);
+    assert.match(index, /assets\/agent\/guides\/<slug>\.md/u);
+    assert.match(index, /https:\/\/ndigo\.dev\/guides\/<slug>\//u);
+    for (const guide of guides) assert.ok(index.includes(`- \`${guide.slug}\` — `), guide.slug);
+});

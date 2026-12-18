@@ -267,6 +267,17 @@ describe('diffProjections fidelity ceiling', () => {
         const delta = diffProjections(table('t', [col('a')]), table('t', [col('a', 'TEXT', { nullable: true })]));
         expect(delta.statements).toEqual([]);
         expect(delta.unsupported).toHaveLength(1);
+        expect(delta.unsupported[0]).toContain('hand-write');
+    });
+
+    test('tightening a nullable column to NOT NULL names the column and two-step path', () => {
+        const delta = diffProjections(table('t', [col('a', 'TEXT', { nullable: true })]), table('t', [col('a')]));
+        expect(delta.statements).toEqual([]);
+        expect(delta.unsupported[0]).toContain('column "a" on "t" changed');
+        expect(delta.unsupported[0]).toContain('two-step');
+        expect(delta.unsupported[0]).toContain('nullable');
+        expect(delta.unsupported[0]).toContain('backfill');
+        expect(delta.unsupported[0]).toContain('rebuild NOT NULL');
     });
 
     test('an added primary-key column goes to unsupported (requires a rebuild)', () => {
@@ -301,12 +312,17 @@ describe('diffProjections fidelity ceiling', () => {
         expect(delta.unsupported[0]).toContain('table rebuild');
     });
 
-    test('an added NOT NULL column goes to unsupported (SQLite requires a DEFAULT)', () => {
+    test('an added NOT NULL column goes to unsupported and names the two-step path', () => {
         const before = table('t', [col('a')]);
         const after = table('t', [col('a'), col('b')]);
         const delta = diffProjections(before, after);
         expect(delta.statements).toEqual([]);
+        expect(delta.unsupported[0]).toContain('added NOT NULL column "b" on "t"');
         expect(delta.unsupported[0]).toContain('needs a DEFAULT value');
+        expect(delta.unsupported[0]).toContain('two-step');
+        expect(delta.unsupported[0]).toContain('nullable');
+        expect(delta.unsupported[0]).toContain('backfill');
+        expect(delta.unsupported[0]).toContain('rebuild NOT NULL');
     });
 
     test('a foreign key added on an existing column goes to unsupported (rebuild)', () => {

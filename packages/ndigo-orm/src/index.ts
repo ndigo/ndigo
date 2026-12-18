@@ -96,6 +96,9 @@ export type { DerivedQuery, DerivedQueryResult } from './derived-query-repositor
 
 // Pagination & sorting (ORM completion plan, Wave 2)
 export type { Page, PageRequest, SortDirection, SortOrder } from './page';
+export type { JSONScalar } from './json-scalar';
+export type { QueryPredicate } from './query-predicate';
+export { validateQueryPredicates } from './query-predicate';
 
 // Context tokens
 export * from './context-tokens';

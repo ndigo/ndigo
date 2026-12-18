@@ -48,6 +48,33 @@ await em.persist(alice); // backfills alice.id (generated key)
 const found = await em.find(User, alice.id);
 ```
 
+## Filtered JSON-array pages
+
+`DrizzleRepository.findPage` accepts typed `where` predicates and evaluates
+them in SQL (`json_each` over the declared column) before `ORDER BY`, `LIMIT`,
+and the count query. A `jsonArrayContains` predicate targets a declared
+`type: 'json'` column and matches JSON scalars with type identity (string,
+finite number, boolean, or `null`), so a matching row beyond the first page is
+returned and `totalElements` reflects only matching rows:
+
+```ts
+import type { Incident } from './incident';
+import type { DrizzleRepository } from '@ndigo/orm-drizzle';
+
+// Incident declares `@column({ type: 'json' }) tags: string[];`
+async function incidentsWithTag(repository: DrizzleRepository<Incident, number>, tag: string) {
+    return repository.findPage({
+        page: 1,
+        size: 20,
+        where: [{ property: 'tags', operator: 'jsonArrayContains', value: tag }],
+    });
+}
+```
+
+Unknown fields, non-`json` columns, unsupported operators, and non-scalar
+values fail before any SQL executes; malformed or non-array JSON cells are
+treated as non-matching instead of raising a SQLite JSON error.
+
 ## Migrations
 
 Two layers, both additive on the runner:

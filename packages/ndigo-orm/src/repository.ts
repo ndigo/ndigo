@@ -7,6 +7,7 @@ import { getEntityMetadata } from './metadata';
 import { runEntityHooks } from './entity-hooks';
 import { parseDerivedQuery } from './derived-query-repository';
 import { Page, PageRequest, pageFromAll, sortComparator } from './page';
+import { validateQueryPredicates } from './query-predicate';
 
 /**
  * Options controlling relation loading for find operations.
@@ -63,10 +64,11 @@ export interface Repository<T extends object, ID> {
      */
     loadRelation(entity: T, relationName: string): unknown;
     /**
-     * Retrieves one page of entities, sorted and sliced per the request.
-     * Sort properties must name declared entity fields; anything else fails loud.
-     * @param request - The page index (1-based), size, and optional sort orders.
-     * @returns The requested page with totals. Pages beyond the last are empty.
+     * Retrieves one page of entities, filtered, sorted, and sliced per the
+     * request. Sort and predicate properties must name declared entity fields
+     * (predicates must target `json` columns); anything else fails loud.
+     * @param request - The page index (1-based), size, optional predicates, and sort orders.
+     * @returns The requested page with totals over matching rows. Pages beyond the last are empty.
      */
     findPage(request: PageRequest): Page<T>;
     /**
@@ -107,7 +109,7 @@ export interface AsyncRepository<T extends object, ID> {
     findAll(options?: RelationFetchOptions): Promise<T[]>;
     /** Loads one relation onto an entity. @param entity - The entity. @param relationName - The relation field. */
     loadRelation(entity: T, relationName: string): Promise<unknown>;
-    /** Returns one page of results. @param request - The page request. */
+    /** Returns one page of filtered results. @param request - The page request with optional predicates. */
     findPage(request: PageRequest): Promise<Page<T>>;
     /** Deletes an entity by id. @param id - The entity id. */
     deleteById(id: ID): Promise<boolean>;
@@ -369,13 +371,15 @@ export abstract class AbstractRepository<T extends object, ID> implements Reposi
     }
 
     /**
-     * Retrieves one page of entities, sorted and sliced per the request.
-     * Sort properties must name declared entity fields; anything else fails loud.
-     * @param request - The page index (1-based), size, and optional sort orders.
-     * @returns The requested page with totals. Pages beyond the last are empty.
+     * Retrieves one page of entities, filtered, sorted, and sliced per the
+     * request. Sort and predicate properties must name declared entity fields
+     * (predicates must target `json` columns); anything else fails loud.
+     * @param request - The page index (1-based), size, optional predicates, and optional sort orders.
+     * @returns The requested page with totals over matching rows. Pages beyond the last are empty.
      */
     findPage(request: PageRequest): Page<T> {
         const meta = getEntityMetadata(this.#entityClass);
+        validateQueryPredicates(request.where, meta.columns);
         const allowed = new Set(meta.columns.map((column) => column.fieldName));
         return pageFromAll(this.findAll(), request, allowed);
     }

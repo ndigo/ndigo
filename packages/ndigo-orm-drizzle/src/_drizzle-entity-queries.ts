@@ -6,9 +6,10 @@
  */
 import type { Client, InValue } from '@libsql/client';
 import { Constructable, FrameworkError } from '@ndigo/core';
-import { getEntityMetadata, isEntity } from '@ndigo/orm';
+import { getEntityMetadata, isEntity, validateQueryPredicates } from '@ndigo/orm';
 import type { EntityMetadata } from '@ndigo/orm';
 import { DEFAULT_MAX_PAGE_SIZE, Page, PageRequest, SortOrder, validatePageRequest } from '@ndigo/orm';
+import { jsonPredicateWhere } from './_drizzle-json-predicates';
 import { mapRowToEntity } from './_drizzle-entity-mapper';
 import { DrizzleDataSource } from './drizzle-data-source';
 
@@ -83,14 +84,16 @@ export class DrizzleEntityQueries {
     }
 
     /**
-     * Retrieves one page of entities with SQL-side ordering and slicing.
-     * Sort properties must name declared entity fields (validated before any
-     * SQL runs); column and direction fragments are allowlisted and quoted,
-     * so the request can never inject SQL.
+     * Retrieves one page of entities with SQL-side filtering, ordering, and
+     * slicing. Sort and predicate properties must name declared entity fields
+     * (predicates must target `json` columns), validated before any SQL runs;
+     * column and direction fragments are allowlisted and quoted, so the
+     * request can never inject SQL. Predicates apply before ORDER BY/LIMIT and
+     * the COUNT query, so totals and matches cover the whole table.
      *
      * @param entityClass - The entity class to page.
-     * @param request - The page index (1-based), size, and sort orders.
-     * @returns The requested page with totals.
+     * @param request - The page index (1-based), size, predicates, and sort orders.
+     * @returns The requested page with totals over matching rows.
      */
     async findPage<T extends object>(entityClass: Constructable<T>, request: PageRequest): Promise<Page<T>> {
         if (!isEntity(entityClass)) {
@@ -101,17 +104,23 @@ export class DrizzleEntityQueries {
 
         const columnNameByField = new Map(meta.columns.map((column) => [column.fieldName, column.columnName]));
         validatePageRequest(request, new Set(columnNameByField.keys()));
+        validateQueryPredicates(request.where, meta.columns);
+        const where = jsonPredicateWhere(request.where ?? [], columnNameByField);
 
         const orderBy = orderByClause(meta, request.sort ?? []);
 
         const offset = (request.page - 1) * request.size;
         const sql =
             `SELECT * FROM "${meta.entityName}"` +
+            where.sql +
             (orderBy.length > 0 ? ` ORDER BY ${orderBy}` : '') +
             ` LIMIT ${request.size} OFFSET ${offset}`;
-        const result = await this.#client.execute(sql);
+        const result = await this.#client.execute(sql, where.params);
 
-        const totalResult = await this.#client.execute(`SELECT COUNT(*) AS total FROM "${meta.entityName}"`);
+        const totalResult = await this.#client.execute(
+            `SELECT COUNT(*) AS total FROM "${meta.entityName}"${where.sql}`,
+            where.params
+        );
         // A driver may return COUNT(*) as a bigint; Math.ceil throws on the
         // mixed BigInt/number arithmetic, so convert like count() does.
         const total = Number((totalResult.rows[0] as Record<string, unknown>).total);

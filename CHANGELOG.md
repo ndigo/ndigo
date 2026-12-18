@@ -505,6 +505,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ndigo db generate` blocked-run messages list each destructive or
+  unexpressible change and name an added NOT NULL column with the two-step
+  recipe (add nullable, backfill, rebuild `NOT NULL`); a refused run writes
+  neither a migration nor `db/schema.json`. The guide also documents an entity
+  fixture factory for stable tests. See
+  [ORM & Migrations](docs/guides/orm-and-migrations.md#adding-a-required-column-two-step-recipe).
 - `@ndigo/ui`: `--nd-color-info` moves to the teal family (`#54cec2` dark, `#007b71` light) so informational status sits 82° from the accent hue instead of 3.7–13.4°.
 - Public interceptor classes and their options types now state their pipeline
   (`<Concern><Pipeline>Interceptor`): the colliding `RetryInterceptor` became

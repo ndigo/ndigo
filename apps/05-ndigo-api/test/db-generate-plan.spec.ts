@@ -183,4 +183,50 @@ describe('planGeneration gates (REV-002/REV-006)', () => {
         expect(plan.statements).toEqual(['ALTER TABLE "notes" DROP COLUMN "old"']);
         expect(plan.warnings).toContain('ALTER TABLE "notes" DROP COLUMN "old"');
     });
+
+    test('an added NOT NULL column blocks with the column and two-step path in the message', async () => {
+        const dir = await emptyDir();
+        const before = snapshot([
+            {
+                name: 'notes',
+                columns: [
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                ],
+                foreignKeys: [],
+                indexes: [],
+            },
+        ]);
+        const after = snapshot([
+            {
+                name: 'notes',
+                columns: [
+                    { name: 'id', type: 'INTEGER', primaryKey: true, generated: true, nullable: false, unique: false },
+                    {
+                        name: 'summary',
+                        type: 'TEXT',
+                        primaryKey: false,
+                        generated: false,
+                        nullable: false,
+                        unique: false,
+                    },
+                ],
+                foreignKeys: [],
+                indexes: [],
+            },
+        ]);
+
+        let error: unknown;
+        try {
+            await planGeneration(before, after, { dir });
+        } catch (caught) {
+            error = caught;
+        }
+        expect(error).toBeInstanceOf(GenerationBlockedError);
+        const blocked = error as GenerationBlockedError;
+        expect(blocked.message).toContain('added NOT NULL column "summary" on "notes"');
+        expect(blocked.message).toContain('two-step');
+        expect(blocked.message).toContain('NDIGO_DB_ACCEPT_UNSUPPORTED');
+        expect(blocked.message).toContain('a blocked run writes nothing');
+        expect(blocked.warnings).toEqual([expect.stringContaining('two-step')]);
+    });
 });

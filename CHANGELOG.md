@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `@ndigo/test`: `bootNodeAppWithHooks` boots a test app and awaits a `beforeStart`
+  hook (the `createNodeApplication` seam) before returning it, so migrations and
+  interceptor registration are not copied into every spec; a throwing hook closes
+  the app.
 - `@ndigo/test`: `bootBrowserEntry` runs a hand-rolled browser entry (`web/*.ts`) against
   server-rendered markup in jsdom with `fetch`/`EventSource` stubs and automatic restore,
   closing the runtime gap where entries were bundled but never executed.

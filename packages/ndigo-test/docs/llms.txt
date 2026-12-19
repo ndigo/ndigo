@@ -18,8 +18,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `MemoryResponse` *(type)* — A captured HTTP response: status code, headers, and body.
 - `ResponseSink` *(type)* — The `ServerResponse`-shaped sink the pipeline writes to: the members `HTTPResponseViewTarget` / `ResponseEntityView` and server interceptors (CORS, CSRF, secur…
 - `bootNodeApp` — Boot a Ndigo application from configuration/controller classes and wire the dispatcher.
+- `bootNodeAppWithHooks` — Boots a Ndigo application and awaits a `beforeStart` hook before returning it. `bootNodeApp` stays synchronous and skips platform hooks; use this when the hook…
 - `cachedBootNodeApp` — Boots (or reuses a cached) application for the given sources.
 - `releaseCachedNodeApp` — Releases one cached-app reference for the given sources, closing the app when the last reference is released.
+- `BootNodeAppHooksOptions` *(type)* — Options for bootNodeAppWithHooks: the synchronous boot options plus the platform's `beforeStart` seam.
+- `BootNodeAppOptions` *(type)* — Options for bootNodeApp.
 - `NdigoTestApp` *(type)* — A booted application ready for MockHTTP dispatch.
 - `bootWebApp` — Boot a browser application from configuration/controller classes, wiring the browser dispatcher and a MemoryViewTarget. Requires a DOM (jsdom).
 - `MockWebClient` — Socket-free mock MVC client for browser applications. Dispatches routes through the real `BrowserDispatcher` and captures the rendered view.

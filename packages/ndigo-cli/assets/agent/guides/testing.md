@@ -52,7 +52,23 @@ register them.
 `bootNodeApp(sources, { processors })` registers entry processors before
 refresh, the test-side equivalent of `ApplicationBuilder.processors(...)`. That
 is how a suite wires `@ndigo/advice` rules, since a declared annotation on an
-unadvised instance is inert:
+unadvised instance is inert.
+
+`bootNodeApp` is synchronous and skips the platform's `beforeStart` hook. When
+a suite needs the production boot steps in one call, `bootNodeAppWithHooks`
+awaits it after refresh:
+
+```ts
+const app = await bootNodeAppWithHooks([TodoConfiguration], {
+    beforeStart: async (context) => {
+        await migrateOnBoot({ dataSource: context.getValue(DATA_SOURCE), dir: 'db/migrations' });
+        installAuthInterceptors(context);
+    },
+});
+```
+
+A throw from the hook closes the app and rethrows, so a failed migration never
+leaks an open context.
 
 ```ts
 import { hasAnnotation, interception } from '@ndigo/advice';

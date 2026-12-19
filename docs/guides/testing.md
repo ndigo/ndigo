@@ -152,6 +152,28 @@ render a result that carries an explicit `ModelAndView.viewTarget`
 per dispatch, so a redirected render can never surface as the previous
 result.
 
+### Hand-rolled browser entries
+
+Plain entry scripts (`web/*.ts`) are not controllers, so `MockWebClient` does
+not cover them. `bootBrowserEntry` runs one against server-rendered markup in
+jsdom:
+
+```ts
+// @vitest-environment jsdom
+import { bootBrowserEntry } from '@ndigo/test';
+
+const page = await bootBrowserEntry({
+    markup: '<main id="app"></main>',
+    fetch: async () => new Response('[]'),
+    entry: () => import('../web/dashboard'),
+});
+page.close();
+```
+
+An entry that throws at import (a missing role-gated element, for example)
+fails the test; `fetch` defaults to a rejecting stub so unstubbed network calls
+are visible. Pass `eventSource` to double `EventSource`.
+
 ## 4. Timing helpers
 
 `delay(ms)` is a shared promise-based helper for specs that await real or fake

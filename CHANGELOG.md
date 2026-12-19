@@ -843,6 +843,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ndigo ui add`: a registry addressed through a symlinked `node_modules`
+  install (pnpm's `@ndigo/ui`) now installs without a `realpath` workaround;
+  the containment check canonicalizes the candidate's base directory as well
+  as the registry root, and still rejects `..`, absolute, and symlink escapes.
 - `@ndigo/orm`: batched relation loading keys children by the raw foreign-key
   value, matching the per-entity path and the store's own identity (mixed
   `1`/`'1'` ids no longer match in one path only, and object ids no longer

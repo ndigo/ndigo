@@ -107,6 +107,10 @@ Public SPAs use PKCE without a client secret; confidential clients add
 (S256), `state`, and `nonce`; `exchangeCodeForTokens` consumes the pending state
 exactly once and verifies the ID token before returning an `AuthResult`.
 
+The returned principal takes `id` from the ID token's `sub` and `name` from its
+`name` claim, then `preferred_username`, then `'Unknown'`. Treat `id` as the
+identity and `name` as display text only.
+
 ## 4. The pending store
 
 The pending `state`, `nonce`, and PKCE verifier normally live in memory, which

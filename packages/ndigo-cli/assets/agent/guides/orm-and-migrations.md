@@ -254,12 +254,18 @@ async function newest(repository: DrizzleRepository<Incident, number>, limit: nu
   request can never inject SQL through them.
 - The returned `Page` carries `totalElements` and `totalPages`; a bounded list
   endpoint is `findPage` with `page: 1` and the limit as `size`.
-- Filtered, ordered reads use a **derived query**: declare the method on a
-  `DrizzleDerivedQueryRepository` subclass and delegate the parsed name — the
-  grammar covers `findBy<Property>`, `…And<Property>`,
-  `OrderBy<Property>[Asc|Desc]`, and a trailing `First`/`Top<N>` limit.
+- `where` filters before ordering, slicing, and totals, but it is narrow: the
+  only operator is `jsonArrayContains`, and it targets `type: 'json'` columns
+  (see below). Scalar equality — a foreign key, a status — is not a `where`
+  operator.
+
+Scalar filters with SQL ordering use a **derived query**: declare the method
+on a `DrizzleDerivedQueryRepository` subclass and delegate the parsed name.
+The grammar covers `findBy<Property>`, `…And<Property>`,
+`OrderBy<Property>[Asc|Desc]`, and a trailing `First`/`Top<N>` limit:
 
 ```ts
+import type { Comment } from './comment';
 import type { Incident } from './incident';
 import { DrizzleDerivedQueryRepository } from '@ndigo/orm-drizzle';
 
@@ -268,7 +274,25 @@ class IncidentRepository extends DrizzleDerivedQueryRepository<Incident, number>
         return this.derive('findByStatusOrderByStartedAtDesc', [status]);
     }
 }
+
+class CommentRepository extends DrizzleDerivedQueryRepository<Comment, number> {
+    // Scalar FK filter + ordering in one SQL statement.
+    byIncident(incidentId: number): Promise<Comment[]> {
+        return this.derive('findByIncidentIdOrderByIdAsc', [incidentId]);
+    }
+}
 ```
+
+Every property named in the method is a declared entity column and every value
+is bound, so the SQL is allowlisted and parameterized; `derive` returns all
+matches, so add `Top<N>` when the result needs a bound.
+
+Choose by what the read needs:
+
+| Read needs                                                                | Use                        |
+| :------------------------------------------------------------------------ | :------------------------- |
+| Paging (`totalElements`/`totalPages`), sorting, or a JSON-array predicate | `findPage`                 |
+| Scalar equality (FK, status, …) with `ORDER BY`/`LIMIT`                   | a derived query (`derive`) |
 
 - JSON array columns filter in SQL through `where` on `findPage`. Declare the
   column with `type: 'json'` and use a `jsonArrayContains` predicate; the
@@ -294,7 +318,9 @@ async function withTag(repository: DrizzleRepository<Incident, number>, tag: str
 
 Anti-pattern: `const rows = await repository.findAll(); rows.sort(…)`. It
 works in development and then scans the table on every request — reach for
-`findPage` (or a derived query) the first time ordering is needed.
+`findPage` (or a derived query) the first time ordering is needed. The same
+applies to `findAll().filter(…)` for a scalar filter: the derived query keeps
+both the filter and the order in SQL.
 
 ## 6. Reference consumer
 

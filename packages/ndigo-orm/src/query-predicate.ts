@@ -13,6 +13,10 @@ import type { ColumnDefinition } from './metadata';
  * member equal to `value` with the same JSON scalar type (string, finite
  * number, boolean, or null). Malformed or non-array JSON values do not match.
  *
+ * Scalar equality (a foreign key, a status) is not a `where` operator: use a
+ * repository derived query (e.g. `derive('findByIncidentIdOrderByIdAsc', …)`)
+ * to keep the filter, ordering, and limit in SQL.
+ *
  * @example
  * ```ts
  * const predicate: QueryPredicate = {

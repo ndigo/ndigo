@@ -24,6 +24,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `bootWebApp` — Boot a browser application from configuration/controller classes, wiring the browser dispatcher and a MemoryViewTarget. Requires a DOM (jsdom).
 - `MockWebClient` — Socket-free mock MVC client for browser applications. Dispatches routes through the real `BrowserDispatcher` and captures the rendered view.
 - `BrowserTestApp` *(type)* — A browser application booted for in-process dispatch.
+- `bootBrowserEntry` — Executes a hand-rolled browser entry against server-rendered markup in jsdom, restoring the markup and globals afterwards even when the entry throws. This is t…
+- `BrowserEntryOptions` *(type)* — Options for bootBrowserEntry.
+- `BrowserEntryPage` *(type)* — A browser page prepared for a hand-rolled entry script.
 - `MemoryViewTarget` — Captures rendered view output instead of mounting it into a DOM container.
 - `CapturedRender` *(type)* — A captured render: the output element, the model it was rendered with, and the route that produced it.
 - `delay`

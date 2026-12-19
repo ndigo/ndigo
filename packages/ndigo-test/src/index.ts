@@ -25,6 +25,8 @@ export { bootNodeApp, cachedBootNodeApp, releaseCachedNodeApp } from './ndigo-te
 export type { NdigoTestApp } from './ndigo-test';
 export { bootWebApp, MockWebClient } from './browser-mock-client';
 export type { BrowserTestApp } from './browser-mock-client';
+export { bootBrowserEntry } from './browser-entry';
+export type { BrowserEntryOptions, BrowserEntryPage } from './browser-entry';
 export { MemoryViewTarget } from './memory-view-target';
 export type { CapturedRender } from './memory-view-target';
 export { delay, installSynchronousAnimationFrames } from './timing';

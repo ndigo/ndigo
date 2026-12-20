@@ -19,6 +19,11 @@ const stubColorScheme = (...schemes: Array<'dark' | 'light'>): void => {
     }));
 };
 
+/** Hides `matchMedia`: newer jsdom versions provide it, the fallback path needs its absence. */
+const withoutMatchMedia = (): void => {
+    vi.stubGlobal('matchMedia', undefined);
+};
+
 describe('@ndigo/dispatcher FixedThemeResolver', () => {
     test('resolves the configured theme for every route', () => {
         const resolver = new FixedThemeResolver('ndigo-dark');
@@ -98,6 +103,7 @@ describe('@ndigo/dispatcher SystemThemeResolver', () => {
     });
 
     test('falls back to the default without matchMedia', () => {
+        withoutMatchMedia();
         const resolver = new SystemThemeResolver('solarized-dark');
 
         expect(typeof matchMedia).toBe('undefined');

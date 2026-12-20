@@ -17,6 +17,11 @@ const stubColorScheme = (...schemes: Array<'dark' | 'light'>): void => {
     }));
 };
 
+/** Hides `matchMedia`: newer jsdom versions provide it, the fallback path needs its absence. */
+const withoutMatchMedia = (): void => {
+    vi.stubGlobal('matchMedia', undefined);
+};
+
 describe('CookieThemeResolver', () => {
     afterEach(() => {
         vi.restoreAllMocks();
@@ -52,6 +57,7 @@ describe('CookieThemeResolver', () => {
 
     test('falls back to the default theme name without a cookie or matchMedia', () => {
         vi.spyOn(Cookies, 'get').mockReturnValue(undefined);
+        withoutMatchMedia();
 
         const resolver = new CookieThemeResolver('theme', 'default');
         expect(resolver.resolveThemeName(route)).toBe('default');
@@ -72,6 +78,7 @@ describe('CookieThemeResolver', () => {
 
     test('fromApplicationContext uses the context theme name', () => {
         vi.spyOn(Cookies, 'get').mockReturnValue(undefined);
+        withoutMatchMedia();
 
         const context = new GenericApplicationContext('test');
         context.setThemeName('ocean');
@@ -91,6 +98,7 @@ describe('CookieThemeResolver', () => {
         expect(resolver.cookieName).toBe('themeName');
 
         vi.spyOn(Cookies, 'get').mockReturnValue(undefined);
+        withoutMatchMedia();
         expect(resolver.resolveThemeName(route)).toBe('forest');
     });
 

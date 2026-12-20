@@ -87,16 +87,18 @@ export async function planGeneration(
 
     if (delta.drops.length > 0 && !options.acceptDrops) {
         throw new GenerationBlockedError(
-            `db:generate blocked: ${delta.drops.length} destructive DROP statement(s) — ` +
-                `review them (${delta.drops[0]} …) and re-run with NDIGO_DB_ACCEPT_DROPS=true to include them`,
+            `db:generate blocked: ${delta.drops.length} destructive DROP statement(s):\n` +
+                `${delta.drops.map((statement) => `  - ${statement}`).join('\n')}\n` +
+                'review them and re-run with NDIGO_DB_ACCEPT_DROPS=true to include them; a blocked run writes nothing',
             delta.drops
         );
     }
     if (delta.unsupported.length > 0 && !options.acceptUnsupported) {
         throw new GenerationBlockedError(
-            `db:generate blocked: ${delta.unsupported.length} schema change(s) the predicate cannot express — ` +
-                'hand-write this migration; re-run with NDIGO_DB_ACCEPT_UNSUPPORTED=true ' +
-                '(the snapshot still advances)',
+            `db:generate blocked: ${delta.unsupported.length} schema change(s) the predicate cannot express:\n` +
+                `${delta.unsupported.map((note) => `  - ${note}`).join('\n')}\n` +
+                'apply the hand-written migration, then re-run with NDIGO_DB_ACCEPT_UNSUPPORTED=true ' +
+                '(the snapshot still advances; a blocked run writes nothing)',
             delta.unsupported
         );
     }

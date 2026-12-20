@@ -77,7 +77,8 @@ export function diffExistingTable(
                 // the backfill value is an operator decision.
                 unsupported.push(
                     `added NOT NULL column "${column.name}" on "${table.name}" needs a DEFAULT value — ` +
-                        'hand-write this migration'
+                        'use the two-step migration (add nullable, backfill, rebuild NOT NULL) or hand-write ' +
+                        'this migration'
                 );
                 continue;
             }
@@ -95,10 +96,15 @@ export function diffExistingTable(
             prevColumn.generated !== column.generated ||
             prevColumn.unique !== column.unique
         ) {
+            const tighteningNotNull = prevColumn.nullable && !column.nullable;
             unsupported.push(
                 `column "${column.name}" on "${table.name}" changed ` +
                     `(${prevColumn.type}/${prevColumn.nullable}/${prevColumn.primaryKey}/${prevColumn.generated}/${prevColumn.unique} → ` +
-                    `${column.type}/${column.nullable}/${column.primaryKey}/${column.generated}/${column.unique}) — hand-write this migration`
+                    `${column.type}/${column.nullable}/${column.primaryKey}/${column.generated}/${column.unique}) — ` +
+                    (tighteningNotNull
+                        ? 'SQLite cannot tighten nullability in place; use the two-step migration (add nullable, ' +
+                          'backfill, rebuild NOT NULL) or hand-write the table-rebuild migration'
+                        : 'hand-write this migration')
             );
         }
     }

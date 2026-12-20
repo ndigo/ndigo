@@ -9,37 +9,24 @@
  * output (the root freshness gate's premise) and writes a migration file
  * only when the metadata actually moved. The gate lives in
  * `db-generate-plan.ts`: a delta with destructive drops or changes the
- * The predicate cannot express **fails loud** (exit code 1) until the
- * operator acknowledges them with `NDIGO_DB_ACCEPT_DROPS=true` /
- * `NDIGO_DB_ACCEPT_UNSUPPORTED=true` (REV-002/REV-006).
+ * predicate cannot express **fails loud** (exit code 1) until the operator
+ * acknowledges them with `NDIGO_DB_ACCEPT_DROPS=true` /
+ * `NDIGO_DB_ACCEPT_UNSUPPORTED=true` (REV-002/REV-006). A refused run writes
+ * nothing — the committed snapshot stays unchanged.
  */
 import 'node:process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { getEnv } from '@ndigo/context';
-import { projectEntities, readSnapshot, renderMigrationFile, renderSnapshot } from '@ndigo/orm-drizzle';
-import type { SchemaSnapshot } from '@ndigo/orm-drizzle';
 import { getLogger } from '@ndigo/log';
 import { getErrorMessage } from '@ndigo/util';
 import { MIGRATIONS_DIR, SNAPSHOT_PATH } from './db-paths';
 import { DrizzleNote } from './drizzle-note.entity';
-import { GenerationBlockedError, planGeneration } from './db-generate-plan';
+import { GenerationBlockedError } from './db-generate-plan';
+import { runDBGenerate } from './db-generate-runner';
 
 const logger = getLogger('ndigo-api:db');
 
 /** The demo's entities — the single schema source. */
 const ENTITIES = [DrizzleNote];
-
-async function loadSnapshot(): Promise<SchemaSnapshot | null> {
-    try {
-        return readSnapshot(await readFile(SNAPSHOT_PATH, 'utf8'));
-    } catch (error) {
-        if ((error as { code?: string }).code === 'ENOENT') {
-            return null; // no committed snapshot yet — the first generate is a baseline
-        }
-        throw error;
-    }
-}
 
 /**
  * The `NDIGO_DB_ACCEPT_*` escape hatches: present-and-not-false (the repo's
@@ -51,47 +38,29 @@ function acceptFlag(name: string): boolean {
 }
 
 async function main(): Promise<void> {
-    const snapshot = await loadSnapshot();
-    const projection = projectEntities(ENTITIES);
-
-    let plan: Awaited<ReturnType<typeof planGeneration>>;
+    let result: Awaited<ReturnType<typeof runDBGenerate>>;
     try {
-        plan = await planGeneration(snapshot, projection, {
-            dir: MIGRATIONS_DIR,
+        result = await runDBGenerate({
+            entities: ENTITIES,
+            migrationsDir: MIGRATIONS_DIR,
+            snapshotPath: SNAPSHOT_PATH,
             acceptDrops: acceptFlag('NDIGO_DB_ACCEPT_DROPS'),
             acceptUnsupported: acceptFlag('NDIGO_DB_ACCEPT_UNSUPPORTED'),
         });
     } catch (error) {
         if (error instanceof GenerationBlockedError) {
-            for (const note of error.warnings) {
-                process.stderr.write(`WARNING: ${note}\n`);
-            }
-            process.stderr.write(`db:generate blocked: ${getErrorMessage(error)}\n`);
+            process.stderr.write(`${getErrorMessage(error)}\n`);
             process.exit(1);
         }
         throw error;
     }
 
-    await mkdir(MIGRATIONS_DIR, { recursive: true });
-
-    const lines: string[] = [];
-    if (plan.statements.length > 0) {
-        const target = join(MIGRATIONS_DIR, `${String(plan.version).padStart(4, '0')}-${plan.slug}.ts`);
-        await writeFile(target, renderMigrationFile(plan.version, plan.description, plan.statements));
-        lines.push(`generated ${target}`);
-    } else if (plan.warnings.length === 0) {
-        lines.push('no schema changes');
-    }
-
-    for (const note of plan.warnings) {
+    for (const note of result.warnings) {
         process.stderr.write(`WARNING: ${note}\n`);
     }
 
-    // The projection tracks the entities (byte-identical when unchanged).
-    await writeFile(SNAPSHOT_PATH, renderSnapshot(projection));
-
     await new Promise<void>((resolve, reject) => {
-        process.stdout.write(`${lines.join('\n')}\n`, 'utf8', (error) => (error ? reject(error) : resolve()));
+        process.stdout.write(`${result.lines.join('\n')}\n`, 'utf8', (error) => (error ? reject(error) : resolve()));
     });
 }
 

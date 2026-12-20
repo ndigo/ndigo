@@ -84,6 +84,38 @@ column UNIQUE and `@index(name?)` declares a single-column index (default
 name `<table>_<column>_idx`). Both are consumed by the migration projector
 (`@ndigo/orm-drizzle`) — queries and the in-memory backend ignore them.
 
+### Entity fixture factories
+
+An entity is a plain class, so a new column breaks every hand-built test
+literal. Keep one factory per entity with defaults, and override only the
+fields a test asserts:
+
+```ts
+import { column, entity, generatedColumn, primaryColumn } from '@ndigo/orm';
+
+@entity('users')
+class User {
+    @generatedColumn()
+    @primaryColumn()
+    id!: number;
+
+    @column()
+    name!: string;
+
+    @column({ type: 'text', nullable: true })
+    bio?: string | null;
+}
+
+function buildUser(overrides: Partial<User> = {}): User {
+    return Object.assign(new User(), { id: 1, name: 'Test User', bio: null }, overrides);
+}
+
+const user = buildUser({ name: 'Ada Lovelace' });
+```
+
+Adding a column updates `buildUser` once; existing tests keep compiling and
+pick up the new field's default.
+
 ## API
 
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in

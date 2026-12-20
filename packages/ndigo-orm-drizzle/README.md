@@ -133,7 +133,10 @@ Two layers, both additive on the runner:
   unsupported; `renderMigrationFile` + `renderSnapshot`/`readSnapshot` are
   the committed artifacts. `ndigo db generate` (see [ORM & Migrations](../../docs/guides/orm-and-migrations.md)) drives the whole
   loop against the committed snapshot, so regeneration is byte-identical —
-  the CI freshness gate's premise.
+  the CI freshness gate's premise. A refused delta (unacknowledged drops or
+  changes the predicate cannot express) exits non-zero without writing a
+  migration or the snapshot; the guide documents the two-step
+  nullable → backfill → rebuild recipe for adding a required column.
 
 ```ts
 // db/migrations/0001-initial.ts

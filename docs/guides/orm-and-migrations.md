@@ -18,6 +18,7 @@ Decorator entities are the single schema source; `ndigo db generate` renders mig
 - Generate and commit a migration snapshot.
 - Run, inspect, preview, and boot-apply migrations.
 - Know the fidelity ceiling that stays hand-written.
+- Add a required column with the two-step recipe and keep entity fixtures stable with a factory helper.
 
 ## The lifecycle
 
@@ -125,7 +126,9 @@ The generator lives in the app (entities and snapshot path are app-owned):
 // src/db-generate.ts — the reference shape
 const projection = projectEntities(ENTITIES); // your @entity classes
 const delta = diffProjections(await loadSnapshot(), projection);
-// writes db/migrations/<NNNN>-<slug>.ts + rewrites db/schema.json
+// 1. gate drops/unsupported changes (throw before any write)
+// 2. write db/migrations/<NNNN>-<slug>.ts when statements exist
+// 3. rewrite db/schema.json — only after the gates pass
 ```
 
 ### The fidelity ceiling
@@ -147,7 +150,8 @@ Everything else stays **hand-written migration SQL**:
   hand-written;
 - an added **NOT NULL** or **UNIQUE** column is unsupported: SQLite forbids
   `ADD COLUMN … NOT NULL` without a `DEFAULT` (the backfill value is an
-  operator decision) and forbids `UNIQUE` on an added column. A new nullable
+  operator decision) and forbids `UNIQUE` on an added column. The error names
+  the column and table and points at the two-step recipe below. A new nullable
   column of a new relation rides one composed
   `ADD COLUMN … REFERENCES …` statement instead;
 - index drops are emitted as `DROP INDEX` but never enter the destructive
@@ -171,6 +175,37 @@ on stderr until acknowledged (REV-002/REV-006):
 
 Both flags follow the repo's env-flag convention (`present`/`true`/`1`
 enables, `false`/`0`/`''` does not) and are read from the environment.
+
+A refused `ndigo db generate` exits non-zero **before any write**: neither a
+migration file nor `db/schema.json` is touched, so the committed snapshot
+stays byte-identical and the run can be retried after resolving or
+acknowledging the delta. Never hand-edit the snapshot to get past a refusal.
+
+### Adding a required column (two-step recipe)
+
+SQLite cannot add a `NOT NULL` column without a `DEFAULT` and cannot tighten
+nullability in place; the generator refuses instead of inventing a backfill
+value. Add a required column as three committed migrations:
+
+1. **Add it nullable.** Declare the field with `nullable: true`, then run
+   `ndigo db generate` and `ndigo db migrate`:
+
+    ```ts
+    @column({ name: 'summary', type: 'text', nullable: true })
+    summary!: string | null;
+    ```
+
+2. **Backfill existing rows.** Run `ndigo db new backfill-note-summary`, fill
+   the column in the migration body (e.g.
+   `UPDATE "notes" SET "summary" = '' WHERE "summary" IS NULL`), then apply
+   with `ndigo db migrate`.
+
+3. **Rebuild the table as `NOT NULL`.** Remove `nullable: true` from the
+   entity: `ndigo db generate` refuses, names the column and the two-step
+   option, and writes nothing. Run `ndigo db new rebuild-note-summary-not-null`,
+   hand-write the table rebuild (new table with `NOT NULL`, copy rows, drop
+   old, rename, recreate indexes), apply with `ndigo db migrate`, then advance
+   the snapshot with `NDIGO_DB_ACCEPT_UNSUPPORTED=true ndigo db generate`.
 
 ### Foreign-key enforcement
 
@@ -375,6 +410,28 @@ export async function seed(): Promise<void> {
 - Reset a dev database by deleting the `file:` store and re-running
   `ndigo db migrate` followed by the seed script.
 - Do not seed through migrations; migrations own schema, seeds own data.
+
+### Entity fixture factories
+
+Entities are plain classes, so adding a column breaks every test that builds
+one by hand with a full `Object.assign(new Note(), { ... })` literal. Keep a
+factory per entity in test code with safe defaults, and let each test override
+only the fields it asserts:
+
+```ts
+import { Note } from '../src/note.entity';
+
+function buildNote(overrides: Partial<Note> = {}): Note {
+    return Object.assign(
+        new Note(),
+        { id: 1, title: 'Test note', body: '', createdAt: '2026-01-01T00:00:00.000Z' },
+        overrides
+    );
+}
+```
+
+Adding a column updates the factory once instead of every fixture, and tests
+stay stable (`buildNote({ title: 'Draft' })`) as unrelated fields appear.
 
 ## See also
 

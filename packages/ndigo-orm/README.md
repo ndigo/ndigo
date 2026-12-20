@@ -156,7 +156,10 @@ const request: PageRequest = {
 
 Targets must be declared `json` columns and operands must be JSON scalars
 (string, finite number, boolean, or `null`); invalid predicates fail loud
-before any query runs.
+before any query runs. `where` carries JSON-array predicates only; scalar
+equality filters (a foreign key, a status) belong to a repository derived query
+(`DrizzleDerivedQueryRepository.derive` in `@ndigo/orm-drizzle`), which keeps
+the filter, ordering, and limit in SQL.
 
 ## Development
 

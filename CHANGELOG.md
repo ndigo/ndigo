@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `@ndigo/test`: `bootNodeAppWithHooks` boots a test app and awaits a `beforeStart`
+  hook (the `createNodeApplication` seam) before returning it, so migrations and
+  interceptor registration are not copied into every spec; a throwing hook closes
+  the app.
+- `@ndigo/test`: `bootBrowserEntry` runs a hand-rolled browser entry (`web/*.ts`) against
+  server-rendered markup in jsdom with `fetch`/`EventSource` stubs and automatic restore,
+  closing the runtime gap where entries were bundled but never executed.
 - `@ndigo/ui`: indigo tonal ramp `--nd-palette-indigo-50`–`950` (OKLCH H270; step 700 is the brand indigo `#293896`), catalogued in `token-catalog.ts`.
 - Migration lifecycle depth (`@ndigo/orm-drizzle`, `ndigo db migrate`):
   targeted forward apply (`--to <version>` / `migrate(migrations, { to })` —
@@ -849,6 +856,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ndigo ui add`: a registry addressed through a symlinked `node_modules`
+  install (pnpm's `@ndigo/ui`) now installs without a `realpath` workaround;
+  the containment check canonicalizes the candidate's base directory as well
+  as the registry root, and still rejects `..`, absolute, and symlink escapes.
 - `@ndigo/orm`: batched relation loading keys children by the raw foreign-key
   value, matching the per-entity path and the store's own identity (mixed
   `1`/`'1'` ids no longer match in one path only, and object ids no longer

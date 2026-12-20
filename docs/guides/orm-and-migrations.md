@@ -172,6 +172,27 @@ on stderr until acknowledged (REV-002/REV-006):
 Both flags follow the repo's env-flag convention (`present`/`true`/`1`
 enables, `false`/`0`/`''` does not) and are read from the environment.
 
+### Foreign-key enforcement
+
+`FOREIGN KEY … REFERENCES …` in the DDL is not enforcement by itself: SQLite
+(and libSQL) checks foreign keys only when `PRAGMA foreign_keys = ON` is set
+**per connection**. The pinned driver, `@libsql/client` 0.18.0 (used by
+`DrizzleDataSource`), enables it on every connection it opens, so with the
+default data source:
+
+- an insert whose foreign-key column names a missing row fails with
+  `SQLITE_CONSTRAINT: FOREIGN KEY constraint failed`;
+- deleting a row another table still references fails the same way, unless
+  the constraint declares `ON DELETE` behavior.
+
+A custom driver, a pooled connection that does not inherit the pragma, or an
+explicit `PRAGMA foreign_keys = OFF` silently accepts orphans again. Check the
+live connection with `PRAGMA foreign_keys` (expect `1`); keep it enabled
+outside a transaction, since the pragma is a no-op inside one. For a
+hand-written table rebuild, follow SQLite's recipe: turn it off around the
+rebuild, then re-enable it and run `PRAGMA foreign_key_check` before trusting
+the result.
+
 ## 3. Running migrations at boot (`migrations.runOnBoot`)
 
 `@ndigo/orm-drizzle` exports `migrateOnBoot({ dataSource, dir })`: loads the

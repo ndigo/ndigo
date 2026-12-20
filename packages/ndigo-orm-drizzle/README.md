@@ -98,6 +98,16 @@ The grammar covers `findBy<Property>`, `…And<Property>`,
 property is a declared entity column and every value is bound. Prefer
 `findPage` when the read needs paging, totals, or a JSON-array predicate.
 
+## Foreign-key enforcement
+
+SQLite/libSQL enforces `FOREIGN KEY` constraints only with
+`PRAGMA foreign_keys = ON` per connection. The pinned `@libsql/client` 0.18.0
+enables it for every connection `DrizzleDataSource` opens, so an orphan insert
+fails with `SQLITE_CONSTRAINT: FOREIGN KEY constraint failed`. A custom driver
+or pooled connection that does not set the pragma silently accepts orphans:
+check with `PRAGMA foreign_keys` and keep it on outside a transaction. See
+[ORM & Migrations](../../docs/guides/orm-and-migrations.md#foreign-key-enforcement).
+
 ## Migrations
 
 Two layers, both additive on the runner:

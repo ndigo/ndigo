@@ -127,11 +127,15 @@ Every EJS render receives helpers bound to the request's language —
 no manual locale plumbing in the controller:
 
 ```html
-<h1><%= t('app.title') %></h1>
-<p><%- t('app.intro') %></p>
-<p><%= t('app.today', { values: { date: formatDate(today, { dateStyle: 'long', timeZone: 'UTC' }) } }) %></p>
+<h1><%= await t('app.title') %></h1>
+<p><%- await t('app.intro') %></p>
+<p><%= await t('app.today', { values: { date: formatDate(today, { dateStyle: 'long', timeZone: 'UTC' }) } }) %></p>
 <span><%= locale %></span>
 ```
+
+EJS templates compile in async mode, so `t` (a `Promise<string>`) must be
+awaited; the `format*` helpers are synchronous. The locale is the request's
+negotiated language, falling back to `en-US`.
 
 | Locale helper                               | Signature                   |
 | ------------------------------------------- | --------------------------- |

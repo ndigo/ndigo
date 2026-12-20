@@ -2,8 +2,9 @@
 /**
  * Registry loader and validator specs against a temporary local registry.
  */
-import { unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
     loadRegistry,
@@ -101,6 +102,54 @@ describe('registry loader', () => {
                         name: 'dialog',
                         type: 'registry:ui',
                         files: [{ path: '../../../../../etc/passwd', type: 'registry:ui' }],
+                    },
+                ],
+            })
+        );
+
+        const errors = validateRegistry(await loadRegistry(fixture.registry));
+
+        expect(errors.some((message) => message.includes('must stay within the selected registry'))).toBe(true);
+    });
+
+    it('reads a registry reached through a symlinked install (#1109)', async () => {
+        const fixture = createRegistryFixture();
+        // The consumer app lives outside the registry tree, like a real
+        // pnpm install whose node_modules links into the store.
+        const app = mkdtempSync(join(tmpdir(), 'ndigo-ui-app-'));
+        cleanup = () => {
+            fixture.cleanup();
+            rmSync(app, { recursive: true, force: true });
+        };
+        const installed = join(app, 'node_modules', '@ndigo', 'ui');
+        mkdirSync(dirname(installed), { recursive: true });
+        symlinkSync(fixture.root, installed, 'dir');
+
+        const registry = await loadRegistry(join(installed, 'registry.json'));
+
+        const dialog = item(registry.items, 'dialog');
+        const file = dialog.files?.[0];
+        if (file === undefined) throw new Error('fixture dialog file missing');
+        expect(await readRegistryFile(dialog, file)).toBe('export const dialog = true;\n');
+    });
+
+    it('rejects registry file paths that escape through a symlink', async () => {
+        const fixture = createRegistryFixture();
+        const outside = mkdtempSync(join(tmpdir(), 'ndigo-ui-outside-'));
+        cleanup = () => {
+            fixture.cleanup();
+            rmSync(outside, { recursive: true, force: true });
+        };
+        writeFileSync(join(outside, 'secret.txt'), 'secret\n');
+        symlinkSync(outside, join(fixture.root, 'pkg', 'outside'), 'dir');
+        writeFileSync(
+            join(fixture.root, 'pkg', 'registry.json'),
+            JSON.stringify({
+                items: [
+                    {
+                        name: 'dialog',
+                        type: 'registry:ui',
+                        files: [{ path: 'outside/secret.txt', type: 'registry:ui' }],
                     },
                 ],
             })

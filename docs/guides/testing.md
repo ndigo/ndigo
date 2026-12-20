@@ -52,7 +52,23 @@ register them.
 `bootNodeApp(sources, { processors })` registers entry processors before
 refresh, the test-side equivalent of `ApplicationBuilder.processors(...)`. That
 is how a suite wires `@ndigo/advice` rules, since a declared annotation on an
-unadvised instance is inert:
+unadvised instance is inert.
+
+`bootNodeApp` is synchronous and skips the platform's `beforeStart` hook. When
+a suite needs the production boot steps in one call, `bootNodeAppWithHooks`
+awaits it after refresh:
+
+```ts
+const app = await bootNodeAppWithHooks([TodoConfiguration], {
+    beforeStart: async (context) => {
+        await migrateOnBoot({ dataSource: context.getValue(DATA_SOURCE), dir: 'db/migrations' });
+        installAuthInterceptors(context);
+    },
+});
+```
+
+A throw from the hook closes the app and rethrows, so a failed migration never
+leaks an open context.
 
 ```ts
 import { hasAnnotation, interception } from '@ndigo/advice';
@@ -151,6 +167,28 @@ render a result that carries an explicit `ModelAndView.viewTarget`
 ([View Targeting](view-targeting.md) §8). The capture is reset
 per dispatch, so a redirected render can never surface as the previous
 result.
+
+### Hand-rolled browser entries
+
+Plain entry scripts (`web/*.ts`) are not controllers, so `MockWebClient` does
+not cover them. `bootBrowserEntry` runs one against server-rendered markup in
+jsdom:
+
+```ts
+// @vitest-environment jsdom
+import { bootBrowserEntry } from '@ndigo/test';
+
+const page = await bootBrowserEntry({
+    markup: '<main id="app"></main>',
+    fetch: async () => new Response('[]'),
+    entry: () => import('../web/dashboard'),
+});
+page.close();
+```
+
+An entry that throws at import (a missing role-gated element, for example)
+fails the test; `fetch` defaults to a rejecting stub so unstubbed network calls
+are visible. Pass `eventSource` to double `EventSource`.
 
 ## 4. Timing helpers
 

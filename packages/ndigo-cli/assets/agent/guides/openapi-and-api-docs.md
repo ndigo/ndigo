@@ -115,6 +115,28 @@ referenced by pointer, so every pointer in the document resolves.
   `x-ndigo-*` extensions (e.g. `x-ndigo-matrixParams: ['color=red']`) instead
   of silently dropped.
 
+### Schema projection rules
+
+Bound schemas are embedded through Zod's native `toJSONSchema`, so they must
+be **JSON-Schema-representable**:
+
+- Keep `.transform()` and `z.custom()` out of documented schemas. Zod cannot
+  project them; generation fails with an error naming the route, handler, and
+  schema site — e.g. `POST /api/echo (APIController.echo) request body schema`
+  — plus Zod's reason (`Transforms cannot be represented in JSON Schema`).
+  When a transform is needed, `.pipe()` it into an explicit `z.object`
+  contract or convert in the handler/service (see
+  [DTO & Conversion](dto-conversion.md)).
+- Declare document-visible bounds with `.min()`, `.max()`, `.length()`, or
+  `.regex()` rather than only `.refine()`/`.superRefine()`: refinements are
+  runtime-only and do not project into the emitted schema, while the JSON
+  Schema keywords (`minimum`, `maxLength`, `maxItems`, `pattern`, …) do.
+  Refinements may still enforce business rules, but they are invisible to the
+  OpenAPI document.
+
+The rules apply to request bodies, parameters, multipart parts, and
+`@apiDocs({ responses })` schemas alike.
+
 Excluded by design: methodless catch-alls, `@privateMapping` routes, and
 `@apiDocs({ hidden: true })` handlers. The docs endpoints are excluded via
 a **private access-condition marker** — dispatch never evaluates access
@@ -173,6 +195,23 @@ returns `202` does not advertise a `200` it never produces. Declare `'200'`
 yourself to keep it. Each entry is either a bare zod schema (shorthand for
 `{ description: 'OK', schema }`) or `{ description?, schema? }`; schemas
 render through the same zod → JSON Schema seam as request bodies.
+
+The generator never invokes the handler, so it cannot see that a method
+returns `ResponseEntity.created(…)` (201) or `ResponseEntity.noContent()`
+(204) — TypeScript return types are erased at runtime. Declare anything other
+than 200 yourself:
+
+```ts
+@postMapping('/incidents')
+@apiDocs({ responses: { '201': { description: 'Created', schema: incidentSchema } } })
+create(data: InsertIncident) {
+    return ResponseEntity.created(…);
+}
+
+@deleteMapping('/incidents/:id')
+@apiDocs({ responses: { '204': { description: 'Deleted' } } }) // no body: description only
+remove(id: string) { … }
+```
 
 ### Security
 

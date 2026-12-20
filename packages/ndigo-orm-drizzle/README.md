@@ -75,6 +75,39 @@ Unknown fields, non-`json` columns, unsupported operators, and non-scalar
 values fail before any SQL executes; malformed or non-array JSON cells are
 treated as non-matching instead of raising a SQLite JSON error.
 
+## Scalar filters and derived queries
+
+`PageRequest.where` carries JSON-array predicates only. For scalar equality —
+a foreign key, a status — extend `DrizzleDerivedQueryRepository` and delegate
+the method name to `derive`, which parses it against entity metadata and runs
+one parameterized, ordered SQL query:
+
+```ts
+import type { Comment } from './comment';
+import { DrizzleDerivedQueryRepository } from '@ndigo/orm-drizzle';
+
+class CommentRepository extends DrizzleDerivedQueryRepository<Comment, number> {
+    byIncident(incidentId: number): Promise<Comment[]> {
+        return this.derive('findByIncidentIdOrderByIdAsc', [incidentId]);
+    }
+}
+```
+
+The grammar covers `findBy<Property>`, `…And<Property>`,
+`OrderBy<Property>[Asc|Desc]`, and a trailing `First`/`Top<N>` limit. Every
+property is a declared entity column and every value is bound. Prefer
+`findPage` when the read needs paging, totals, or a JSON-array predicate.
+
+## Foreign-key enforcement
+
+SQLite/libSQL enforces `FOREIGN KEY` constraints only with
+`PRAGMA foreign_keys = ON` per connection. The pinned `@libsql/client` 0.18.0
+enables it for every connection `DrizzleDataSource` opens, so an orphan insert
+fails with `SQLITE_CONSTRAINT: FOREIGN KEY constraint failed`. A custom driver
+or pooled connection that does not set the pragma silently accepts orphans:
+check with `PRAGMA foreign_keys` and keep it on outside a transaction. See
+[ORM & Migrations](../../docs/guides/orm-and-migrations.md#foreign-key-enforcement).
+
 ## Migrations
 
 Two layers, both additive on the runner:
@@ -100,7 +133,10 @@ Two layers, both additive on the runner:
   unsupported; `renderMigrationFile` + `renderSnapshot`/`readSnapshot` are
   the committed artifacts. `ndigo db generate` (see [ORM & Migrations](../../docs/guides/orm-and-migrations.md)) drives the whole
   loop against the committed snapshot, so regeneration is byte-identical —
-  the CI freshness gate's premise.
+  the CI freshness gate's premise. A refused delta (unacknowledged drops or
+  changes the predicate cannot express) exits non-zero without writing a
+  migration or the snapshot; the guide documents the two-step
+  nullable → backfill → rebuild recipe for adding a required column.
 
 ```ts
 // db/migrations/0001-initial.ts

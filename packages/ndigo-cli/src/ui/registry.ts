@@ -5,7 +5,7 @@
  */
 import { getErrorMessage } from '@ndigo/util';
 import { existsSync, readFileSync, statSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { usageError } from '../helpers/app-scripts.js';
 import type { LoadedRegistry, LocatedRegistryItem, RegistryChunk, RegistryFile } from './registry-types.js';
 
@@ -28,6 +28,22 @@ export function isRemoteSource(source: string): boolean {
  * misbehaving host cannot exhaust memory via a single response.
  */
 const MAX_REGISTRY_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Whether `target` is `root` or lies beneath it. Compares whole path
+ * segments: a plain prefix test would accept `/root-evil` for `/root`.
+ *
+ * @param root - The containing directory (canonical).
+ * @param target - The path to test.
+ * @returns True when `target` cannot escape `root` via `..` or an absolute path.
+ */
+function isPathInside(root: string, target: string): boolean {
+    const relativePath = relative(root, target);
+    return (
+        relativePath === '' ||
+        (relativePath !== '..' && !relativePath.startsWith(`..${sep}`) && !isAbsolute(relativePath))
+    );
+}
 
 /**
  * Resolves a chunk-relative registry path and keeps it inside `rootSource`.
@@ -57,12 +73,16 @@ function ensureRegistryPathInsideRoot(
     }
     const root = dirname(realpathSync(rootSource));
     const directory = scope === 'item' ? base : dirname(base);
-    const absolute = resolve(isAbsolute(candidate) ? root : directory, candidate);
-    if (!absolute.startsWith(root)) {
+    // Canonicalize the directory too: a pnpm-installed registry reaches the
+    // store through a `node_modules/@ndigo/ui` symlink, so the root above is
+    // canonical while the candidate's base would not be (#1109).
+    const canonicalDirectory = existsSync(directory) ? realpathSync(directory) : directory;
+    const absolute = resolve(isAbsolute(candidate) ? root : canonicalDirectory, candidate);
+    if (!isPathInside(root, absolute)) {
         throw usageError(`registry includes must stay within the selected registry: ${candidate}`);
     }
     const real = existsSync(absolute) ? realpathSync(absolute) : absolute;
-    if (!real.startsWith(root)) {
+    if (!isPathInside(root, real)) {
         throw usageError(`registry includes must stay within the selected registry: ${candidate}`);
     }
     return real;

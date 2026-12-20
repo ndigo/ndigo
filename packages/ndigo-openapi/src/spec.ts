@@ -26,8 +26,19 @@ import type {
     OpenAPISchemaObject,
     RouteMappingTable,
 } from './spec-types.js';
-import { SchemaComponents } from './_schema-components.js';
+import { SchemaComponents, type SchemaProjectionSite } from './_schema-components.js';
 import { responseDocsOf, translatePath, typeSchemaOf } from './_spec-helpers.js';
+
+/** The handler class name, falling back to `Object` for anonymous handlers. */
+function classNameOf(handler: unknown): string {
+    const name = (handler as { constructor?: { name?: string } } | null | undefined)?.constructor?.name;
+    return name !== undefined && name.length > 0 ? name : 'Object';
+}
+
+/** The handler class and method label used in generation diagnostics. */
+function handlerLabelOf(handlerMethod: RouteHandlerMethod): string {
+    return `${classNameOf(handlerMethod.handler)}.${handlerMethod.method}`;
+}
 
 /**
  * Builds OpenAPI documents from the framework's route tables.
@@ -145,6 +156,11 @@ export class OpenAPISpecGenerator {
         components: SchemaComponents
     ): OpenAPIOperation {
         const operation: OpenAPIOperation = { responses: {} };
+        const siteOf = (location: string): SchemaProjectionSite => ({
+            route: `${method} ${path}`,
+            handler: handlerLabelOf(handlerMethod),
+            location,
+        });
         if (docs !== undefined) {
             if (docs.operationId !== undefined) operation.operationId = docs.operationId;
             if (docs.summary !== undefined) operation.summary = docs.summary;
@@ -165,7 +181,15 @@ export class OpenAPISpecGenerator {
                 const response: OpenAPIResponse = { description };
                 if (schema !== undefined) {
                     response.content = {
-                        'application/json': { schema: components.embed(schema, `${operationId}-${status}`) },
+                        'application/json': {
+                            schema: components.embed(
+                                schema,
+                                `${operationId}-${status}`,
+                                siteOf(
+                                    `response ${status} schema (responses['${status}'].content['application/json'].schema)`
+                                )
+                            ),
+                        },
                     };
                 }
                 operation.responses[status] = response;
@@ -185,7 +209,7 @@ export class OpenAPISpecGenerator {
         for (const parameter of handlerMethod.parameters) {
             const location = this.#locationOf(parameter);
             if (location !== null) {
-                parameters.push(this.#parameterOf(parameter, location, components, operationId));
+                parameters.push(this.#parameterOf(parameter, location, components, operationId, siteOf));
                 continue;
             }
             if (MethodParameterType.BODY.equals(parameter.type)) {
@@ -193,7 +217,12 @@ export class OpenAPISpecGenerator {
                     required: parameter.required,
                     content: {
                         'application/json': {
-                            schema: this.#schemaOf(parameter, components, `${operationId}-body`),
+                            schema: this.#schemaOf(
+                                parameter,
+                                components,
+                                `${operationId}-body`,
+                                siteOf("request body schema (requestBody.content['application/json'].schema)")
+                            ),
                         },
                     },
                 };
@@ -203,7 +232,7 @@ export class OpenAPISpecGenerator {
                 MethodParameterType.MULTIPART_FILE.equals(parameter.type) ||
                 MethodParameterType.REQUEST_PART.equals(parameter.type)
             ) {
-                this.#addMultipartPart(operation, parameter, components, operationId);
+                this.#addMultipartPart(operation, parameter, components, operationId, siteOf);
             }
         }
 
@@ -239,19 +268,30 @@ export class OpenAPISpecGenerator {
         parameter: MethodParameter,
         location: OpenAPIParameter['in'],
         components: SchemaComponents,
-        operationId: string
+        operationId: string,
+        siteOf: (location: string) => SchemaProjectionSite
     ): OpenAPIParameter {
         const name = parameter.name === '' ? parameter.parameterName : parameter.name;
         return {
             name,
             in: location,
             required: location === 'path' ? true : parameter.required,
-            schema: this.#schemaOf(parameter, components, `${operationId}-${location}-${name}`),
+            schema: this.#schemaOf(
+                parameter,
+                components,
+                `${operationId}-${location}-${name}`,
+                siteOf(`${location} parameter '${name}' schema (parameters[name='${name}'].schema)`)
+            ),
         };
     }
 
-    #schemaOf(parameter: MethodParameter, components: SchemaComponents, hint: string): OpenAPISchemaObject {
-        if (parameter.schema !== undefined) return components.embed(parameter.schema, hint);
+    #schemaOf(
+        parameter: MethodParameter,
+        components: SchemaComponents,
+        hint: string,
+        site: SchemaProjectionSite
+    ): OpenAPISchemaObject {
+        if (parameter.schema !== undefined) return components.embed(parameter.schema, hint, site);
         const schema = typeSchemaOf(parameter);
         if (parameter.defaultValue !== null && schema.default === undefined) {
             schema.default = parameter.defaultValue;
@@ -263,7 +303,8 @@ export class OpenAPISpecGenerator {
         operation: OpenAPIOperation,
         parameter: MethodParameter,
         components: SchemaComponents,
-        operationId: string
+        operationId: string,
+        siteOf: (location: string) => SchemaProjectionSite
     ): void {
         const body = (operation.requestBody ??= { required: parameter.required, content: {} });
         body.required ||= parameter.required;
@@ -272,7 +313,14 @@ export class OpenAPISpecGenerator {
         const properties = ((schema.properties as Record<string, OpenAPISchemaObject>) ??= {});
         properties[parameter.name] = MethodParameterType.MULTIPART_FILE.equals(parameter.type)
             ? { type: 'string', format: 'binary' }
-            : this.#schemaOf(parameter, components, `${operationId}-part-${parameter.name}`);
+            : this.#schemaOf(
+                  parameter,
+                  components,
+                  `${operationId}-part-${parameter.name}`,
+                  siteOf(
+                      `multipart part '${parameter.name}' schema (requestBody.content['multipart/form-data'].schema.properties['${parameter.name}'])`
+                  )
+              );
         if (parameter.required) {
             const required = ((schema.required as string[] | undefined) ??= []);
             required.push(parameter.name);

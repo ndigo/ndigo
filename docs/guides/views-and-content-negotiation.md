@@ -196,8 +196,9 @@ Component's `customElements.define` remains the module's own side effect.
 
 The view **technology** is separate from the resolver:
 
-- `@ndigo/view-ejs` — server-side EJS templates; `t` and formatters come from
-  `@ndigo/content`, and the locale rides on the route ([Internationalization & Content](i18n-and-content.md)).
+- `@ndigo/view-ejs` — server-side EJS templates: `locale`, async `t`, and
+  `format*` helpers bound to the request language
+  ([Internationalization & Content](i18n-and-content.md)).
 - `@ndigo/view-webcomponent` — server-rendered Web Components; the browser
   hydrates them with `@ndigo/signals` ([Signals & Islands](signals-and-islands.md)).
 - `@ndigo/view-toon` — the `text/toon` representation and prompt encoder;

@@ -1,0 +1,112 @@
+/**
+ */
+// @vitest-environment jsdom
+import { describe, expect, test } from 'vitest';
+import { bootBrowserEntry } from '../src/browser-entry';
+
+/** A minimal `EventSource` double: records its URL and closes. */
+class FakeEventSource {
+    static readonly opened: FakeEventSource[] = [];
+    readonly url: string;
+    closed = false;
+
+    constructor(url: string) {
+        this.url = url;
+        FakeEventSource.opened.push(this);
+    }
+
+    close(): void {
+        this.closed = true;
+    }
+}
+
+describe('bootBrowserEntry', () => {
+    test('installs the server-rendered markup before the entry runs', async () => {
+        let seen: string | null = null;
+        const page = await bootBrowserEntry({
+            markup: '<main id="app"><p>observer dashboard</p></main>',
+            entry: async () => {
+                seen = document.querySelector('#app')?.textContent ?? null;
+            },
+        });
+
+        expect(seen).toBe('observer dashboard');
+        page.close();
+    });
+
+    test('accepts a full document, not just a body fragment', async () => {
+        let title: string | null = null;
+        const page = await bootBrowserEntry({
+            markup: '<!doctype html><html><head><title>Dashboard</title></head><body><main></main></body></html>',
+            entry: async () => {
+                title = document.title;
+            },
+        });
+
+        expect(title).toBe('Dashboard');
+        page.close();
+    });
+
+    test('fails the test when the entry throws (the observer-only crash)', async () => {
+        await expect(
+            bootBrowserEntry({
+                markup: '<main></main>', // the create form is role-gated and absent
+                entry: async () => {
+                    (document.querySelector('#create-form') as HTMLElement).addEventListener('submit', () => {});
+                },
+            })
+        ).rejects.toThrow(TypeError);
+    });
+
+    test('restores the markup and globals after a throwing entry', async () => {
+        const before = globalThis.fetch;
+        await expect(
+            bootBrowserEntry({
+                markup: '<main></main>',
+                entry: async () => {
+                    throw new Error('entry failed');
+                },
+            })
+        ).rejects.toThrow('entry failed');
+
+        expect(globalThis.fetch).toBe(before);
+        expect(document.body.innerHTML).toBe('');
+    });
+
+    test('rejects unstubbed fetch calls by default', async () => {
+        const page = await bootBrowserEntry({
+            markup: '',
+            entry: async () => {
+                await expect(fetch('https://example.test/items')).rejects.toThrow('without a stub');
+            },
+        });
+
+        page.close();
+    });
+
+    test('installs the provided fetch and EventSource stubs', async () => {
+        const fetchStub = (() => Promise.resolve(new Response('[]'))) as typeof fetch;
+        const page = await bootBrowserEntry({
+            markup: '',
+            fetch: fetchStub,
+            // Test double: the entry only constructs and closes it.
+            eventSource: FakeEventSource as unknown as typeof EventSource,
+            entry: async () => {
+                const response = await fetch('/items');
+                expect(await response.text()).toBe('[]');
+                new EventSource('/events');
+            },
+        });
+
+        expect(FakeEventSource.opened[0]?.url).toBe('/events');
+        page.close();
+        expect(FakeEventSource.opened[0]?.closed).toBe(false);
+    });
+
+    test('close is idempotent', async () => {
+        const page = await bootBrowserEntry({ markup: '<main></main>', entry: async () => {} });
+
+        page.close();
+        expect(() => page.close()).not.toThrow();
+    });
+});

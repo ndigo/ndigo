@@ -512,6 +512,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ndigo lint init` writes `oxlint` `^1.98.0` (the workspace catalog), keeping
+  the generated config aligned with the `@oxlint/plugins` type surface.
 - `ndigo db generate` blocked-run messages list each destructive or
   unexpressible change and name an added NOT NULL column with the two-step
   recipe (add nullable, backfill, rebuild `NOT NULL`); a refused run writes

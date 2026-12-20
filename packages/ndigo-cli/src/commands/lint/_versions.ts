@@ -8,7 +8,7 @@
  */
 
 /** Tested oxlint range; tracks the workspace catalog entry. */
-export const OXLINT_VERSION_RANGE = '^1.91.0';
+export const OXLINT_VERSION_RANGE = '^1.98.0';
 
 /** Plugin range; tracks `packages/ndigo-oxlint-plugin/package.json#version`. */
 export const PLUGIN_VERSION_RANGE = '~0.0.1';

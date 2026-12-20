@@ -10,7 +10,17 @@ export interface Principal {
     /** Unique identifier for this principal. */
     readonly id: string;
 
-    /** Human-readable display name. */
+    /**
+     * Human-readable name for display and logs. It is not an identifier:
+     * {@link id} is the stable one, and `name` may change or be absent.
+     *
+     * What it holds depends on the adapter that produced the principal:
+     * `CredentialsAuthAdapter` and `JWTAdapter` issuance/refresh use the
+     * account's `username`; a validated JWT uses the `name` claim, then
+     * `email`, then `'Unknown'`; the OIDC client adapter uses `name`, then
+     * `preferred_username`, then `'Unknown'`. `AnonymousPrincipal` uses
+     * `'Anonymous'`.
+     */
     readonly name: string;
 
     /** Roles assigned to this principal. */
@@ -166,7 +176,7 @@ export class DefaultPrincipal implements Principal {
 
     /** Unique identifier for this principal. */
     readonly id: string;
-    /** Human-readable display name. */
+    /** Human-readable name; see {@link Principal.name}. */
     readonly name: string;
     /** Roles assigned to this principal. */
     readonly roles: ReadonlyArray<string>;
@@ -177,6 +187,15 @@ export class DefaultPrincipal implements Principal {
     /** Cached scope set for O(1) membership checks. */
     readonly #scopeSet: ReadonlySet<string>;
 
+    /**
+     * Creates a principal.
+     *
+     * @param id - The stable account identifier.
+     * @param name - The display name; see {@link Principal.name} for what each
+     *   adapter puts here.
+     * @param roles - Assigned roles.
+     * @param scopes - Granted OAuth scopes.
+     */
     constructor(id: string, name: string, roles: readonly string[] = [], scopes: readonly string[] = []) {
         this.id = id;
         this.name = name;

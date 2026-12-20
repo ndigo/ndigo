@@ -10,6 +10,7 @@ import { GenericApplicationContext } from '@ndigo/context';
 import { RadixMetadataHandlerMapping } from '@ndigo/dispatcher';
 import {
     cookieValue,
+    deleteMapping,
     fileValue,
     getMapping,
     headerValue,
@@ -169,6 +170,18 @@ class APIController {
     @apiDocs({ responses: { '202': { description: 'Accepted' } } })
     accepted() {
         return { ok: true };
+    }
+
+    @postMapping('/created')
+    @apiDocs({ responses: { '201': EchoSchema } })
+    created() {
+        return { ok: true };
+    }
+
+    @deleteMapping('/no-content')
+    @apiDocs({ responses: { '204': { description: 'No content' } } })
+    remove() {
+        return undefined;
     }
 
     @getMapping('/secure')
@@ -334,6 +347,18 @@ describe('OpenAPISpecGenerator', () => {
         // handler documenting only 202 still advertised a 200 it never returns.
         expect(accepted.responses).toEqual({ '202': { description: 'Accepted' } });
         expect(accepted.responses['200']).toBeUndefined();
+    });
+
+    it('projects 201 and 204 when the handler declares them (#1113)', () => {
+        const mapping = register(new APIController());
+        const doc = new OpenAPISpecGenerator().generate([mapping]);
+        const created = doc.paths['/api/created'].post as OpenAPIOperation;
+        expect(Object.keys(created.responses)).toEqual(['201']);
+        expect(created.responses['201'].description).toBe('OK');
+        expect(created.responses['201'].content?.['application/json']?.schema).toBeDefined();
+        // A 204 carries no body: description only, no content.
+        const noContent = doc.paths['/api/no-content'].delete as OpenAPIOperation;
+        expect(noContent.responses).toEqual({ '204': { description: 'No content' } });
     });
 
     it('emits declared securitySchemes and per-operation security (DAT-F12)', () => {

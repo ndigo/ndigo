@@ -196,6 +196,23 @@ yourself to keep it. Each entry is either a bare zod schema (shorthand for
 `{ description: 'OK', schema }`) or `{ description?, schema? }`; schemas
 render through the same zod → JSON Schema seam as request bodies.
 
+The generator never invokes the handler, so it cannot see that a method
+returns `ResponseEntity.created(…)` (201) or `ResponseEntity.noContent()`
+(204) — TypeScript return types are erased at runtime. Declare anything other
+than 200 yourself:
+
+```ts
+@postMapping('/incidents')
+@apiDocs({ responses: { '201': { description: 'Created', schema: incidentSchema } } })
+create(data: InsertIncident) {
+    return ResponseEntity.created(…);
+}
+
+@deleteMapping('/incidents/:id')
+@apiDocs({ responses: { '204': { description: 'Deleted' } } }) // no body: description only
+remove(id: string) { … }
+```
+
 ### Security
 
 Authenticated operations can carry OpenAPI security requirements. Declare

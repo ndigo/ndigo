@@ -46,8 +46,13 @@ export function authenticated(target: unknown, context: ClassDecoratorContext | 
 /**
  * Marks a class or method as requiring a specific role.
  *
- * Multiple `@authorized` decorators may be stacked — all declared roles must
- * be present on the principal for access to be granted.
+ * Matching is exact membership (`Principal.hasRole`), not a hierarchy:
+ * `@authorized('observer')` denies a `commander` that does not literally hold
+ * `observer`. Multiple `@authorized` decorators may be stacked — all declared
+ * roles must be present on the principal for access to be granted (AND, never
+ * OR). For "at least this rank", authenticate with `@authenticated` and check
+ * `hasAnyRole(...)` in the handler, or grant every higher account the lower
+ * roles.
  *
  * This is a passive metadata decorator.
  *

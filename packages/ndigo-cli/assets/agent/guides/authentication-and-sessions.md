@@ -17,6 +17,7 @@ The machinery spans `@ndigo/auth-core` (contracts), `@ndigo/auth-server` (stores
 - Know what `Principal.name` holds for each adapter.
 - Issue, refresh, and revoke JWTs.
 - Guard routes by authentication and role.
+- Know that role metadata is exact-match and how to express "at least this rank".
 - Apply the rate-limit, CSRF, and trusted-proxy posture.
 
 ## 1. Quickstart (server-rendered cookie flow)
@@ -171,7 +172,42 @@ renamed and token claims are provider-controlled. Persist `id` and resolve the
 display name at read time. The `/me` endpoint in the quickstart returns
 `principal.name` because it is display data.
 
-## 6. Rate limiting login
+## 6. Role checks are exact-match
+
+`@authorized('observer')` requires the literal `observer` role: the guard checks
+`principal.hasRole`, plain set membership, **not** a hierarchy. A responder or
+commander whose role list does not also contain `observer` is denied `403`.
+Stacked `@authorized` decorators are ANDed (every listed role must be present),
+never ORed.
+
+"Observer or above" therefore needs one of two patterns:
+
+- **A role ladder in the user store** — seed every higher account with the
+  lower roles (`commander` also holds `observer`, `responder`), so the exact
+  check succeeds. Simple, but every new rank must extend every higher account.
+- **An in-handler check** — declare `@authenticated` and test
+  `hasAnyRole(...)` yourself:
+
+```ts
+@getMapping('/board')
+@authenticated
+@parameters({ principal: requestSessionValue('principal', { required: true }) })
+board(principal: Principal) {
+    if (!principal.hasAnyRole('observer', 'responder', 'commander')) {
+        throw new ApplicationError('Forbidden', {
+            disposition: 'client',
+            problemStatus: { code: 403, text: 'Forbidden' },
+            problemType: 'urn:ndigo:auth:forbidden',
+        });
+    }
+    return this.#board.render(principal);
+}
+```
+
+`hasRole` is exact, `hasAnyRole` is any-of; neither knows about rank. The
+guard's `403` only ever reflects the literal roles you listed.
+
+## 7. Rate limiting login
 
 Credential endpoints are the brute-force surface — throttle them:
 
@@ -191,7 +227,7 @@ Login is **JSON-body only**: the handler requires
 `Content-Type: application/json` and returns **415** problem+json
 (`ResponseEntity.unsupportedMediaType`) otherwise — a cross-site HTML form
 cannot send that media type, so this is the CSRF defense when the
-interceptor is unwired (see §7).
+interceptor is unwired (see §8).
 
 `@rateLimit` is passive metadata; `RateLimitRouteHandlerInterceptor` (default-on in
 `NodeAutoConfiguration.handlerMapping`, like security headers) enforces it
@@ -202,7 +238,7 @@ connection comes from a `trustedProxies` allowlist entry
 (`NDIGO_TRUSTED_PROXIES` env): then `X-Forwarded-For` is walked
 rightmost-first and the first non-trusted valid IP wins, so spoofed
 headers never win; with no trusted proxies configured the socket peer is
-used (see §10).
+used (see §11).
 
 The budgets live in a `RateLimiter` entry (`RATE_LIMITER` token), the
 in-process `FixedWindowRateLimiter` by default — one process, one budget.
@@ -212,7 +248,7 @@ limit per node; override the entry with `@ndigo/redis/rate-limit`'s
 (shared store, **fail-closed** by default; see
 [Persistence & Shared Stores §3](persistence-and-shared-stores.md)).
 
-## 7. CSRF on auth mutations
+## 8. CSRF on auth mutations
 
 Cookie sessions make mutating routes CSRF targets. Add the
 double-submit-cookie interceptor to your handler mapping (one owner per
@@ -240,13 +276,13 @@ HTML form always sends `application/x-www-form-urlencoded` (or
 `application/json` — so `POST /auth/login`'s mandatory
 `Content-Type: application/json` gate makes login itself **not
 cross-site-postable**: a form post is rejected **415** before
-authentication (see §6). `POST /auth/logout` is not JSON-gated, however:
+authentication (see §7). `POST /auth/logout` is not JSON-gated, however:
 without the interceptor a cross-site form POST still carries the
 SameSite=Lax session cookie and forces a logout (nuisance only — no state
 to mutate). Wire the interceptor for logout and any additional
 cookie-authenticated mutating route.
 
-## 8. JWT issuance, refresh and revocation
+## 9. JWT issuance, refresh and revocation
 
 `JWTAdapter` validates external tokens (HMAC secret, PEM/JWKS asymmetric,
 issuer/audience/expiration) — and with a `userStore` wired it also owns
@@ -272,7 +308,7 @@ first-party tokens:
   dies at once. For an explicit user-wide revoke that also deletes every
   live session, use `CredentialsAuthAdapter.logoutAll` (§4).
 
-## 9. Securing management endpoints
+## 10. Securing management endpoints
 
 `/health` and `/metrics` are **open by default** (documented posture), with
 two hardening layers on by default since:
@@ -305,7 +341,7 @@ equivalent) is recorded as the post-1.0 follow-up; it needs a second
 dispatch stack on the platform, and guard + redaction cover the exposure
 in the meantime.
 
-## 10. Real client IP behind trusted proxies
+## 11. Real client IP behind trusted proxies
 
 `NodeRequest.remoteAddress` — the rate limiter's key and the address
 handlers read — is the **socket address** unless you name your proxies.
@@ -340,7 +376,7 @@ Rules:
 - Everything reading `remoteAddress` benefits automatically: rate limiting
   keys per resolved client instead of collapsing into one proxy bucket.
 
-## 11. Deferrals (deliberate)
+## 12. Deferrals (deliberate)
 
 WebAuthn/passkeys, MFA, SAML, provider federation (OIDC client exists for
 authorization-code + PKCE), RBAC beyond `@authorized`'s role list and

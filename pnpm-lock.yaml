@@ -213,8 +213,8 @@ catalogs:
       specifier: ~2.12.0
       version: 2.12.0
     '@oxlint/plugins':
-      specifier: ^1.91.0
-      version: 1.91.0
+      specifier: ^1.98.0
+      version: 1.98.0
     '@toon-format/toon':
       specifier: 4.4.0
       version: 4.4.0
@@ -296,7 +296,7 @@ importers:
         version: 24.0.4(nx@24.0.4)
       '@oxlint/plugins':
         specifier: 'catalog:'
-        version: 1.91.0
+        version: 1.98.0
       '@toon-format/toon':
         specifier: 'catalog:'
         version: 4.4.0
@@ -2454,7 +2454,7 @@ importers:
     dependencies:
       '@oxlint/plugins':
         specifier: 'catalog:'
-        version: 1.91.0
+        version: 1.98.0
     devDependencies:
       '@ndigo/dispatcher':
         specifier: ~0.0.1
@@ -5189,8 +5189,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@oxlint/plugins@1.91.0':
-    resolution: {integrity: sha512-Fh+SOBxMu7/pbSk84WG4BN6npcxxlF4jWNQJ+S4IUNyvSVeQwOVTFQMD/Dx2EqBQ1lVeCADcJ+0rzT1BKQ9cUA==}
+  '@oxlint/plugins@1.98.0':
+    resolution: {integrity: sha512-yOZ4Fq7szYty3KwAYADr66WhT27kwK41U26WgV08pWkp27WZFtdjuwJSzzgp5bTmSQe/q9DA1MU0W+j+KbXtZw==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   '@pinojs/redact@0.4.0':
@@ -11301,7 +11301,7 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.91.0':
     optional: true
 
-  '@oxlint/plugins@1.91.0': {}
+  '@oxlint/plugins@1.98.0': {}
 
   '@pinojs/redact@0.4.0': {}
 

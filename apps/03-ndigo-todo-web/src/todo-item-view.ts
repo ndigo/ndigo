@@ -66,10 +66,12 @@ export default class TodoItem extends AbstractWebComponent {
         this.render();
     }
 
+    // oxlint-disable-next-line no-unused-private-class-members -- bound by name via bindEvents('click .destroy')
     private handleRemove(): void {
         this.emit('onRemove', this.#index);
     }
 
+    // oxlint-disable-next-line no-unused-private-class-members -- bound by name via bindEvents('click .toggle')
     private handleToggle(): void {
         this.emit('onToggle', this.#index);
     }

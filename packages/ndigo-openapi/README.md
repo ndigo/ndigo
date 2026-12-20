@@ -43,6 +43,15 @@ automatically:
 - multipart parts from `fileValue`/`requestPart`,
 - matrix/query route conditions preserved as `x-ndigo-*` extensions.
 
+### Schema projection rules
+
+Bound Zod schemas are embedded through zod's native `toJSONSchema`, so they
+must be JSON-Schema-representable: `.transform()` and `z.custom()` fail
+generation with an error naming the route, handler, and schema site. Use
+`.min()`/`.max()`/`.regex()` for bounds that should appear in the document —
+`.refine()` enforces at runtime but does not project into the schema. See
+the [OpenAPI & API Docs guide](../../docs/guides/openapi-and-api-docs.md#schema-projection-rules).
+
 ## Usage
 
 ### Enriching operations

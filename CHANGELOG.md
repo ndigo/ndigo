@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `@ndigo/test`: `bootNodeAppWithHooks` boots a test app and awaits a `beforeStart`
+  hook (the `createNodeApplication` seam) before returning it, so migrations and
+  interceptor registration are not copied into every spec; a throwing hook closes
+  the app.
+- `@ndigo/test`: `bootBrowserEntry` runs a hand-rolled browser entry (`web/*.ts`) against
+  server-rendered markup in jsdom with `fetch`/`EventSource` stubs and automatic restore,
+  closing the runtime gap where entries were bundled but never executed.
 - `@ndigo/ui`: indigo tonal ramp `--nd-palette-indigo-50`–`950` (OKLCH H270; step 700 is the brand indigo `#293896`), catalogued in `token-catalog.ts`.
 - Migration lifecycle depth (`@ndigo/orm-drizzle`, `ndigo db migrate`):
   targeted forward apply (`--to <version>` / `migrate(migrations, { to })` —
@@ -505,6 +512,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ndigo db generate` blocked-run messages list each destructive or
+  unexpressible change and name an added NOT NULL column with the two-step
+  recipe (add nullable, backfill, rebuild `NOT NULL`); a refused run writes
+  neither a migration nor `db/schema.json`. The guide also documents an entity
+  fixture factory for stable tests. See
+  [ORM & Migrations](docs/guides/orm-and-migrations.md#adding-a-required-column-two-step-recipe).
 - `@ndigo/ui`: `--nd-color-info` moves to the teal family (`#54cec2` dark, `#007b71` light) so informational status sits 82° from the accent hue instead of 3.7–13.4°.
 - Public interceptor classes and their options types now state their pipeline
   (`<Concern><Pipeline>Interceptor`): the colliding `RetryInterceptor` became
@@ -843,6 +856,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `@ndigo/openapi`: schema projection failures now identify the route, handler,
+  and schema site (`POST /api/echo (APIController.echo) request body schema …`)
+  plus Zod's reason, instead of surfacing a bare `Transforms cannot be
+  represented in JSON Schema`. The [OpenAPI guide](docs/guides/openapi-and-api-docs.md#schema-projection-rules)
+  documents both rules: bound schemas must be JSON-Schema-representable, and
+  document-visible bounds use `.min()`/`.max()`/`.regex()` because `.refine()`
+  does not project.
+- `ndigo verify`: failed app-script checks quote the child's first error line
+  instead of the last five stack lines, so `ndigo verify --full` shows the
+  failing schema's route/handler error directly.
+- `ndigo ui add`: a registry addressed through a symlinked `node_modules`
+  install (pnpm's `@ndigo/ui`) now installs without a `realpath` workaround;
+  the containment check canonicalizes the candidate's base directory as well
+  as the registry root, and still rejects `..`, absolute, and symlink escapes.
 - `@ndigo/orm`: batched relation loading keys children by the raw foreign-key
   value, matching the per-entity path and the store's own identity (mixed
   `1`/`'1'` ids no longer match in one path only, and object ids no longer

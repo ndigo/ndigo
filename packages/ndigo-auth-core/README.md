@@ -59,6 +59,11 @@ if (principal.hasAnyRole('admin', 'moderator')) {
 }
 ```
 
+`Principal.name` is display text, not an identifier. The credentials and JWT
+adapters set it to the account's `username`; token validators use the token's
+`name` claim with adapter-specific fallbacks; `AnonymousPrincipal` uses
+`'Anonymous'`. Use `principal.id` for identity and author/owner keys.
+
 ### Password encoders
 
 The scheme-agnostic `PasswordEncoder`/`DelegatingPasswordEncoder` contracts are

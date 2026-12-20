@@ -60,6 +60,55 @@ describe('Todo API', () => {
 
 Interceptor denials are finalized by the same helper as the live `NodeHTTPServerAdapter`: a guard's bare `denialOf(403)` yields the `403` `application/problem+json` document, a `401` adds the `WWW-Authenticate: Bearer` challenge, a `redirect` denial yields `302` + `Location`, and an interceptor that already ended the response is left untouched.
 
+### Running a `beforeStart` hook
+
+`bootNodeApp` is synchronous and skips the platform's `beforeStart` hook. When a
+suite needs the production boot steps (migrations, interceptor registration),
+use `bootNodeAppWithHooks`:
+
+```ts
+import { DATA_SOURCE } from '@ndigo/orm';
+import { migrateOnBoot } from '@ndigo/orm-drizzle';
+import { bootNodeAppWithHooks } from '@ndigo/test';
+
+const app = await bootNodeAppWithHooks([AppConfiguration], {
+    beforeStart: async (context) => {
+        await migrateOnBoot({ dataSource: context.getValue(DATA_SOURCE), dir: 'db/migrations' });
+        installAuthInterceptors(context);
+    },
+});
+```
+
+The hook runs once after refresh; a throw closes the app and rethrows.
+
+### Hand-rolled browser entries
+
+`bootBrowserEntry` is the jsdom lane for plain entry scripts (`web/*.ts`) that
+are not Ndigo controllers. It installs server-rendered markup, stubs the
+network, runs the entry, and restores the page even when the entry throws:
+
+```ts
+// @vitest-environment jsdom
+import { bootBrowserEntry } from '@ndigo/test';
+
+test('the observer dashboard tolerates the role-gated form being absent', async () => {
+    const page = await bootBrowserEntry({
+        markup: '<main id="app"></main>', // what an observer's server render contains
+        fetch: async () => new Response('[]'),
+        entry: () => import('../web/dashboard'),
+    });
+
+    expect(page.document.querySelector('#app')?.children.length).toBeGreaterThan(0);
+    page.close();
+});
+```
+
+`fetch` defaults to a stub that rejects every request, so an entry that reaches
+the network fails loudly instead of hitting it; pass `fetch`/`eventSource` to
+provide doubles. The entry is a callback (`() => import(…)`) so the import
+resolves from the test file through its bundler; a synchronous throw or a
+rejected import fails the test.
+
 ### Not included
 
 - No browser for `MockHTTP` (use Playwright for E2E; `MockWebClient` for jsdom).
@@ -71,9 +120,11 @@ Interceptor denials are finalized by the same helper as the live `NodeHTTPServer
 Complete generated reference (all exports): run `pnpm doc:api`.
 
 - **`bootNodeApp(sources: Function[], options?: BootNodeAppOptions): NdigoTestApp`** — boots a real `MetadataConfigApplicationContext` with `NodeAutoConfiguration`, wires the handler mapping + dispatcher. Returns `{ context, dispatcher, close }`. `options.processors` is the test-side equivalent of `ApplicationBuilder.processors(...)`, which is how a suite advises entries with `@ndigo/advice` rules.
+- **`bootNodeAppWithHooks(sources, options?): Promise<NdigoTestApp>`** — boots like `bootNodeApp`, then awaits `options.beforeStart(context)` (the `createNodeApplication` seam), closing the app if the hook throws.
 - **`cachedBootNodeApp(sources, options?)` / `releaseCachedNodeApp(sources, options?)`** — same-sources dedupe within a worker: multiple suites booting the same sources share one context (ref-counted; released via `releaseCachedNodeApp` or `app.close()`). The cache key includes the processor count, so an advised app is never handed to a caller that asked for an unadvised one — callers needing distinct advice sets should use `bootNodeApp` directly.
 - **`MockHTTP(dispatcher | app)`** — socket-free request client. Methods `get/post/put/delete/patch/query`, then fluent `.query()/.body()/.headers()/.cookies()/.session()`, then `.exec()` → `MockResult`.
 - **`MockResult`** — `{ response, route, json(), text() }`. `response` is a `MemoryResponse` `{ status, headers, body, completed }`.
+- **`bootBrowserEntry(options)`** — installs server-rendered markup and optional `fetch`/`EventSource` stubs, runs a hand-rolled browser entry, and returns the page with an idempotent `close()`.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).
 
 ## Development

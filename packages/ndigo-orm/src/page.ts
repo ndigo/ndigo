@@ -45,7 +45,9 @@ export interface PageRequest {
     /**
      * Typed predicates combined with AND before ordering, slicing, and totals
      * are computed. A JSON array predicate matches rows anywhere in the table,
-     * not only rows on the first page of an unfiltered scan.
+     * not only rows on the first page of an unfiltered scan. Only JSON array
+     * membership is supported; scalar equality filters belong to a repository
+     * derived query.
      */
     where?: QueryPredicate[];
 }

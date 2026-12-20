@@ -89,7 +89,14 @@ network, runs the entry, and restores the page even when the entry throws:
 
 ```ts
 // @vitest-environment jsdom
+import { beforeEach, test, vi } from 'vitest';
 import { bootBrowserEntry } from '@ndigo/test';
+
+// The entry is imported through the module cache: without a reset the second
+// boot is a no-op that reuses the first boot's listeners.
+beforeEach(() => {
+    vi.resetModules();
+});
 
 test('the observer dashboard tolerates the role-gated form being absent', async () => {
     const page = await bootBrowserEntry({
@@ -99,6 +106,17 @@ test('the observer dashboard tolerates the role-gated form being absent', async 
     });
 
     expect(page.document.querySelector('#app')?.children.length).toBeGreaterThan(0);
+    page.close();
+});
+
+test('the editor dashboard wires the create form when it is present', async () => {
+    const page = await bootBrowserEntry({
+        markup: '<main id="app"><form id="create-form"></form></main>',
+        fetch: async () => new Response('[]'),
+        entry: () => import('../web/dashboard'),
+    });
+
+    expect(page.document.querySelector('#create-form')).not.toBeNull();
     page.close();
 });
 ```

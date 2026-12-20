@@ -190,6 +190,10 @@ An entry that throws at import (a missing role-gated element, for example)
 fails the test; `fetch` defaults to a rejecting stub so unstubbed network calls
 are visible. Pass `eventSource` to double `EventSource`.
 
+The entry is imported through the module cache: a second boot in the same test
+file reuses the first one's module instance (and listeners). Call
+`vi.resetModules()` before each boot when tests need a fresh entry.
+
 ## 4. Timing helpers
 
 `delay(ms)` is a shared promise-based helper for specs that await real or fake

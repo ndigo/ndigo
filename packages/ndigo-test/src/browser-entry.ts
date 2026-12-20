@@ -50,6 +50,11 @@ export interface BrowserEntryOptions {
      * Imports or otherwise executes the entry, e.g.
      * `() => import('../web/dashboard')`. Pass a callback rather than a path
      * so the import resolves from the test file, through its own bundler.
+     *
+     * The import goes through the module cache: a second boot of the same
+     * entry in one test file is a no-op that reuses the first boot's
+     * listeners. Call `vi.resetModules()` before each boot that needs a
+     * fresh entry.
      */
     readonly entry: () => Promise<unknown>;
     /** Replaces `fetch` for the entry; defaults to a stub that rejects every request. */
@@ -63,6 +68,10 @@ export interface BrowserEntryOptions {
  * jsdom, restoring the markup and globals afterwards even when the entry
  * throws. This is the runtime lane for plain entry scripts (`web/*.ts`) that
  * are not Ndigo controllers: a crash at import time fails the test.
+ *
+ * The entry is imported through the module cache, so booting the same entry
+ * twice in one test file runs the module only once; call `vi.resetModules()`
+ * between boots that need a fresh entry.
  *
  * Requires a DOM: run the test under `// @vitest-environment jsdom`.
  *

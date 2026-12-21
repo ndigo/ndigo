@@ -212,6 +212,48 @@ published. A crashed relay or a failed publish leaves the entry claimable
 after its lease expires: at-least-once, so consumers (the job handlers) must
 be idempotent. Set `retainPublishedMs` to prune published history.
 
+### A minimal outbox recipe
+
+1. **Entity** — nothing to declare. `LibSQLOutboxStore` owns its `ndigo_outbox`
+   table (created on construction) and must use the application data source's
+   client so it joins the open transaction.
+2. **Wiring** — construct the store and relay once; register them as entries
+   if the container should close them.
+3. **Relay schedule** — call `relay.start()` after boot (or let the container
+   start it). Tune `pollIntervalMs` for latency, keep `leaseMs` above the
+   longest publish, and set `retainPublishedMs` to prune history.
+4. **Deterministic test drain** — `relay.tick()` is one synchronous pass and
+   returns how many entries were published; then drive the runner with
+   `runner.tick()` / `runner.drain()`.
+
+```ts
+// wiring
+const outbox = new LibSQLOutboxStore({ client: dataSource.client });
+const relay = new OutboxRelay({
+    store: outbox,
+    publisher: new JobOutboxPublisher(context.getValue(JOB_QUEUE)),
+    pollIntervalMs: 250,
+    retainPublishedMs: 24 * 60 * 60 * 1000,
+});
+relay.start();
+
+// deterministic test: no timers (construct the relay without start(),
+// or stop() it first)
+await orderService.placeOrder(order); // appends inside the transaction
+expect(await relay.tick()).toBe(1); // publish
+expect(await runner.tick()).toBe(1); // claim
+await runner.drain(); // execute the handler
+expect(await outbox.size()).toBe(0);
+```
+
+A crash between the domain commit and the enqueue is now safe: the entry
+commits with the domain row and the relay publishes it later. Delivery is
+at-least-once, so the handler still has to be idempotent.
+
+The store and relay behaviors above are covered by
+`packages/ndigo-jobs/test/outbox.spec.ts` and
+`packages/ndigo-orm-drizzle/test/libsql-outbox-store.spec.ts`.
+
 ## 5. Lifecycle and shutdown
 
 - `jobHandlerRegistry` scans on refresh; `jobRunner.start` arms the poll

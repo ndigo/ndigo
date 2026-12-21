@@ -153,6 +153,13 @@ sessions deliberately do **not** compare `tokenVersion` — JWT refresh
 rotation advances that counter and must never log server sessions out;
 sessions revoke by deletion.
 
+Role edits do **not** reach live sessions. A session stores the `Principal`
+snapshot from login, and `CredentialsAuthAdapter.validate` returns that stored
+snapshot after checking only that the account is still enabled, so an account
+whose roles changed keeps its old roles until the session ends. After writing
+new roles, call `logoutAll(userId)`: the edited user is signed out (and must
+log in again), and the next session carries the new roles.
+
 ## 5. Principal identity
 
 Every adapter materializes the same `Principal` shape (`id`, `name`, `roles`,

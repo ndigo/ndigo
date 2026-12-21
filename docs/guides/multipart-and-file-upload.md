@@ -85,6 +85,10 @@ Pass an explicit name only when the client form field differs from the JS variab
 async uploadProfile(avatar: MultipartFile) { … }
 ```
 
+Declare `{ required: true }` when the handler cannot proceed without the part
+(`fileValue('files', { required: true })`): a missing part becomes a 400 instead of `null`,
+and the generated OpenAPI request body is marked required.
+
 ## 3. Multiple files and text fields
 
 A repeated client field name binds to an array only when sent more than once: one part

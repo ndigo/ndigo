@@ -230,6 +230,13 @@ class APIController {
     uploadMixed(data: z.infer<typeof EchoSchema>, file: unknown) {
         return { data, file };
     }
+
+    @postMapping('/attachments')
+    @parameters({ files: fileValue('files', { required: true }) })
+    @apiDocs({ responses: { '201': { description: 'Created' } } })
+    uploadAttachments(files: unknown) {
+        return { files };
+    }
 }
 
 /** Runs `action`, returning the error it throws. */
@@ -526,6 +533,21 @@ describe('OpenAPISpecGenerator', () => {
             type: 'object',
             properties: { file: { type: 'string', format: 'binary' } },
             required: ['file'],
+        });
+    });
+
+    it('projects a declared multipart response and a required file part (#1136)', () => {
+        const mapping = register(new APIController());
+        const doc = new OpenAPISpecGenerator().generate([mapping]);
+        const upload = doc.paths['/api/attachments'].post as OpenAPIOperation;
+        // The declared set replaces the implicit 200, so the real 201 shows.
+        expect(Object.keys(upload.responses)).toEqual(['201']);
+        expect(upload.responses['201'].description).toBe('Created');
+        expect(upload.requestBody?.required).toBe(true);
+        expect(upload.requestBody?.content['multipart/form-data']?.schema).toEqual({
+            type: 'object',
+            properties: { files: { type: 'string', format: 'binary' } },
+            required: ['files'],
         });
     });
 

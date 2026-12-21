@@ -2,7 +2,9 @@
  * Boot helpers for `@ndigo/test` — boot a Ndigo application context and wire a.
  */
 import { MetadataConfigApplicationContext, ApplicationContext } from '@ndigo/context';
+import type { ConfigurableEnvironment } from '@ndigo/context';
 import { getSymbolMetadata } from '@ndigo/core';
+import type { JSONObject } from '@ndigo/core';
 import type { EntryProcessor } from '@ndigo/factory';
 import { isFunction } from '@ndigo/util/types';
 import { HANDLER_MAPPING, DISPATCHER } from '@ndigo/dispatcher';
@@ -40,6 +42,12 @@ export interface BootNodeAppOptions {
      * `ApplicationBuilder.processors(...)` does for a real application.
      */
     readonly processors?: readonly EntryProcessor[];
+    /**
+     * Properties added to the environment before the context refreshes, as if
+     * they came from a configuration file. Dotted keys and nested objects both
+     * work; they take precedence over the platform defaults.
+     */
+    readonly properties?: JSONObject;
 }
 
 /**
@@ -52,20 +60,29 @@ export interface BootNodeAppOptions {
  * which the handler mapping discovers during `init`.
  *
  * @param sources - Application configuration and/or controller classes.
- * @param options - Optional entry processors, applied to every entry the
- *   context creates during `refresh` — the test-side equivalent of
- *   `ApplicationBuilder.processors(...)`.
+ * @param options - Optional entry processors and application properties,
+ *   applied to every entry the context creates during `refresh` and to the
+ *   environment before it refreshes — the test-side equivalent of
+ *   `ApplicationBuilder.processors(...)` and `.properties(...)`.
  * @returns A booted app exposing the context and configured dispatcher.
  *
  * @example
  * ```ts
- * const app = bootNodeApp([HelloConfiguration], { processors: [interception(rules)] });
+ * const app = bootNodeApp([HelloConfiguration], {
+ *     processors: [interception(rules)],
+ *     properties: { 'notifications.webhookUrl': 'https://example.test/hook' },
+ * });
  * const mockHTTP = new MockHTTP(app);
  * const res = await mockHTTP.get('/').exec();
  * ```
  */
 export function bootNodeApp(sources: Function[], options: BootNodeAppOptions = {}): NdigoTestApp {
     const context = new MetadataConfigApplicationContext('ndigo-test-app');
+    if (options.properties) {
+        (context.environment as ConfigurableEnvironment)
+            .getPropertySources()
+            .addFirst('bootNodeApp:properties', options.properties);
+    }
     for (const processor of options.processors ?? []) {
         context.addProcessor(processor);
     }
@@ -187,7 +204,8 @@ const cachedApps = new Map<string, { app: NdigoTestApp; refs: number; rawClose: 
  * @returns A stable key for the module-scoped cache.
  */
 function appKey(sources: Function[], options: BootNodeAppOptions): string {
-    return `${sources.map((s) => s.name).join(',')}|${options.processors?.length ?? 0}`;
+    const properties = JSON.stringify(options.properties ?? {});
+    return `${sources.map((s) => s.name).join(',')}|${options.processors?.length ?? 0}|${properties}`;
 }
 
 /**

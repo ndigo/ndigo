@@ -81,6 +81,17 @@ export class ResponseEntity<T = unknown> {
     }
 
     /**
+     * Creates a `202 Accepted` response.
+     *
+     * @param body - The optional response body.
+     * @param headers - Response headers.
+     * @returns The response entity.
+     */
+    static accepted<T>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.ACCEPTED, headers);
+    }
+
+    /**
      * Creates a `204 No Content` response.
      *
      * @param headers - Response headers.

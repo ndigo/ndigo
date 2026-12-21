@@ -28,6 +28,7 @@ describe('ResponseEntity', () => {
         const entities = [
             ResponseEntity.ok('ok', headers),
             ResponseEntity.created({ id: 1 }, headers),
+            ResponseEntity.accepted({ id: 1 }, headers),
             ResponseEntity.noContent(headers),
             ResponseEntity.notFound(headers),
             ResponseEntity.badRequest({ error: 'bad' }, headers),
@@ -45,6 +46,16 @@ describe('ResponseEntity', () => {
         for (const entity of entities) {
             expect(entity.headers).toEqual(headers);
         }
+    });
+
+    test('accepted carries 202 with an optional body', () => {
+        const withBody = ResponseEntity.accepted({ queued: true });
+        const withoutBody = ResponseEntity.accepted();
+
+        expect(withBody.status.code).toBe(202);
+        expect(withBody.body).toEqual({ queued: true });
+        expect(withoutBody.status.code).toBe(202);
+        expect(withoutBody.body).toBeUndefined();
     });
 
     test('re-exports the status vocabulary from the package entry', () => {

@@ -5,7 +5,7 @@
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolveAliases, resolveRegistrySource, resolveTargetPath, writeUIConfig } from '../src/ui/config.js';
@@ -185,6 +185,37 @@ describe('install application', () => {
         const second = await applyInstall(plan, { dir: fixture.app, install: false });
         expect(second.written).toEqual([]);
         expect(second.unchanged).toEqual(['src/lib/base.ts', 'src/ui/README.md', 'src/ui/dialog.ts']);
+    });
+
+    it('leaves unchanged lock entries untouched and repairs a missing dependency file (#1138)', async () => {
+        const { fixture, registry, aliases } = await setup();
+        await applyInstall(await planInstall(registry, ['dialog'], aliases), { dir: fixture.app, install: false });
+        const lockPath = join(fixture.app, 'ui.lock.json');
+        const lock = JSON.parse(readFileSync(lockPath, 'utf8')) as {
+            version: number;
+            items: Record<string, { installedAt: string }>;
+        };
+        const pinned = '2020-01-01T00:00:00.000Z';
+        const lib = lock.items['lib'];
+        const dialog = lock.items['dialog'];
+        if (lib === undefined || dialog === undefined) throw new Error('fixture lock is missing entries');
+        lib.installedAt = pinned;
+        dialog.installedAt = pinned;
+        writeFileSync(lockPath, JSON.stringify(lock));
+
+        // Nothing on disk changed: the reinstall must not refresh either entry.
+        await applyInstall(await planInstall(registry, ['dialog'], aliases), { dir: fixture.app, install: false });
+        let after = JSON.parse(readFileSync(lockPath, 'utf8')) as typeof lock;
+        expect(after.items).toEqual(lock.items);
+
+        // A genuinely missing dependency file is restored, and only its entry
+        // is refreshed.
+        rmSync(join(fixture.app, 'src/lib/base.ts'));
+        await applyInstall(await planInstall(registry, ['dialog'], aliases), { dir: fixture.app, install: false });
+        after = JSON.parse(readFileSync(lockPath, 'utf8')) as typeof lock;
+        expect(existsSync(join(fixture.app, 'src/lib/base.ts'))).toBe(true);
+        expect(after.items['lib']?.installedAt).not.toBe(pinned);
+        expect(after.items['dialog']?.installedAt).toBe(pinned);
     });
 
     it('refuses a conflicting file unless overwrite is set', async () => {

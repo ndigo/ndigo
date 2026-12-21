@@ -213,6 +213,11 @@ create(data: InsertIncident) {
 remove(id: string) { … }
 ```
 
+Multipart uploads follow the same rule: declare `@apiDocs({ responses: { '201': … } })` for a
+created upload, and declare the file part `{ required: true }`
+(`fileValue('files', { required: true })`) so both `requestBody.required` and the schema's
+`required` list name it.
+
 ### Security
 
 Authenticated operations can carry OpenAPI security requirements. Declare

@@ -31,13 +31,13 @@ export interface RemoteSourceFetcherInit extends RemoteSourceInit {
  * after it, every failure keeps the last-good document and warns.
  */
 export class RemoteSourceFetcher {
-    readonly #options: RemoteSourceFetcherInit;
+    readonly #config: RemoteSourceFetcherInit;
     #lastBody: string | null = null;
     #etag: string | null = null;
     #fetchInFlight = false;
 
     constructor(init: RemoteSourceFetcherInit) {
-        this.#options = init;
+        this.#config = init;
     }
 
     /** Whether a poll tick is already in flight. */
@@ -54,7 +54,7 @@ export class RemoteSourceFetcher {
      * @throws When `optional: false` and no document has ever been applied.
      */
     async fetchAndApply(): Promise<boolean> {
-        const headers: Record<string, string> = { ...this.#options.headers };
+        const headers: Record<string, string> = { ...this.#config.headers };
         // Header keys in `headers` follow the canonical-case convention (only
         // exact matches are consulted; callers pass `If-None-Match`, not the
         // lower-cased form — RUS-5b).
@@ -62,9 +62,9 @@ export class RemoteSourceFetcher {
             headers['If-None-Match'] = this.#etag;
         }
 
-        const doFetch = this.#options.fetch ?? globalThis.fetch;
-        const timeoutMs = this.#options.fetchTimeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
-        const maxBytes = this.#options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
+        const doFetch = this.#config.fetch ?? globalThis.fetch;
+        const timeoutMs = this.#config.fetchTimeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
+        const maxBytes = this.#config.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
         // Bound the whole exchange (request + body read) so a stalled
         // config server cannot pin a poll tick or boot; the abort rejects the
         // fetch and routes through the standard failure policy below.
@@ -84,7 +84,7 @@ export class RemoteSourceFetcher {
                 text(): Promise<string>;
             };
             try {
-                response = await doFetch(this.#options.url, { headers, signal: controller.signal });
+                response = await doFetch(this.#config.url, { headers, signal: controller.signal });
             } catch (err) {
                 // Transport rejection (DNS/TLS/refused/timeout): same policy
                 // as an HTTP error — throw only while nothing was applied yet.
@@ -135,19 +135,19 @@ export class RemoteSourceFetcher {
             document = JSON.parse(body);
         } catch {
             const cause = new IllegalStateError(
-                `Remote config from "${this.#options.url}" is not valid JSON (source "${this.#options.name}")`
+                `Remote config from "${this.#config.url}" is not valid JSON (source "${this.#config.name}")`
             );
             return this.#lastBody === null ? this.#handleBootFailure('<json>', cause) : this.#keepLastGood(cause);
         }
         if (document === null || typeof document !== 'object' || Array.isArray(document)) {
             const cause = new IllegalStateError(
-                `Remote config from "${this.#options.url}" must be a JSON object (source "${this.#options.name}")`
+                `Remote config from "${this.#config.url}" must be a JSON object (source "${this.#config.name}")`
             );
             return this.#lastBody === null ? this.#handleBootFailure('<shape>', cause) : this.#keepLastGood(cause);
         }
 
         this.#lastBody = body;
-        this.#options.apply(document as JSONObject);
+        this.#config.apply(document as JSONObject);
         return true;
     }
 
@@ -219,7 +219,7 @@ export class RemoteSourceFetcher {
     /** The single oversized-document failure shared by every size gate. */
     #oversizedError(maxBytes: number): IllegalStateError {
         return new IllegalStateError(
-            `Remote config from "${this.#options.url}" exceeds the ${maxBytes}-byte limit (source "${this.#options.name}")`
+            `Remote config from "${this.#config.url}" exceeds the ${maxBytes}-byte limit (source "${this.#config.name}")`
         );
     }
 
@@ -230,7 +230,7 @@ export class RemoteSourceFetcher {
     #keepLastGood(cause: unknown): false {
         const detail = isError(cause) ? `: ${cause.message}` : '';
         logger.warn(
-            `[@ndigo/context] Remote config poll failed for source "${this.#options.name}" — keeping last-good values` +
+            `[@ndigo/context] Remote config poll failed for source "${this.#config.name}" — keeping last-good values` +
                 detail
         );
         return false;
@@ -247,16 +247,16 @@ export class RemoteSourceFetcher {
      */
     #handleBootFailure(failure: string, cause?: unknown): false {
         const reason = isError(cause) ? ` (${cause.message})` : '';
-        if (this.#options.optional) {
+        if (this.#config.optional) {
             logger.warn(
-                `[@ndigo/context] Remote config fetch failed at boot (${failure}) for source "${this.#options.name}" — ` +
+                `[@ndigo/context] Remote config fetch failed at boot (${failure}) for source "${this.#config.name}" — ` +
                     `boot proceeds with env/files` +
                     reason
             );
             return false;
         }
         throw new IllegalStateError(
-            `Remote config fetch failed (${failure}) for "${this.#options.url}" (source "${this.#options.name}"): ` +
+            `Remote config fetch failed (${failure}) for "${this.#config.url}" (source "${this.#config.name}"): ` +
                 `optional:false — boot aborts.` +
                 reason,
             isError(cause) ? { cause } : undefined

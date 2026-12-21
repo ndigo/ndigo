@@ -195,16 +195,16 @@ export class OpenAPIDocsAutoConfiguration {
         return 'OpenAPIDocsAutoConfiguration';
     }
 
-    readonly #options: ResolvedOpenAPIDocsInit;
+    readonly #config: ResolvedOpenAPIDocsInit;
     readonly #docs: OpenAPIDocsController;
     readonly #ui: SwaggerUIController;
 
     constructor(init: OpenAPIDocsAutoConfigurationInit = {}) {
-        this.#options = resolveOpenAPIDocsOptions(init);
+        this.#config = resolveOpenAPIDocsOptions(init);
         // Single instances: the entries (context-aware injection) and
         // the mapping registration must address the same controllers.
-        this.#docs = new OpenAPIDocsController(this.#options);
-        this.#ui = new SwaggerUIController(this.#options);
+        this.#docs = new OpenAPIDocsController(this.#config);
+        this.#ui = new SwaggerUIController(this.#config);
     }
 
     /**
@@ -241,17 +241,17 @@ export class OpenAPIDocsAutoConfiguration {
      */
     @entry()
     handlerMappings(): RadixMetadataHandlerMapping[] {
-        if (!this.#options.enabled) return [];
+        if (!this.#config.enabled) return [];
         const mapping = new DocsHandlerMapping();
         // The default-on security-header set for every Node response
         // (same instance shape as the main mapping in NodeAutoConfiguration) —
         // /v3/api-docs, the UI page and its assets otherwise bypass the
         // interceptor attached to the *platform* mapping.
         mapping.interceptors.unshift(new SecurityHeadersRouteHandlerInterceptor());
-        if (this.#options.accessGuard) {
-            mapping.interceptors.push(scopedToDocsPaths(this.#options.accessGuard, this.#options));
+        if (this.#config.accessGuard) {
+            mapping.interceptors.push(scopedToDocsPaths(this.#config.accessGuard, this.#config));
         }
-        const { path, uiPath } = this.#options;
+        const { path, uiPath } = this.#config;
 
         // Runtime registration: decorator routes cannot carry instance
         // options, and `private` access excludes these endpoints from the

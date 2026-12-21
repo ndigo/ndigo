@@ -75,7 +75,7 @@ export class MCPHTTPEndpoint {
     }
 
     readonly #registry: MCPToolRegistry;
-    readonly #options: MCPHTTPEndpointInit;
+    readonly #config: MCPHTTPEndpointInit;
 
     /**
      * Creates the endpoint.
@@ -85,7 +85,7 @@ export class MCPHTTPEndpoint {
      */
     constructor(registry: MCPToolRegistry, init: MCPHTTPEndpointInit = {}) {
         this.#registry = registry;
-        this.#options = init;
+        this.#config = init;
     }
 
     /**
@@ -100,7 +100,7 @@ export class MCPHTTPEndpoint {
         if (req === undefined || res === undefined) {
             throw new FrameworkError('@ndigo/mcp HTTP transport requires the Node platform adapter');
         }
-        const server = createMcpServer(this.#registry, { source: 'http', ...this.#options });
+        const server = createMcpServer(this.#registry, { source: 'http', ...this.#config });
         const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
         const close = (): void => {
             void transport.close();

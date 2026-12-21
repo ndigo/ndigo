@@ -71,7 +71,7 @@ export class EJSViewResolver extends AbstractPathBasedViewResolver {
         return 'EJSViewResolver';
     }
 
-    readonly #options: EJSViewResolverInit;
+    readonly #config: EJSViewResolverInit;
 
     /**
      * Creates a new EJS view resolver.
@@ -90,7 +90,7 @@ export class EJSViewResolver extends AbstractPathBasedViewResolver {
         if (init.viewNames != null) {
             this.viewNames = init.viewNames;
         }
-        this.#options = init;
+        this.#config = init;
     }
 
     /**
@@ -121,19 +121,19 @@ export class EJSViewResolver extends AbstractPathBasedViewResolver {
         // a miss. (An inline template needs no loader; without one the view
         // falls back to the application context at render time, which the
         // resolver cannot inspect.)
-        if (this.#options.template === undefined && this.#options.loader !== undefined) {
-            const resource = await this.#options.loader.getResource(path);
+        if (this.#config.template === undefined && this.#config.loader !== undefined) {
+            const resource = await this.#config.loader.getResource(path);
             if (!resource.exists) {
                 return null;
             }
         }
 
         return new EJSView(path, {
-            engine: this.#options.engine,
-            loader: this.#options.loader,
+            engine: this.#config.engine,
+            loader: this.#config.loader,
             // The options type extends EJSViewInit; dropping `template`
             // silently ignored an inline template configured on the resolver.
-            ...(this.#options.template === undefined ? {} : { template: this.#options.template }),
+            ...(this.#config.template === undefined ? {} : { template: this.#config.template }),
         });
     }
 }

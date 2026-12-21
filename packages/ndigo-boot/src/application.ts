@@ -51,7 +51,7 @@ export class Application extends Emitter {
         return 'Application';
     }
 
-    readonly #settings: ApplicationSettings;
+    readonly #config: ApplicationSettings;
     readonly #refreshScope = new ApplicationRefreshScope();
     // The context created by `_prepareContext` during `run()`; closed in
     // `run()`'s catch when boot fails after creation, cleared once boot succeeds.
@@ -63,7 +63,7 @@ export class Application extends Emitter {
      * @returns The wired source, or `null` when no `configServer` is configured.
      */
     get configServerSource(): RemotePropertySource | null {
-        return this.#settings.configServerSource;
+        return this.#config.configServerSource;
     }
 
     /**
@@ -72,7 +72,7 @@ export class Application extends Emitter {
      * @returns The registered source classes.
      */
     get sources() {
-        return this.#settings.sources;
+        return this.#config.sources;
     }
 
     /**
@@ -82,7 +82,7 @@ export class Application extends Emitter {
      */
     constructor(sources: Function[]) {
         super();
-        this.#settings = new ApplicationSettings(sources);
+        this.#config = new ApplicationSettings(sources);
     }
 
     /**
@@ -99,9 +99,9 @@ export class Application extends Emitter {
             // Start remote-config polling once boot fully succeeded; stop it when
             // the returned context closes (D-6 lifecycle) so tests and shutdown
             // are clean.
-            if (this.#settings.configServerSource && this.#settings.configServer?.pollMs) {
-                this.#settings.configServerSource.start();
-                context.on('context:close', () => this.#settings.configServerSource?.stop());
+            if (this.#config.configServerSource && this.#config.configServer?.pollMs) {
+                this.#config.configServerSource.start();
+                context.on('context:close', () => this.#config.configServerSource?.stop());
             }
             this.emit('started', context);
             // Boot succeeded — the caller now owns the context.
@@ -116,7 +116,7 @@ export class Application extends Emitter {
             this.#refreshScope.detach();
             // A polling source started before a later boot failure has no context
             // to stop it — tear it down here to avoid dangling intervals.
-            this.#settings.configServerSource?.stop();
+            this.#config.configServerSource?.stop();
             throw new IllegalStateError('Application startup failed', { cause: toError(error) });
         }
     }
@@ -127,7 +127,7 @@ export class Application extends Emitter {
      * @param environment - The environment to reuse.
      */
     setEnvironment(environment: ConfigurableEnvironment): void {
-        this.#settings.environment = environment;
+        this.#config.environment = environment;
     }
 
     /**
@@ -136,7 +136,7 @@ export class Application extends Emitter {
      * @param name - The application name.
      */
     setName(name: string): void {
-        this.#settings.name = name;
+        this.#config.name = name;
     }
 
     /**
@@ -145,7 +145,7 @@ export class Application extends Emitter {
      * @param profiles - The profile names to activate.
      */
     setProfiles(...profiles: string[]): void {
-        this.#settings.profiles = profiles;
+        this.#config.profiles = profiles;
     }
 
     /**
@@ -154,7 +154,7 @@ export class Application extends Emitter {
      * @param properties - Property values to expose to the application environment.
      */
     setProperties(properties: JSONObject): void {
-        this.#settings.properties = properties;
+        this.#config.properties = properties;
     }
 
     /**
@@ -163,7 +163,7 @@ export class Application extends Emitter {
      * @param loader - The loader, or `null` to disable file loading.
      */
     setConfigFileLoader(loader: StandardConfigFileLoader | null): void {
-        this.#settings.configFileLoader = loader;
+        this.#config.configFileLoader = loader;
     }
 
     /**
@@ -173,7 +173,7 @@ export class Application extends Emitter {
      * @param customizers - The customizers to run.
      */
     setCustomizers(customizers: readonly EnvironmentCustomizer[]): void {
-        this.#settings.customizers = [...customizers];
+        this.#config.customizers = [...customizers];
     }
 
     /**
@@ -188,7 +188,7 @@ export class Application extends Emitter {
      *   before it refreshes.
      */
     setEntryProcessors(processors: readonly EntryProcessor[]): void {
-        this.#settings.entryProcessors = [...processors];
+        this.#config.entryProcessors = [...processors];
     }
 
     /**
@@ -197,7 +197,7 @@ export class Application extends Emitter {
      * @param schema - The zod object schema of the environment's shape.
      */
     setValidationSchema(schema: z.ZodType): void {
-        this.#settings.schema = schema;
+        this.#config.schema = schema;
     }
 
     /**
@@ -206,7 +206,7 @@ export class Application extends Emitter {
      * @param defaults - The default property values.
      */
     setDefaults(defaults: JSONObject): void {
-        this.#settings.defaults = defaults;
+        this.#config.defaults = defaults;
     }
 
     /**
@@ -219,7 +219,7 @@ export class Application extends Emitter {
      * @param decryptor - The secret decryptor (e.g. a `SecretSchemeRegistry`).
      */
     setSecretDecryptor(decryptor: SecretDecryptor | null): void {
-        this.#settings.secretDecryptor = decryptor;
+        this.#config.secretDecryptor = decryptor;
     }
 
     /**
@@ -233,7 +233,7 @@ export class Application extends Emitter {
      * @param options - The remote source configuration, or `null` to disable.
      */
     setConfigServerOptions(options: RemoteSourceInit | null): void {
-        this.#settings.configServer = options;
+        this.#config.configServer = options;
     }
 
     /**
@@ -249,8 +249,8 @@ export class Application extends Emitter {
      */
     protected async _configureEnvironment(environment: ConfigurableEnvironment, args: string[]): Promise<void> {
         this._configureProfiles(environment, args);
-        if (this.#settings.configFileLoader) {
-            await this.#settings.configFileLoader.load(environment);
+        if (this.#config.configFileLoader) {
+            await this.#config.configFileLoader.load(environment);
         }
         this._configurePropertySources(environment, args);
     }
@@ -266,7 +266,7 @@ export class Application extends Emitter {
      * @param args - Command-line arguments supplied to the application.
      */
     protected _configureProfiles(environment: ConfigurableEnvironment, args: string[]): void {
-        configureProfiles(environment, args, this.#settings.profiles);
+        configureProfiles(environment, args, this.#config.profiles);
     }
 
     /**
@@ -276,7 +276,7 @@ export class Application extends Emitter {
      * @param args - Command-line arguments supplied to the application.
      */
     protected _configurePropertySources(environment: ConfigurableEnvironment, args: string[]): void {
-        configurePropertySources(environment, args, this.#settings.properties);
+        configurePropertySources(environment, args, this.#config.properties);
     }
 
     /**
@@ -288,7 +288,7 @@ export class Application extends Emitter {
      */
     protected _prepareContext(environment: ConfigurableEnvironment, args: string[]): ConfigurableApplicationContext {
         void args;
-        return prepareApplicationContext(environment, this.#settings, this.#refreshScope, (context) => {
+        return prepareApplicationContext(environment, this.#config, this.#refreshScope, (context) => {
             this.#pendingContext = context;
         });
     }
@@ -301,7 +301,7 @@ export class Application extends Emitter {
      */
     protected _prepareEnvironment(args: string[]): Promise<ConfigurableEnvironment> {
         return prepareEnvironment(
-            this.#settings,
+            this.#config,
             args,
             () => this.#getOrCreateEnvironment(),
             (environment, cliArgs) => this._configureEnvironment(environment, cliArgs)
@@ -314,7 +314,7 @@ export class Application extends Emitter {
      * @returns The existing or default environment.
      */
     #getOrCreateEnvironment(): ConfigurableEnvironment {
-        return this.#settings.environment ? this.#settings.environment : new StandardEnvironment();
+        return this.#config.environment ? this.#config.environment : new StandardEnvironment();
     }
 
     /**

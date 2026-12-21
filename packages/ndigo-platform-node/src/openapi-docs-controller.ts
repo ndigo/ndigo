@@ -69,14 +69,14 @@ export class OpenAPIDocsController extends AsApplicationContextAware(Null) {
     /** The application context injected by the aware mixin. */
     readonly applicationContext!: ApplicationContext;
 
-    readonly #options: ResolvedOpenAPIDocsInit;
+    readonly #config: ResolvedOpenAPIDocsInit;
 
     /** Memoized document; `null` until the first request. */
     #cached: OpenAPIDocument | null = null;
 
     constructor(init: ResolvedOpenAPIDocsInit) {
         super();
-        this.#options = init;
+        this.#config = init;
     }
 
     /**
@@ -130,8 +130,7 @@ export class OpenAPIDocsController extends AsApplicationContextAware(Null) {
         const tables = dispatcher.handlerMappings.filter((mapping) => 'getHandlerMethods' in mapping) as
             | RouteMappingTable[]
             | [];
-        const { title, version, description, servers, securitySchemes, security, excludePaths, include } =
-            this.#options;
+        const { title, version, description, servers, securitySchemes, security, excludePaths, include } = this.#config;
         return new OpenAPISpecGenerator().generate(tables, {
             title,
             version,

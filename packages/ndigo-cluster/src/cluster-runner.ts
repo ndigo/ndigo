@@ -69,7 +69,7 @@ export class ClusterRunner {
         return 'ClusterRunner';
     }
 
-    readonly #options: Required<
+    readonly #config: Required<
         Pick<ClusterRunnerInit, 'shutdownTimeoutMs' | 'restartBaseMs' | 'restartMaxMs' | 'restartJitter'>
     > & {
         size: number;
@@ -110,7 +110,7 @@ export class ClusterRunner {
         if (init.ports !== undefined && init.ports.length !== init.size) {
             throw new TypeError(`ClusterRunner: ports (${init.ports.length}) must match size (${init.size})`);
         }
-        this.#options = {
+        this.#config = {
             size: init.size,
             command: [...init.command],
             cwd: init.cwd,
@@ -142,7 +142,7 @@ export class ClusterRunner {
     async run(): Promise<ClusterRunResult> {
         let received = 0;
         const handlers: { signal: NodeJS.Signals; handler: () => void }[] = [];
-        for (const signal of this.#options.signals) {
+        for (const signal of this.#config.signals) {
             const handler = (): void => {
                 received += 1;
                 if (received === 1) {
@@ -156,7 +156,7 @@ export class ClusterRunner {
             handlers.push({ signal, handler });
         }
 
-        for (let slot = 0; slot < this.#options.size; slot += 1) {
+        for (let slot = 0; slot < this.#config.size; slot += 1) {
             this.#slots.push(this.#newSlot(slot));
         }
         try {
@@ -208,7 +208,7 @@ export class ClusterRunner {
         // are force-killed. (The supervise loops settle on their own exit
         // observation; `run()` aggregates exit codes once they do.)
         const exited = new Set<ClusterChild>();
-        const deadline = this.#clock() + this.#options.shutdownTimeoutMs;
+        const deadline = this.#clock() + this.#config.shutdownTimeoutMs;
         // Timers created by the losing branch of a race still hold the
         // process open — every race timer is collected and cleared once the
         // drain settles (a 10 s residual timer would otherwise keep a
@@ -345,8 +345,8 @@ export class ClusterRunner {
                 this.#teardown(
                     'crash-loop',
                     Math.max(1, this.#exitCode),
-                    `slot ${state.slot} exceeded ${this.#options.maxRestartsPerWindow} restarts per ` +
-                        `${this.#options.restartWindowMs}ms — crash-loop guard trips the cluster`
+                    `slot ${state.slot} exceeded ${this.#config.maxRestartsPerWindow} restarts per ` +
+                        `${this.#config.restartWindowMs}ms — crash-loop guard trips the cluster`
                 );
                 return;
             }
@@ -360,11 +360,11 @@ export class ClusterRunner {
      */
     async #scheduleRestart(state: SlotState): Promise<boolean> {
         const now = this.#clock();
-        const windowStart = now - this.#options.restartWindowMs;
+        const windowStart = now - this.#config.restartWindowMs;
         while (state.restartTimes.length > 0 && (state.restartTimes.peekFront() as number) <= windowStart) {
             state.restartTimes.shift();
         }
-        if (state.restartTimes.length >= this.#options.maxRestartsPerWindow) {
+        if (state.restartTimes.length >= this.#config.maxRestartsPerWindow) {
             // The trip message is logged once by #teardown in #supervise.
             return false;
         }
@@ -392,26 +392,26 @@ export class ClusterRunner {
      * @returns The wait in milliseconds.
      */
     #backoff(attempt: number): number {
-        const base = this.#options.restartBaseMs;
-        const max = this.#options.restartMaxMs;
-        const jitter = this.#options.restartJitter;
+        const base = this.#config.restartBaseMs;
+        const max = this.#config.restartMaxMs;
+        const jitter = this.#config.restartJitter;
         const exponential = Math.min(base * Math.pow(2, attempt), max);
         return Math.min(max, exponential * (1 - jitter + Math.random() * 2 * jitter));
     }
 
     #spawnSlot(state: SlotState): ClusterChild {
-        const env: Record<string, string> = { ...this.#options.env };
+        const env: Record<string, string> = { ...this.#config.env };
         env.NDIGO_CLUSTER_SLOT = String(state.slot);
-        env.NDIGO_CLUSTER_SIZE = String(this.#options.size);
-        if (this.#options.basePort !== undefined || this.#options.ports !== undefined) {
-            const ports = this.#options.ports;
-            const port = ports?.[state.slot] ?? (this.#options.basePort ?? 0) + state.slot;
+        env.NDIGO_CLUSTER_SIZE = String(this.#config.size);
+        if (this.#config.basePort !== undefined || this.#config.ports !== undefined) {
+            const ports = this.#config.ports;
+            const port = ports?.[state.slot] ?? (this.#config.basePort ?? 0) + state.slot;
             env.PORT = String(port);
         }
-        this.#log(`slot ${state.slot}: spawning pid via ${this.#options.command[0]}…`);
+        this.#log(`slot ${state.slot}: spawning pid via ${this.#config.command[0]}…`);
         return this.#spawner({
-            command: this.#options.command,
-            cwd: this.#options.cwd,
+            command: this.#config.command,
+            cwd: this.#config.cwd,
             env,
         });
     }

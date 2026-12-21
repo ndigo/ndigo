@@ -273,7 +273,7 @@ export async function applyInstall(plan: InstallPlan, options: InstallOptions): 
         for (const file of plan.files) {
             if (toWrite.has(file.target)) transaction.stage(file.target, file.content);
         }
-        const lock = lockDocument(dir, plan);
+        const lock = lockDocument(dir, plan, new Set(written));
         transaction.stageJson(UI_LOCK_FILE, lock.document, lock.baseSha256);
         transaction.commit();
         if (install && plan.dependencies.length > 0) {
@@ -292,17 +292,42 @@ export async function applyInstall(plan: InstallPlan, options: InstallOptions): 
 /**
  * The merged lock document the install would write, plus the hash of the
  * lockfile it was derived from (absent on first install).
+ *
+ * An item whose recorded entry already matches the plan is left untouched:
+ * re-installing a dependency whose files are all present and unchanged must
+ * not refresh its `installedAt` or add files the earlier install did not
+ * record (a dependency README, for example).
  */
-function lockDocument(dir: string, plan: InstallPlan): { document: UILockFile; baseSha256: string | undefined } {
+function lockDocument(
+    dir: string,
+    plan: InstallPlan,
+    written: ReadonlySet<string>
+): { document: UILockFile; baseSha256: string | undefined } {
     const path = join(dir, UI_LOCK_FILE);
     const lock = readLockFile(path);
     const installedAt = new Date().toISOString();
+    const registry = portableSource(plan.source, dir);
     for (const item of plan.items) {
         const itemFiles = plan.files
             .filter((file) => file.item === item.name)
             .map((file) => ({ target: file.target, sha256: file.sha256 }));
+        const existing = lock.items[item.name];
+        if (existing !== undefined) {
+            const recorded = new Map(existing.files.map((file) => [file.target, file.sha256]));
+            const removed = existing.files.some((file) => !itemFiles.some((entry) => entry.target === file.target));
+            const changed = itemFiles.some(
+                (file) =>
+                    written.has(file.target) || (recorded.has(file.target) && recorded.get(file.target) !== file.sha256)
+            );
+            const metadataChanged =
+                existing.registry !== registry ||
+                existing.type !== item.type ||
+                existing.docs !== item.docs ||
+                existing.readme !== item.readme;
+            if (!removed && !changed && !metadataChanged) continue;
+        }
         lock.items[item.name] = {
-            registry: portableSource(plan.source, dir),
+            registry,
             type: item.type,
             ...(item.docs === undefined ? {} : { docs: item.docs }),
             ...(item.readme === undefined ? {} : { readme: item.readme }),

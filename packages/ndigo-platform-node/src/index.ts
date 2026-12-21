@@ -36,6 +36,7 @@ export * from './context-tokens';
 export * from './node-environment';
 export * from './node-request';
 export * from './multipart-file';
+export * from './multipart-limits-config';
 export * from './parse-multipart';
 export * from './header-argument-resolver';
 export * from './body-argument-resolver';

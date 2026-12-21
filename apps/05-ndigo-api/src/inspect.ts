@@ -11,7 +11,7 @@
 import 'node:process';
 import { getEnv } from '@ndigo/context';
 import { inspectApplication } from '@ndigo/inspect';
-import { createNodeContext } from '@ndigo/platform-node';
+import { createNodeContext, MultipartLimitsConfig } from '@ndigo/platform-node';
 import { getLogger } from '@ndigo/log';
 import { getErrorMessage } from '@ndigo/util';
 import { ManagementConfiguration } from './management-configuration';
@@ -30,7 +30,10 @@ async function main() {
     );
 
     try {
-        const manifest = inspectApplication({ context, configurationClasses: [ServerConfig, SecretsConfig] });
+        const manifest = inspectApplication({
+            context,
+            configurationClasses: [ServerConfig, SecretsConfig, MultipartLimitsConfig],
+        });
         const json = `${JSON.stringify(manifest, null, 2)}\n`;
         await new Promise<void>((resolvePromise, rejectPromise) => {
             process.stdout.write(json, 'utf8', (error) => (error ? rejectPromise(error) : resolvePromise()));

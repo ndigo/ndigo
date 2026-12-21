@@ -85,10 +85,12 @@ describe('JobRunner', () => {
     test('registry handler options override record values', async () => {
         const { runner, driver, registry } = makeRunner();
         const attempts: number[] = [];
+        const limits: number[] = [];
         registry.register(
             'override',
             (_payload, context) => {
                 attempts.push(context.attempt);
+                limits.push(context.maxAttempts);
                 throw new Error('boom');
             },
             { type: 'override', maxAttempts: 1 }
@@ -99,6 +101,7 @@ describe('JobRunner', () => {
         await runner.drain();
 
         expect(attempts).toEqual([1]);
+        expect(limits).toEqual([1]);
         expect(await driver.size()).toBe(0);
     });
 

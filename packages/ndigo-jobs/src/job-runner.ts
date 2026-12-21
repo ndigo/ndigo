@@ -310,6 +310,7 @@ export class JobRunner implements AsyncDestroyable {
                         jobId: record.id,
                         type: record.type,
                         attempt: record.attempts,
+                        maxAttempts,
                         signal: controller.signal,
                     }),
                 timeoutMs,

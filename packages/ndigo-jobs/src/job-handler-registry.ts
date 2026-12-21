@@ -52,7 +52,7 @@ export interface RegisteredJobHandler {
  * const handler = registry.get('email.send');
  * await handler?.run(
  *     { to: 'ada@example.com' },
- *     { jobId: 'job-1', type: 'email.send', attempt: 1, signal: new AbortController().signal },
+ *     { jobId: 'job-1', type: 'email.send', attempt: 1, maxAttempts: 3, signal: new AbortController().signal },
  * );
  *
  * console.log(handled); // ['ada@example.com']

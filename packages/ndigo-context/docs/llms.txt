@@ -26,7 +26,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ApplicationContextAwareProcessor` — Create a new ApplicationContextAwareProcessor for the given context. An InitializationAwareProcessor implementation that passes the ApplicationContext to value…
 - `ContextEvents` *(type)* — Application-context lifecycle events and their payloads.
 - `EnvironmentEvents` *(type)* — Environment events and their payloads.
-- `ShellContextOptions` *(type)* — Options for creating a shell context.
+- `ShellContextInit` *(type)* — Options for creating a shell context.
 - `FeatureContextOptions` *(type)* — Options for creating a feature context and its optional relay gateway.
 - `FeatureContextComposition` *(type)* — Result of mounting a feature context.
 - `FeatureUnmountPolicy` *(type)* — Controls whether a feature context is closed or preserved during unmount.

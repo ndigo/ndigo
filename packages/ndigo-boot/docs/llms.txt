@@ -14,7 +14,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `Application` — Class that can be used to bootstrap and launch an application.
-- `FromConfigOptions` *(type)* — Options for `ApplicationBuilder.fromConfig`.
+- `FromConfigInit` *(type)* — Options for `ApplicationBuilder.fromConfig`.
 - `ApplicationBuilder` — Builder for configuring and running an application bootstrap sequence.
 - `ConfigurationPropertiesOptions` *(type)* — Options for configurationProperties.
 - `configurationProperties` — Marks a class as a configuration properties holder and optionally sets a property key prefix.

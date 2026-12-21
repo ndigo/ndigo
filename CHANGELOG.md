@@ -517,6 +517,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `init`; `*Options` is reserved for per-call tweaks. No runtime behavior
   changed. See the
   [migration guide](docs/migrations/2026-12-21_INIT_NAMING.md).
+- Factory-function input bags follow the same `*Init` convention (13 types,
+  e.g. `MCPHostOptions` → `MCPHostInit`, `HTTPConfig` → `HTTPClientInit`),
+  with parameters named `init`. See the
+  [migration guide](docs/migrations/2026-12-21_INIT_NAMING.md).
 - `ndigo lint init` writes `oxlint` `^1.98.0` (the workspace catalog), keeping
   the generated config aligned with the `@oxlint/plugins` type surface.
 - `ndigo db generate` blocked-run messages list each destructive or

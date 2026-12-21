@@ -7,7 +7,7 @@ import type { RouterInterceptor } from '@ndigo/router';
 import type { ViewTargeter } from '@ndigo/view';
 import { HashRouter } from '../src/hash-router';
 import { createWebApplication } from '../src/web-application';
-import type { CreateWebApplicationOptions, WebApplication } from '../src/web-application';
+import type { WebApplicationInit, WebApplication } from '../src/web-application';
 
 class WebTestConfiguration {}
 
@@ -26,8 +26,8 @@ describe('createWebApplication', () => {
         }
     });
 
-    async function boot(options: Partial<CreateWebApplicationOptions> = {}): Promise<WebApplication> {
-        const app = await createWebApplication([WebTestConfiguration], { autoNavigate: false, ...options });
+    async function boot(init: Partial<WebApplicationInit> = {}): Promise<WebApplication> {
+        const app = await createWebApplication([WebTestConfiguration], { autoNavigate: false, ...init });
         apps.push(app);
         return app;
     }

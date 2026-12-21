@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HTTP_SERVER } from '../src/context-tokens';
 import { createNodeApplication, createNodeContext } from '../src/node-application';
-import type { NodeApplication, CreateNodeApplicationOptions } from '../src/node-application';
+import type { NodeApplication, NodeApplicationInit } from '../src/node-application';
 
 class EmptyConfiguration {}
 
@@ -32,8 +32,8 @@ describe('createNodeApplication', () => {
         }
     });
 
-    async function boot(options: Partial<CreateNodeApplicationOptions> = {}): Promise<NodeApplication> {
-        const app = await createNodeApplication([EmptyConfiguration], { shutdown: false, port: 0, ...options });
+    async function boot(init: Partial<NodeApplicationInit> = {}): Promise<NodeApplication> {
+        const app = await createNodeApplication([EmptyConfiguration], { shutdown: false, port: 0, ...init });
         apps.push(app);
         return app;
     }

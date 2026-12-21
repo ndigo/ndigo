@@ -27,7 +27,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `MCPToolCall` *(type)* — One tool call under registry policy evaluation.
 - `MCPToolRegistryInit` *(type)* — Policy options for a registry.
 - `MCPToolRegistry` — A registry of tools projected from dispatch metadata.
-- `MCPServerOptions` *(type)* — Options for createMcpServer.
+- `MCPServerInit` *(type)* — Options for createMcpServer.
 - `createMcpServer` — Creates an MCP server over a tool registry.
 - `startStdioServer` — Starts a server on stdin/stdout. Stdout is reserved for JSON-RPC.
 - `MCPHTTPEndpointInit` *(type)* — Options for MCPHTTPEndpoint.

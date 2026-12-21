@@ -53,10 +53,10 @@ export type HTTPInit = RequestInit & {
  *
  * @example
  * ```ts
- * const config: HTTPConfig = { baseURL: '/api', interceptors: [] };
+ * const config: HTTPClientInit = { baseURL: '/api', interceptors: [] };
  * ```
  */
-export interface HTTPConfig extends HTTPInit {
+export interface HTTPClientInit extends HTTPInit {
     /**
      * Optional HTTP interceptors to apply to all requests.
      */

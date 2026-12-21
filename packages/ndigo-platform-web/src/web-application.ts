@@ -57,10 +57,10 @@ const resolveRoot = (root: string | Element): Element => {
  *
  * @example
  * ```ts
- * const value = {} as CreateWebApplicationOptions;
+ * const value = {} as WebApplicationInit;
  * ```
  */
-export interface CreateWebApplicationOptions {
+export interface WebApplicationInit {
     /** Context name. Defaults to `ndigo-web-application`. */
     name?: string;
     /** Element (or element id, with or without `#`) to render into. Defaults to `#app`. */
@@ -140,19 +140,19 @@ export interface WebApplication {
  */
 export async function createWebApplication(
     sources: readonly Function[],
-    options: CreateWebApplicationOptions = {}
+    init: WebApplicationInit = {}
 ): Promise<WebApplication> {
     const builder = new ApplicationBuilder([
-        ...((options.platform ?? true) ? [WebAutoConfiguration] : []),
+        ...((init.platform ?? true) ? [WebAutoConfiguration] : []),
         ...sources,
     ]).environment(new BrowserEnvironment());
-    builder.application.setName(options.name ?? 'ndigo-web-application');
+    builder.application.setName(init.name ?? 'ndigo-web-application');
 
-    if (options.profiles?.length) {
-        builder.profiles(...options.profiles);
+    if (init.profiles?.length) {
+        builder.profiles(...init.profiles);
     }
-    if (options.properties && Object.keys(options.properties).length > 0) {
-        builder.properties({ ...options.properties });
+    if (init.properties && Object.keys(init.properties).length > 0) {
+        builder.properties({ ...init.properties });
     }
 
     const context = await builder.run();
@@ -173,13 +173,13 @@ export async function createWebApplication(
     };
 
     try {
-        const root = resolveRoot(options.root ?? DEFAULT_ROOT);
+        const root = resolveRoot(init.root ?? DEFAULT_ROOT);
 
         dispatcher = new BrowserDispatcher();
         // Register the chain before strategy init so the dispatcher installs
         // it; a context value set afterwards would be invisible.
-        if (options.viewTargeters?.length) {
-            context.setValue('viewTargeters', [...options.viewTargeters]);
+        if (init.viewTargeters?.length) {
+            context.setValue('viewTargeters', [...init.viewTargeters]);
         }
         dispatcher.initStrategies(context);
         dispatcher.applicationContext = context;
@@ -189,11 +189,11 @@ export async function createWebApplication(
         // would make the barrel unimportable outside a DOM. The preset only
         // runs in a DOM; the engine loads on first use.
         viewEngine = await import('@ndigo/view-webcomponent');
-        viewTarget = new viewEngine.DOMElementViewTarget(root, { eventMap: options.eventMap ?? {} });
+        viewTarget = new viewEngine.DOMElementViewTarget(root, { eventMap: init.eventMap ?? {} });
         viewTarget.setApplicationContext(context);
 
         router = new HashRouter((route: Route) => void dispatcher.dispatch(route));
-        for (const interceptor of options.interceptors ?? []) {
+        for (const interceptor of init.interceptors ?? []) {
             router.addInterceptor(interceptor);
         }
 
@@ -216,16 +216,16 @@ export async function createWebApplication(
     };
 
     try {
-        await options.beforeNavigate?.(app);
+        await init.beforeNavigate?.(app);
     } catch (error) {
         logger.error(`Startup failed: ${getErrorMessage(error)}`);
         destroy();
         throw error;
     }
 
-    if (options.autoNavigate ?? true) {
+    if (init.autoNavigate ?? true) {
         try {
-            await router.navigate(options.initialPath ?? currentHashPath());
+            await router.navigate(init.initialPath ?? currentHashPath());
         } catch (error) {
             logger.error(`Startup failed: ${getErrorMessage(error)}`);
             destroy();

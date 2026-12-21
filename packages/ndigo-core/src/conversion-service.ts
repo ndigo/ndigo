@@ -35,7 +35,7 @@ const defaultConverters = [
  * const service = createConversionService({ converters: [customConverter] });
  * ```
  */
-export interface ConversionServiceOptions {
+export interface ConversionServiceInit {
     /** Pre-populated converters to register. */
     converters?: Array<{ converter: unknown; sourceType: unknown; targetType: unknown }>;
 }
@@ -145,7 +145,7 @@ export interface ConversionService {
  * service.convert('42', Number); // 42
  * ```
  */
-export function createConversionService(options: ConversionServiceOptions = {}): ConversionService {
+export function createConversionService(init: ConversionServiceInit = {}): ConversionService {
     const registry = new ConverterRegistry();
 
     // Register built-in converters
@@ -154,8 +154,8 @@ export function createConversionService(options: ConversionServiceOptions = {}):
     }
 
     // Register user-provided converters on top
-    if (options.converters) {
-        for (const entry of options.converters) {
+    if (init.converters) {
+        for (const entry of init.converters) {
             registry.register(entry.converter, entry.sourceType, entry.targetType);
         }
     }

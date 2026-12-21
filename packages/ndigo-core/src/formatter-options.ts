@@ -120,10 +120,10 @@ export interface ListFormatterInit extends FormatOptions {
  *
  * @example
  * ```ts
- * const options: FormattingServiceOptions = { locale: 'en-US', timeZone: 'UTC' };
+ * const options: FormattingServiceInit = { locale: 'en-US', timeZone: 'UTC' };
  * ```
  */
-export interface FormattingServiceOptions {
+export interface FormattingServiceInit {
     /**
      * Default locale applied to formatters that do not specify one. When
      * neither this nor a per-formatter locale is set, creating a formatter

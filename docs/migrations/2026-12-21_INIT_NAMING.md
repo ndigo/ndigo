@@ -145,6 +145,28 @@ This guide covers constructor-bound types only. Factory-function bags and privat
 | `WebSocketClientOptions`                        | `WebSocketClientInit`                        |
 | `WebSocketServerInstrumentationOptions`         | `WebSocketServerInstrumentationInit`         |
 
+## Factory-function follow-up
+
+Types consumed exclusively by factory/initializer functions (`create*`, `build*`, `from*`, static `create`) were renamed in a second pass, and their parameters are now `init`:
+
+| Old                            | New                     |
+| :----------------------------- | :---------------------- |
+| `ConditionBuilderOptions`      | `ConditionBuilderInit`  |
+| `ConversionServiceOptions`     | `ConversionServiceInit` |
+| `CreateNodeApplicationOptions` | `NodeApplicationInit`   |
+| `CreateNodeContextOptions`     | `NodeContextInit`       |
+| `CreateWebApplicationOptions`  | `WebApplicationInit`    |
+| `DrizzleAdapterOptions`        | `DrizzleAdapterInit`    |
+| `FormattingServiceOptions`     | `FormattingServiceInit` |
+| `FromConfigOptions`            | `FromConfigInit`        |
+| `HTTPConfig`                   | `HTTPClientInit`        |
+| `LazyHistogramOptions`         | `LazyHistogramInit`     |
+| `MCPHostOptions`               | `MCPHostInit`           |
+| `MCPServerOptions`             | `MCPServerInit`         |
+| `ShellContextOptions`          | `ShellContextInit`      |
+
+These keep `*Options` because they are shared with non-factory operations or are plain attribute bags: `AppServerOptions` (also `startAppServer`), `FeatureContextOptions` (extended by `FeatureRegistrationOptions`), `RegistryServerOptions` (also `register*`), `SessionCookieOptions` (build/clear cookie), `VerifyOptions` (also `runVerification`), and test-only fixture types.
+
 ## Migrating consumer code
 
 1. Rename imports and annotations using the table above.
@@ -156,5 +178,4 @@ Downstream repositories that import these types: `ndigo-ui` (`BrowserThemeBootst
 
 ## Follow-ups
 
-- Factory-function input bags.
-- Private retained state standardization on `#config`.
+- None: factory-function input bags are covered above, and private retained state is standardized on `#config` (internal, no consumer migration).

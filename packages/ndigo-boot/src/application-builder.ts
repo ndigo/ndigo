@@ -22,10 +22,10 @@ import { parseToonDocument } from './_toon';
  *
  * @example
  * ```ts
- * const value = {} as FromConfigOptions;
+ * const value = {} as FromConfigInit;
  * ```
  */
-export interface FromConfigOptions {
+export interface FromConfigInit {
     /**
      * Restricts how the fetched document is decoded. `'auto'` (default)
      * follows the address: a `.toon` path suffix decodes the document as
@@ -245,7 +245,7 @@ export class ApplicationBuilder {
      * app.run();
      * ```
      */
-    static async fromConfig(url: string | URL, options: FromConfigOptions = {}): Promise<ApplicationBuilder> {
+    static async fromConfig(url: string | URL, init: FromConfigInit = {}): Promise<ApplicationBuilder> {
         assertAllowedConfigUrl(url);
         // A remote config endpoint is an external service: bound the wait and
         // the document size so a hung or hostile endpoint cannot stall startup
@@ -255,7 +255,7 @@ export class ApplicationBuilder {
             throw new FrameworkError(`Failed to load config from ${url}: ${response.status}`);
         }
         const address = fromConfigPath(url);
-        const format = options.format ?? 'auto';
+        const format = init.format ?? 'auto';
         const isToon = address.endsWith('.toon');
         if (format === 'json' && isToon) {
             throw new IllegalStateError(
@@ -269,7 +269,7 @@ export class ApplicationBuilder {
         const document = await readBoundedConfigBody(response, url);
         const config: Record<string, unknown> =
             isToon || format === 'toon'
-                ? await parseToonDocument(document, address, options.decodeToon)
+                ? await parseToonDocument(document, address, init.decodeToon)
                 : (JSON.parse(document) as JSONObject as Record<string, unknown>);
 
         const sources: Function[] = [];
@@ -279,7 +279,7 @@ export class ApplicationBuilder {
                 if (typeof rawSource !== 'string') {
                     throw new IllegalStateError(`Config file "${address}" source entries must be strings.`);
                 }
-                const source = options.sourceCatalog?.[rawSource];
+                const source = init.sourceCatalog?.[rawSource];
                 if (typeof source !== 'function') {
                     throw new IllegalStateError(
                         `Config file "${address}" source "${rawSource}" is not present in the ` +

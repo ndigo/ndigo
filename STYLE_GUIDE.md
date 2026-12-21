@@ -726,6 +726,7 @@ class Cache {
 Rules:
 
 - A type consumed by a constructor (or another operation-initiating entry point) is named `<Thing>Init`; the parameter is `init`.
+- The same applies to factory functions that return a new instance (`create*`, `build*`, `from*`, static `create`).
 - A type shared by several constructors is named for the shared role (`ResolverInit`), not for one class.
 - Types that only tweak an existing operation, or that belong to a non-constructing function, keep `*Options`.
 - A type that aliases or re-exports a platform type keeps the platform name (`ErrorOptions`, `RequestInit`).
@@ -801,7 +802,7 @@ interface DTOMapper {}
 
 // Real examples from @ndigo/http
 export class HTTP {}
-export interface HTTPConfig {}
+export interface HTTPClientInit {}
 export interface HTTPInterceptor {}
 export class HTTPAppender {}
 export interface JSONObject {}
@@ -826,7 +827,7 @@ const xmlDocument: XMLDocument = '<root></root>';
 const urlBuilder: URLBuilder = new URLBuilder();
 
 // ✅ Also correct: All-uppercase acronyms in variable names
-const myHTTPConfig: HTTPConfig = { timeout: 5000 };
+const myHTTPConfig: HTTPClientInit = { timeout: 5000 };
 const userJSONData: JSONObject = { name: 'Alice' };
 const rawHTMLContent: string = '<div>content</div>';
 
@@ -3156,7 +3157,7 @@ checks.
 
 ```typescript
 // ✅ Correct: create* for pure creation (no global configuration)
-export const createShellContext = (options: ShellContextOptions) => {
+export const createShellContext = (options: ShellContextInit) => {
     /* ... */
 };
 export const createFeatureContext = (parent: ApplicationContext, options: FeatureContextOptions) => {
@@ -3177,7 +3178,7 @@ export const createUnitOfWork = (entityManager: EntityManager) => {
 };
 
 // ❌ Wrong: get* for pure creation (use create*)
-export const getShellContext = (options: ShellContextOptions) => {
+export const getShellContext = (options: ShellContextInit) => {
     /* ... */
 }; // Use createShellContext
 export const getStringSplitConverter = (separator: string) => {

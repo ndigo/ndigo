@@ -16,7 +16,7 @@ import { IllegalStateError } from './error.js';
 import type {
     DateTimeFormatOptions,
     DefaultableFormatOptions,
-    FormattingServiceOptions,
+    FormattingServiceInit,
     ListFormatOptions,
     NumberFormatOptions,
     RelativeTimeFormatOptions,
@@ -77,8 +77,8 @@ export interface FormattingService {
  * format.number({ style: 'percent' }).format(0.42);              // '42%'
  * ```
  */
-export function createFormattingService(options: FormattingServiceOptions = {}): FormattingService {
-    const { locale, timeZone } = options;
+export function createFormattingService(init: FormattingServiceInit = {}): FormattingService {
+    const { locale, timeZone } = init;
 
     // Fill service-wide defaults into per-formatter options; explicit
     // per-formatter values always win.

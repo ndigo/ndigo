@@ -17,7 +17,7 @@ export type ToolSchema = ZodRawShapeCompat;
 export type ToolArguments<Shape extends ToolSchema> = ShapeOutput<Shape>;
 
 /** Options for {@link createMCPHost}. */
-export interface MCPHostOptions {
+export interface MCPHostInit {
     /** Server name reported to clients. */
     readonly name: string;
     /** Server version reported to clients. */
@@ -51,7 +51,7 @@ export interface MCPHost {
     /** The underlying server, for tests and advanced wiring. */
     readonly server: McpServer;
     /**
-     * Registers a tool, skipping it under {@link MCPHostOptions.readOnly}.
+     * Registers a tool, skipping it under {@link MCPHostInit.readOnly}.
      *
      * @param tool - The tool definition to register.
      */
@@ -77,14 +77,14 @@ export interface MCPHost {
  * await host.startStdio('my-app');
  * ```
  */
-export function createMCPHost(options: MCPHostOptions): MCPHost {
+export function createMCPHost(init: MCPHostInit): MCPHost {
     const server = new McpServer(
-        { name: options.name, version: options.version },
-        options.instructions === undefined ? undefined : { instructions: options.instructions }
+        { name: init.name, version: init.version },
+        init.instructions === undefined ? undefined : { instructions: init.instructions }
     );
 
     function registerTool<Shape extends ToolSchema>(tool: MCPToolDefinition<Shape>): void {
-        if (options.readOnly === true && tool.mutating === true) return;
+        if (init.readOnly === true && tool.mutating === true) return;
         // `ToolCallback<Shape>` cannot resolve its conditional argument type
         // while `Shape` is generic (TS erases it to the constraint), so the
         // handler's precise parameter type is asserted at the SDK boundary.
@@ -109,7 +109,7 @@ export function createMCPHost(options: MCPHostOptions): MCPHost {
         async startStdio(label) {
             const transport = new StdioServerTransport();
             await server.connect(transport);
-            process.stderr.write(`${label}: listening on stdio${options.readOnly === true ? ' (read-only)' : ''}\n`);
+            process.stderr.write(`${label}: listening on stdio${init.readOnly === true ? ' (read-only)' : ''}\n`);
         },
     };
 }

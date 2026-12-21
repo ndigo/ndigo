@@ -24,10 +24,10 @@ import { IllegalStateError } from '@ndigo/core';
  *
  * @example
  * ```ts
- * const options: MCPServerOptions = { name: 'my-app', version: '1.0.0' };
+ * const options: MCPServerInit = { name: 'my-app', version: '1.0.0' };
  * ```
  */
-export interface MCPServerOptions {
+export interface MCPServerInit {
     /** Server name reported to clients. */
     readonly name?: string;
     /** Server version reported to clients. */
@@ -61,13 +61,13 @@ export interface MCPServerOptions {
  * const server = createMcpServer(registry, { name: 'my-app', version: '1.0.0' });
  * ```
  */
-export function createMcpServer(registry: MCPToolRegistry, options: MCPServerOptions = {}): Server {
-    const uiResources = options.uiResources ?? [];
+export function createMcpServer(registry: MCPToolRegistry, init: MCPServerInit = {}): Server {
+    const uiResources = init.uiResources ?? [];
     // `undefined` makes JSON.stringify compact; compact is the default
     // because every tool result is fed to a model.
-    const indent = options.prettyResults ? 2 : undefined;
+    const indent = init.prettyResults ? 2 : undefined;
     const server = new Server(
-        { name: options.name ?? 'ndigo', version: options.version ?? '0.0.1' },
+        { name: init.name ?? 'ndigo', version: init.version ?? '0.0.1' },
         {
             capabilities: {
                 tools: {},
@@ -84,7 +84,7 @@ export function createMcpServer(registry: MCPToolRegistry, options: MCPServerOpt
         const callId = extra.requestId === undefined ? undefined : String(extra.requestId);
         const context: ToolCallContext = {
             ...(callId === undefined ? {} : { callId }),
-            ...(options.source === undefined ? {} : { source: options.source }),
+            ...(init.source === undefined ? {} : { source: init.source }),
         };
         try {
             const result = await registry.call(
@@ -109,7 +109,7 @@ export function createMcpServer(registry: MCPToolRegistry, options: MCPServerOpt
     });
 
     server.setRequestHandler(ListResourcesRequestSchema, async () => ({
-        resources: resourcesOf(options.inspect, uiResources),
+        resources: resourcesOf(init.inspect, uiResources),
     }));
 
     server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
@@ -128,7 +128,7 @@ export function createMcpServer(registry: MCPToolRegistry, options: MCPServerOpt
                 ],
             };
         }
-        const manifest = options.inspect;
+        const manifest = init.inspect;
         if (manifest === undefined) {
             throw new IllegalStateError(`unknown MCP resource '${request.params.uri}'`);
         }
@@ -160,11 +160,11 @@ export function createMcpServer(registry: MCPToolRegistry, options: MCPServerOpt
  * await startStdioServer(registry, { name: 'my-app', version: '1.0.0' });
  * ```
  */
-export async function startStdioServer(registry: MCPToolRegistry, options: MCPServerOptions = {}): Promise<void> {
-    const server = createMcpServer(registry, { source: 'stdio', ...options });
+export async function startStdioServer(registry: MCPToolRegistry, init: MCPServerInit = {}): Promise<void> {
+    const server = createMcpServer(registry, { source: 'stdio', ...init });
     const transport = new StdioServerTransport();
     await server.connect(transport);
-    process.stderr.write(`${options.name ?? 'ndigo'}: listening on stdio\n`);
+    process.stderr.write(`${init.name ?? 'ndigo'}: listening on stdio\n`);
 }
 
 function resourcesOf(manifest: InspectManifest | undefined, uiResources: readonly UIResource[]) {

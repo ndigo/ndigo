@@ -15,7 +15,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 - `HTTPMethod` *(type)* — The HTTP request methods the framework routes and dispatches, including `QUERY` — the safe, idempotent body-carrying method.
 - `HTTPInit` *(type)* — Base request settings shared by HTTP client methods and interceptor hooks.
-- `HTTPConfig` *(type)* — Configuration options for creating an HTTP client instance via HTTP.create.
+- `HTTPClientInit` *(type)* — Configuration options for creating an HTTP client instance via HTTP.create.
 - `Fetch` *(type)* — Fetch implementation signature used by HTTP.
 - `CompletionAwareHTTPInterceptor` *(type)* — Runs after a request finishes, whether it succeeded or failed.
 - `ErrorAwareHTTPInterceptor` *(type)* — Handles failures that occur while executing a request.

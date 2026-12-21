@@ -2,9 +2,11 @@
  */
 // @vitest-environment node
 import { describe, test, beforeAll, afterAll, expect } from 'vitest';
+import type { ApplicationContext } from '@ndigo/context';
 import { requestMapping, getMapping } from '@ndigo/dispatcher';
 import {
     bootNodeApp,
+    bootNodeAppWithHooks,
     cachedBootNodeApp,
     installSynchronousAnimationFrames,
     releaseCachedNodeApp,
@@ -54,6 +56,52 @@ describe('bootNodeApp + MockHTTP (canonical app test)', () => {
         const res = await mockHTTP.get('/math/hello').exec();
         expect(res.response.headers['content-type']).toContain('application/json');
         expect(res.json()).toEqual({ message: 'hello' });
+    });
+});
+
+describe('bootNodeAppWithHooks', () => {
+    test('runs beforeStart against the refreshed context and awaits it', async () => {
+        const order: string[] = [];
+        const app = await bootNodeAppWithHooks([MathController], {
+            beforeStart: async (context) => {
+                await Promise.resolve();
+                context.setValue('migrated', true);
+                order.push('hook');
+            },
+        });
+
+        try {
+            order.push('returned');
+            expect(order).toEqual(['hook', 'returned']);
+            expect(app.context.getValue('migrated')).toBe(true);
+        } finally {
+            app.close();
+        }
+    });
+
+    test('closes the app and rethrows when beforeStart fails', async () => {
+        let context: ApplicationContext | undefined;
+
+        await expect(
+            bootNodeAppWithHooks([MathController], {
+                beforeStart: (booted) => {
+                    context = booted;
+                    throw new Error('migration failed');
+                },
+            })
+        ).rejects.toThrow('migration failed');
+
+        expect(context?.isActive).toBe(false);
+    });
+
+    test('boots without a hook', async () => {
+        const app = await bootNodeAppWithHooks([MathController]);
+
+        try {
+            expect(app.dispatcher).toBeDefined();
+        } finally {
+            app.close();
+        }
     });
 });
 

@@ -18,8 +18,18 @@ const CHECK_ORDER = ['doctor', 'app-boot', 'mcp-stdio', 'route-parity', 'script'
 /** The app lanes `--full` adds, on top of the declared checks and `doctor`. */
 const FULL_CHECKS = ['typecheck', 'test', 'lint'] as const;
 
-/** How much captured output a failure message quotes. */
-const OUTPUT_TAIL_LINES = 5;
+/** Maximum characters quoted from the child's first error line. */
+const MAX_ERROR_LINE_CHARS = 300;
+
+/** A JS error header (`Error:`, `FrameworkError:`, `SyntaxError [ERR_X]:`, …). */
+const errorHeaderPattern = /^(?:[A-Za-z_$][\w$.]*)?(?:Error|Exception)(?: \[[A-Z0-9_]+\])?:/u;
+
+/** A TypeScript compiler diagnostic (`src/x.ts(1,2): error TS2304: …`). */
+const compilerErrorPattern = /\berror TS\d+:/u;
+
+/** ANSI SGR color sequences some child tools emit even when piped. */
+// oxlint-disable-next-line no-control-regex -- stripping ANSI escapes requires matching the ESC control character.
+const ansiEscapePattern = /\u001b\[[0-9;]*m/gu;
 
 /** The hint shown when the app has no `inspect` script. */
 const INSPECT_HINT = 'add an "inspect" script that prints the manifest';
@@ -181,7 +191,7 @@ async function runAppBoot(context: RunContext): Promise<CheckOutcome> {
     if (!hasScript(context, 'inspect')) return missingScript('inspect', strict);
     const run = await context.inspectOnce();
     if (run.exitCode !== 0) {
-        return { status: 'fail', message: `"inspect" exited ${run.exitCode}${outputTail(run)}` };
+        return { status: 'fail', message: `"inspect" exited ${run.exitCode}${outputErrorLine(run)}` };
     }
     try {
         const manifest = JSON.parse(run.stdout) as { version?: unknown; app?: unknown; routes?: unknown };
@@ -197,7 +207,7 @@ async function runAppBoot(context: RunContext): Promise<CheckOutcome> {
         }
         return { status: 'pass', message: `manifest v1, ${manifest.routes.length} routes` };
     } catch {
-        return { status: 'fail', message: `the inspect script printed invalid JSON${outputTail(run)}` };
+        return { status: 'fail', message: `the inspect script printed invalid JSON${outputErrorLine(run)}` };
     }
 }
 
@@ -280,7 +290,7 @@ async function runParityCheck(target: string | undefined, context: RunContext): 
             'add an "openapi" script that prints the spec'
         );
         if (run.exitCode !== 0) {
-            problems.push(`"openapi" exited ${run.exitCode}${outputTail(run)}`);
+            problems.push(`"openapi" exited ${run.exitCode}${outputErrorLine(run)}`);
         } else {
             problems.push(...openApiProblems(run.stdout, mapped));
         }
@@ -294,7 +304,7 @@ async function runParityCheck(target: string | undefined, context: RunContext): 
 async function runScriptCheck(id: string, context: RunContext, strict = false): Promise<CheckOutcome> {
     if (!hasScript(context, id)) return missingScript(id, strict);
     const run = await captureAppOnce(context.options.dir, id, `add a "${id}" script`);
-    if (run.exitCode !== 0) return { status: 'fail', message: `"${id}" exited ${run.exitCode}${outputTail(run)}` };
+    if (run.exitCode !== 0) return { status: 'fail', message: `"${id}" exited ${run.exitCode}${outputErrorLine(run)}` };
     return { status: 'pass' };
 }
 
@@ -329,8 +339,17 @@ function missingScript(key: string, strict: boolean): CheckOutcome {
         : { status: 'skip', message: `no "${key}" script` };
 }
 
-function outputTail(run: { readonly stdout: string; readonly stderr: string }): string {
-    const text = `${run.stderr}\n${run.stdout}`.trim();
+function outputErrorLine(run: { readonly stdout: string; readonly stderr: string }): string {
+    const text = `${run.stderr}\n${run.stdout}`.replace(ansiEscapePattern, '').trim();
     if (text === '') return '';
-    return `:\n${text.split('\n').slice(-OUTPUT_TAIL_LINES).join('\n')}`;
+    const lines = text.split(/\r?\n/u);
+    const errorLine =
+        lines.find((line) => {
+            const trimmed = line.trim();
+            return errorHeaderPattern.test(trimmed) || compilerErrorPattern.test(trimmed);
+        }) ?? lines.find((line) => line.trim().length > 0);
+    if (errorLine === undefined) return '';
+    const trimmed = errorLine.trim();
+    const line = trimmed.length > MAX_ERROR_LINE_CHARS ? `${trimmed.slice(0, MAX_ERROR_LINE_CHARS - 3)}...` : trimmed;
+    return `: ${line}`;
 }

@@ -33,7 +33,6 @@ export default class MyTodoApp extends AbstractWebComponent {
     #list: TodoItem[] = [];
     #filter: 'all' | 'active' | 'completed' = 'all';
 
-    private $input!: HTMLElement;
     private $listContainer!: HTMLElement;
     private $shellNav!: HTMLElement;
 
@@ -48,7 +47,6 @@ export default class MyTodoApp extends AbstractWebComponent {
     handleConnect(): void {
         this.setupStructure();
 
-        this.$input = this.select('todo-input') as HTMLElement;
         this.$listContainer = this.select('.todo-list') as HTMLElement;
         this.$shellNav = this.select('shell-nav') as HTMLElement;
 
@@ -60,11 +58,13 @@ export default class MyTodoApp extends AbstractWebComponent {
         this.render();
     }
 
+    // oxlint-disable-next-line no-unused-private-class-members -- bound by name via bindEvents('change #toggle-all')
     private handleToggleAll(e: Event): void {
         const checkbox = e.target as HTMLInputElement;
         this.emit('onToggleAll', checkbox.checked);
     }
 
+    // oxlint-disable-next-line no-unused-private-class-members -- bound by name via bindEvents('click .clear-completed')
     private handleClearCompleted(): void {
         this.emit('onClearCompleted');
     }

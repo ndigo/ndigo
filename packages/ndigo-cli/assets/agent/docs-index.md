@@ -2,7 +2,10 @@
 # Ndigo docs index
 
 Version-matched index of the framework documentation. Read the guide that
-matches the task; do not guess APIs from memory.
+matches the task; do not guess APIs from memory. Open a guide by slug with
+`ndigo docs <slug>`, or read the shipped copy at
+`node_modules/@ndigo/cli/assets/agent/guides/<slug>.md` offline.
+Published copies live at https://ndigo.dev/guides/<slug>/.
 
 ## Guides
 

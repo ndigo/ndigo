@@ -192,12 +192,37 @@ Name resolution is cached per `(name, language)`; only the media-type choice is
 per request. Resolvers map/load views — they never register components. A Web
 Component's `customElements.define` remains the module's own side effect.
 
+### Composed resolver chains
+
+Register the chain as **one** `viewResolvers()` collection entry: the composite
+walks it in order and the **first resolver returning a view wins**; `null`
+passes the name on. The namespace is flat across view technologies, so a
+resolver that claims a name shadows everything after it.
+
+Path-based resolvers such as `EJSViewResolver` claim **every** name while
+their `viewNames` allow-list is `null` — they build a path and only fail at
+render time with "EJS template not found". Restrict each resolver to the names
+it owns (strings match exactly, `RegExp` entries by `test`):
+
+```ts
+@entry()
+viewResolvers() {
+    const ejs = new EJSViewResolver({ prefix: 'views/', suffix: '.html' });
+    ejs.viewNames = ['home', 'board', /^report-/]; // everything else falls through
+    return [ejs, new NameViewResolver(), new ReportViewResolver()];
+}
+```
+
+Adding a page owned by a later resolver means extending the earlier resolver's
+allow-list, not just adding the template.
+
 ## 6. EJS, TOON, and Web Components
 
 The view **technology** is separate from the resolver:
 
-- `@ndigo/view-ejs` — server-side EJS templates; `t` and formatters come from
-  `@ndigo/content`, and the locale rides on the route ([Internationalization & Content](i18n-and-content.md)).
+- `@ndigo/view-ejs` — server-side EJS templates: `locale`, async `t`, and
+  `format*` helpers bound to the request language
+  ([Internationalization & Content](i18n-and-content.md)).
 - `@ndigo/view-webcomponent` — server-rendered Web Components; the browser
   hydrates them with `@ndigo/signals` ([Signals & Islands](signals-and-islands.md)).
 - `@ndigo/view-toon` — the `text/toon` representation and prompt encoder;

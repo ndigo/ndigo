@@ -52,7 +52,23 @@ register them.
 `bootNodeApp(sources, { processors })` registers entry processors before
 refresh, the test-side equivalent of `ApplicationBuilder.processors(...)`. That
 is how a suite wires `@ndigo/advice` rules, since a declared annotation on an
-unadvised instance is inert:
+unadvised instance is inert.
+
+`bootNodeApp` is synchronous and skips the platform's `beforeStart` hook. When
+a suite needs the production boot steps in one call, `bootNodeAppWithHooks`
+awaits it after refresh:
+
+```ts
+const app = await bootNodeAppWithHooks([TodoConfiguration], {
+    beforeStart: async (context) => {
+        await migrateOnBoot({ dataSource: context.getValue(DATA_SOURCE), dir: 'db/migrations' });
+        installAuthInterceptors(context);
+    },
+});
+```
+
+A throw from the hook closes the app and rethrows, so a failed migration never
+leaks an open context.
 
 ```ts
 import { hasAnnotation, interception } from '@ndigo/advice';
@@ -91,11 +107,11 @@ trade-off, since a shared mutable context lets suites interfere.
 Construction takes the booted app (or a bare dispatcher). The fluent request
 builder mirrors the adapter's request surface:
 
-| Step     | Methods                                                                                  |
-| :------- | :--------------------------------------------------------------------------------------- |
-| Method   | `get(path)`, `post(path)`, `put(path)`, `delete(path)`, `patch(path)`, `query(path)`     |
-| Mutate   | `.query({...})`, `.body({...})`, `.headers({...})`, `.cookies({...})`, `.session({...})` |
-| Dispatch | `.exec` → `Promise<MockResult>`                                                          |
+| Step     | Methods                                                                                                   |
+| :------- | :-------------------------------------------------------------------------------------------------------- |
+| Method   | `get(path)`, `post(path)`, `put(path)`, `delete(path)`, `patch(path)`, `query(path)`                      |
+| Mutate   | `.query({...})`, `.body({...})`, `.rawBody(...)`, `.headers({...})`, `.cookies({...})`, `.session({...})` |
+| Dispatch | `.exec` → `Promise<MockResult>`                                                                           |
 
 ```ts
 const res = await http.get('/todos').query({ filter: 'active' }).exec();
@@ -122,6 +138,40 @@ const denied = await http.get('/admin').exec();
 expect(denied.response.status).toBe(403);
 expect(denied.json()).toMatchObject({ status: 403 });
 ```
+
+### Multipart uploads
+
+`rawBody(bytes)` sends a pre-serialized body verbatim. When the `Content-Type` is
+`multipart/form-data`, `MockHTTP` streams the bytes through the real busboy parser
+before dispatch, so `fileValue`/`requestPart` bind exactly as they do over HTTP:
+
+```ts
+const BOUNDARY = '----NdigoTestBoundary';
+const body = Buffer.from(
+    [
+        `--${BOUNDARY}`,
+        'Content-Disposition: form-data; name="file"; filename="hello.txt"',
+        'Content-Type: text/plain',
+        '',
+        'Hello, multipart world!',
+        `--${BOUNDARY}--`,
+        '',
+    ].join('\r\n'),
+    'utf-8'
+);
+
+const res = await http
+    .post('/api/upload')
+    .rawBody(body)
+    .headers({ 'content-type': `multipart/form-data; boundary=${BOUNDARY}` })
+    .exec();
+
+expect(res.response.status).toBe(200);
+```
+
+Pass `multipartLimits` to the `MockHTTP` constructor to exercise the parser's limits
+(`new MockHTTP(app, { multipartLimits: { maxFileSize: 1024 } })`); a breach surfaces as
+the same `413` problem the live adapter writes.
 
 ## 3. Browser applications
 
@@ -151,6 +201,32 @@ render a result that carries an explicit `ModelAndView.viewTarget`
 ([View Targeting](view-targeting.md) §8). The capture is reset
 per dispatch, so a redirected render can never surface as the previous
 result.
+
+### Hand-rolled browser entries
+
+Plain entry scripts (`web/*.ts`) are not controllers, so `MockWebClient` does
+not cover them. `bootBrowserEntry` runs one against server-rendered markup in
+jsdom:
+
+```ts
+// @vitest-environment jsdom
+import { bootBrowserEntry } from '@ndigo/test';
+
+const page = await bootBrowserEntry({
+    markup: '<main id="app"></main>',
+    fetch: async () => new Response('[]'),
+    entry: () => import('../web/dashboard'),
+});
+page.close();
+```
+
+An entry that throws at import (a missing role-gated element, for example)
+fails the test; `fetch` defaults to a rejecting stub so unstubbed network calls
+are visible. Pass `eventSource` to double `EventSource`.
+
+The entry is imported through the module cache: a second boot in the same test
+file reuses the first one's module instance (and listeners). Call
+`vi.resetModules()` before each boot when tests need a fresh entry.
 
 ## 4. Timing helpers
 

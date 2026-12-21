@@ -38,6 +38,39 @@ const view = new EJSView('views/home.html', {
 const result = await view.renderTo({ name: 'Ndigo' }, route); // RenderResult
 ```
 
+### Template helpers
+
+Every render merges a helper bag over the model (helpers win on a name
+collision). The locale is the request's negotiated language
+(`route.attributes` `LANGUAGE_ATTRIBUTE`), normalized with a fallback to
+`en-US`; the same locale drives `t` and every `format*` helper.
+
+| Helper               | Signature                                                                                           | Returns                                             |
+| :------------------- | :-------------------------------------------------------------------------------------------------- | :-------------------------------------------------- |
+| `locale`             | `string`                                                                                            | The negotiated BCP 47 locale, e.g. `en-US`.         |
+| `t`                  | `(key: string, params?: MessageParams) => Promise<string>`                                          | The localized message, or the key when none exists. |
+| `formatDate`         | `(value: Date \| string \| number, options?: DateTimeFormatOptions) => string`                      | `Intl.DateTimeFormat` output.                       |
+| `formatNumber`       | `(value: number, options?: NumberFormatOptions) => string`                                          | `Intl.NumberFormat` output.                         |
+| `formatRelativeTime` | `(value: number, unit: Intl.RelativeTimeFormatUnit, options?: RelativeTimeFormatOptions) => string` | `Intl.RelativeTimeFormat` output (negative = past). |
+| `formatList`         | `(values: readonly string[], options?: ListFormatOptions) => string`                                | `Intl.ListFormat` output.                           |
+
+Templates compile in async mode: `t` returns a promise, so await it
+(`<%= await t('title') %>`) — a bare `t(…)` renders as `[object Promise]`.
+
+```html
+<time datetime="<%= incident.startedAt %>"> <%= formatDate(incident.startedAt, { dateStyle: 'medium' }) %> </time>
+<p>
+    <%= formatRelativeTime(-2, 'day') %> · <%= formatList(['open', 'urgent']) %> · <%= formatNumber(price, { style:
+    'currency', currency: 'EUR' }) %>
+</p>
+<h1><%= await t('dashboard.title', { values: { user: principal.name } }) %></h1>
+```
+
+The `format*` helpers pass the standard `Intl` options objects
+(`DateTimeFormatOptions`, `NumberFormatOptions`, `RelativeTimeFormatOptions`,
+`ListFormatOptions` from `@ndigo/core`) straight through, so style, time zone,
+currency, and unit overrides work as they do in `Intl`.
+
 ### Caching semantics
 
 Path-backed views load their template source once and keep rendering it for the view's lifetime (views are cached per name by the resolver), and the engine compiles each source at most once. Template edits on disk therefore take effect on restart — the tradeoff that buys a filesystem read and a template compile off the render path.

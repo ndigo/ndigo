@@ -51,6 +51,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `Backing` *(type)* — Backing store for a parsed file part: in-memory buffer or temp-file handle.
 - `NodeMultipartFile`
 - `NodeMultipartContext`
+- `MultipartLimitsConfig`
+- `multipartLimitsOf` — Projects the bound configuration onto the parser's `MultipartLimits`, dropping unset keys so the parser keeps its own default for each.
 - `MultipartLimits` *(type)* — Per-upload bounds. Every field is optional; `DEFAULT_MPART_LIMITS` fills the rest. `0` is a valid bound; negative or non-finite values throw a `RangeError` (fa…
 - `MultipartParseOptions` *(type)* — Options accepted by `parseMultipart`.
 - `parseMultipart` — Parse a `multipart/form-data` request body into fields + file parts.
@@ -117,6 +119,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `NodeDispatcher` — A dispatcher for Node.js that renders its output to the HTTP response.
 - `HTTPResponseViewTarget` — A `ViewTarget` implementation that writes rendered view output to an HTTP `ServerResponse`. Supports content negotiation via the `Accept` header.
 - `ResponseViewTargeter` — Resolves the per-request HTTP response target.
+- `ResponseStatus`
+- `ResponseStatuses`
 - `ResponseEntity` — A response with an explicit HTTP status, headers, and body.
 - `isResponseEntity` — Type guard that checks whether a value is a `ResponseEntity`.
 - `ResponseEntityView` — A view that produces a `ResponseEntity` (status, headers, body) as a complete response document.

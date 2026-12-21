@@ -4,6 +4,7 @@
  * math shared by every backend.
  */
 import { FrameworkError, chainComparisons, compareBy, naturalComparison, type comparison } from '@ndigo/core';
+import { matchesQueryPredicates, type QueryPredicate } from './query-predicate';
 
 /**
  * SortDirection.
@@ -28,7 +29,7 @@ export interface SortOrder {
     direction?: SortDirection;
 }
 
-/** A page request: 1-based page index, positive size, optional multi-key sort. *
+/** A page request: 1-based page index, positive size, optional filters and multi-key sort. *
  * @example
  * ```ts
  * const req: PageRequest = { page: 1, size: 10 };
@@ -41,6 +42,14 @@ export interface PageRequest {
     size: number;
     /** Multi-key sort clauses. */
     sort?: SortOrder[];
+    /**
+     * Typed predicates combined with AND before ordering, slicing, and totals
+     * are computed. A JSON array predicate matches rows anywhere in the table,
+     * not only rows on the first page of an unfiltered scan. Only JSON array
+     * membership is supported; scalar equality filters belong to a repository
+     * derived query.
+     */
+    where?: QueryPredicate[];
 }
 
 /**
@@ -118,13 +127,14 @@ export function validatePageRequest(
 }
 
 /**
- * Sorts and slices a full result set into a page (in-memory backends).
- * Multi-key sort is stable per clause; ties keep their input order.
+ * Filters, sorts, and slices a full result set into a page (in-memory
+ * backends). Predicates apply before ordering and slicing; multi-key sort is
+ * stable per clause, ties keep their input order.
  *
  * @param all - The full result set.
- * @param request - The page request.
- * @param allowedProperties - The entity field names sort properties may name.
- * @returns The requested page and totals.
+ * @param request - The page request, including optional predicates.
+ * @param allowedProperties - The entity field names sort and predicate properties may name.
+ * @returns The requested page and totals over the matching rows.
  *
  * @example
  * ```ts
@@ -135,15 +145,26 @@ export function validatePageRequest(
 export function pageFromAll<T>(all: T[], request: PageRequest, allowedProperties: Set<string>): Page<T> {
     validatePageRequest(request, allowedProperties);
 
-    const sorted = [...all].sort(sortComparator(request.sort ?? []));
+    for (const predicate of request.where ?? []) {
+        if (!allowedProperties.has(predicate.property)) {
+            throw new FrameworkError(`PageRequest: unknown predicate property "${predicate.property}"`);
+        }
+    }
+
+    const predicates = request.where;
+    const matching =
+        predicates === undefined || predicates.length === 0
+            ? all
+            : all.filter((entity) => matchesQueryPredicates(entity as Record<string, unknown>, predicates));
+    const sorted = [...matching].sort(sortComparator(request.sort ?? []));
     const from = (request.page - 1) * request.size;
 
     return {
         content: sorted.slice(from, from + request.size),
         page: request.page,
         size: request.size,
-        totalElements: all.length,
-        totalPages: Math.ceil(all.length / request.size),
+        totalElements: matching.length,
+        totalPages: Math.ceil(matching.length / request.size),
     };
 }
 

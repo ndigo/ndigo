@@ -17,6 +17,9 @@ import { SOCKET_SESSION_REGISTRY, SOCKET_REQUEST_AUTHENTICATOR } from './context
 import { readIntEnv } from './read-int-env.js';
 import { readTLSOptionsFromEnv, parseCSVEnv } from './_http-server-env.js';
 import type { HTTPServerAdapter, HTTPServerInit, TLSServerOptions } from './http-server-types.js';
+import type { MultipartLimits } from './parse-multipart-types.js';
+import { resolveConfigurationProperties } from '@ndigo/boot';
+import { MultipartLimitsConfig, multipartLimitsOf } from './multipart-limits-config.js';
 
 export * from './http-server-types.js';
 
@@ -77,6 +80,7 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
     #maxConnections: number | undefined;
     #authenticateTimeoutMs: number | undefined;
     #trustedProxies: string[] | undefined;
+    #multipartLimits: Partial<MultipartLimits> | undefined;
     #applicationContext: ApplicationContext | null = null;
     #startPromise: Promise<void> | null = null;
 
@@ -165,6 +169,7 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
         // comma-separated IPs/CIDRs (`NDIGO_TRUSTED_PROXIES`). Explicit
         // option wins over the env. Empty = trust nobody.
         this.#trustedProxies = init.trustedProxies ?? parseCSVEnv(getEnv('NDIGO_TRUSTED_PROXIES'));
+        this.#multipartLimits = init.multipart;
         this.#adapter = init.adapter ?? null;
         this.#started = false;
     }
@@ -211,6 +216,7 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
                 maxConnections: this.#maxConnections,
                 authenticateTimeoutMs: this.#authenticateTimeoutMs,
                 trustedProxies: this.#trustedProxies,
+                multipart: this.#multipartLimits ?? this.#configuredMultipartLimits(),
                 tls: this.#tls ?? undefined,
             });
         }
@@ -272,6 +278,20 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
      */
     get [$aware](): boolean {
         return true;
+    }
+
+    /**
+     * The `server.multipart.*` limits bound from the application environment,
+     * read at start time so the context (and its environment) is fully wired.
+     *
+     * @returns The configured limits, or `undefined` when none are set.
+     */
+    #configuredMultipartLimits(): Partial<MultipartLimits> | undefined {
+        const context = this.#applicationContext;
+        if (!context) {
+            return undefined;
+        }
+        return multipartLimitsOf(resolveConfigurationProperties(MultipartLimitsConfig, context).instance);
     }
 
     #resolveDispatcher(): NodeDispatcher {

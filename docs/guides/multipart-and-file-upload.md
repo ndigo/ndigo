@@ -59,16 +59,23 @@ import type { MultipartFile } from '@ndigo/platform-node';
 export class ProfileController {
     @postMapping('/upload')
     @parameters({ file: fileValue() })
-    async upload(file: MultipartFile) {
-        if (file.isEmpty()) {
+    async upload(file: MultipartFile | MultipartFile[] | null) {
+        // fileValue() binds a union: one part → MultipartFile, several → MultipartFile[],
+        // no part → null (the extractor default). Narrow before touching a part.
+        const upload = Array.isArray(file) ? file[0] : file;
+        if (upload === null || upload === undefined || upload.isEmpty()) {
             return ResponseEntity.badRequest({ error: 'no_file_uploaded' });
         }
         const dest = `/uploads/${randomBytes(8).toString('hex')}`; // never originalFilename
-        await file.transferTo(dest);
-        return { size: file.size, name: file.originalFilename };
+        await upload.transferTo(dest);
+        return { size: upload.size, name: upload.originalFilename };
     }
 }
 ```
+
+The declared parameter type is erased at runtime and never drives binding. Treat it as
+your own contract: `fileValue` binds a union, and the missing-part value is `null` (never
+`undefined`) unless you declare `{ required: true }`, which turns a missing part into a 400.
 
 The part name defaults to the **parameter name** — `fileValue` binds client field `file` here.
 Pass an explicit name only when the client form field differs from the JS variable:
@@ -78,14 +85,21 @@ Pass an explicit name only when the client form field differs from the JS variab
 async uploadProfile(avatar: MultipartFile) { … }
 ```
 
+Declare `{ required: true }` when the handler cannot proceed without the part
+(`fileValue('files', { required: true })`): a missing part becomes a 400 instead of `null`,
+and the generated OpenAPI request body is marked required.
+
 ## 3. Multiple files and text fields
 
-A repeated client field name binds to an array — declare the parameter as `MultipartFile[]`:
+A repeated client field name binds to an array only when sent more than once: one part
+stays a single `MultipartFile`, three parts become `MultipartFile[]`. Declare the union
+and normalize:
 
 ```ts
 @parameters({ photos: fileValue('photos') })
-async uploadGallery(photos: MultipartFile[]) {
-    // One client field "photos" sent three times → three parts.
+async uploadGallery(bound: MultipartFile | MultipartFile[] | null) {
+    // One client field "photos" sent three times → three parts; sent once → one part.
+    const photos = bound === null ? [] : Array.isArray(bound) ? bound : [bound];
     const sizes = await Promise.all(photos.map(async (p) => p.size));
     return { count: photos.length, sizes };
 }
@@ -122,14 +136,21 @@ upload can't exhaust memory or disk. Defaults are bounded but generous:
 | `maxRequestSize` | 10 MiB  | combined bytes for the whole request                           |
 | `maxFiles`       | 100     | number of file parts                                           |
 | `maxFields`      | 100     | number of text-field parts                                     |
+| `maxParts`       | 200     | total parts, fields + files                                    |
+| `maxFieldSize`   | 1 MiB   | bytes per text-field part                                      |
 | `fileThreshold`  | 128 KiB | at/below this, a part stays in memory; above it spills to disk |
 
 Exceeding any limit throws a `RequestLimitError(413, …)` — the same class the body-limit path maps,
 so an oversized upload returns the identical
 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) problem+json shape as an over-large JSON body.
 A malformed boundary (or a non-multipart body reaching the parser) rejects with 400. The adapter
-bypasses `#readBody` for multipart, so the global `maxBodyBytes` cap never applies to uploads — tune
-the upload caps independently via the framework's configuration-properties mechanism.
+bypasses `#readBody` for multipart, so the global `maxBodyBytes` cap never applies to uploads.
+
+Override any limit through the `server.multipart.*` configuration properties (`maxFileSize`,
+`maxRequestSize`, `maxFiles`, `maxFields`, `maxParts`, `maxFieldSize`, `fileThreshold`).
+`MultipartLimitsConfig` declares the keys; pass it to
+`inspectApplication({ configurationClasses: [MultipartLimitsConfig] })` to list them in the
+`ndigo inspect` manifest.
 
 ## 6. Filename safety
 
@@ -148,8 +169,12 @@ the contract exposes bytes/stream so a caller pipes to their store unchanged. Wr
   or rename under a random name (as the demo does). Path traversal lives in the filename.
 - **`bytes` materializes temp parts into memory.** For large uploads prefer `stream` /
   `transferTo`; reserve `bytes` for small parts already in memory.
-- **A missing part on a required parameter fails like any other missing value** — no special-casing;
-  guard with `isEmpty` when an empty (but present) part should be rejected explicitly.
+- **`fileValue` binds a union, and a missing part is `null`.** One part → `MultipartFile`,
+  several → `MultipartFile[]`, none → `null` (never `undefined`). An `undefined`-only guard lets
+  `null` through and a later `file.contentType` throws a 500; normalize
+  (`Array.isArray(file) ? file : [file]`) after a null check, or declare `{ required: true }`
+  for an automatic 400. Guard with `isEmpty` when an empty (but present) part should be
+  rejected explicitly.
 - **The global body cap doesn't govern uploads.** Multipart parses before `#readBody`; tune the upload
   caps (`maxFileSize` / `maxRequestSize`) separately so one knob doesn't masquerade as both.
 

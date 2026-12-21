@@ -4,6 +4,7 @@
 import type { NodeHTTPServerAdapterInit } from './node-http-server-adapter.js';
 import type { NodeSocketSessionRegistry } from './node-socket-session-registry.js';
 import type { SocketLimits } from './node-socket-session.js';
+import type { MultipartLimits } from './parse-multipart-types.js';
 
 /**
  * Adapter interface for platform HTTP servers.
@@ -104,6 +105,13 @@ export interface HTTPServerInit {
      * TLS-configured through it.
      */
     tls?: TLSServerOptions;
+    /**
+     * Multipart parser bounds for the default adapter (per-file/field/part
+     * and whole-request limits, spill threshold). Omitted, the parser's own
+     * defaults apply. `NodeAutoConfiguration` fills this from the
+     * `server.multipart.*` configuration properties.
+     */
+    multipart?: Partial<MultipartLimits>;
     /**
      * Socket transport bounds (frame payload, inbound queue cap). When
      * omitted, env `NDIGO_SOCKET_MAX_PAYLOAD_BYTES` / `NDIGO_SOCKET_MAX_QUEUED_MESSAGES`

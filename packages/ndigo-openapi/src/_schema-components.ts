@@ -1,6 +1,7 @@
 /**
  * Schema component hoisting for the OpenAPI generator.
  */
+import { FrameworkError } from '@ndigo/core';
 import { z } from 'zod';
 import type { OpenAPISchemaObject } from './spec-types.js';
 import {
@@ -11,6 +12,16 @@ import {
     jsonSchemaOf,
     schemaDefinitionsOf,
 } from './_spec-helpers.js';
+
+/** Where a schema is embedded in the generated document, for projection errors. */
+export interface SchemaProjectionSite {
+    /** HTTP method and OpenAPI path, e.g. `POST /api/echo`. */
+    readonly route: string;
+    /** Handler class and method, e.g. `APIController.echo`. */
+    readonly handler: string;
+    /** Schema role and its OpenAPI location. */
+    readonly location: string;
+}
 
 /**
  * Hoists schemas whose `$ref` pointers are document-root-relative into
@@ -62,10 +73,21 @@ export class SchemaComponents {
      *
      * @param schema - The zod schema to convert.
      * @param hint - Deterministic component-name hint for the usage site.
+     * @param site - The operation and schema location being generated.
      * @returns The schema to embed.
+     * @throws FrameworkError when zod cannot represent the schema in JSON Schema.
      */
-    embed(schema: z.ZodType<unknown>, hint: string): OpenAPISchemaObject {
-        const converted = jsonSchemaOf(schema);
+    embed(schema: z.ZodType<unknown>, hint: string, site: SchemaProjectionSite): OpenAPISchemaObject {
+        let converted: OpenAPISchemaObject;
+        try {
+            converted = jsonSchemaOf(schema);
+        } catch (error) {
+            const reason = error instanceof Error ? error.message : String(error);
+            throw new FrameworkError(
+                `OpenAPI schema projection failed for ${site.route} (${site.handler}) ${site.location}: ${reason}`,
+                { cause: error }
+            );
+        }
         if (!containsRootRelativeRef(converted)) return converted;
         return this.#hoist(converted, hint);
     }

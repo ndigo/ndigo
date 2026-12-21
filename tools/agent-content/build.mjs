@@ -5,10 +5,13 @@
  *   instructions/ndigo.md   the managed AGENTS.md block body
  *   instructions/bootstrap.md  the scaffold pointer
  *   skills/<id>/SKILL.md    vendored snapshot of the `ndigo-skills` repo
+ *   docs/guides/*.md        framework guide bodies copied beside the index
+ *   docs/guides/guides.json guide manifest copied beside the bodies
  *   docs-index.md           generated compressed index (committed output)
  *
  * Outputs:
  *   packages/ndigo-cli/assets/agent/**            version-matched runtime assets
+ *                                                 (docs-index.md, guides/, skills/)
  *   (AGENTS.md.template is no longer generated here; it lives in the
  *    standalone create-ndigo-app repo and is refreshed manually)
  *   packages/<pkg>/docs/llms.txt                  per-package export index
@@ -47,6 +50,9 @@ const CAPABILITIES_ASSETS = join(PACKAGES_ROOT, 'ndigo-cli', 'assets', 'capabili
 const MANIFEST_PATH = join(SOURCE, '.agent-content.json');
 const DOCS_INDEX_PATH = join(SOURCE, 'docs-index.md');
 const SKILLS_LOCK_PATH = join(SOURCE, 'skills.lock.json');
+const GUIDES_SOURCE = join(ROOT, 'docs', 'guides');
+const GUIDES_MANIFEST_PATH = join(GUIDES_SOURCE, 'guides.json');
+const CLI_GUIDES_DIR = join(CLI_ASSETS, 'guides');
 
 /** Repository-relative path with forward slashes. */
 const repoPath = (absolute) => relative(ROOT, absolute).split('\\').join('/');
@@ -97,15 +103,18 @@ function firstParagraph(text) {
     return { title, summary };
 }
 
-function guidesIndex() {
-    const guides = join(ROOT, 'docs', 'guides');
-    const manifest = JSON.parse(readFileSync(join(guides, 'guides.json'), 'utf8'));
-    const slugs = [
+/** Guide slugs listed by the authored manifest, in index order. */
+function guideSlugs() {
+    const manifest = JSON.parse(readFileSync(GUIDES_MANIFEST_PATH, 'utf8'));
+    return [
         ...manifest.groups.flatMap((group) => group.guides.map((guide) => guide.slug)),
         ...(manifest.contributing ?? []).map((guide) => guide.slug),
     ];
-    return slugs.map((slug) => {
-        const { title, summary } = firstParagraph(readFileSync(join(guides, `${slug}.md`), 'utf8'));
+}
+
+function guidesIndex() {
+    return guideSlugs().map((slug) => {
+        const { title, summary } = firstParagraph(readFileSync(join(GUIDES_SOURCE, `${slug}.md`), 'utf8'));
         return `- \`${slug}\` — ${title}${summary === '' ? '' : `: ${summary}`}`;
     });
 }
@@ -155,7 +164,10 @@ function docsIndex(catalog) {
         '# Ndigo docs index',
         '',
         'Version-matched index of the framework documentation. Read the guide that',
-        'matches the task; do not guess APIs from memory.',
+        'matches the task; do not guess APIs from memory. Open a guide by slug with',
+        '`ndigo docs <slug>`, or read the shipped copy at',
+        '`node_modules/@ndigo/cli/assets/agent/guides/<slug>.md` offline.',
+        'Published copies live at https://ndigo.dev/guides/<slug>/.',
         '',
         '## Guides',
         '',
@@ -183,6 +195,13 @@ function outputPlan(skills, packages, catalog) {
         readFileSync(join(SOURCE, 'instructions', 'ndigo.md'), 'utf8')
     );
     files.set(repoPath(join(CLI_ASSETS, 'docs-index.md')), docsIndex(catalog));
+    files.set(repoPath(join(CLI_ASSETS, 'guides.json')), readFileSync(GUIDES_MANIFEST_PATH, 'utf8'));
+    for (const slug of guideSlugs()) {
+        files.set(
+            repoPath(join(CLI_GUIDES_DIR, `${slug}.md`)),
+            readFileSync(join(GUIDES_SOURCE, `${slug}.md`), 'utf8')
+        );
+    }
     files.set(repoPath(join(CAPABILITIES_ASSETS, 'packages.json')), jsonFile(packageFacts(packages)));
     // The framework ships no UI registry items: the design system lives in its
     // own project (AD-131). The discovery index stays as an empty contract.
@@ -233,6 +252,20 @@ function staleSkillDirectories(files, packages) {
     return stale;
 }
 
+function staleGuideArtifacts(files) {
+    if (!existsSync(CLI_GUIDES_DIR)) return [];
+    const prefix = repoPath(CLI_GUIDES_DIR) + '/';
+    const expected = new Set(
+        [...files.keys()].filter((file) => file.startsWith(prefix)).map((file) => file.slice(prefix.length))
+    );
+    const stale = [];
+    for (const entry of readdirSync(CLI_GUIDES_DIR)) {
+        const absolute = join(CLI_GUIDES_DIR, entry);
+        if (statSync(absolute).isDirectory() || !expected.has(entry)) stale.push(repoPath(absolute));
+    }
+    return stale;
+}
+
 /**
  * Asserts that every emitted per-package artifact is covered by the package's
  * publishable `files` list — a missing entry would silently drop the docs or
@@ -278,6 +311,7 @@ function check(files, manifest, lock, packages) {
         problems.push('changed ' + repoPath(MANIFEST_PATH));
     }
     for (const stale of staleSkillDirectories(files, packages)) problems.push(`stale ${stale}`);
+    for (const stale of staleGuideArtifacts(files)) problems.push(`stale ${stale}`);
     for (const problem of packageFilesProblems(files, packages)) problems.push(problem);
     if (problems.length > 0) {
         for (const problem of problems) process.stderr.write(`✗ agent-content: ${problem}\n`);
@@ -298,6 +332,10 @@ function write(files, manifest, lock, packages) {
     }
     for (const stale of staleSkillDirectories(files, packages)) {
         rmSync(stale, { recursive: true, force: true });
+        console.log(`removed ${stale}`);
+    }
+    for (const stale of staleGuideArtifacts(files)) {
+        rmSync(join(ROOT, stale), { recursive: true, force: true });
         console.log(`removed ${stale}`);
     }
     writeFileSync(MANIFEST_PATH, manifest, 'utf8');

@@ -59,6 +59,17 @@ if (principal.hasAnyRole('admin', 'moderator')) {
 }
 ```
 
+Roles are exact strings with no hierarchy: `hasRole('observer')` is false for a
+principal holding only `commander`. `@authorized(...)` uses the same exact
+match (stacked decorators are ANDed), so "at least this rank" is an
+`@authenticated` route plus `hasAnyRole(...)` in the handler, or a seeded role
+ladder.
+
+`Principal.name` is display text, not an identifier. The credentials and JWT
+adapters set it to the account's `username`; token validators use the token's
+`name` claim with adapter-specific fallbacks; `AnonymousPrincipal` uses
+`'Anonymous'`. Use `principal.id` for identity and author/owner keys.
+
 ### Password encoders
 
 The scheme-agnostic `PasswordEncoder`/`DelegatingPasswordEncoder` contracts are

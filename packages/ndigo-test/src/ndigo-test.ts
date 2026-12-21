@@ -102,6 +102,64 @@ export function bootNodeApp(sources: Function[], options: BootNodeAppOptions = {
 }
 
 /**
+ * Options for {@link bootNodeAppWithHooks}: the synchronous boot options plus
+ * the platform's `beforeStart` seam.
+ *
+ * @example
+ * ```ts
+ * const value = {} as BootNodeAppHooksOptions;
+ * ```
+ */
+export interface BootNodeAppHooksOptions extends BootNodeAppOptions {
+    /**
+     * Runs after the context refreshes and the dispatcher is wired, before the
+     * app is returned to the test — the test-side equivalent of
+     * `createNodeApplication`'s `beforeStart`: migrations, interceptor
+     * registration, session restore. Awaited, so async work is safe.
+     */
+    readonly beforeStart?: (context: ApplicationContext) => void | Promise<void>;
+}
+
+/**
+ * Boots a Ndigo application and awaits a `beforeStart` hook before returning
+ * it. `bootNodeApp` stays synchronous and skips platform hooks; use this when
+ * the hook is async or when one call should mirror the production boot
+ * sequence (migrate, install interceptors) instead of repeating it per spec.
+ *
+ * The hook runs once, after refresh. If it throws, the app is closed and the
+ * error is rethrown, so a failed migration never leaks an open context.
+ *
+ * @param sources - Application configuration and/or controller classes.
+ * @param options - Boot options plus the `beforeStart` hook.
+ * @returns The booted app, after the hook resolves.
+ * @throws Whatever the hook throws.
+ *
+ * @example
+ * ```ts
+ * const app = await bootNodeAppWithHooks([AppConfiguration], {
+ *     beforeStart: async (context) => {
+ *         await migrateOnBoot({ dataSource: context.getValue(DATA_SOURCE), dir: 'db/migrations' });
+ *         installAuthInterceptors(context);
+ *     },
+ * });
+ * const http = new MockHTTP(app);
+ * ```
+ */
+export async function bootNodeAppWithHooks(
+    sources: Function[],
+    options: BootNodeAppHooksOptions = {}
+): Promise<NdigoTestApp> {
+    const app = bootNodeApp(sources, options);
+    try {
+        await options.beforeStart?.(app.context);
+    } catch (error) {
+        app.close();
+        throw error;
+    }
+    return app;
+}
+
+/**
  * Heuristic: a class is a `configuration` (constructor-registered) rather than
  * a plain controller when its `configuration` decorator set the constructor
  * marker in the class's `Symbol.metadata` (`config:constructor`).

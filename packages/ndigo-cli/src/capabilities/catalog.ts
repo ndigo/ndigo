@@ -16,7 +16,7 @@ import { chainComparisons, compareBy, stringComparator } from '@ndigo/core';
  */
 export const CAPABILITIES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'capabilities');
 
-/** The agent-content assets (`docs-index.md`, `skills/`) shipped beside the catalog. */
+/** The agent-content assets (`docs-index.md`, `guides/`, `skills/`) shipped beside the catalog. */
 export const AGENT_ASSETS_DIR = join(CAPABILITIES_DIR, '..', 'agent');
 
 /** Kebab-case identifiers: capability ids, skills, checks, and surfaces. */

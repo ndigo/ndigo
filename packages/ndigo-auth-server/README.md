@@ -79,6 +79,12 @@ Denials fail closed with an explicit `InterceptorDenial` — `401` for a
 missing or invalid token, `403` for missing roles — overridable through the
 fourth constructor argument (`{ unauthenticatedStatus, forbiddenStatus }`).
 
+Roles are exact-match (`principal.hasRole`), with no hierarchy, and stacked
+`@authorized` decorators require every listed role. For "observer or above",
+use `@authenticated` and check `hasAnyRole('observer', 'responder', ...)` in
+the handler (or grant higher accounts the lower roles) — see
+[Authentication & Sessions §6](../../docs/guides/authentication-and-sessions.md#6-role-checks-are-exact-match).
+
 ### Cookie session quickstart
 
 This is the complete credential-session path: build the in-memory pieces, add

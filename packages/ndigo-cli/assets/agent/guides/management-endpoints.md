@@ -1,0 +1,258 @@
+# Management Endpoints
+
+When an app is running in production, operators need to answer: is it healthy? what are the metrics? what version is deployed? can I change a log level without restarting? Ndigo serves health, metrics, info, logger, and environment endpoints behind one access-guard model, so the security posture from [Authentication & Sessions](authentication-and-sessions.md) applies to all of them.
+
+**Use for:** exposing health, metrics, and operational endpoints for monitoring.
+
+**Not for:** business APIs; management endpoints are for operators, not users. Guard them on untrusted networks.
+
+Everything lives behind `ManagementAutoConfiguration`; the endpoints are open by default.
+
+**Audience:** Node application developers and operators · **Prerequisites:** [Building a Node API](building-a-node-api.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+
+## What you'll learn
+
+- Enable and expose the management surface.
+- Read health groups (including wildcard includes) and component checks.
+- Scrape the metrics snapshot.
+- Serve version and build metadata from `/info`.
+- Inspect and change logger levels live.
+- Read env/configprops without leaking values.
+
+## 1. Enabling the endpoints
+
+`@ndigo/management`'s `ManagementAutoConfiguration` ships with the framework
+default posture: **only `/health` and `/metrics` are served**. The other
+endpoints are opt-in, so nothing new is reachable without operator action:
+
+| Endpoint id   | Serves                                                     | Default |
+| :------------ | :--------------------------------------------------------- | :------ |
+| `health`      | aggregate + components + groups                            | on      |
+| `metrics`     | the merged metric plane: Prometheus text + JSON projection | on      |
+| `info`        | runtime, framework, and optional build/git metadata        | off     |
+| `loggers`     | level index, per-logger reads + changes                    | off     |
+| `env`         | property sources with origins                              | off     |
+| `configprops` | declared `@configurationProperties` keys                   | off     |
+
+Configure exposure in `config/application.json`:
+
+```json
+{
+    "management": {
+        "endpoints": {
+            "exposure": { "include": ["loggers", "env", "configprops"] }
+        }
+    }
+}
+```
+
+`"include": ["*"]` serves every endpoint; `exclude` withholds (wins over
+`include`); unknown ids are ignored. Programmatic options win over the file:
+`new ManagementAutoConfiguration({ exposure: { include: ['*'] } })` (apps
+pass options by subclassing, like `SecureDocsConfiguration`).
+
+A disabled endpoint answers `404`; it is never half-armed. When an
+`accessGuard` is configured it covers every management path, exposed or not.
+
+> **Security note.** `/loggers` can redirect a process's log volume and
+> `/env`/`/configprops` reveal configuration structure. On an untrusted
+> network, pass an _unconditional_ guard (token-presence / token-adapter —
+> a metadata-driven guard cannot protect these handlers, which carry no
+> `@authenticated`/`@authorized` metadata) and/or firewall the paths at the
+> network boundary. `/metrics` reveals application
+> telemetry — the same posture applies once a Prometheus exporter is
+> configured.
+
+## 2. `/metrics` — the merged metric plane
+
+`/metrics` is the **pull view over every registered metric source**: the
+OpenTelemetry meter snapshot and the management feature aggregator, one
+plane, two wire forms. Registering
+[`ManagementAutoConfiguration`](../../packages/ndigo-management/README.md)
+serves it and installs the feature-aggregator fallback; configuring
+`metricExporter: 'prometheus'` ([Telemetry](telemetry.md) §3) registers the
+meter reader on top — neither needs the other to boot.
+
+- **Prometheus text by default.** `GET /metrics` returns the exposition
+  document (`Content-Type: text/plain; version=0.0.4`) — the contract a
+  Prometheus scraper consumes. Histograms render as the `<name>_count`
+  counter + `<name>_sum` gauge pair (the format has no histogram type), and
+  every name carries the unit suffix derived from the meter unit
+  (`http.server.request.duration` + `s` →
+  `http.server.request.duration_seconds_count`). Set
+  `management.endpoints.metrics.unitSuffixes: false` (or
+  `prometheusUnitSuffixes: false` on the auto-configuration) when existing
+  dashboards key on the unsuffixed names.
+- **JSON projection on explicit accept.** `Accept: application/json` (or
+  any `application/*+json` type) returns the same snapshots as
+  `{ metrics: { <name>: { type, unit, description?, points } } }`.
+- **Feature counters are always merged.** The auto-configuration's feature
+  aggregator renders counters/gauges/durations from `counted` /
+  `FeatureMetricAggregator` as `{feature}.{name}` snapshots (durations as
+  the histogram count/sum pair) underneath every registered source. A pull
+  reader no longer hides them. With neither a source nor the
+  auto-configuration present, the endpoint answers
+  `{ "error": "No metric source wired" }`.
+- **A repeated name merges across sources.** The newest registration
+  outranks earlier ones, and the fallback sits underneath all of them. One
+  declaration survives: every distinct attribute series keeps its point, an
+  exact duplicate series keeps the higher-precedence value, and
+  `type` / `unit` / `description` come from the higher-precedence source.
+  `sum` and `gauge` merge as scalars; histogram + histogram merges
+  point-by-point; a scalar/histogram conflict keeps the higher-precedence
+  kind and drops the incompatible points.
+
+The view is per-request: every scrape re-collects from each registered
+source (newest first) plus the fallback and merges them, so the endpoint
+always shows live aggregated state and needs no periodic flush. The pre-
+`{ features }` aggregator document is gone.
+
+Example (a scoped scrape):
+
+```bash
+curl -s localhost:8080/metrics
+# TYPE http.server.request.duration_seconds_count counter
+# HELP http.server.request.duration_seconds_count A histogram of the server-request durations.
+http.server.request.duration_seconds_count{http.request.method="GET",http.response.status_code=200} 42
+# TYPE http.server.request.duration_seconds_sum gauge
+http.server.request.duration_seconds_sum{http.request.method="GET",http.response.status_code=200} 1.53
+# TYPE checkout.orders counter
+checkout.orders{} 7
+```
+
+## 3. `/health` — groups and components
+
+`/health` keeps its aggregate document: `{ status, components, timestamp }`
+(`503` when the aggregate is `DOWN`, `200` otherwise). adds:
+
+- **Groups** — `management.health.groups.<name>.include` lists the component
+  names to aggregate. Entries are wildcard patterns (`*` matches any sequence)
+  evaluated against the registered indicators at request time, so `'*'`
+  aggregates every registered indicator and `'db*'` a prefix; exact names keep
+  working. Matches keep registration order and drop duplicates. A group is
+  served at `/health/<group>` with the same shape and status rules as the root
+  document; a group that matches nothing answers `404`. Example:
+
+```json
+   "management": { "health": { "groups": { "core": { "include": ["telemetry", "db*"] } } } }
+```
+
+- **Components** — `/health/<name>` serves one registered component as a
+  one-component aggregate (`{ status, components, timestamp }`); unknown
+  names answer `404`. A configured group shadows a same-named component.
+
+## 4. `/info` — deployment metadata
+
+`GET /info` → the merged metadata document. The endpoint is opt-in
+(`include: ['info']` or `'*'`); a disabled endpoint answers `404` like every
+other management route. Built-in contributors always report:
+
+```json
+{
+    "framework": { "name": "@ndigo/management", "version": "0.0.1" },
+    "runtime": { "node": "v26.0.0", "platform": "linux", "arch": "x64" }
+}
+```
+
+The optional `build-info.json` (resolved against `process.cwd()`) adds the
+deployment's own facts:
+
+```json
+{
+    "app": { "name": "ndigo-api", "version": "1.2.3" },
+    "git": { "commit": "abc123", "branch": "main", "tag": "v1.2.3", "dirty": false },
+    "builtAt": "2026-12-08T00:00:00.000Z"
+}
+```
+
+- Only those keys are projected from the file; any other key is **stripped**,
+  so a build file cannot accidentally publish its environment. A missing,
+  malformed, or empty file omits the groups.
+- Point the built-in contributor at another path with
+  `new ManagementAutoConfiguration({ buildInfoPath: 'dist/build-info.json' })`,
+  or disable it with `buildInfoPath: false`.
+- Apps can extend the document by registering an `InfoContributor` on the
+  `INFO_REGISTRY` token. Contributors run concurrently, merge at the root in
+  registration order (later wins on a key collision), and a throwing
+  contributor is omitted — one broken metadata source cannot take the
+  endpoint down.
+
+The payload contains **no environment values, configuration values, paths, or
+credentials** — contributors publish metadata explicitly, the same value-free
+posture `/configprops` codifies.
+
+## 5. `/loggers` — level inspection and live changes
+
+Payloads follow the actuator endpoint:
+
+- `GET /loggers` → `{ levels, loggers }` where `levels` is the canonical
+  vocabulary (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `off`) and
+  each known logger is `{ configuredLevel?, effectiveLevel }`.
+- `GET /loggers/<name>` → the same document for one logger; `404` for names
+  the framework has never used.
+- `POST /loggers/<name>` with `{"configuredLevel": "warn"}` sets a per-name
+  threshold; `{}` clears it back to the global settings floor. Unknown level
+  names are rejected by the body schema (`422` — the dispatcher's
+  validation status, not the reference framework's `400`, which the engine reserves for unreadable JSON).
+
+Levels are **runtime, process-local state**: they apply to every handle for
+the name (including ones handed out before the change), survive global
+threshold changes until cleared, and are lost on restart — no persistence.
+
+## 6. `/env` — property sources
+
+`GET /env` → `{ activeProfiles, propertySources }`, sources in precedence
+order with their flattened dotted keys:
+
+```json
+{
+    "propertySources": [
+        {
+            "name": "application",
+            "properties": { "server.port": { "value": "<redacted>", "origin": "application" } }
+        }
+    ]
+}
+```
+
+- **Values are redacted by default** (`"<redacted>"`). Set
+  `management.endpoints.env.showValues: true` to emit the **raw stored
+  config text** — the endpoint never resolves placeholders and never
+  decrypts, so a `{cipher:...}` marker is shown as the marker and decrypted
+  plaintext can never reach the wire.
+- `?toMatch=<term>` filters to sources whose name contains the term plus
+  properties whose key starts with it.
+
+## 7. `/configprops` — declared configuration, never values
+
+`GET /configprops` → `{ entries: [{ name, properties: [{ key, type? }] }] }`
+for the `@configurationProperties` classes the app hands over:
+
+```ts
+new ManagementAutoConfiguration({
+    configurationClasses: [ServerConfig, SecretsConfig],
+});
+```
+
+The endpoint emits declared keys and conversion types only — **values are
+never read**, the same value-free contract `@ndigo/inspect` codifies, so a
+secret cannot leak by construction. Entry names come from the shared key
+prefix (`ROOT` for prefix-less classes).
+
+## 8. Reference
+
+- Schema section: `management` in
+  [`@ndigo/boot`'s `application.schema.json`](../../packages/ndigo-boot/schema/application.schema.json)
+  (only `redactHealthErrors` and `buildInfoPath` are not read from config files); the
+  `telemetry.metricExporter` spec documents the `'prometheus'` literal.
+- Related: [Telemetry](telemetry.md) (telemetry — the metrics backing and the exporter
+  knobs), [OpenAPI & API Docs](openapi-and-api-docs.md) (OpenAPI — the same management guard pattern in
+  `OpenAPIDocsAutoConfiguration`), [Environment & Configuration](environment-configuration.md) (the config-file convention the
+  `management.*` keys follow).
+
+## See also
+
+- [Telemetry](telemetry.md) — the metrics behind `/metrics`
+- [Authentication & Sessions](authentication-and-sessions.md) — protecting the surface
+- [Deployment & Production](deployment-and-production-readiness.md) — probes and exposure
+- [`@ndigo/management`](../../packages/ndigo-management/README.md) — the endpoint contracts

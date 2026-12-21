@@ -23,6 +23,7 @@ export default class TodoInput extends AbstractWebComponent {
         });
     }
 
+    // oxlint-disable-next-line no-unused-private-class-members -- bound by name via bindEvents('submit #new-todo-form')
     private handleSubmit(e: Event): void {
         e.preventDefault();
         if (!this.$input.value) return;

@@ -30,7 +30,7 @@
     "packages/ndigo-cli/assets/agent/guides/configuration-layering-and-context-composition.md": "1e23444a8cf3be6b2fb8f849a446da3bbd4b29e28d94c66cb2db01f576e461f7",
     "packages/ndigo-cli/assets/agent/guides/core-concepts.md": "a6d20bd1e67e47cf2aba86b94690bdc1e65ca933b4ad7c74745fc56daae11c28",
     "packages/ndigo-cli/assets/agent/guides/custom-view-engines.md": "04d9af27a6f903a5bb84083052adbf50fef553ad09e8ed4731a56362321add02",
-    "packages/ndigo-cli/assets/agent/guides/dependency-injection-and-lifecycle.md": "6fcaab7f09cab471e4d830b31f57fda9dfe07554827904f8a5bed3483de6f5c0",
+    "packages/ndigo-cli/assets/agent/guides/dependency-injection-and-lifecycle.md": "128caec78795ad959cc3db54a5aa1b7d4f4a59d6f6a3a869a3ec2f61a141a946",
     "packages/ndigo-cli/assets/agent/guides/deployment-and-production-readiness.md": "894b297836eb1b0c0eb1bef3a1418a69a036241196597150b624f2c113f298af",
     "packages/ndigo-cli/assets/agent/guides/distributed-locks.md": "9844a1122e3bf677c20b5b81bfaed3bb64b87ec1c65d86803f4dda245b03e1e3",
     "packages/ndigo-cli/assets/agent/guides/dto-conversion.md": "f634f82e784a4c0ba3bf0773b88b9d8c4621038c1f2b98fbc1eba8c54bd83850",

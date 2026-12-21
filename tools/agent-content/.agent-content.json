@@ -40,7 +40,7 @@
     "packages/ndigo-cli/assets/agent/guides/forms-end-to-end.md": "6fab9f25399da544ce1b25cd2df066c509696217acc2188cfb8b1f6aafc3cbf6",
     "packages/ndigo-cli/assets/agent/guides/http-client.md": "38e5a1110d3b3eee8cea6f1e911ecd321c7824e87720c63bf006a23776761383",
     "packages/ndigo-cli/assets/agent/guides/i18n-and-content.md": "8d592e93cfa0d4a1c2efc3188339563cdcf7e07ca6682424be6ed9d842f3b3cc",
-    "packages/ndigo-cli/assets/agent/guides/jobs-and-outbox.md": "310f4a91bb8d19aee66c58e73a9cf863d47e4cd3b19573fdf426d7aa0e75cdc2",
+    "packages/ndigo-cli/assets/agent/guides/jobs-and-outbox.md": "b781d7ef15da2cfcd3cbd12c990c84d63ac4096eef3233ae2626aeafe210e870",
     "packages/ndigo-cli/assets/agent/guides/live-configuration-and-secrets.md": "1874ea37fb31a1f0e8ca650fe8cc4c9719bafb22c37e7fa7ec47ec2bfff32241",
     "packages/ndigo-cli/assets/agent/guides/management-endpoints.md": "46f05fd5e9439af1621e39b0ec08479e4a01cdd13bf6a413624b3d03b948cc31",
     "packages/ndigo-cli/assets/agent/guides/method-interception-and-resilience.md": "07c4e8c17db27cd96d818a83bea30539dffcd0841b92741f3ffc9606f0fb974f",

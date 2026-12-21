@@ -85,7 +85,7 @@ export class ModelAndView {
      * @param model - Optional model data to expose to the view.
      * @param init - Optional placement settings ({@link ModelAndViewInit.viewTarget}).
      */
-    constructor(view: View | string, model: Model | null = null, init: ModelAndViewInit = {}) {
+    constructor(view: View | string, model: object | null = null, init: ModelAndViewInit = {}) {
         if (typeof view === 'string') {
             this.viewName = view;
             this.view = null;
@@ -97,7 +97,9 @@ export class ModelAndView {
         }
 
         if (model) {
-            this.model = model;
+            // Interfaces have no implicit index signature, so a named view
+            // model needs the cast even though every object is readable by key.
+            this.model = model as Model;
         }
 
         if (init.viewTarget) {

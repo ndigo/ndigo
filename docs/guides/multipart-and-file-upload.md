@@ -59,16 +59,23 @@ import type { MultipartFile } from '@ndigo/platform-node';
 export class ProfileController {
     @postMapping('/upload')
     @parameters({ file: fileValue() })
-    async upload(file: MultipartFile) {
-        if (file.isEmpty()) {
+    async upload(file: MultipartFile | MultipartFile[] | null) {
+        // fileValue() binds a union: one part → MultipartFile, several → MultipartFile[],
+        // no part → null (the extractor default). Narrow before touching a part.
+        const upload = Array.isArray(file) ? file[0] : file;
+        if (upload === null || upload === undefined || upload.isEmpty()) {
             return ResponseEntity.badRequest({ error: 'no_file_uploaded' });
         }
         const dest = `/uploads/${randomBytes(8).toString('hex')}`; // never originalFilename
-        await file.transferTo(dest);
-        return { size: file.size, name: file.originalFilename };
+        await upload.transferTo(dest);
+        return { size: upload.size, name: upload.originalFilename };
     }
 }
 ```
+
+The declared parameter type is erased at runtime and never drives binding. Treat it as
+your own contract: `fileValue` binds a union, and the missing-part value is `null` (never
+`undefined`) unless you declare `{ required: true }`, which turns a missing part into a 400.
 
 The part name defaults to the **parameter name** — `fileValue` binds client field `file` here.
 Pass an explicit name only when the client form field differs from the JS variable:
@@ -80,12 +87,15 @@ async uploadProfile(avatar: MultipartFile) { … }
 
 ## 3. Multiple files and text fields
 
-A repeated client field name binds to an array — declare the parameter as `MultipartFile[]`:
+A repeated client field name binds to an array only when sent more than once: one part
+stays a single `MultipartFile`, three parts become `MultipartFile[]`. Declare the union
+and normalize:
 
 ```ts
 @parameters({ photos: fileValue('photos') })
-async uploadGallery(photos: MultipartFile[]) {
-    // One client field "photos" sent three times → three parts.
+async uploadGallery(bound: MultipartFile | MultipartFile[] | null) {
+    // One client field "photos" sent three times → three parts; sent once → one part.
+    const photos = bound === null ? [] : Array.isArray(bound) ? bound : [bound];
     const sizes = await Promise.all(photos.map(async (p) => p.size));
     return { count: photos.length, sizes };
 }
@@ -155,8 +165,12 @@ the contract exposes bytes/stream so a caller pipes to their store unchanged. Wr
   or rename under a random name (as the demo does). Path traversal lives in the filename.
 - **`bytes` materializes temp parts into memory.** For large uploads prefer `stream` /
   `transferTo`; reserve `bytes` for small parts already in memory.
-- **A missing part on a required parameter fails like any other missing value** — no special-casing;
-  guard with `isEmpty` when an empty (but present) part should be rejected explicitly.
+- **`fileValue` binds a union, and a missing part is `null`.** One part → `MultipartFile`,
+  several → `MultipartFile[]`, none → `null` (never `undefined`). An `undefined`-only guard lets
+  `null` through and a later `file.contentType` throws a 500; normalize
+  (`Array.isArray(file) ? file : [file]`) after a null check, or declare `{ required: true }`
+  for an automatic 400. Guard with `isEmpty` when an empty (but present) part should be
+  rejected explicitly.
 - **The global body cap doesn't govern uploads.** Multipart parses before `#readBody`; tune the upload
   caps (`maxFileSize` / `maxRequestSize`) separately so one knob doesn't masquerade as both.
 

@@ -5,7 +5,7 @@ import { declaredConfigurationProperties, resolveConfigurationProperties } from 
 import { MultipartLimitsConfig, multipartLimitsOf } from '../src/multipart-limits-config';
 
 /** Binds the config against a context carrying the given property map. */
-function bind(properties: Record<string, unknown>): MultipartLimitsConfig {
+function bind(properties: Record<string, string>): MultipartLimitsConfig {
     const context = new GenericApplicationContext('multipart-config');
     context.setEnvironment(new StandardEnvironment([properties]));
     return resolveConfigurationProperties(MultipartLimitsConfig, context).instance;

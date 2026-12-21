@@ -282,6 +282,21 @@ const port = serverConfig.getValue('serverConfig').port; // number, fail-loud
 - `@defaultValue('...')` is string-then-converted, same path as real values.
 - `@nestedConfig` binds a sub-object under the field name (`db` → `server.db.url`).
 - Missing-required or conversion failure **fails refresh** naming class.field.
+- `@imports(...classes)` composes configurations: imported `@configuration`
+  classes register their entries, and imported `@configurationProperties`
+  classes bind even when only the importing class is a boot source.
+
+```ts
+import { configuration, imports } from '@ndigo/context';
+
+@configuration
+@imports(ServerConfig) // ServerConfig binds without being listed separately
+class AppConfig {}
+```
+
+- On a plain `@configuration` class, `@property(path, Type)` converts as well
+  (a numeric field receives a number). Without a `Type` the raw environment
+  value is kept, so declare the type when you need conversion.
 
 ### 3.1 Schema mode
 

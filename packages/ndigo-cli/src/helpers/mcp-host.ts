@@ -67,7 +67,7 @@ export interface MCPHost {
 /**
  * Creates an MCP host with no tools registered yet.
  *
- * @param options - Server identity, instructions, and read-only mode.
+ * @param init - Server identity, instructions, and read-only mode.
  * @returns The host; registration and transport are separate steps.
  *
  * @example

@@ -43,7 +43,7 @@ export interface DrizzleAdapterInit {
 /**
  * Builds a `NdigoDatabaseAdapter` around a Drizzle data source and migrations.
  *
- * @param options - Data source, migrations, name, and app-owned hooks.
+ * @param init - Data source, migrations, name, and app-owned hooks.
  * @returns The database adapter.
  *
  * @example

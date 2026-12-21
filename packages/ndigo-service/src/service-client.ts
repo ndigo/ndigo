@@ -67,7 +67,7 @@ export function resolveCallBody(method: string, args: unknown[]): unknown {
  * Event. With a declared `responseSchema`, each event's `data` payload
  * is validated and the typed value is yielded instead of the raw event.
  *
- * @param config - The service config (name used in error messages).
+ * @param init - The service config (name used in error messages).
  * @param call - The call config (method, path, optional schema).
  * @param url - The fully resolved request URL.
  * @param init - The request settings (already carrying the stream Accept header).

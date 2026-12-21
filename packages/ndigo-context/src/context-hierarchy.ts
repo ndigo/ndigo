@@ -116,7 +116,7 @@ export type FeatureUnmountPolicy = 'close' | 'preserve';
 /**
  * Create a shell/root context with optional infrastructure overrides.
  *
- * @param options - Optional shell context options.
+ * @param init - Optional shell context options.
  * @returns A configured shell context.
  */
 export const createShellContext = (init: ShellContextInit = {}): GenericApplicationContext => {

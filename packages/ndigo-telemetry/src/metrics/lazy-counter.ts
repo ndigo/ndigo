@@ -114,7 +114,7 @@ export function createLazyCounter(): LazyCounter {
  * explicit-bucket histogram — the aggregation the Prometheus exporter and
  * the `/metrics` histogram projection consume.
  *
- * @param options - The instrument options applied per created histogram.
+ * @param init - The instrument options applied per created histogram.
  * @returns A histogram handle that resolves instruments lazily.
  *
  * @example

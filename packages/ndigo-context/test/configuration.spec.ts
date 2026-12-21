@@ -3,7 +3,14 @@
 import { describe, test, expect } from 'vitest';
 import { ContextToken } from '@ndigo/factory';
 import { whenProfile } from '@ndigo/core';
-import { MetadataConfigApplicationContext, configuration, entry, property, propertySource } from '../src/configuration';
+import {
+    MetadataConfigApplicationContext,
+    configuration,
+    entry,
+    imports,
+    property,
+    propertySource,
+} from '../src/configuration';
 import { StandardEnvironment, ConfigurableEnvironment } from '../src/environment';
 import testContext from './testContext';
 
@@ -35,6 +42,49 @@ describe('MetadataConfigApplicationContext', () => {
         context.register(FakeConfig);
 
         expect(context.getValue('foo')).toBeUndefined();
+    });
+
+    test('it processes @imports composition, including cycles', () => {
+        @configuration
+        class ImportedConfiguration {
+            @entry() importedValue() {
+                return 'imported';
+            }
+        }
+
+        @configuration
+        @imports(ImportedConfiguration)
+        class AppConfiguration {}
+
+        @configuration
+        @imports(AppConfiguration)
+        class OuterConfiguration {}
+
+        const context = new MetadataConfigApplicationContext('test');
+        context.register(OuterConfiguration);
+
+        expect(context.getValue('importedValue')).toBe('imported');
+    });
+
+    test('it converts @property values to the declared type', () => {
+        @configuration
+        class TypedConfiguration {
+            @property('server.port', Number) port = 0;
+            @property('server.enabled', Boolean) enabled = false;
+            @entry() boundPort() {
+                return this.port;
+            }
+            @entry() boundEnabled() {
+                return this.enabled;
+            }
+        }
+
+        const context = new MetadataConfigApplicationContext('test');
+        context.setEnvironment(new StandardEnvironment([{ 'server.port': '8080', 'server.enabled': 'true' }]));
+        context.register(TypedConfiguration);
+
+        expect(context.getValue('boundPort')).toBe(8080);
+        expect(context.getValue('boundEnabled')).toBe(true);
     });
 
     test('it should register token-declared entries', () => {

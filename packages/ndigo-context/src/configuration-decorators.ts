@@ -6,6 +6,7 @@ import { Enumerable, likeEnumerable } from '@ndigo/core';
 import {
     configurationSpec,
     defaultValueSpec,
+    importsSpec,
     nestedConfigSpec,
     propertySpec,
     propertySourceSpec,
@@ -48,6 +49,35 @@ import {
 export function configuration<T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
     configurationSpec(true)(target, context);
     return target;
+}
+
+/**
+ * Composes configuration classes: the imported classes are processed as if
+ * they were registered alongside the decorated class, including
+ * `@configurationProperties` classes that the boot binder would otherwise
+ * only see when listed as sources directly.
+ *
+ * Imports are processed in declaration order, so a later import wins for
+ * duplicate entries. Cycles are ignored.
+ *
+ * @param classes - Configuration or `@configurationProperties` classes to import.
+ * @returns A class decorator.
+ *
+ * @example
+ * ```ts
+ * @configuration
+ * @imports(NotificationsConfig)
+ * class AppConfig {}
+ * ```
+ */
+export function imports(...classes: Constructable<unknown>[]) {
+    return function <T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
+        // Prepend so the recorded array reads in declaration order.
+        for (const imported of [...classes].reverse()) {
+            prependMetadata(context.metadata, importsSpec.key, imported);
+        }
+        return target;
+    };
 }
 
 /**

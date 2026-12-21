@@ -10,7 +10,8 @@ import { AsResourceLoaderAware } from './resource.js';
 import {
     defineProperty,
     getEntryMetadataRecord,
-    getPropertyMetadata,
+    getImportsMetadata,
+    getPropertyDeclaration,
     getPropertySourceMetadata,
     hasConfigurationMetadata,
     hasEntryMetadata,
@@ -57,27 +58,40 @@ class ConfigurationParser {
     }
 
     parse(candidates: unknown[]) {
-        const length = candidates.length;
-        let index = 0;
-        for (; index < length; index++) {
-            const configClass = candidates[index];
-            if (hasConfigurationMetadata(configClass)) {
-                const condition = getProfileCondition(configClass);
-                if (condition === undefined || this.environment.acceptsProfiles(condition)) {
-                    // Candidates are decorated configuration classes (containers
-                    // such as registries are skipped by the metadata check above)
-                    const config = new (configClass as Constructable<object>)();
-                    if (hasPropertySourceMetadata(configClass)) {
-                        this.processPropertySource(configClass, getPropertySourceMetadata(configClass));
-                    }
+        const visited = new Set<unknown>();
+        for (const candidate of candidates) {
+            this.#parse(candidate, visited);
+        }
+    }
 
-                    // Bind `@property` fields even without
-                    // `@propertySource` — the environment is always a valid
-                    // resolution source; the decorator alone declares intent.
-                    this.processProperty(config);
-                    this.processConfiguration(config);
+    /**
+     * Processes one candidate and its `@imports`, skipping cycles and
+     * repeated classes.
+     */
+    #parse(configClass: unknown, visited: Set<unknown>): void {
+        if (visited.has(configClass)) {
+            return;
+        }
+        visited.add(configClass);
+        if (hasConfigurationMetadata(configClass)) {
+            const condition = getProfileCondition(configClass);
+            if (condition === undefined || this.environment.acceptsProfiles(condition)) {
+                // Candidates are decorated configuration classes (containers
+                // such as registries are skipped by the metadata check above)
+                const config = new (configClass as Constructable<object>)();
+                if (hasPropertySourceMetadata(configClass)) {
+                    this.processPropertySource(configClass, getPropertySourceMetadata(configClass));
                 }
+
+                // Bind `@property` fields even without
+                // `@propertySource` — the environment is always a valid
+                // resolution source; the decorator alone declares intent.
+                this.processProperty(config);
+                this.processConfiguration(config);
             }
+        }
+        for (const imported of getImportsMetadata(configClass)) {
+            this.#parse(imported, visited);
         }
     }
 
@@ -105,9 +119,18 @@ class ConfigurationParser {
         // Config instances are plain decorated classes: iterate via string keys
         const properties: Record<string, unknown> = config as Record<string, unknown>;
         for (const key in properties) {
-            const path = getPropertyMetadata(config, key);
-            if (path !== undefined) {
-                const value = this.environment.getProperty(path);
+            const declaration = getPropertyDeclaration(config, key);
+            if (declaration !== undefined) {
+                const path = declaration.path;
+                // `@property(path, Type)` converts to the declared type; without
+                // one the raw environment value is kept.
+                const value =
+                    declaration.type === undefined
+                        ? this.environment.getProperty(path)
+                        : this.environment.getPropertyAs(
+                              path,
+                              declaration.type as Constructable<unknown> | (() => unknown) | unknown
+                          );
                 // An absent property must not erase the field's initializer:
                 // `@property('server.port') port = 8080` keeps 8080 when the
                 // key is unset. Only a resolved value replaces the field.

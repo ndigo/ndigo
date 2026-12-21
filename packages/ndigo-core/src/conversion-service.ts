@@ -136,7 +136,7 @@ export interface ConversionService {
 
 /**
  * Creates a new ConversionService instance with built-in converters registered.
- * @param options - Optional configuration for customizing the service.
+ * @param init - Optional configuration for customizing the service.
  * @returns A configured {@link ConversionService}.
  *
  * @example

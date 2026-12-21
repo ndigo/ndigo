@@ -13,7 +13,15 @@ import {
     resolveConfigurationProperties,
     relaxedKeyCandidates,
 } from '../src/index';
-import { property, defaultValue, nestedConfig, configuration, entry, StandardEnvironment } from '@ndigo/context';
+import {
+    property,
+    defaultValue,
+    nestedConfig,
+    configuration,
+    entry,
+    imports,
+    StandardEnvironment,
+} from '@ndigo/context';
 
 class DBConfig {
     @property('url', String)
@@ -314,6 +322,28 @@ describe('@configurationProperties auto-registration', () => {
 
         expect(registered).toBeDefined();
         expect((registered as ServerConfig).port).toBe(9090);
+    });
+});
+
+describe('@imports composition', () => {
+    test('binds a @configurationProperties class imported by the app configuration', async () => {
+        @configurationProperties('notifications')
+        class NotificationsConfig {
+            @property('webhookUrl', String) webhookUrl!: string;
+        }
+
+        @configuration
+        @imports(NotificationsConfig)
+        class ComposedAppConfig {}
+
+        const app = new ApplicationBuilder([ComposedAppConfig]);
+        app.properties({ notifications: { webhookUrl: 'https://example.test/hook' } });
+
+        const context = await app.run();
+
+        expect(context.getValue<NotificationsConfig>('notificationsConfig').webhookUrl).toBe(
+            'https://example.test/hook'
+        );
     });
 });
 

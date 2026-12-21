@@ -10,6 +10,7 @@
  */
 import { compareBy, getSymbolMetadata, stringComparator } from '@ndigo/core';
 import { z } from 'zod';
+import { getImportsMetadata as readImportsMetadata } from './_configuration-metadata.js';
 
 /**
  * A `@property` field's declaration: the environment keypath the field binds
@@ -26,6 +27,22 @@ export interface PropertyDeclaration {
     path: string;
     /** The declared conversion target, when one was given. */
     type?: unknown;
+}
+
+/**
+ * Returns the classes composed into a configuration by `@imports`, in
+ * declaration order.
+ *
+ * @param target - The decorated class.
+ * @returns The imported configuration classes.
+ *
+ * @example
+ * ```ts
+ * const imported = getImportsMetadata(AppConfig); // [NotificationsConfig]
+ * ```
+ */
+export function getImportsMetadata(target: unknown): Function[] {
+    return readImportsMetadata(target);
 }
 
 /** Metadata-key constants and helpers shared with `@ndigo/boot`'s binding

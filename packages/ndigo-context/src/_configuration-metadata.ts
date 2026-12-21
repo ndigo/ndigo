@@ -24,6 +24,7 @@ export const { defineProperty, getOwnPropertyDescriptor } = Reflect,
     CONFIG_PROPERTY_SOURCE = 'config:propertySource',
     CONFIG_DEFAULT_VALUE = 'config:defaultValue',
     CONFIG_NESTED = 'config:nested',
+    CONFIG_IMPORTS = 'config:imports',
     CONFIG_ENTRY = 'config:entry';
 
 /**
@@ -36,7 +37,8 @@ export const configurationSpec = classAnnotation<true>(CONFIG_CONSTRUCTOR, { adv
     defaultValueSpec = fieldAnnotation<string>(CONFIG_DEFAULT_VALUE, { advised: false }),
     nestedConfigSpec = fieldAnnotation<true>(CONFIG_NESTED, { advised: false }),
     entrySpec = methodAnnotation<EntryMetadata>(CONFIG_ENTRY, { advised: false }),
-    propertySourceSpec = annotationHandle<JSONObject[]>(CONFIG_PROPERTY_SOURCE, { advised: false });
+    propertySourceSpec = annotationHandle<JSONObject[]>(CONFIG_PROPERTY_SOURCE, { advised: false }),
+    importsSpec = annotationHandle<Function[]>(CONFIG_IMPORTS, { advised: false });
 
 // Metadata getter functions — all reads go through the handles, which
 // accept a class or an instance and resolve inherited declarations.
@@ -47,6 +49,9 @@ export const hasConfigurationMetadata = (target: unknown): boolean => configurat
     hasEntryMetadata = (target: unknown, propertyKey: string | symbol): boolean => entrySpec.has(target, propertyKey),
     getPropertyMetadata = (target: unknown, propertyKey: string | symbol): string | undefined =>
         propertySpec.of(target, propertyKey)?.path,
+    getPropertyDeclaration = (target: unknown, propertyKey: string | symbol): PropertyDeclaration | undefined =>
+        propertySpec.of(target, propertyKey),
     getPropertySourceMetadata = (target: unknown): JSONObject[] => propertySourceSpec.of(target) ?? [],
+    getImportsMetadata = (target: unknown): Function[] => importsSpec.of(target) ?? [],
     getEntryMetadataRecord = (target: unknown, propertyKey: string | symbol): EntryMetadata =>
         entrySpec.of(target, propertyKey) as EntryMetadata;

@@ -68,7 +68,7 @@ function buildCondition(
  *
  * @param name - The parameter name.
  * @param value - The expected value, or omitted for a presence check.
- * @param options - Builder options (negation, case sensitivity).
+ * @param init - Builder options (negation, case sensitivity).
  * @returns The condition expression.
  *
  * @example
@@ -88,7 +88,7 @@ export function queryParamCondition(name: string, value?: string, init?: Conditi
  *
  * @param name - The parameter name.
  * @param value - The expected value, or omitted for a presence check.
- * @param options - Builder options (negation, case sensitivity).
+ * @param init - Builder options (negation, case sensitivity).
  * @returns The condition expression.
  *
  * @example

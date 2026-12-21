@@ -101,7 +101,7 @@ await previous?.destroy?.(); // or close(), whichever the resource implements
 ```
 
 Prefer registering your entry so the default is never created over swapping a
-live one. This differs from `refresh`, which *does* destroy the old instance of
+live one. This differs from `refresh`, which _does_ destroy the old instance of
 a refresh-scoped entry before recreating it (§7).
 
 ## 3. Scopes

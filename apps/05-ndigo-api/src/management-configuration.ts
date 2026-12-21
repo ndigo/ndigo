@@ -7,6 +7,7 @@
  * behind the `accessGuard` + boundary-firewall posture.
  */
 import { ManagementAutoConfiguration } from '@ndigo/management';
+import { MultipartLimitsConfig } from '@ndigo/platform-node';
 import { ServerConfig, SecretsConfig } from './server-config';
 
 /**
@@ -20,7 +21,7 @@ export class ManagementConfiguration extends ManagementAutoConfiguration {
     constructor() {
         super({
             exposure: { include: ['*'] },
-            configurationClasses: [ServerConfig, SecretsConfig],
+            configurationClasses: [ServerConfig, SecretsConfig, MultipartLimitsConfig],
         });
     }
 }

@@ -38,8 +38,7 @@
   },
   "devDependencies": {
     "@types/busboy": "^1.5.5",
-    "@types/ws": "catalog:",
-    "zod": "catalog:"
+    "@types/ws": "catalog:"
   },
   "sideEffects": false,
   "dependencies": {
@@ -66,7 +65,8 @@
     "@tsmetadata/polyfill": "catalog:",
     "busboy": "^1.6.0",
     "helmet": "^8.3.0",
-    "ws": "catalog:"
+    "ws": "catalog:",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "swagger-ui-dist": "5.34.1"

@@ -116,7 +116,7 @@ subdomain is trusted. Dropping `Secure`/`Path=/` (or adding a `Domain`)
 while keeping the prefix makes browsers reject the cookie, so mutating
 requests fail closed. Pair the interceptor with
 `NodeSessionRouteHandlerInterceptor` and `AuthRouteGuard` for cookie-authenticated
-routes; see the [authentication guide](../../docs/guides/authentication-and-sessions.md#6-csrf-on-auth-mutations).
+routes; see the [authentication guide](../../docs/guides/authentication-and-sessions.md#8-csrf-on-auth-mutations).
 
 ### Controller Example
 

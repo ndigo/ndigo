@@ -12,7 +12,7 @@ import { DEFAULT_FETCH_TIMEOUT_MS, DEFAULT_MAX_RESPONSE_BYTES } from './_oidc-co
  * `client_secret` to an arbitrary URL). `init` adds method/body/headers on
  * top of those invariants.
  *
- * @param config - The adapter configuration (timeouts and size cap).
+ * @param init - The adapter configuration (timeouts and size cap).
  * @param url - The trusted endpoint URL.
  * @param label - The diagnostic label prefixed to failures.
  * @param init - Extra request options.

@@ -226,7 +226,7 @@ export class ApplicationBuilder {
      * called with remote specifiers, so a config document cannot start code.
      *
      * @param url - URL pointing to a JSON or TOON configuration file.
-     * @param options - Decode options: an explicit `format`, a TOON decoder
+     * @param init - Decode options: an explicit `format`, a TOON decoder
      *   seam, and the static source catalog.
      * @returns A promise resolving to the configured builder.
      *

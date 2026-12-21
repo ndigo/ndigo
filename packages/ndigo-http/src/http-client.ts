@@ -69,7 +69,7 @@ export class HTTP {
      * For dependency injection scenarios (e.g., with ApplicationContext),
      * use the constructor directly.
      *
-     * @param config - Configuration options for the HTTP client
+     * @param init - Configuration options for the HTTP client
      *   - `baseURL` - Base URL for resolving relative URLs
      *   - `params` - Default query parameters to include in all requests
      *   - `interceptors` - Optional HTTP interceptors

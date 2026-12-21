@@ -62,7 +62,7 @@ export interface FormattingService {
 /**
  * Creates a {@link FormattingService} with shared locale/time-zone defaults.
  *
- * @param options - The service-wide defaults.
+ * @param init - The service-wide defaults.
  * @returns A configured formatting service.
  * @throws When a formatter is created without a locale
  * from either the service defaults or the per-formatter options.

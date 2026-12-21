@@ -135,7 +135,7 @@ export interface WebApplication {
  * ```
  *
  * @param sources - Application source classes (configurations, controllers, …).
- * @param options - Preset options; every implicit action has an opt-out.
+ * @param init - Preset options; every implicit action has an opt-out.
  * @returns The booted application.
  */
 export async function createWebApplication(

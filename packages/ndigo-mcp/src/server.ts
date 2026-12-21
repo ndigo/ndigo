@@ -53,7 +53,7 @@ export interface MCPServerInit {
  * Creates an MCP server over a tool registry.
  *
  * @param registry - The projected tools.
- * @param options - Identity and the optional inspect manifest.
+ * @param init - Identity and the optional inspect manifest.
  * @returns A server ready to connect to a transport.
  *
  * @example
@@ -152,7 +152,7 @@ export function createMcpServer(registry: MCPToolRegistry, init: MCPServerInit =
  * Starts a server on stdin/stdout. Stdout is reserved for JSON-RPC.
  *
  * @param registry - The projected tools.
- * @param options - Identity and the optional inspect manifest.
+ * @param init - Identity and the optional inspect manifest.
  * @returns A promise that resolves once the transport is connected.
  *
  * @example

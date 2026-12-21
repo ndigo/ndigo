@@ -28,10 +28,10 @@ export interface FormatOptions {
  *
  * @example
  * ```ts
- * const options: DateTimeFormatterOptions = { locale: 'en-US', timeZone: 'UTC', dateStyle: 'medium' };
+ * const options: DateTimeFormatterInit = { locale: 'en-US', timeZone: 'UTC', dateStyle: 'medium' };
  * ```
  */
-export interface DateTimeFormatterOptions extends FormatOptions {
+export interface DateTimeFormatterInit extends FormatOptions {
     /**
      * Predefined date presentation style.
      */
@@ -47,10 +47,10 @@ export interface DateTimeFormatterOptions extends FormatOptions {
  *
  * @example
  * ```ts
- * const options: NumberFormatterOptions = { locale: 'de-DE', style: 'currency', currency: 'EUR' };
+ * const options: NumberFormatterInit = { locale: 'de-DE', style: 'currency', currency: 'EUR' };
  * ```
  */
-export interface NumberFormatterOptions extends FormatOptions {
+export interface NumberFormatterInit extends FormatOptions {
     /**
      * Number presentation style.
      */
@@ -82,10 +82,10 @@ export interface NumberFormatterOptions extends FormatOptions {
  *
  * @example
  * ```ts
- * const options: RelativeTimeFormatterOptions = { locale: 'en', numeric: 'always' };
+ * const options: RelativeTimeFormatterInit = { locale: 'en', numeric: 'always' };
  * ```
  */
-export interface RelativeTimeFormatterOptions extends FormatOptions {
+export interface RelativeTimeFormatterInit extends FormatOptions {
     /**
      * `auto` allows strings like "yesterday" where the language supports them.
      */
@@ -101,10 +101,10 @@ export interface RelativeTimeFormatterOptions extends FormatOptions {
  *
  * @example
  * ```ts
- * const options: ListFormatterOptions = { locale: 'en', type: 'conjunction' };
+ * const options: ListFormatterInit = { locale: 'en', type: 'conjunction' };
  * ```
  */
-export interface ListFormatterOptions extends FormatOptions {
+export interface ListFormatterInit extends FormatOptions {
     /**
      * List semantics: conjunction (and), disjunction (or), or unit.
      */
@@ -160,7 +160,7 @@ export interface DefaultableFormatOptions {
  * const options: DateTimeFormatOptions = { locale: 'en-US', timeZone: 'UTC', dateStyle: 'medium' };
  * ```
  */
-export type DateTimeFormatOptions = Omit<DateTimeFormatterOptions, keyof DefaultableFormatOptions> &
+export type DateTimeFormatOptions = Omit<DateTimeFormatterInit, keyof DefaultableFormatOptions> &
     DefaultableFormatOptions;
 
 /**
@@ -171,8 +171,7 @@ export type DateTimeFormatOptions = Omit<DateTimeFormatterOptions, keyof Default
  * const options: NumberFormatOptions = { locale: 'de-DE', style: 'currency', currency: 'EUR' };
  * ```
  */
-export type NumberFormatOptions = Omit<NumberFormatterOptions, keyof DefaultableFormatOptions> &
-    DefaultableFormatOptions;
+export type NumberFormatOptions = Omit<NumberFormatterInit, keyof DefaultableFormatOptions> & DefaultableFormatOptions;
 
 /**
  * `RelativeTimeFormatter` options with optional shared fields (service-style).
@@ -182,7 +181,7 @@ export type NumberFormatOptions = Omit<NumberFormatterOptions, keyof Defaultable
  * const options: RelativeTimeFormatOptions = { locale: 'en', numeric: 'always' };
  * ```
  */
-export type RelativeTimeFormatOptions = Omit<RelativeTimeFormatterOptions, keyof DefaultableFormatOptions> &
+export type RelativeTimeFormatOptions = Omit<RelativeTimeFormatterInit, keyof DefaultableFormatOptions> &
     DefaultableFormatOptions;
 
 /**
@@ -193,4 +192,4 @@ export type RelativeTimeFormatOptions = Omit<RelativeTimeFormatterOptions, keyof
  * const options: ListFormatOptions = { locale: 'en', type: 'conjunction' };
  * ```
  */
-export type ListFormatOptions = Omit<ListFormatterOptions, keyof DefaultableFormatOptions> & DefaultableFormatOptions;
+export type ListFormatOptions = Omit<ListFormatterInit, keyof DefaultableFormatOptions> & DefaultableFormatOptions;

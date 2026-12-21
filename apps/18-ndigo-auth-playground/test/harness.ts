@@ -20,7 +20,7 @@ import { ApplicationBuilder } from '@ndigo/boot';
 import { ManagementAutoConfiguration } from '@ndigo/management';
 import { HTTP_SERVER, NodeAutoConfiguration } from '@ndigo/platform-node';
 import { bootNodeApp, MockHTTP, type NdigoTestApp } from '@ndigo/test';
-import { SESSION_DB_URL_ENV, type PlaygroundConfig } from '../src/config';
+import { SESSION_DB_URL_ENV, type PlaygroundInit } from '../src/config';
 import { applyAuthPipeline } from '../src/http-pipeline';
 import { startEmbeddedIssuer, type EmbeddedIssuer } from '../src/oidc-issuer';
 import { PlaygroundConfiguration } from '../src/playground-configuration';
@@ -47,7 +47,7 @@ export interface MockHarness {
     readonly app: NdigoTestApp;
     readonly http: MockHTTP;
     readonly runtime: PlaygroundRuntime;
-    readonly config: PlaygroundConfig;
+    readonly config: PlaygroundInit;
     close(): void;
 }
 
@@ -56,7 +56,7 @@ export interface ServerHarness {
     readonly port: number;
     readonly baseUrl: string;
     readonly runtime: PlaygroundRuntime;
-    readonly config: PlaygroundConfig;
+    readonly config: PlaygroundInit;
     readonly issuer: EmbeddedIssuer | null;
     close(): Promise<void>;
 }

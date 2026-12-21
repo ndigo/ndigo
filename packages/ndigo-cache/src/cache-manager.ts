@@ -1,7 +1,7 @@
 /**
  * Named-cache registry and its in-memory implementation.
  */
-import { Cache, CacheOptions, MemoryCache } from './cache';
+import { Cache, CacheInit, MemoryCache } from './cache';
 import { resolveCacheName } from './cache-name';
 import { Constructable } from '@ndigo/core';
 import { ContextToken, Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
@@ -57,14 +57,14 @@ export interface CacheManager {
  *
  * @example
  * ```ts
- * const options: CacheManagerOptions = { maxSize: 128 };
+ * const options: CacheManagerInit = { maxSize: 128 };
  * ```
  */
-export interface CacheManagerOptions {
+export interface CacheManagerInit {
     /**
-     * Defaults applied to every auto-created cache (see {@link CacheOptions}).
+     * Defaults applied to every auto-created cache (see {@link CacheInit}).
      */
-    defaults?: CacheOptions;
+    defaults?: CacheInit;
 }
 
 /**
@@ -102,12 +102,12 @@ export class MemoryCacheManager implements CacheManager {
     }
 
     readonly #caches: Map<string, Cache<unknown>> = new Map();
-    readonly #defaults: CacheOptions;
+    readonly #defaults: CacheInit;
 
     /**
      * Creates a manager with the given defaults.
      *
-     * @param options - Manager options (see {@link CacheManagerOptions}).
+     * @param init - Manager options (see {@link CacheManagerInit}).
      *
      * @example
      * ```ts
@@ -116,8 +116,8 @@ export class MemoryCacheManager implements CacheManager {
      * await cache.set('u:1', 'alice');
      * ```
      */
-    constructor(options: CacheManagerOptions = {}) {
-        this.#defaults = options.defaults ?? {};
+    constructor(init: CacheManagerInit = {}) {
+        this.#defaults = init.defaults ?? {};
     }
 
     /**

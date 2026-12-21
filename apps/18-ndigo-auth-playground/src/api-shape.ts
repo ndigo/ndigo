@@ -9,7 +9,7 @@
  */
 import { SESSION_COOKIE } from '@ndigo/platform-node';
 import type { Principal } from '@ndigo/auth-core';
-import { PLAIN_HTTP_SESSION_COOKIE, type PlaygroundConfig } from './config';
+import { PLAIN_HTTP_SESSION_COOKIE, type PlaygroundInit } from './config';
 
 /** Mode identifiers, as they appear in every response body. */
 export const MODES = {
@@ -61,7 +61,7 @@ export interface CookieView {
  * @param config - The resolved configuration.
  * @returns The cookie attributes.
  */
-export function cookieView(config: PlaygroundConfig): CookieView {
+export function cookieView(config: PlaygroundInit): CookieView {
     return {
         name: config.cookieName,
         httpOnly: true,
@@ -88,7 +88,7 @@ export interface SessionView {
  * @param session - The store's token, plus its effective expiry when known.
  * @returns The JSON view.
  */
-export function sessionView(config: PlaygroundConfig, session: { token: string; expiresAt?: number }): SessionView {
+export function sessionView(config: PlaygroundInit, session: { token: string; expiresAt?: number }): SessionView {
     return { id: session.token, expiresAt: session.expiresAt, cookie: cookieView(config) };
 }
 

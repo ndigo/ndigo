@@ -9,10 +9,10 @@ import { AuthSession } from '@ndigo/auth-core';
  *
  * @example
  * ```ts
- * const value = {} as AuthHeaderHTTPInterceptorOptions;
+ * const value = {} as AuthHeaderHTTPInterceptorInit;
  * ```
  */
-export interface AuthHeaderHTTPInterceptorOptions {
+export interface AuthHeaderHTTPInterceptorInit {
     /**
      * Request-URL origins the session token may be attached to.
      * Default `null` — the token is attached to every request on the client,
@@ -70,14 +70,14 @@ export class AuthHeaderHTTPInterceptor implements RequestAwareHTTPInterceptor {
      * Creates the interceptor over an auth session.
      *
      * @param session - The session providing the current auth token.
-     * @param options - Injection scoping (`origins`); see
-     *   {@link AuthHeaderHTTPInterceptorOptions}.
+     * @param init - Injection scoping (`origins`); see
+     *   {@link AuthHeaderHTTPInterceptorInit}.
      */
-    constructor(session: AuthSession, options: AuthHeaderHTTPInterceptorOptions = {}) {
+    constructor(session: AuthSession, init: AuthHeaderHTTPInterceptorInit = {}) {
         this.#session = session;
         // `origins: null` is the documented default ("attach everywhere"), so
         // it must behave like omitting the option, not like an empty allowlist.
-        this.#origins = options.origins === undefined || options.origins === null ? null : new Set(options.origins);
+        this.#origins = init.origins === undefined || init.origins === null ? null : new Set(init.origins);
     }
 
     /**

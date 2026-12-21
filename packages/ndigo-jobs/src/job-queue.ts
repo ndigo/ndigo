@@ -13,10 +13,10 @@ import { JOB_DRIVER } from './context-tokens';
  *
  * @example
  * ```ts
- * const value = {} as JobQueueOptions;
+ * const value = {} as JobQueueInit;
  * ```
  */
-export interface JobQueueOptions {
+export interface JobQueueInit {
     /**
      * The driver jobs are enqueued on. When omitted, the queue resolves the
      * `jobDriver` entry from its application context at first use.
@@ -70,20 +70,20 @@ export class JobQueue {
     /**
      * Creates a queue over a driver or a context-resolved driver.
      *
-     * @param options - Driver (or context resolution) and default attempts.
+     * @param init - Driver (or context resolution) and default attempts.
      */
-    constructor(options: JobQueueOptions = {}) {
-        if (options.driver !== undefined) {
-            if (!likeJobDriver(options.driver)) {
+    constructor(init: JobQueueInit = {}) {
+        if (init.driver !== undefined) {
+            if (!likeJobDriver(init.driver)) {
                 throw new FrameworkError('JobQueue: the provided driver is not a JobDriver');
             }
-            this.#driver = options.driver;
+            this.#driver = init.driver;
         } else {
             this.#driver = null;
         }
-        const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+        const maxAttempts = init.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
         if (!Number.isSafeInteger(maxAttempts) || maxAttempts < 1) {
-            throw new TypeError(`JobQueue: maxAttempts must be a positive integer, got ${String(options.maxAttempts)}`);
+            throw new TypeError(`JobQueue: maxAttempts must be a positive integer, got ${String(init.maxAttempts)}`);
         }
         this.#maxAttempts = maxAttempts;
     }

@@ -37,7 +37,7 @@ import { toFlagEvaluation, type OpenFeatureEvaluationDetails } from '../_mapping
  * const evaluator = new WebOpenFeatureFlagEvaluator({ client });
  * ```
  */
-export interface WebOpenFeatureFlagEvaluatorOptions {
+export interface WebOpenFeatureFlagEvaluatorInit {
     /**
      * An explicit client (e.g. one carrying client-scoped hooks). Defaults
      * to the global client for {@link domain}.
@@ -96,16 +96,16 @@ export class WebOpenFeatureFlagEvaluator implements FlagEvaluator {
     readonly #domain: string | undefined;
 
     /**
-     * @param options - An explicit client, or a domain key resolved against
+     * @param init - An explicit client, or a domain key resolved against
      *   the global web OpenFeature API; omit both for the global default.
      * @throws When both `client` and `domain` are given.
      */
-    constructor(options: WebOpenFeatureFlagEvaluatorOptions = {}) {
-        if (options.client !== undefined && options.domain !== undefined) {
+    constructor(init: WebOpenFeatureFlagEvaluatorInit = {}) {
+        if (init.client !== undefined && init.domain !== undefined) {
             throw new TypeError('WebOpenFeatureFlagEvaluator: pass either "client" or "domain", not both');
         }
-        this.#client = options.client;
-        this.#domain = options.domain;
+        this.#client = init.client;
+        this.#domain = init.domain;
     }
 
     /**

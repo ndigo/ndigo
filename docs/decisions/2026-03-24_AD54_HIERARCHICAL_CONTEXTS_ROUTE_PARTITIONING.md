@@ -42,7 +42,7 @@ make cross-context communication explicitly allowlisted.
   relayed (prevents coupling and event storms).
 - **D-3 — cross-context events use an explicit, allowlisted gateway:**
   `ContextEventGateway` relays only registered source→target pairs;
-  `ContextEventGatewayOptions` adds a `NamespaceRelayValidationStrategy`
+  `ContextEventGatewayInit` adds a `NamespaceRelayValidationStrategy`
   enforcing `site:*`/`<feature>:*` contracts, blocked-relay tracking
   (`blockedRelays`, `hasBlockedRelays`) with optional
   throw-on-invalid (`InvalidRelayError`), and relay metric counters

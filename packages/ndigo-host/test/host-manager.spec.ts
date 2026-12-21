@@ -4,9 +4,9 @@ import { describe, expect, test, vi } from 'vitest';
 import { createShellContext, DefaultSharedDependencyRegistry, SHARED_DEPENDENCY_REGISTRY_TOKEN } from '@ndigo/context';
 import type { ApplicationContext } from '@ndigo/context';
 import { HostManager, HOST_MANAGER_TOKEN } from '../src/host-manager';
-import type { HostManagerOptions } from '../src/host-manager';
+import type { HostManagerInit } from '../src/host-manager';
 
-const createHost = (options: HostManagerOptions = {}) => {
+const createHost = (options: HostManagerInit = {}) => {
     const shellContext = createShellContext({ name: 'site-shell' });
     const host = new HostManager(shellContext, { activationPolicy: 'exclusive', ...options });
     return { host, shellContext };

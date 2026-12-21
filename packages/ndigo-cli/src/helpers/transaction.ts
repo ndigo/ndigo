@@ -38,10 +38,10 @@ export class TransactionError extends Error {
     /**
      * @param message - What failed and why.
      * @param step - The phase that failed.
-     * @param options - The underlying cause, when there is one.
+     * @param init - The underlying cause, when there is one.
      */
-    constructor(message: string, step: 'stage' | 'commit', options?: { cause?: unknown }) {
-        super(message, options);
+    constructor(message: string, step: 'stage' | 'commit', init?: { cause?: unknown }) {
+        super(message, init);
         this.name = 'TransactionError';
         this.step = step;
     }

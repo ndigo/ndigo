@@ -13,6 +13,6 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Public exports
 
-- `AISDKModelOptions` *(type)* — Optional identity overrides. Without them the adapter reads `provider` and `modelId` from the AI SDK model and falls back to `ai-sdk`.
+- `AISDKModelInit` *(type)* — Optional identity overrides. Without them the adapter reads `provider` and `modelId` from the AI SDK model and falls back to `ai-sdk`.
 - `AISDKModel` — Adapts an AI SDK `LanguageModel` to the provider-neutral `AIModel` contract.
 - `aiSdkModel` — Creates an AISDKModel without `new`.

@@ -8,10 +8,10 @@ import { HTTPInit, ResponseAwareHTTPInterceptor, rebuildResponse } from '../http
  *
  * @example
  * ```ts
- * const value = {} as StatusHTTPInterceptorConfig;
+ * const value = {} as StatusHTTPInterceptorInit;
  * ```
  */
-export interface StatusHTTPInterceptorConfig {
+export interface StatusHTTPInterceptorInit {
     /**
      * A mapping of HTTP status codes to application-specific status strings.
      * @example
@@ -61,15 +61,15 @@ export class StatusHTTPInterceptor implements ResponseAwareHTTPInterceptor {
         return 'StatusHTTPInterceptor';
     }
 
-    #config: StatusHTTPInterceptorConfig;
+    #config: StatusHTTPInterceptorInit;
 
     /**
      * Creates a new status interceptor.
      *
-     * @param config - Status interceptor configuration.
+     * @param init - Status interceptor configuration.
      */
-    constructor(config: StatusHTTPInterceptorConfig = {}) {
-        this.#config = config;
+    constructor(init: StatusHTTPInterceptorInit = {}) {
+        this.#config = init;
     }
 
     /**

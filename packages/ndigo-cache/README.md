@@ -148,8 +148,8 @@ be read with `getCachedSpec(target, methodName)`.
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
 [`src/index.ts`](src/index.ts);
 
-- `Cache`, `CacheOptions`, `CacheMiss`, `isCacheMiss`, `MemoryCache`
-- `CacheManager`, `CacheManagerOptions`, `MemoryCacheManager`, `CACHE_MANAGER`
+- `Cache`, `CacheInit`, `CacheMiss`, `isCacheMiss`, `MemoryCache`
+- `CacheManager`, `CacheManagerInit`, `MemoryCacheManager`, `CACHE_MANAGER`
 - `memoize`, `MemoizeOptions`
 - `cached`, `cachedSpec`, `CachedMethodInterceptor`, `CachedSpec`,
   `NormalizedCachedSpec`, `resolveCachedSpec`, `getCachedSpec`,

@@ -67,7 +67,7 @@ interface IncludeState {
  * const engine = new EJSTemplateEngine({ options: { delimiter: '?' } });
  * ```
  */
-export interface EJSTemplateEngineOptions {
+export interface EJSTemplateEngineInit {
     /**
      * EJS render options forwarded to `ejs.render` (delimiter, cache, root,
      * strict, etc.).
@@ -160,10 +160,10 @@ export class EJSTemplateEngine {
         policy: 'lru',
     });
 
-    constructor(options: EJSTemplateEngineOptions = {}) {
+    constructor(init: EJSTemplateEngineInit = {}) {
         // `async: true` is non-negotiable: locale helpers resolve to promises,
         // so `await` must be legal in template bodies.
-        this.#options = { ...options.options, async: true };
+        this.#options = { ...init.options, async: true };
     }
 
     /**

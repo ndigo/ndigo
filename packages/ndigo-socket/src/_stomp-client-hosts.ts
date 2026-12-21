@@ -4,7 +4,7 @@
 import type { Signal } from '@ndigo/signals';
 import type { AsyncReader } from './async-reader.js';
 import type { SocketClient, SocketStatus } from './socket-client-types.js';
-import type { STOMPClientOptions } from './stomp-client-types.js';
+import type { STOMPClientInit } from './stomp-client-types.js';
 import { STOMPProtocolError, type STOMPFrame } from './stomp-frame.js';
 import type { STOMPSubscriptionHost, STOMPSubscriptionRegistry } from './_stomp-client-subscriptions.js';
 import type { STOMPSendHost, STOMPSendTracker } from './_stomp-client-sends.js';
@@ -21,7 +21,7 @@ export interface STOMPClientCore {
     /** The underlying socket. */
     readonly socket: SocketClient;
     /** CONNECT headers and lifecycle policy. */
-    readonly options: STOMPClientOptions;
+    readonly options: STOMPClientInit;
     /** Reactive connected state. */
     readonly connected: Signal<boolean>;
     /** Subscription registry. */
@@ -118,7 +118,7 @@ export function createSTOMPClientHosts(core: STOMPClientCore): STOMPClientHosts 
             onError: (message): void => core.fail(message),
         },
         connectorHost: {
-            get options(): STOMPClientOptions {
+            get options(): STOMPClientInit {
                 return core.options;
             },
             get done(): boolean {

@@ -4,7 +4,7 @@
 import { AbstractPathBasedViewResolver, View } from '@ndigo/view';
 import { MediaTypes } from '@ndigo/core';
 
-import { EJSView, EJSViewOptions } from './ejs-view';
+import { EJSView, EJSViewInit } from './ejs-view';
 
 /**
  * Construction options for {@link EJSViewResolver}. Extends the shared view
@@ -15,7 +15,7 @@ import { EJSView, EJSViewOptions } from './ejs-view';
  * const resolver = new EJSViewResolver({ prefix: 'views/', suffix: '.html' });
  * ```
  */
-export interface EJSViewResolverOptions extends EJSViewOptions {
+export interface EJSViewResolverInit extends EJSViewInit {
     /** Prefix applied before the resolved view name (e.g. `views/`). */
     prefix?: string;
     /** Suffix applied after the resolved view name (e.g. `.html`). */
@@ -35,7 +35,7 @@ export interface EJSViewResolverOptions extends EJSViewOptions {
  *
  * This is the Ndigo equivalent of the classic `InternalResourceViewResolver`: it
  * maps a controller's returned view name to a template on disk. Restrict the
- * names it serves by passing {@link EJSViewResolverOptions.viewNames} (or
+ * names it serves by passing {@link EJSViewResolverInit.viewNames} (or
  * setting {@link EJSViewResolver.viewNames}) to configure an allow-list; when
  * left null every existing template is resolved.
  *
@@ -71,26 +71,26 @@ export class EJSViewResolver extends AbstractPathBasedViewResolver {
         return 'EJSViewResolver';
     }
 
-    readonly #options: EJSViewResolverOptions;
+    readonly #options: EJSViewResolverInit;
 
     /**
      * Creates a new EJS view resolver.
      *
-     * @param options - Engine, resource-loader, and path-framing options shared by resolved views.
+     * @param init - Engine, resource-loader, and path-framing options shared by resolved views.
      */
-    constructor(options: EJSViewResolverOptions = {}) {
+    constructor(init: EJSViewResolverInit = {}) {
         super();
         this.mediaType = MediaTypes.TEXT_HTML?.withCharset('UTF-8') ?? null;
-        if (options.prefix != null) {
-            this.prefix = options.prefix;
+        if (init.prefix != null) {
+            this.prefix = init.prefix;
         }
-        if (options.suffix != null) {
-            this.suffix = options.suffix;
+        if (init.suffix != null) {
+            this.suffix = init.suffix;
         }
-        if (options.viewNames != null) {
-            this.viewNames = options.viewNames;
+        if (init.viewNames != null) {
+            this.viewNames = init.viewNames;
         }
-        this.#options = options;
+        this.#options = init;
     }
 
     /**
@@ -131,7 +131,7 @@ export class EJSViewResolver extends AbstractPathBasedViewResolver {
         return new EJSView(path, {
             engine: this.#options.engine,
             loader: this.#options.loader,
-            // The options type extends EJSViewOptions; dropping `template`
+            // The options type extends EJSViewInit; dropping `template`
             // silently ignored an inline template configured on the resolver.
             ...(this.#options.template === undefined ? {} : { template: this.#options.template }),
         });

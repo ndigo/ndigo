@@ -24,7 +24,7 @@ import { createServer, type Server } from 'node:http';
 import { Provider } from 'oidc-provider';
 import { exportJWK, generateKeyPair } from 'jose';
 import { randomToken } from '@ndigo/util';
-import { FEDERATED_ROLES, type PlaygroundConfig } from './config';
+import { FEDERATED_ROLES, type PlaygroundInit } from './config';
 
 /** `kid` of the issuer's RS256 signing key (advertised through the JWKS). */
 const SIGNING_KEY_ID = 'ndigo-auth-playground-issuer';
@@ -54,7 +54,7 @@ export interface EmbeddedIssuer {
  * @returns The running issuer.
  * @throws When the issuer's port is already in use.
  */
-export async function startEmbeddedIssuer(config: PlaygroundConfig): Promise<EmbeddedIssuer> {
+export async function startEmbeddedIssuer(config: PlaygroundInit): Promise<EmbeddedIssuer> {
     const { privateKey } = await generateKeyPair('RS256', { extractable: true });
     const signingKey = { ...(await exportJWK(privateKey)), use: 'sig', alg: 'RS256', kid: SIGNING_KEY_ID };
 

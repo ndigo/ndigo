@@ -41,7 +41,7 @@ import {
 } from '@ndigo/platform-node';
 import type { Route } from '@ndigo/router';
 import { LOGIN_RATE_LIMIT, PLAIN_HTTP_SESSION_COOKIE, sessionCookieOptions } from './config';
-import type { PlaygroundConfig } from './config';
+import type { PlaygroundInit } from './config';
 import { cookieView, MODES, principalView, sessionView } from './api-shape';
 import type { AuthStack } from './auth-stack';
 
@@ -55,17 +55,17 @@ export const ELEVATED_ROLE = 'admin';
 @requestMapping('/auth')
 export class SessionController {
     readonly #stack: AuthStack;
-    readonly #config: PlaygroundConfig;
+    readonly #config: PlaygroundInit;
     readonly #cookie: SessionCookieOptions;
 
     /**
      * @param stack - The auth stack (credentials adapter + durable session store).
-     * @param config - The resolved configuration (cookie flags).
+     * @param init - The resolved configuration (cookie flags).
      */
-    constructor(stack: AuthStack, config: PlaygroundConfig) {
+    constructor(stack: AuthStack, init: PlaygroundInit) {
         this.#stack = stack;
-        this.#config = config;
-        this.#cookie = sessionCookieOptions(config);
+        this.#config = init;
+        this.#cookie = sessionCookieOptions(init);
     }
 
     /**

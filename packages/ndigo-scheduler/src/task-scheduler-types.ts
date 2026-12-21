@@ -60,10 +60,10 @@ export interface ScheduledTaskDefinition {
  *
  * @example
  * ```ts
- * const options: TaskSchedulerOptions = { clock: () => new Date() };
+ * const options: TaskSchedulerInit = { clock: () => new Date() };
  * ```
  */
-export interface TaskSchedulerOptions {
+export interface TaskSchedulerInit {
     /**
      * Injectable clock; defaults to the system clock. Used for all
      * bookkeeping (next-fire anchors, completion times).

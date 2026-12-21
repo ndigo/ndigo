@@ -170,7 +170,7 @@ directly from the external library.
 | :----------------- | :--------------------- | :------- | :---------------------------------------------------------------------------------------------------------- |
 | `@ndigo/ai-sdk`    | `ai`                   | Adapter  | Takes upstream values at its entry points (`LanguageModel`) and exposes the framework contract (`AIModel`). |
 | `@ndigo/boot`      | `@toon-format/toon`    | Boundary | Decodes TOON through an injectable function; no SDK type escapes.                                           |
-| `@ndigo/view-toon` | `@toon-format/toon`    | Boundary | Encodes TOON; owns `TOONEncodeOptions` and the sanitized `IllegalStateError`.                               |
+| `@ndigo/view-toon` | `@toon-format/toon`    | Boundary | Encodes TOON; owns `TOONEncodeInit` and the sanitized `IllegalStateError`.                                  |
 | `@ndigo/signals`   | `@preact/signals-core` | Facade   | Deliberately re-exports the upstream API; upstream types are the contract.                                  |
 
 **Direct dependencies** — zod, OpenTelemetry, ejs, i18next, OpenFeature, `ws`,

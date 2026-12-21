@@ -95,7 +95,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `FixedLanguageResolver` — Always resolves the configured fallback language.
 - `AcceptHeaderLanguageResolver` — Resolves the primary language from the request's `Accept-Language` header.
 - `MetadataScanner` — Create a new MetadataScanner for a given target.
-- `ModelAndViewOptions` *(type)* — Optional, additive settings for a ModelAndView.
+- `ModelAndViewInit` *(type)* — Optional, additive settings for a ModelAndView.
 - `ModelAndView` — Holds a view plus its optional model data.
 - `NameValueExpression` *(type)* — Describes a parsed name/value expression.
 - `AbstractNameValueExpression` — Base class for parsed name/value expressions.
@@ -184,7 +184,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AbstractThemeResolver` — Base class for theme resolvers with a configurable fallback theme.
 - `FixedThemeResolver` — Resolve a fixed theme regardless of route.
 - `AttributeThemeResolver` — Resolves the theme name stamped on the route by a platform adapter.
-- `SystemThemeResolverOptions` *(type)* — Preference mapping for SystemThemeResolver.
+- `SystemThemeResolverInit` *(type)* — Preference mapping for SystemThemeResolver.
 - `SystemThemeResolver` — Resolves the theme from the operating system's color-scheme preference.
 - `SOCKET_MAPPING_KEY` — Metadata key marking a method as a WebSocket endpoint.
 - `socketMapping` — Marks a method as a WebSocket endpoint at the given path.

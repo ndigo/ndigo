@@ -9,7 +9,7 @@ import { createClient } from '@redis/client';
 import { CacheMiss, type Cache } from '@ndigo/cache';
 import { ContextToken } from '@ndigo/factory';
 import { RedisConnection, type RedisClient } from '../src';
-import { RedisCache, RedisCacheManager, type RedisCacheManagerOptions } from '../src/cache';
+import { RedisCache, RedisCacheManager, type RedisCacheManagerInit } from '../src/cache';
 
 const url = process.env.NDIGO_REDIS_TEST_URL;
 // Live integration lane — intentionally skipped unless NDIGO_REDIS_TEST_URL points at a
@@ -315,7 +315,7 @@ describe('Redis explicit configuration', () => {
                         url: 'redis://127.0.0.1',
                         namespace: 'test',
                         defaults,
-                    } as RedisCacheManagerOptions)
+                    } as RedisCacheManagerInit)
             ).toThrow(TypeError);
         }
     });

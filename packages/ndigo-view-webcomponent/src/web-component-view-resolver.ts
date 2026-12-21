@@ -17,10 +17,10 @@ interface ComponentModule {
  *
  * @example
  * ```ts
- * const value = {} as WebComponentViewResolverOptions;
+ * const value = {} as WebComponentViewResolverInit;
  * ```
  */
-export interface WebComponentViewResolverOptions {
+export interface WebComponentViewResolverInit {
     /**
      * Optional logical-name → component mapping. Values are either a
      * component class (eager; the module is already imported) or a module
@@ -105,12 +105,12 @@ export class WebComponentViewResolver extends AbstractPathBasedViewResolver {
     /**
      * Creates a resolver with an optional component registry.
      *
-     * @param options - Registry + name filter options.
+     * @param init - Registry + name filter options.
      */
-    constructor(options: WebComponentViewResolverOptions = {}) {
+    constructor(init: WebComponentViewResolverInit = {}) {
         super();
-        this.#registry = options.registry ?? {};
-        this.viewNames = options.viewNames ?? null;
+        this.#registry = init.registry ?? {};
+        this.viewNames = init.viewNames ?? null;
     }
 
     /**

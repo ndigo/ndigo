@@ -63,10 +63,10 @@ export interface FeatureMetrics {
  *
  * @example
  * ```ts
- * const options: FeatureMetricAggregatorOptions = { maxFeatures: 100 };
+ * const options: FeatureMetricAggregatorInit = { maxFeatures: 100 };
  * ```
  */
-export interface FeatureMetricAggregatorOptions {
+export interface FeatureMetricAggregatorInit {
     /** Maximum retained duration samples per series. */
     readonly maxDurationSamples?: number;
     /** Maximum tracked features. */
@@ -116,12 +116,12 @@ export class FeatureMetricAggregator {
 
     /**
      * Creates an instance of `FeatureMetricAggregator`.
-     * @param options - Configuration options for the aggregator.
+     * @param init - Configuration options for the aggregator.
      */
-    constructor(options: FeatureMetricAggregatorOptions = {}) {
+    constructor(init: FeatureMetricAggregatorInit = {}) {
         this.#featureMetricsMap = new Map();
-        this.#maxDurationSamples = options.maxDurationSamples ?? 1000;
-        this.#maxFeatures = options.maxFeatures ?? 100;
+        this.#maxDurationSamples = init.maxDurationSamples ?? 1000;
+        this.#maxFeatures = init.maxFeatures ?? 100;
     }
 
     /**

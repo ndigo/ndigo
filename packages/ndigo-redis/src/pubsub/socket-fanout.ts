@@ -16,10 +16,10 @@ import { isError } from '@ndigo/util';
  *
  * @example
  * ```ts
- * const value = {} as RedisSocketFanoutOptions;
+ * const value = {} as RedisSocketFanoutInit;
  * ```
  */
-export interface RedisSocketFanoutOptions {
+export interface RedisSocketFanoutInit {
     /** Borrowed publisher; never subscribed or closed by this adapter. */
     connection: RedisConnection;
     /** Dedicated owned subscriber URL (never reuse a command connection). */
@@ -159,27 +159,27 @@ export class RedisSocketFanout implements SocketFanout, AsyncDestroyable {
     #decodeErrorAt: number | undefined;
 
     /**
-     * @param options - Publisher/subscriber connections, namespace, and limits.
+     * @param init - Publisher/subscriber connections, namespace, and limits.
      *
      * @example
      * ```ts
      * const fanout = new RedisSocketFanout({ connection, namespace: 'app' });
      * ```
      */
-    constructor(options: RedisSocketFanoutOptions) {
-        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(options.namespace)) {
+    constructor(init: RedisSocketFanoutInit) {
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(init.namespace)) {
             throw new TypeError('RedisSocketFanout: namespace must be 1–128 safe ASCII characters');
         }
-        this.#maxBytes = options.maxMessageBytes ?? 1_048_576;
+        this.#maxBytes = init.maxMessageBytes ?? 1_048_576;
         if (!Number.isSafeInteger(this.#maxBytes) || this.#maxBytes <= 0) {
             throw new TypeError('RedisSocketFanout: maxMessageBytes must be a positive integer');
         }
-        this.#publisher = options.connection;
+        this.#publisher = init.connection;
         this.#subscriber = new RedisConnection({
-            url: options.subscriberUrl,
-            ...(options.connectTimeout === undefined ? {} : { connectTimeout: options.connectTimeout }),
+            url: init.subscriberUrl,
+            ...(init.connectTimeout === undefined ? {} : { connectTimeout: init.connectTimeout }),
         });
-        this.#namespace = options.namespace;
+        this.#namespace = init.namespace;
     }
 
     /**

@@ -16,7 +16,7 @@ import { FLAG_EVALUATOR, type FlagEvaluator } from '@ndigo/flags';
 import { createNodeArgumentResolvers } from './configure-argument-resolvers.js';
 import { SecurityHeadersRouteHandlerInterceptor } from './security-headers-interceptor.js';
 import { RateLimitRouteHandlerInterceptor } from './rate-limit-interceptor.js';
-import { CORSRouteHandlerInterceptor, type CORSRouteHandlerInterceptorOptions } from './cors-interceptor.js';
+import { CORSRouteHandlerInterceptor, type CORSRouteHandlerInterceptorInit } from './cors-interceptor.js';
 import { FeatureGateRouteHandlerInterceptor } from './feature-gate-interceptor.js';
 import { EnvironmentFlagEvaluator } from './environment-flag-evaluator.js';
 import { NodeParameterBindingErrorResolver } from './parameter-binding-error-resolver.js';
@@ -94,11 +94,11 @@ export class NodeAutoConfigurationBase extends AsApplicationContextAware(Null) {
      *
      * @returns options for the auto-registered {@link CORSRouteHandlerInterceptor}.
      */
-    corsOptions(): CORSRouteHandlerInterceptorOptions {
+    corsOptions(): CORSRouteHandlerInterceptorInit {
         const raw = this.applicationContext?.environment?.getProperty('cors');
         if (!raw || typeof raw !== 'object') return {};
         const cfg = raw as Record<string, unknown>;
-        const options: CORSRouteHandlerInterceptorOptions = {};
+        const options: CORSRouteHandlerInterceptorInit = {};
         if (Array.isArray(cfg.allowedOrigins)) {
             options.allowedOrigins = cfg.allowedOrigins.map(String);
         }

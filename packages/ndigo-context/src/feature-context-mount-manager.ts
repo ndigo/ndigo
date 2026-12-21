@@ -11,7 +11,7 @@ export type { FeatureMetricRecorder } from '@ndigo/core';
 import { ApplicationContext } from './context';
 import type { SharedDependencyRegistry, DependencyValidationResult } from './shared-dependency-registry';
 import { ContextToken, type Destroyable } from '@ndigo/factory';
-import { ContextEventGateway, ContextEventGatewayOptions, ContextEventRelay } from './event-gateway';
+import { ContextEventGateway, ContextEventGatewayInit, ContextEventRelay } from './event-gateway';
 import {
     createFeatureContext,
     FeatureContextComposition,
@@ -87,10 +87,10 @@ export interface FeatureRegistrationOptions extends FeatureContextOptions {
  *
  * @example
  * ```ts
- * const options: FeatureContextMountManagerOptions = { metricRecorder };
+ * const options: FeatureContextMountManagerInit = { metricRecorder };
  * ```
  */
-export interface FeatureContextMountManagerOptions {
+export interface FeatureContextMountManagerInit {
     /** Optional metric recorder. */
     metricRecorder?: FeatureMetricRecorder;
 }
@@ -113,7 +113,7 @@ const createGateway = (
     context: ApplicationContext,
     relayTarget: ApplicationContext,
     relays: ContextEventRelay[] = [],
-    gatewayOptions?: ContextEventGatewayOptions
+    gatewayOptions?: ContextEventGatewayInit
 ): ContextEventGateway | undefined => {
     if (!relays.length) {
         return undefined;
@@ -158,8 +158,8 @@ export class FeatureContextMountManager implements Destroyable {
     #parent: ApplicationContext;
     #registrations: Map<string, FeatureRegistrationState>;
 
-    constructor(parent: ApplicationContext, options: FeatureContextMountManagerOptions = {}) {
-        this.#metricRecorder = options.metricRecorder;
+    constructor(parent: ApplicationContext, init: FeatureContextMountManagerInit = {}) {
+        this.#metricRecorder = init.metricRecorder;
         this.#parent = parent;
         this.#registrations = new Map();
     }

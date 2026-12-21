@@ -31,7 +31,7 @@ import {
     DEFAULT_AUTHENTICATE_TIMEOUT_MS,
     DEFAULT_MAX_CONNECTIONS,
     normalizeOrigin,
-    type NodeHTTPServerAdapterOptions,
+    type NodeHTTPServerAdapterInit,
 } from './node-http-server-adapter-options.js';
 import type { MultipartLimits } from './parse-multipart';
 import type { NodeDispatcher } from './node-dispatcher';
@@ -39,7 +39,7 @@ import type { HTTPServerAdapter, TLSServerOptions } from './http-server';
 import { type ResolvedHTTPRequestLimits, resolveHTTPRequestLimits } from './http-request-limits';
 
 export { THEME_COOKIE_NAME } from './node-http-server-adapter-options.js';
-export type { NodeHTTPServerAdapterOptions, SocketRequestAuthenticator } from './node-http-server-adapter-options.js';
+export type { NodeHTTPServerAdapterInit, SocketRequestAuthenticator } from './node-http-server-adapter-options.js';
 
 /**
  * Default HTTP server adapter using raw `node:http`.
@@ -76,7 +76,7 @@ export class NodeHTTPServerAdapter implements HTTPServerAdapter {
     readonly #multipartLimits: Partial<MultipartLimits> | undefined;
     /** Normalized allowed WebSocket origins, or `null` when unconstrained. */
     readonly #allowedWebSocketOrigins: Record<string, true> | null;
-    readonly #authenticate: NodeHTTPServerAdapterOptions['authenticate'];
+    readonly #authenticate: NodeHTTPServerAdapterInit['authenticate'];
     /**
      * Admitted upgrades, from the `connection` event until the socket
      * closes — the `maxConnections` ledger. Includes sockets still
@@ -120,33 +120,33 @@ export class NodeHTTPServerAdapter implements HTTPServerAdapter {
      * Creates the adapter.
      *
      * @param dispatcher - The dispatcher to invoke for each incoming request.
-     * @param options - Optional request limits and timeouts.
+     * @param init - Optional request limits and timeouts.
      */
-    constructor(dispatcher: NodeDispatcher, options: NodeHTTPServerAdapterOptions = {}) {
+    constructor(dispatcher: NodeDispatcher, init: NodeHTTPServerAdapterInit = {}) {
         this.#dispatcher = dispatcher;
-        this.#limits = resolveHTTPRequestLimits(options.limits);
-        this.#multipartLimits = options.multipart;
-        this.#socketLimits = resolveSocketLimits(options.socketLimits);
-        this.#authenticate = options.authenticate ?? undefined;
-        this.#tls = options.tls ?? null;
-        const maxConnections = options.maxConnections ?? DEFAULT_MAX_CONNECTIONS;
+        this.#limits = resolveHTTPRequestLimits(init.limits);
+        this.#multipartLimits = init.multipart;
+        this.#socketLimits = resolveSocketLimits(init.socketLimits);
+        this.#authenticate = init.authenticate ?? undefined;
+        this.#tls = init.tls ?? null;
+        const maxConnections = init.maxConnections ?? DEFAULT_MAX_CONNECTIONS;
         if (maxConnections !== Number.POSITIVE_INFINITY && (!Number.isInteger(maxConnections) || maxConnections <= 0)) {
             throw new RangeError(
                 `NodeHTTPServerAdapter maxConnections must be a positive integer or Infinity, received ${String(maxConnections)}`
             );
         }
         this.#maxConnections = maxConnections;
-        const authenticateTimeoutMs = options.authenticateTimeoutMs ?? DEFAULT_AUTHENTICATE_TIMEOUT_MS;
+        const authenticateTimeoutMs = init.authenticateTimeoutMs ?? DEFAULT_AUTHENTICATE_TIMEOUT_MS;
         if (!Number.isInteger(authenticateTimeoutMs) || authenticateTimeoutMs <= 0) {
             throw new RangeError(
                 `NodeHTTPServerAdapter authenticateTimeoutMs must be a positive integer (ms), received ${String(authenticateTimeoutMs)}`
             );
         }
         this.#authenticateTimeoutMs = authenticateTimeoutMs;
-        this.#trustedProxies = new TrustedProxySet(options.trustedProxies);
-        this.#socketRegistry = options.socketRegistry ?? new NodeSocketSessionRegistry();
+        this.#trustedProxies = new TrustedProxySet(init.trustedProxies);
+        this.#socketRegistry = init.socketRegistry ?? new NodeSocketSessionRegistry();
         const origins: Record<string, true> = {};
-        for (const entry of options.allowedWebSocketOrigins ?? []) {
+        for (const entry of init.allowedWebSocketOrigins ?? []) {
             const normalized = normalizeOrigin(entry);
             if (normalized === null) {
                 throw new RangeError(
@@ -155,7 +155,7 @@ export class NodeHTTPServerAdapter implements HTTPServerAdapter {
             }
             origins[normalized] = true;
         }
-        this.#allowedWebSocketOrigins = options.allowedWebSocketOrigins === undefined ? null : origins;
+        this.#allowedWebSocketOrigins = init.allowedWebSocketOrigins === undefined ? null : origins;
         this.#socketRoutes = new SocketRouteIndex(this.#dispatcher);
         this.#requests = new NodeHTTPRequestPipeline({
             dispatcher: this.#dispatcher,

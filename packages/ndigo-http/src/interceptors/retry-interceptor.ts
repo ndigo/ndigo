@@ -134,12 +134,12 @@ export class RetryHTTPInterceptor implements ErrorAwareHTTPInterceptor, RequestA
     /**
      * Creates a new retry interceptor.
      *
-     * @param config - Retry configuration.  All fields are optional and
+     * @param init - Retry configuration.  All fields are optional and
      *   default to the most conservative behaviour (zero retries, idempotent
      *   methods, retryable statuses only).
      */
-    constructor(config: RetryInit = {}) {
-        this.#config = config;
+    constructor(init: RetryInit = {}) {
+        this.#config = init;
     }
 
     /**

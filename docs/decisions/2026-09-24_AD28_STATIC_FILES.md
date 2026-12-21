@@ -73,7 +73,7 @@ error writing).
 
 ### D-6 — Handler options with safe defaults
 
-`StaticHandlerOptions { cacheControl?, indexNames?, listDirectories?,
+`StaticHandlerInit { cacheControl?, indexNames?, listDirectories?,
 spaFallback? }`. Defaults: `cacheControl: 'public, max-age=3600'` (`null`
 omits the header), `indexNames: ['index.html']`, listing and SPA fallback
 off — every pre-existing behavior is preserved, and the resolver's original

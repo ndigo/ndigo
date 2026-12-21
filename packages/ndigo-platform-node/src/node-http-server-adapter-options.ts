@@ -62,7 +62,7 @@ export function likeScopePrincipal(value: unknown): value is { hasScope(scope: s
  * carry a `principal` with a `hasRole(role)` method — authentication or
  * authorization failures close the socket with `1008`.
  *
- * {@link NodeHTTPServerAdapterOptions.authenticate} is the direct wiring;
+ * {@link NodeHTTPServerAdapterInit.authenticate} is the direct wiring;
  * `HTTPServer` also resolves an application-context entry named
  * `socketRequestAuthenticator` implementing this interface, so entry-based
  * applications wire identity without constructing the adapter.
@@ -89,10 +89,10 @@ export interface SocketRequestAuthenticator {
  *
  * @example
  * ```ts
- * const value = {} as NodeHTTPServerAdapterOptions;
+ * const value = {} as NodeHTTPServerAdapterInit;
  * ```
  */
-export interface NodeHTTPServerAdapterOptions {
+export interface NodeHTTPServerAdapterInit {
     /** Request pipeline limits/timeouts. Defaults are conservative and safe. */
     limits?: HTTPRequestLimits;
     /**
@@ -128,7 +128,7 @@ export interface NodeHTTPServerAdapterOptions {
      * binding point (e.g. `{ principal }`) REST handlers get via the auth
      * session. Returning `null` rejects the upgrade with `1008` (policy
      * violation). An `async` hook is awaited, up to
-     * {@link NodeHTTPServerAdapterOptions.authenticateTimeoutMs}. Absent,
+     * {@link NodeHTTPServerAdapterInit.authenticateTimeoutMs}. Absent,
      * sockets accept any client (public endpoint posture).
      *
      * This is also where `@authenticated`/`@authorized` socket handlers get
@@ -144,7 +144,7 @@ export interface NodeHTTPServerAdapterOptions {
      */
     maxConnections?: number;
     /**
-     * Milliseconds an {@link NodeHTTPServerAdapterOptions.authenticate}
+     * Milliseconds an {@link NodeHTTPServerAdapterInit.authenticate}
      * hook may take before the socket is closed with `1011` and the
      * session is dropped. The session is deliberately untracked while
      * authentication is in flight, so an identity provider that never

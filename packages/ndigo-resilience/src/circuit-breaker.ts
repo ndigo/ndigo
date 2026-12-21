@@ -112,10 +112,10 @@ interface CircuitCell {
  *
  * @example
  * ```ts
- * const value = {} as CircuitBreakerMethodInterceptorOptions;
+ * const value = {} as CircuitBreakerMethodInterceptorInit;
  * ```
  */
-export interface CircuitBreakerMethodInterceptorOptions {
+export interface CircuitBreakerMethodInterceptorInit {
     /**
      * Time source; defaults to `Date.now`. Inject to drive reset windows
      * deterministically in tests.
@@ -198,8 +198,8 @@ export class CircuitBreakerMethodInterceptor implements MethodInterceptor {
     #cells = new WeakMap<Function, Map<string, CircuitCell>>();
     #now: () => number;
 
-    constructor(options: CircuitBreakerMethodInterceptorOptions = {}) {
-        this.#now = options.now ?? Date.now;
+    constructor(init: CircuitBreakerMethodInterceptorInit = {}) {
+        this.#now = init.now ?? Date.now;
     }
 
     /**

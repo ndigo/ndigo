@@ -2,7 +2,7 @@
  * View targeters that select a destination from the view name.
  */
 import type { ViewTargetSelector } from './selector-view-targeter';
-import { SelectorViewTargeter, type SelectorViewTargeterOptions } from './selector-view-targeter';
+import { SelectorViewTargeter, type SelectorViewTargeterInit } from './selector-view-targeter';
 
 /**
  * Maps a view name to a selector.
@@ -55,9 +55,9 @@ export class NameViewTargeter extends SelectorViewTargeter {
      * Creates a name-driven targeter.
      *
      * @param selectors - A view-name → selector map, or a selector function.
-     * @param options - Mount mode, event map, and document override.
+     * @param init - Mount mode, event map, and document override.
      */
-    constructor(selectors: NameSelectorResolver, options: SelectorViewTargeterOptions = {}) {
+    constructor(selectors: NameSelectorResolver, init: SelectorViewTargeterInit = {}) {
         const select: ViewTargetSelector = (context) => {
             const viewName = context.viewName;
             if (!viewName) {
@@ -66,6 +66,6 @@ export class NameViewTargeter extends SelectorViewTargeter {
             return typeof selectors === 'function' ? selectors(viewName) : (selectors[viewName] ?? null);
         };
 
-        super(select, options);
+        super(select, init);
     }
 }

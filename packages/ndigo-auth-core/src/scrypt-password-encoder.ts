@@ -12,10 +12,10 @@ import { type PasswordEncoder, schemePrefix, UnknownPasswordSchemeError } from '
  *
  * @example
  * ```ts
- * const value = {} as ScryptOptions;
+ * const value = {} as ScryptInit;
  * ```
  */
-export interface ScryptOptions {
+export interface ScryptInit {
     /**
      * scrypt CPU/memory cost exponent: `N = 2 ** ln`. Default `17`
      * (`N = 131072`, ~128 MiB, the OWASP-recommended floor).
@@ -122,20 +122,20 @@ export class ScryptPasswordEncoder implements PasswordEncoder {
     readonly #keyLength: number;
     readonly #saltBytes: number;
 
-    constructor(options: ScryptOptions = {}) {
+    constructor(init: ScryptInit = {}) {
         // The same bounds the parser enforces: a configured value outside them
         // would produce hashes this encoder itself refuses to verify.
-        this.#ln = validateCost(options.ln ?? DEFAULT_LN, 'ln', 1, MAX_LN);
-        this.#r = validateCost(options.r ?? DEFAULT_R, 'r', 1, MAX_R);
-        this.#p = validateCost(options.p ?? DEFAULT_P, 'p', 1, MAX_P);
+        this.#ln = validateCost(init.ln ?? DEFAULT_LN, 'ln', 1, MAX_LN);
+        this.#r = validateCost(init.r ?? DEFAULT_R, 'r', 1, MAX_R);
+        this.#p = validateCost(init.p ?? DEFAULT_P, 'p', 1, MAX_P);
         this.#keyLength = validateCost(
-            options.keyLength ?? DEFAULT_KEY_LENGTH,
+            init.keyLength ?? DEFAULT_KEY_LENGTH,
             'keyLength',
             MIN_KEY_LENGTH,
             MAX_KEY_LENGTH
         );
         this.#saltBytes = validateCost(
-            options.saltBytes ?? DEFAULT_SALT_BYTES,
+            init.saltBytes ?? DEFAULT_SALT_BYTES,
             'saltBytes',
             MIN_SALT_BYTES,
             MAX_SALT_BYTES

@@ -2,7 +2,7 @@
  * OIDC discovery resolution and ID-token verification.
  */
 import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTPayload } from 'jose';
-import { OIDCError, type DiscoveryDocument, type OIDCAdapterConfig } from './oidc-types.js';
+import { OIDCError, type DiscoveryDocument, type OIDCAdapterInit } from './oidc-types.js';
 import { assertTrustedUrl } from './_oidc-helpers.js';
 import { fetchOidcJson } from './_oidc-http.js';
 import { DEFAULT_ALLOWED_ALGORITHMS } from './_oidc-constants.js';
@@ -12,17 +12,17 @@ import { DEFAULT_ALLOWED_ALGORITHMS } from './_oidc-constants.js';
  * configured validator. Verification is mandatory.
  */
 export class OIDCVerifier {
-    readonly #config: OIDCAdapterConfig;
+    readonly #config: OIDCAdapterInit;
     readonly #discoveryUrl: string;
     #discoveryPromise: Promise<DiscoveryDocument> | null = null;
     #jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
     /**
-     * @param config - The adapter configuration.
+     * @param init - The adapter configuration.
      */
-    constructor(config: OIDCAdapterConfig) {
-        this.#config = config;
-        this.#discoveryUrl = `${config.issuer.replace(/\/$/, '')}/.well-known/openid-configuration`;
+    constructor(init: OIDCAdapterInit) {
+        this.#config = init;
+        this.#discoveryUrl = `${init.issuer.replace(/\/$/, '')}/.well-known/openid-configuration`;
     }
 
     /** The required audience for ID tokens (`audience` or `clientId`). */

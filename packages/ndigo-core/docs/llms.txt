@@ -12,7 +12,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `MediaTypes`
 - `RingBuffer` — A fixed-capacity ring buffer implementing `ArrayLike` and `Iterable`.
 - `Deque` — A dynamic double-ended queue with O(1) amortized push/pop on both ends.
-- `BoundedCacheOptions` *(type)* — Options for BoundedCache.
+- `BoundedCacheInit` *(type)* — Options for BoundedCache.
 - `BoundedCache` — A bounded cache with configurable eviction policy (`'lru'` or `'fifo'`).
 - `comparison` *(type)* — A function that compares two values for order. Returns a negative integer, zero, or a positive integer as the first argument is less than, equal to, or greater…
 - `predicate` *(type)* — A function that evaluates a condition between two values, returning a boolean.
@@ -44,7 +44,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AsSerializableError` — A mixin that adds serialization capabilities to an Error class, allowing it to be converted to a JSON object.
 - `ErrorDisposition` *(type)* — Whose fault the failure is and how loudly it should be logged.
 - `ProblemStatus` *(type)* — The minimal status shape an error carries. `ResponseStatus` satisfies it structurally; the reason phrase is optional so the kernel does not depend on `@ndigo/h…
-- `NdigoErrorOptions` *(type)* — Options accepted by `ApplicationError` and `FrameworkError`.
+- `NdigoErrorInit` *(type)* — Options accepted by `ApplicationError` and `FrameworkError`.
 - `ClientProblem` *(type)* — A thrown value that carries the client-error rendering contract.
 - `likeClientProblem` — Structural check for a client error. Never uses `instanceof`: the contract is the shape, so it survives duplicate package copies and serialized errors.
 - `ApplicationError` — Represents a general application-level error.
@@ -134,10 +134,10 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `FormattingService` *(type)* — A registry-style factory producing configured formatters.
 - `createFormattingService` — Creates a FormattingService with shared locale/time-zone defaults.
 - `FormatOptions` *(type)* — Shared formatting options. The locale is always explicit; the time zone is always explicit for date/time formatting so server-rendered output can be pinned and…
-- `DateTimeFormatterOptions` *(type)* — Options for `DateTimeFormatter`.
-- `NumberFormatterOptions` *(type)* — Options for `NumberFormatter`.
-- `RelativeTimeFormatterOptions` *(type)* — Options for `RelativeTimeFormatter`.
-- `ListFormatterOptions` *(type)* — Options for `ListFormatter`.
+- `DateTimeFormatterInit` *(type)* — Options for `DateTimeFormatter`.
+- `NumberFormatterInit` *(type)* — Options for `NumberFormatter`.
+- `RelativeTimeFormatterInit` *(type)* — Options for `RelativeTimeFormatter`.
+- `ListFormatterInit` *(type)* — Options for `ListFormatter`.
 - `FormattingServiceOptions` *(type)* — Options for `createFormattingService`.
 - `DefaultableFormatOptions` *(type)* — Formatter options with all shared fields optional — used by `FormattingService` where service-wide defaults fill the gaps.
 - `DateTimeFormatOptions` *(type)* — `DateTimeFormatter` options with optional shared fields (service-style).

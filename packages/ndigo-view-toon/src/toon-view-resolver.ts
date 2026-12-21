@@ -7,7 +7,7 @@
  * wants the extension, a `'toon'` entry in its own path-extension map.
  */
 import { TOONView } from './toon-view';
-import type { TOONEncodeOptions } from './toon-encode';
+import type { TOONEncodeInit } from './toon-encode';
 import type { ViewResolver } from '@ndigo/view';
 
 /**
@@ -25,7 +25,7 @@ import type { ViewResolver } from '@ndigo/view';
  * // Accept: text/toon → TOONView; an unopinionated client gets JSON.
  * ```
  */
-export function toonViewResolver(viewName = 'toon', options: TOONEncodeOptions = {}): ViewResolver {
+export function toonViewResolver(viewName = 'toon', options: TOONEncodeInit = {}): ViewResolver {
     return {
         resolveViewName: async (name: string) => (name === viewName ? new TOONView(options) : null),
     };

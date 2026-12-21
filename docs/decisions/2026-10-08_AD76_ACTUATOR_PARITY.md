@@ -115,7 +115,7 @@ and `health.groups.<name>.include`. The schema `management` section flips
 from `x-ndigo-read-from-config: false` to a cited read path (the HI-5
 reachability spec gains the keys); leftover constructor options
 (`redactHealthErrors`, `accessGuard`, `configurationClasses`) keep the
-annotation. Programmatic `ManagementAutoConfigurationOptions.exposure`
+annotation. Programmatic `ManagementAutoConfigurationInit.exposure`
 takes precedence over the read values (code intent wins over files).
 _Amendment (2026-10-08, implementation): no `@configurationProperties`
 decorator — the decorator lives in `@ndigo/boot`, and no package depends on

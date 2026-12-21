@@ -29,10 +29,10 @@ export type ConfigFileFormat = 'auto' | 'json' | 'toon';
  *
  * @example
  * ```ts
- * const value = {} as ConfigFileLoaderOptions;
+ * const value = {} as ConfigFileLoaderInit;
  * ```
  */
-export interface ConfigFileLoaderOptions {
+export interface ConfigFileLoaderInit {
     /**
      * The file reader seam. `null` (the default) disables file loading — used
      * by browser environments and specs.
@@ -179,13 +179,12 @@ export class StandardConfigFileLoader {
     #format: ConfigFileFormat;
     #decodeToon: ((content: string) => JSONObject | Promise<JSONObject>) | null;
 
-    constructor(options: ConfigFileLoaderOptions = {}) {
-        this.#reader = options.reader ?? null;
-        this.#locations =
-            options.locations ?? (getEnv('NDIGO_CONFIG_LOCATION') || DEFAULT_LOCATIONS.join(',')).split(',');
-        this.#baseName = options.baseName ?? 'application';
-        this.#format = options.format ?? 'auto';
-        this.#decodeToon = options.decodeToon ?? null;
+    constructor(init: ConfigFileLoaderInit = {}) {
+        this.#reader = init.reader ?? null;
+        this.#locations = init.locations ?? (getEnv('NDIGO_CONFIG_LOCATION') || DEFAULT_LOCATIONS.join(',')).split(',');
+        this.#baseName = init.baseName ?? 'application';
+        this.#format = init.format ?? 'auto';
+        this.#decodeToon = init.decodeToon ?? null;
     }
 
     /**

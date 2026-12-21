@@ -26,11 +26,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `counted` — Declares that a method increments a counter on every call.
 - `CounterRateSnapshot` *(type)* — Represents a snapshot of a counter's rate per second for a specific feature.
 - `CounterRateAlert` *(type)* — Represents an alert triggered when a counter's rate per second exceeds a defined threshold.
-- `CounterRateResolverOptions` *(type)* — Options for configuring the `CounterRateResolver`.
+- `CounterRateResolverInit` *(type)* — Options for configuring the `CounterRateResolver`.
 - `CounterRateResolver` — Resolves and monitors the rate of change for various counters across different features.
 - `DurationSummary` *(type)* — Represents a statistical summary of recorded durations.
 - `FeatureMetrics` *(type)* — Represents a collection of metrics for a specific feature.
-- `FeatureMetricAggregatorOptions` *(type)* — Options for configuring the `FeatureMetricAggregator`.
+- `FeatureMetricAggregatorInit` *(type)* — Options for configuring the `FeatureMetricAggregator`.
 - `FeatureMetricAggregator` — Aggregates and manages various metrics (counters, gauges, durations) for different features.
 - `FeatureMetricAggregatorProvider` — The aggregator as a MetricSnapshotProvider: projects the tracked features into the snapshot model the `/metrics` endpoint serves. Installed by `ManagementAutoC…
 - `FeatureMetricAggregatorAware` *(type)* — Marks an object that can receive a FeatureMetricAggregator.

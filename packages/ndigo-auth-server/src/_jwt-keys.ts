@@ -12,7 +12,7 @@ import {
 } from 'jose';
 import { assertHttpsUrl } from '@ndigo/auth-core';
 import { FrameworkError } from '@ndigo/core';
-import { JWTTokenError, type JWTAdapterConfig } from './jwt-adapter-types.js';
+import { JWTTokenError, type JWTAdapterInit } from './jwt-adapter-types.js';
 
 /** Minimum HMAC secret size in UTF-8 bytes (256 bits, matching SHA-256's block security). */
 const MIN_HMAC_SECRET_BYTES = 32;
@@ -24,24 +24,24 @@ const MIN_HMAC_SECRET_BYTES = 32;
  * created once in the constructor and rotates through jose's cache.
  */
 export class JWTKeyResolver {
-    readonly #config: JWTAdapterConfig;
+    readonly #config: JWTAdapterInit;
     #localJwks: JWTVerifyGetKey | null = null;
     readonly #remoteJwks: JWTVerifyGetKey | null;
 
-    constructor(config: JWTAdapterConfig) {
-        this.#config = config;
-        if (config.algorithm.startsWith('HS')) {
-            if (!config.secret) {
+    constructor(init: JWTAdapterInit) {
+        this.#config = init;
+        if (init.algorithm.startsWith('HS')) {
+            if (!init.secret) {
                 throw new JWTTokenError(
-                    `JWTAdapter: HMAC algorithm "${config.algorithm}" requires "secret" — validation and issuance fail without it`
+                    `JWTAdapter: HMAC algorithm "${init.algorithm}" requires "secret" — validation and issuance fail without it`
                 );
             }
             // HMAC security is bounded by the key's entropy; a short
             // secret is brute-forceable offline from a single signed token.
-            const secretBytes = new TextEncoder().encode(config.secret).length;
+            const secretBytes = new TextEncoder().encode(init.secret).length;
             if (secretBytes < MIN_HMAC_SECRET_BYTES) {
                 throw new JWTTokenError(
-                    `JWTAdapter: HMAC algorithm "${config.algorithm}" requires a "secret" of at least ` +
+                    `JWTAdapter: HMAC algorithm "${init.algorithm}" requires a "secret" of at least ` +
                         `${MIN_HMAC_SECRET_BYTES} bytes (256 bits); got ${secretBytes} bytes`
                 );
             }
@@ -50,9 +50,9 @@ export class JWTKeyResolver {
         // fetching keys over plain HTTP would trust signatures an attacker on
         // the path can forge. The check runs at construction so a
         // misconfiguration fails at startup rather than at first verification.
-        if (config.jwksUrl !== undefined) {
-            assertHttpsUrl(new URL(config.jwksUrl), 'jwksUrl');
-            this.#remoteJwks = createRemoteJWKSet(new URL(config.jwksUrl));
+        if (init.jwksUrl !== undefined) {
+            assertHttpsUrl(new URL(init.jwksUrl), 'jwksUrl');
+            this.#remoteJwks = createRemoteJWKSet(new URL(init.jwksUrl));
         } else {
             this.#remoteJwks = null;
         }

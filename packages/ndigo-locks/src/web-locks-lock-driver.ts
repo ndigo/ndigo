@@ -31,10 +31,10 @@ import type { LockDriver, LockHandle, LockAcquireOptions } from './lock-driver';
  *
  * @example
  * ```ts
- * const options: WebLocksLockDriverOptions = { prefix: 'my-app' };
+ * const options: WebLocksLockDriverInit = { prefix: 'my-app' };
  * ```
  */
-export interface WebLocksLockDriverOptions {
+export interface WebLocksLockDriverInit {
     /**
      * Key prefix separating independent lock namespaces sharing one origin
      * (default `'ndigo'`).
@@ -99,11 +99,11 @@ export class WebLocksLockDriver implements LockDriver {
     #destroyed = false;
 
     /**
-     * @param options - Prefix and lock-manager overrides (see the interface).
+     * @param init - Prefix and lock-manager overrides (see the interface).
      * @throws When the Web Locks API is unavailable and no manager is injected.
      */
-    constructor(options: WebLocksLockDriverOptions = {}) {
-        const manager = options.lockManager ?? (globalThis.navigator as Navigator | undefined)?.locks;
+    constructor(init: WebLocksLockDriverInit = {}) {
+        const manager = init.lockManager ?? (globalThis.navigator as Navigator | undefined)?.locks;
         if (manager === undefined || typeof manager.request !== 'function') {
             throw new FrameworkError(
                 'WebLocksLockDriver: the Web Locks API is unavailable — use it in a browser or Node 26+, ' +
@@ -111,7 +111,7 @@ export class WebLocksLockDriver implements LockDriver {
             );
         }
         this.#locks = manager;
-        this.#prefix = options.prefix ?? 'ndigo';
+        this.#prefix = init.prefix ?? 'ndigo';
     }
 
     /**

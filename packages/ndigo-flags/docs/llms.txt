@@ -20,7 +20,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `PropertyFlagProvider` — The local, zero-config flag provider: `feature.<flag>` properties drive evaluations, read live on every call.
 - `stableBucket` — Maps a flag name and targeting key to a stable bucket in `[0, 1)` by hashing them together (FNV-1a), so percentage rollouts are deterministic per target and in…
 - `FlagPropertyReader` *(type)* — The property reader the provider evaluates against. The environment satisfies this shape structurally (`getProperty(key)`), so the leaf package never depends o…
-- `PropertyFlagProviderOptions` *(type)* — Options for PropertyFlagProvider.
+- `PropertyFlagProviderInit` *(type)* — Options for PropertyFlagProvider.
 - `getWhenFeature` — Reads the feature gate recorded by `@whenFeature`.
 - `whenFeature` — Marks a class or method as gated on a feature flag: the handler is only reachable while the flag evaluates truthy.
 - `WHEN_FEATURE_KEY` — Metadata key for `@whenFeature` — class-level under `WHEN_FEATURE_KEY`, method-level under `${WHEN_FEATURE_KEY}:<methodName>` (method wins).

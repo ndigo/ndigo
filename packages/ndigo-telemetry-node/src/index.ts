@@ -34,7 +34,7 @@ export { HTTPResponseViewTargetInstrumentation } from './instrumentation/http-re
 export { ServerSentEventViewInstrumentation } from './instrumentation/server-sent-event-view/server-sent-event-view';
 export {
     WebSocketServerInstrumentation,
-    type WebSocketServerInstrumentationOptions,
+    type WebSocketServerInstrumentationInit,
 } from './instrumentation/websocket-server/websocket-server';
 export { ContextInstrumentation } from '@ndigo/telemetry';
 export { PrometheusMetricReader } from './metrics/prometheus-metric-reader';

@@ -203,7 +203,7 @@ describe('Node multipart request wiring', () => {
     });
 
     test('Content-Length over the multipart cap rejects 413 before the body is read (SEC-5)', async () => {
-        // The adapter surfaces parser limits via NodeHTTPServerAdapterOptions.multipart.
+        // The adapter surfaces parser limits via NodeHTTPServerAdapterInit.multipart.
         const cap = capturingDispatcher();
         const limited = new NodeHTTPServerAdapter(cap.dispatcher, { multipart: { maxRequestSize: 24 } });
         await limited.listen(0, '127.0.0.1');

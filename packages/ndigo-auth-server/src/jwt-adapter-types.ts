@@ -4,7 +4,7 @@
 import type { AuthResult, UserStore } from '@ndigo/auth-core';
 import { FrameworkError } from '@ndigo/core';
 
-export interface JWTAdapterConfig {
+export interface JWTAdapterInit {
     /** The issuer (iss) claim to validate. */
     issuer: string;
     /** The audience (aud) claim to validate. */

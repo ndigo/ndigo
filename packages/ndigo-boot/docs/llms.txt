@@ -28,7 +28,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ConfigurationPropertiesResult` *(type)* — Result of resolving a configuration properties class against an application context.
 - `resolveConfigurationProperties` — Resolves a `@configurationProperties` class against an application context, binding each `@property` field to its converted value from the environment.
 - `ConfigFileFormat` *(type)* — The config-file format to load. `'auto'` (default) probes `application.json` then `application.toon` per location — JSON wins on collision; the other values re…
-- `ConfigFileLoaderOptions` *(type)* — Options accepted by StandardConfigFileLoader.
+- `ConfigFileLoaderInit` *(type)* — Options accepted by StandardConfigFileLoader.
 - `parseJsonConfig` — Parse a JSON config document and include the file path in any decode error.
 - `mergeConfig` — Recursively merges `override` into `base` (mutates a copy of `base`): objects merge, scalars override, **arrays replace**.
 - `StandardConfigFileLoader` — Loads `application.json` / `application-{profile}.json` (and, when `format` is `'auto'` or `'toon'`, `application.toon` / `application-{profile}.toon` — JSON w…

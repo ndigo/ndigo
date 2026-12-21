@@ -54,7 +54,7 @@ import {
 } from '@ndigo/platform-node';
 import type { Route } from '@ndigo/router';
 import { PLAIN_HTTP_SESSION_COOKIE, sessionCookieOptions } from './config';
-import type { PlaygroundConfig } from './config';
+import type { PlaygroundInit } from './config';
 import { cookieView, MODES, principalView, sessionView } from './api-shape';
 import type { AuthStack } from './auth-stack';
 
@@ -149,7 +149,7 @@ const MAX_TRACKED_REFRESH_SESSIONS = 256;
 @requestMapping('/oidc')
 export class OIDCController {
     readonly #stack: AuthStack;
-    readonly #config: PlaygroundConfig;
+    readonly #config: PlaygroundInit;
     readonly #cookie: SessionCookieOptions;
     readonly #adapter: OIDCAdapter | null;
 
@@ -163,17 +163,17 @@ export class OIDCController {
 
     /**
      * @param stack - The auth stack (the session store the federated login lands in).
-     * @param config - The resolved configuration (issuer, client id, redirect URI).
+     * @param init - The resolved configuration (issuer, client id, redirect URI).
      */
-    constructor(stack: AuthStack, config: PlaygroundConfig) {
+    constructor(stack: AuthStack, init: PlaygroundInit) {
         this.#stack = stack;
-        this.#config = config;
-        this.#cookie = sessionCookieOptions(config);
-        this.#adapter = config.oidc.enabled
+        this.#config = init;
+        this.#cookie = sessionCookieOptions(init);
+        this.#adapter = init.oidc.enabled
             ? new OIDCAdapter({
-                  issuer: config.oidc.issuerUrl,
-                  clientId: config.oidc.clientId,
-                  redirectUri: config.oidc.redirectUri,
+                  issuer: init.oidc.issuerUrl,
+                  clientId: init.oidc.clientId,
+                  redirectUri: init.oidc.redirectUri,
                   // `offline_access` is what makes the provider issue a
                   // refresh token for this client (its default policy requires
                   // both the grant type and the scope), so the callback can

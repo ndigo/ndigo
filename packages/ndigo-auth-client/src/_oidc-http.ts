@@ -2,7 +2,7 @@
  * Hardened JSON fetching for OIDC discovery and token endpoints.
  */
 import { HTTPHeaders } from '@ndigo/http';
-import { OIDCError, type OIDCAdapterConfig } from './oidc-types.js';
+import { OIDCError, type OIDCAdapterInit } from './oidc-types.js';
 import { assertTrustedUrl } from './_oidc-helpers.js';
 import { DEFAULT_FETCH_TIMEOUT_MS, DEFAULT_MAX_RESPONSE_BYTES } from './_oidc-constants.js';
 
@@ -19,7 +19,7 @@ import { DEFAULT_FETCH_TIMEOUT_MS, DEFAULT_MAX_RESPONSE_BYTES } from './_oidc-co
  * @returns The parsed JSON body.
  */
 export async function fetchOidcJson(
-    config: OIDCAdapterConfig,
+    config: OIDCAdapterInit,
     url: URL,
     label: string,
     init: { method?: string; body?: BodyInit; headers?: Record<string, string> } = {}

@@ -25,9 +25,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `resolveJobRequest` — Validates a producer request and resolves its defaults against `now` (`runAt ?? now + delayMs ?? now`, `maxAttempts ?? DEFAULT_MAX_ATTEMPTS`).
 - `serializeJobPayload` — Serializes a job payload to the stored JSON text.
 - `InProcessJobDriver` — Map-backed JobDriver with the full contract semantics — `runAt` ordering, attempts-at-claim, lease expiry reclaimed inside `claim`, and terminal `complete`/`fa…
-- `InProcessJobDriverOptions` *(type)* — Options for InProcessJobDriver.
+- `InProcessJobDriverInit` *(type)* — Options for InProcessJobDriver.
 - `JobQueue` — The producer-facing queue: `enqueue` one job, inspect `size` — nothing else (claiming and completion belong to "job-runner".JobRunner).
-- `JobQueueOptions` *(type)* — Options for JobQueue.
+- `JobQueueInit` *(type)* — Options for JobQueue.
 - `JOB_HANDLER_METADATA_PREFIX`
 - `getJobHandlerMetadata` — Reads the registration recorded by `@jobHandler` for a method.
 - `jobHandler` — Marks a method as the handler for one job type.
@@ -39,7 +39,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `likeJobHandlerRegistry` — Structural type guard for JobHandlerRegistry — the `like*` convention used where an entry or option is verified before use (sibling of "job-driver".likeJobDriv…
 - `RegisteredJobHandler` *(type)* — One registered handler, ready to execute.
 - `JobRunner` — The worker engine: single-flight poll ticks, `concurrency` execution slots, per-execution timeout (cooperative `AbortSignal`), lease heartbeat, exponential-bac…
-- `JobRunnerOptions` *(type)* — Options for JobRunner.
+- `JobRunnerInit` *(type)* — Options for JobRunner.
 - `startJobSpan` — Opens an INTERNAL span for one job execution (`jobs.job.<type>`, attributes `job.id`, `job.type`, `job.attempt`).
 - `JobSpan` *(type)* — One in-flight job-execution span, ended exactly once by the runner.
 - `JobOutboxPublisher` — The canonical publisher: outbox entries become jobs on a JobQueue (`type` → job type, `payload` → job payload) — the transactional side effect of `outbox.appen…
@@ -49,9 +49,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `OutboxPublisher` *(type)* — Publishes one outbox entry. Implementations must be idempotent-friendly: a failed publish is retried after the claim lease expires.
 - `OutboxStore` *(type)* — Durable store for outbox entries.
 - `InProcessOutboxStore` — Map-backed OutboxStore with the full claim/lease semantics but **no transaction to join**: `append` succeeds unconditionally, so it is a test double and develo…
-- `InProcessOutboxStoreOptions` *(type)* — Options for InProcessOutboxStore.
+- `InProcessOutboxStoreInit` *(type)* — Options for InProcessOutboxStore.
 - `OutboxRelay` — The relay half of the transactional outbox: polls OutboxStore.claimPending, publishes through an OutboxPublisher, then `markPublished`. A failed publish leaves…
-- `OutboxRelayOptions` *(type)* — Options for OutboxRelay.
+- `OutboxRelayInit` *(type)* — Options for OutboxRelay.
 - `JOB_DRIVER` — Token for the active JobDriver entry. `NodeAutoConfiguration` registers the in-process default; apps register a durable driver to replace it.
 - `JOB_HANDLER_REGISTRY` — Token for the JobHandlerRegistry entry that scans `@jobHandler` methods and holds the registered handlers.
 - `JOB_QUEUE` — Token for the producer-facing JobQueue entry.

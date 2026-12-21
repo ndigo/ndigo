@@ -3,10 +3,10 @@
  *
  * @example
  * ```ts
- * const value = {} as IndexedDBConfig;
+ * const value = {} as IndexedDBInit;
  * ```
  */
-export interface IndexedDBConfig {
+export interface IndexedDBInit {
     /** Database name. Defaults to `'ndigo-store'`. */
     dbName?: string;
     /** Object store name. Defaults to `'store'`. */
@@ -52,10 +52,10 @@ export class IndexedDBResourceLoader {
     readonly #version: number;
     #dbPromise: Promise<IDBDatabase> | null;
 
-    constructor(config: IndexedDBConfig = {}) {
-        this.#dbName = config.dbName ?? 'ndigo-store';
-        this.#storeName = config.storeName ?? 'store';
-        this.#version = config.version ?? 1;
+    constructor(init: IndexedDBInit = {}) {
+        this.#dbName = init.dbName ?? 'ndigo-store';
+        this.#storeName = init.storeName ?? 'store';
+        this.#version = init.version ?? 1;
         this.#dbPromise = null;
     }
 

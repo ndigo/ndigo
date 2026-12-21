@@ -100,7 +100,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
     /** The fallback provider this configuration installs (and clears). */
     readonly #fallbackMetricSnapshot = new FeatureMetricAggregatorProvider(this.#metricAggregator);
 
-    constructor(options: ManagementAutoConfigurationOptions = {}) {
+    constructor(init: ManagementAutoConfigurationInit = {}) {
         super(); // AsApplicationContextAware mixin base (Null)
         // This configuration's aggregator doubles as the process's fallback
         // metric snapshot source — eager (constructor, not the entry
@@ -111,15 +111,15 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
         // Scoped to the management paths (computed at refresh — the guard
         // rides the shared platform mapping (no per-route interceptors),
         // so it must never deny (or rewrite) non-management routes.
-        this.#accessGuard = options.accessGuard;
-        this.#redactHealthErrors = options.redactHealthErrors ?? true;
-        this.#exposure = options.exposure;
-        this.#prometheusUnitSuffixes = options.prometheusUnitSuffixes;
-        this.#buildInfoPath = options.buildInfoPath ?? 'build-info.json';
+        this.#accessGuard = init.accessGuard;
+        this.#redactHealthErrors = init.redactHealthErrors ?? true;
+        this.#exposure = init.exposure;
+        this.#prometheusUnitSuffixes = init.prometheusUnitSuffixes;
+        this.#buildInfoPath = init.buildInfoPath ?? 'build-info.json';
         // (The controller entries are constructed per entry call below — the
         // container processes the values it receives and dispatches the
         // processed entries, so the mapping never holds raw instances.)
-        this.#configurationClasses = options.configurationClasses ?? [];
+        this.#configurationClasses = init.configurationClasses ?? [];
     }
 
     /**
@@ -284,10 +284,10 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
  *
  * @example
  * ```ts
- * const options: ManagementAutoConfigurationOptions = { exposure: { include: ['health'] } };
+ * const options: ManagementAutoConfigurationInit = { exposure: { include: ['health'] } };
  * ```
  */
-export interface ManagementAutoConfigurationOptions {
+export interface ManagementAutoConfigurationInit {
     /**
      * Optional access guard for the exposed management endpoints. When set,
      * every request to those routes must pass the guard or is denied before

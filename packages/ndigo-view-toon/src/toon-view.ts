@@ -12,7 +12,7 @@
 import { MediaTypes } from '@ndigo/core';
 import { AbstractSerializingView } from '@ndigo/view';
 import { encodeToon } from './toon-encode';
-import type { TOONEncodeOptions } from './toon-encode';
+import type { TOONEncodeInit } from './toon-encode';
 
 /**
  * Serializes a model as `text/toon;charset=utf-8` — the provisional media
@@ -46,17 +46,17 @@ export class TOONView extends AbstractSerializingView {
         return 'TOONView';
     }
 
-    readonly #options: TOONEncodeOptions;
+    readonly #options: TOONEncodeInit;
 
     /**
      * Creates the view; per-route options tune indentation and delimiter.
      *
-     * @param options - TOON encoding options.
+     * @param init - TOON encoding options.
      */
-    constructor(options: TOONEncodeOptions = {}) {
+    constructor(init: TOONEncodeInit = {}) {
         super();
         this.mediaType = MediaTypes.TEXT_TOON?.withCharset('UTF-8') ?? null;
-        this.#options = { ...options };
+        this.#options = { ...init };
     }
 
     /**

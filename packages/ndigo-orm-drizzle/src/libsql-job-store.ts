@@ -72,10 +72,10 @@ type Row = [
  *
  * @example
  * ```ts
- * const value = {} as LibSQLJobStoreOptions;
+ * const value = {} as LibSQLJobStoreInit;
  * ```
  */
-export interface LibSQLJobStoreOptions {
+export interface LibSQLJobStoreInit {
     /**
      * A borrowed libsql client (reuse an existing connection — including an
      * application's transactional data-source client). Disposal leaves it
@@ -135,13 +135,13 @@ export class LibSQLJobStore implements JobDriver {
     #disposed = false;
 
     /**
-     * @param options - A borrowed client, or url/authToken to create an owned
+     * @param init - A borrowed client, or url/authToken to create an owned
      *   client (url defaults to `':memory:'`, matching `DrizzleDataSource`).
      */
-    constructor(options: LibSQLJobStoreOptions = {}) {
-        this.#client = options.client ?? createClient({ url: options.url ?? ':memory:', authToken: options.authToken });
-        this.#ownsClient = options.client === undefined || options.ownsClient === true;
-        this.#idFactory = options.idFactory ?? randomUUID;
+    constructor(init: LibSQLJobStoreInit = {}) {
+        this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#ownsClient = init.client === undefined || init.ownsClient === true;
+        this.#idFactory = init.idFactory ?? randomUUID;
         this.#ready = this.#client.batch(SCHEMA.map((sql) => ({ sql }))).then(() => undefined);
         // Attach a handler immediately; methods still await the original
         // promise and propagate schema errors, even when first used later.

@@ -23,7 +23,7 @@ import {
 import { ScryptPasswordEncoder } from '@ndigo/auth-core/scrypt';
 import { AuthServer, CredentialsAuthAdapter, InMemoryUserStore, JWTAdapter } from '@ndigo/auth-server';
 import { LibSQLSessionStore } from '@ndigo/orm-drizzle';
-import { DEMO_PASSWORD, FEDERATED_ROLES, type PlaygroundConfig } from './config';
+import { DEMO_PASSWORD, FEDERATED_ROLES, type PlaygroundInit } from './config';
 
 /** Adapter id of the opaque-session credentials adapter. */
 export const CREDENTIALS_ADAPTER_ID = 'credentials';
@@ -53,8 +53,8 @@ export interface IssuedSession {
 }
 
 /** Construction inputs for {@link AuthStack} (assigned by {@link AuthStack.create}). */
-export interface AuthStackOptions {
-    readonly config: PlaygroundConfig;
+export interface AuthStackInit {
+    readonly config: PlaygroundInit;
     readonly encoder: PasswordEncoder;
     readonly sessions: LibSQLSessionStore;
     readonly passwordHash: string;
@@ -98,25 +98,25 @@ export class AuthStack {
     /** Adapter resolution for the guards (`validateAny` over {@link AUTH_SCHEME_ORDER}). */
     readonly server: AuthServer;
 
-    readonly #config: PlaygroundConfig;
+    readonly #config: PlaygroundInit;
 
-    constructor(options: AuthStackOptions) {
-        this.#config = options.config;
-        this.encoder = options.encoder;
-        this.sessions = options.sessions;
+    constructor(init: AuthStackInit) {
+        this.#config = init.config;
+        this.encoder = init.encoder;
+        this.sessions = init.sessions;
         this.users = new InMemoryUserStore([
             {
                 id: DEMO_ACCOUNTS[0].id,
                 username: DEMO_ACCOUNTS[0].username,
                 roles: [...DEMO_ACCOUNTS[0].roles],
-                passwordHash: options.passwordHash,
+                passwordHash: init.passwordHash,
                 tokenVersion: 0,
             },
             {
                 id: DEMO_ACCOUNTS[1].id,
                 username: DEMO_ACCOUNTS[1].username,
                 roles: [...DEMO_ACCOUNTS[1].roles],
-                passwordHash: options.passwordHash,
+                passwordHash: init.passwordHash,
                 tokenVersion: 0,
             },
             {
@@ -124,8 +124,8 @@ export class AuthStack {
                 // can never authenticate it — it is reachable *only* through the
                 // embedded OIDC issuer (mode 6). It still exists as an account so
                 // the sessions issued for it resolve (SE-7 account check).
-                id: options.config.oidc.accountId,
-                username: options.config.oidc.accountId,
+                id: init.config.oidc.accountId,
+                username: init.config.oidc.accountId,
                 roles: [...FEDERATED_ROLES],
                 passwordHash: null,
                 tokenVersion: 0,
@@ -133,19 +133,19 @@ export class AuthStack {
         ]);
         this.credentials = new CredentialsAuthAdapter({
             userStore: this.users,
-            passwordEncoder: options.encoder,
+            passwordEncoder: init.encoder,
             // The durable store — sessions survive a process restart.
             sessionStore: this.sessions,
-            sessionTTLMs: options.config.sessionTTLMs,
+            sessionTTLMs: init.config.sessionTTLMs,
         });
         this.jwt = new JWTAdapter({
-            issuer: options.config.jwt.issuer,
-            audience: options.config.jwt.audience,
+            issuer: init.config.jwt.issuer,
+            audience: init.config.jwt.audience,
             algorithm: 'HS256',
-            secret: options.config.jwt.secret,
+            secret: init.config.jwt.secret,
             userStore: this.users,
-            accessTokenTTLMs: options.config.jwt.accessTTLMs,
-            refreshTokenTTLMs: options.config.jwt.refreshTTLMs,
+            accessTokenTTLMs: init.config.jwt.accessTTLMs,
+            refreshTokenTTLMs: init.config.jwt.refreshTTLMs,
         });
         this.server = new AuthServer();
         // Process-global registration (the framework seam): the last stack
@@ -161,7 +161,7 @@ export class AuthStack {
      * @param config - The resolved configuration.
      * @returns The ready-to-use stack.
      */
-    static async create(config: PlaygroundConfig): Promise<AuthStack> {
+    static async create(config: PlaygroundInit): Promise<AuthStack> {
         ensureSessionDirectory(config.sessionDbUrl);
         const encoder = new DelegatingPasswordEncoder({ scrypt: new ScryptPasswordEncoder() }, 'scrypt');
         const sessions = new LibSQLSessionStore({ url: config.sessionDbUrl, maxSessions: MAX_SESSIONS });

@@ -2,7 +2,7 @@
  * Node environment backed by process environment sources.
  */
 import { StandardEnvironment } from '@ndigo/context';
-import type { ResolverOptions } from '@ndigo/context';
+import type { ResolverInit } from '@ndigo/context';
 import { JSONObject } from '@ndigo/core';
 
 /**
@@ -66,10 +66,10 @@ export class NodeEnvironment extends StandardEnvironment {
      * Creates a Node.js environment.
      *
      * @param propertySources - Custom property sources (higher precedence than `process.env`).
-     * @param options - Resolver options (index strategy).
+     * @param init - Resolver options (index strategy).
      */
-    constructor(propertySources: JSONObject[] = [], options: ResolverOptions = {}) {
-        super(propertySources, options);
+    constructor(propertySources: JSONObject[] = [], init: ResolverInit = {}) {
+        super(propertySources, init);
         this.getPropertySources().addLast('systemEnvironment', snapshotProcessEnv());
     }
 

@@ -24,10 +24,10 @@ export type FeatureActivationPolicy = 'tracked' | 'exclusive';
  *
  * @example
  * ```ts
- * const options: FeatureRoutingRegistryOptions = { mountPolicy: 'preserve' };
+ * const options: FeatureRoutingRegistryInit = { mountPolicy: 'preserve' };
  * ```
  */
-export interface FeatureRoutingRegistryOptions {
+export interface FeatureRoutingRegistryInit {
     /** Feature activation policy; defaults to `'tracked'`. */
     activationPolicy?: FeatureActivationPolicy;
     /** Records feature activation metrics. */
@@ -116,14 +116,14 @@ export class FeatureRoutingRegistry {
     /**
      * Creates an instance of `FeatureRoutingRegistry`.
      * @param partitionRouter - The `PartitionRouter` instance to use for routing. Defaults to a new `PartitionRouter`.
-     * @param options - Configuration options for the registry.
+     * @param init - Configuration options for the registry.
      */
-    constructor(partitionRouter: PartitionRouter = new PartitionRouter(), options: FeatureRoutingRegistryOptions = {}) {
-        this.#activationPolicy = options.activationPolicy ?? 'tracked';
+    constructor(partitionRouter: PartitionRouter = new PartitionRouter(), init: FeatureRoutingRegistryInit = {}) {
+        this.#activationPolicy = init.activationPolicy ?? 'tracked';
         this.#activeFeatureName = undefined;
         this.#activated = new Set();
         this.#featureMap = new Map();
-        this.#metricRecorder = options.metricRecorder;
+        this.#metricRecorder = init.metricRecorder;
         this.#partitionRouter = partitionRouter;
     }
 

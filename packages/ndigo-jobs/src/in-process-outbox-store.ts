@@ -23,10 +23,10 @@ interface StoredOutboxEntry {
  *
  * @example
  * ```ts
- * const value = {} as InProcessOutboxStoreOptions;
+ * const value = {} as InProcessOutboxStoreInit;
  * ```
  */
-export interface InProcessOutboxStoreOptions {
+export interface InProcessOutboxStoreInit {
     /** Clock override for deterministic tests; defaults to `Date.now`. */
     clock?: () => number;
     /** Id factory override; defaults to `crypto.randomUUID`. */
@@ -79,11 +79,11 @@ export class InProcessOutboxStore implements OutboxStore {
     /**
      * Creates a store with optional clock/id overrides.
      *
-     * @param options - Clock/id overrides for deterministic tests.
+     * @param init - Clock/id overrides for deterministic tests.
      */
-    constructor(options: InProcessOutboxStoreOptions = {}) {
-        this.#clock = options.clock ?? Date.now;
-        this.#idFactory = options.idFactory ?? randomUUID;
+    constructor(init: InProcessOutboxStoreInit = {}) {
+        this.#clock = init.clock ?? Date.now;
+        this.#idFactory = init.idFactory ?? randomUUID;
     }
 
     /**

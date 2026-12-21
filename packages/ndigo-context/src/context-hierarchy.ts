@@ -5,7 +5,7 @@ import { ContentSource, ThemeSource } from '@ndigo/content';
 import { JSONObject } from '@ndigo/core';
 import { ConfigurableEnvironment } from './environment';
 import { ApplicationContext, GenericApplicationContext, likeApplicationContext } from './context';
-import { ContextEventGateway, ContextEventGatewayOptions, ContextEventRelay } from './event-gateway';
+import { ContextEventGateway, ContextEventGatewayInit, ContextEventRelay } from './event-gateway';
 
 /**
  * Options for creating a shell context.
@@ -69,7 +69,7 @@ export interface FeatureContextOptions {
     /**
      * Relay gateway validation options.
      */
-    gatewayOptions?: ContextEventGatewayOptions;
+    gatewayOptions?: ContextEventGatewayInit;
     /**
      * Optional relay target context.
      */

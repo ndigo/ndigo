@@ -71,10 +71,10 @@ const SELECT_COLUMNS = 'destination, id, message_id, body, body_kind, headers, s
  *
  * @example
  * ```ts
- * const value = {} as LibSQLQueueMessageStoreOptions;
+ * const value = {} as LibSQLQueueMessageStoreInit;
  * ```
  */
-export interface LibSQLQueueMessageStoreOptions {
+export interface LibSQLQueueMessageStoreInit {
     /**
      * A borrowed libsql client (reuse an existing connection). Disposal
      * leaves it open unless `ownsClient` explicitly transfers ownership.
@@ -130,12 +130,12 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
     #disposed = false;
 
     /**
-     * @param options - A borrowed client, or url/authToken to create an owned
+     * @param init - A borrowed client, or url/authToken to create an owned
      *   client (url defaults to `':memory:'`, matching `DrizzleDataSource`).
      */
-    constructor(options: LibSQLQueueMessageStoreOptions = {}) {
-        this.#client = options.client ?? createClient({ url: options.url ?? ':memory:', authToken: options.authToken });
-        this.#ownsClient = options.client === undefined || options.ownsClient === true;
+    constructor(init: LibSQLQueueMessageStoreInit = {}) {
+        this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#ready = this.#client.batch(SCHEMA.map((sql) => ({ sql }))).then(() => undefined);
         // Attach a handler immediately; methods still await the original
         // promise and propagate schema errors, even when first used later.

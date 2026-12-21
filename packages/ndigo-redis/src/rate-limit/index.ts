@@ -3,4 +3,4 @@
  * Redis-backed fixed-window driver for the `@ndigo/rate-limit` SPI.
  */
 
-export { RedisRateLimiter, type RedisRateLimiterOptions } from './redis-rate-limiter';
+export { RedisRateLimiter, type RedisRateLimiterInit } from './redis-rate-limiter';

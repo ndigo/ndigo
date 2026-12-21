@@ -2,7 +2,7 @@
  * Browser environment backed by `window`/`import.meta` sources.
  */
 import { StandardEnvironment } from '@ndigo/context';
-import type { ResolverOptions } from '@ndigo/context';
+import type { ResolverInit } from '@ndigo/context';
 import { JSONObject, JSONValue } from '@ndigo/core';
 
 /**
@@ -98,12 +98,12 @@ export class BrowserEnvironment extends StandardEnvironment {
      * Creates a browser environment.
      *
      * @param propertySources - Custom property sources (higher precedence than the built-ins).
-     * @param options - Resolver options (index strategy).
+     * @param init - Resolver options (index strategy).
      * @param importMetaEnvPresent - Test seam: force import.meta.env presence
      *   detection (omit to auto-detect).
      */
-    constructor(propertySources: JSONObject[] = [], options: ResolverOptions = {}, importMetaEnvPresent?: boolean) {
-        super(propertySources, options);
+    constructor(propertySources: JSONObject[] = [], init: ResolverInit = {}, importMetaEnvPresent?: boolean) {
+        super(propertySources, init);
         if (hasImportMetaEnv(importMetaEnvPresent)) {
             this.getPropertySources().addLast(
                 'importMetaEnv',

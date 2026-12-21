@@ -27,10 +27,10 @@ function defaultBackoffMs(attempt: number): number {
  *
  * @example
  * ```ts
- * const value = {} as JobRunnerOptions;
+ * const value = {} as JobRunnerInit;
  * ```
  */
-export interface JobRunnerOptions {
+export interface JobRunnerInit {
     /** The driver to claim from; resolved from the `jobDriver` entry when omitted. */
     driver?: JobDriver;
     /** The handler registry; resolved from the `jobHandlerRegistry` entry when omitted. */
@@ -129,21 +129,21 @@ export class JobRunner implements AsyncDestroyable {
     /**
      * Creates a runner over a driver/registry or a context that resolves them.
      *
-     * @param options - Driver/registry (or context resolution) and tuning.
+     * @param init - Driver/registry (or context resolution) and tuning.
      */
-    constructor(options: JobRunnerOptions = {}) {
-        if (options.driver !== undefined && !likeJobDriver(options.driver)) {
+    constructor(init: JobRunnerInit = {}) {
+        if (init.driver !== undefined && !likeJobDriver(init.driver)) {
             throw new FrameworkError('JobRunner: the provided driver is not a JobDriver');
         }
-        this.#driver = options.driver ?? null;
-        this.#registry = options.registry ?? null;
-        this.#concurrency = assertPositiveInteger(options.concurrency ?? 1, 'concurrency');
-        this.#pollIntervalMs = assertPositiveInteger(options.pollIntervalMs ?? 1000, 'pollIntervalMs');
-        this.#leaseMs = assertPositiveInteger(options.leaseMs ?? 30_000, 'leaseMs');
-        this.#clock = options.clock ?? Date.now;
-        this.#backoffMs = options.backoffMs ?? defaultBackoffMs;
-        this.#logger = options.logger ?? getLogger('@ndigo/jobs');
-        this.isAutoStartup = options.autoStart ?? false;
+        this.#driver = init.driver ?? null;
+        this.#registry = init.registry ?? null;
+        this.#concurrency = assertPositiveInteger(init.concurrency ?? 1, 'concurrency');
+        this.#pollIntervalMs = assertPositiveInteger(init.pollIntervalMs ?? 1000, 'pollIntervalMs');
+        this.#leaseMs = assertPositiveInteger(init.leaseMs ?? 30_000, 'leaseMs');
+        this.#clock = init.clock ?? Date.now;
+        this.#backoffMs = init.backoffMs ?? defaultBackoffMs;
+        this.#logger = init.logger ?? getLogger('@ndigo/jobs');
+        this.isAutoStartup = init.autoStart ?? false;
     }
 
     /**

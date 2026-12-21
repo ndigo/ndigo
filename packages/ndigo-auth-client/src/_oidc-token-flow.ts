@@ -5,7 +5,7 @@ import { randomToken } from '@ndigo/util';
 import {
     OIDCError,
     type AuthorizationRequest,
-    type OIDCAdapterConfig,
+    type OIDCAdapterInit,
     type OIDCResult,
     type PendingAuthorizationStore,
     type RefreshTokenStore,
@@ -22,21 +22,21 @@ import type { OIDCVerifier } from './_oidc-verifier.js';
  * a verifier and the configured pending/refresh stores.
  */
 export class OIDCTokenFlow {
-    readonly #config: OIDCAdapterConfig;
+    readonly #config: OIDCAdapterInit;
     readonly #verifier: OIDCVerifier;
     readonly #pending: PendingAuthorizationStore;
     readonly #refresh: RefreshTokenStore;
     readonly #refreshInFlight = new Map<string, Promise<OIDCResult>>();
 
     /**
-     * @param config - The adapter configuration.
+     * @param init - The adapter configuration.
      * @param verifier - Discovery and ID-token verification.
      */
-    constructor(config: OIDCAdapterConfig, verifier: OIDCVerifier) {
-        this.#config = config;
+    constructor(init: OIDCAdapterInit, verifier: OIDCVerifier) {
+        this.#config = init;
         this.#verifier = verifier;
-        this.#pending = config.pendingStore ?? new InMemoryPendingAuthorizationStore();
-        this.#refresh = config.refreshStore ?? new InMemoryRefreshTokenStore();
+        this.#pending = init.pendingStore ?? new InMemoryPendingAuthorizationStore();
+        this.#refresh = init.refreshStore ?? new InMemoryRefreshTokenStore();
     }
 
     /**

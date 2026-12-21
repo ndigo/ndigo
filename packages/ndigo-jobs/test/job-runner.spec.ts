@@ -6,7 +6,7 @@ import { GenericApplicationContext } from '@ndigo/context';
 import { JOB_DRIVER, JOB_HANDLER_REGISTRY } from '../src/context-tokens';
 import { InProcessJobDriver } from '../src/in-process-job-driver';
 import { JobHandlerRegistry } from '../src/job-handler-registry';
-import { JobRunner, type JobRunnerOptions } from '../src/job-runner';
+import { JobRunner, type JobRunnerInit } from '../src/job-runner';
 import type { ClaimOptions, JobRequest } from '../src/job';
 
 const T0 = 1_000_000;
@@ -288,7 +288,7 @@ describe('JobRunner', () => {
         const { driver, registry } = makeRunner();
         let beating = 0;
         let sawInFlightAtComplete = false;
-        const recording: JobRunnerOptions['driver'] = {
+        const recording: JobRunnerInit['driver'] = {
             kind: 'recording',
             enqueue: (request: JobRequest) => driver.enqueue(request),
             claim: (options: ClaimOptions) => driver.claim(options),
@@ -348,7 +348,7 @@ describe('JobRunner', () => {
         const { driver, registry } = makeRunner();
         let beating = 0;
         let maxBeating = 0;
-        const recording: JobRunnerOptions['driver'] = {
+        const recording: JobRunnerInit['driver'] = {
             kind: 'recording',
             enqueue: (request: JobRequest) => driver.enqueue(request),
             claim: (options: ClaimOptions) => driver.claim(options),

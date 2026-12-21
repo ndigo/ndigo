@@ -47,10 +47,10 @@ return { count, redis.call('PTTL', KEYS[1]) }`;
  *
  * @example
  * ```ts
- * const value = {} as RedisRateLimiterOptions;
+ * const value = {} as RedisRateLimiterInit;
  * ```
  */
-export interface RedisRateLimiterOptions {
+export interface RedisRateLimiterInit {
     /** Borrowed connection (already connected or connected by the application). */
     connection: RedisConnection;
     /** Application/environment namespace; isolates limit spaces sharing one Redis. */
@@ -115,7 +115,7 @@ export class RedisRateLimiter implements RateLimiter, AsyncDestroyable {
     /**
      * Creates a limiter over the given connection and namespace.
      *
-     * @param options - Borrowed connection, namespace, and failure posture.
+     * @param init - Borrowed connection, namespace, and failure posture.
      *
      * @example
      * ```ts
@@ -123,19 +123,19 @@ export class RedisRateLimiter implements RateLimiter, AsyncDestroyable {
      * const result = await limiter.consume('client-1', { limit: 10, windowMs: 60_000 });
      * ```
      */
-    constructor(options: RedisRateLimiterOptions) {
-        if (options === null || typeof options !== 'object' || options.connection === undefined) {
+    constructor(init: RedisRateLimiterInit) {
+        if (init === null || typeof init !== 'object' || init.connection === undefined) {
             throw new TypeError('RedisRateLimiter: options.connection is required');
         }
-        if (typeof options.namespace !== 'string' || !/^[A-Za-z0-9._:-]+$/.test(options.namespace)) {
+        if (typeof init.namespace !== 'string' || !/^[A-Za-z0-9._:-]+$/.test(init.namespace)) {
             throw new TypeError(
-                `RedisRateLimiter: namespace must be a non-empty [A-Za-z0-9._:-] string, got ${JSON.stringify(options.namespace)}`
+                `RedisRateLimiter: namespace must be a non-empty [A-Za-z0-9._:-] string, got ${JSON.stringify(init.namespace)}`
             );
         }
-        this.#connection = options.connection;
-        this.#namespace = options.namespace;
-        this.#prefix = `ndigo:rl:${options.namespace}:`;
-        this.#onError = options.onError ?? 'fail-closed';
+        this.#connection = init.connection;
+        this.#namespace = init.namespace;
+        this.#prefix = `ndigo:rl:${init.namespace}:`;
+        this.#onError = init.onError ?? 'fail-closed';
     }
 
     /**

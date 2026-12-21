@@ -22,7 +22,7 @@ import type {
     ClusterChild,
     ClusterSpawner,
     ClusterSignalHost,
-    ClusterRunnerOptions,
+    ClusterRunnerInit,
     ClusterRunResult,
     ClusterStopReason,
 } from './cluster-types.js';
@@ -35,7 +35,7 @@ const logger = getLogger('ndigo-cluster:runner');
 
 /**
  * The cluster supervisor. Construct with
- * {@link ClusterRunnerOptions}, then `await run()`; the returned result
+ * {@link ClusterRunnerInit}, then `await run()`; the returned result
  * carries the resolved exit code and per-slot snapshots.
  *
  * @example
@@ -70,7 +70,7 @@ export class ClusterRunner {
     }
 
     readonly #options: Required<
-        Pick<ClusterRunnerOptions, 'shutdownTimeoutMs' | 'restartBaseMs' | 'restartMaxMs' | 'restartJitter'>
+        Pick<ClusterRunnerInit, 'shutdownTimeoutMs' | 'restartBaseMs' | 'restartMaxMs' | 'restartJitter'>
     > & {
         size: number;
         command: string[];
@@ -94,41 +94,41 @@ export class ClusterRunner {
     #exitCode = 0;
 
     /**
-     * @param options - Cluster sizing, command, and tuning.
+     * @param init - Cluster sizing, command, and tuning.
      * @throws On invalid size or an empty command.
      */
-    constructor(options: ClusterRunnerOptions) {
-        if (options === null || typeof options !== 'object') {
+    constructor(init: ClusterRunnerInit) {
+        if (init === null || typeof init !== 'object') {
             throw new TypeError('ClusterRunner: options are required');
         }
-        if (!Number.isInteger(options.size) || options.size < 1) {
-            throw new TypeError(`ClusterRunner: size must be a positive integer, got ${String(options.size)}`);
+        if (!Number.isInteger(init.size) || init.size < 1) {
+            throw new TypeError(`ClusterRunner: size must be a positive integer, got ${String(init.size)}`);
         }
-        if (!Array.isArray(options.command) || options.command.length === 0 || typeof options.command[0] !== 'string') {
+        if (!Array.isArray(init.command) || init.command.length === 0 || typeof init.command[0] !== 'string') {
             throw new TypeError('ClusterRunner: command must be a non-empty argv array');
         }
-        if (options.ports !== undefined && options.ports.length !== options.size) {
-            throw new TypeError(`ClusterRunner: ports (${options.ports.length}) must match size (${options.size})`);
+        if (init.ports !== undefined && init.ports.length !== init.size) {
+            throw new TypeError(`ClusterRunner: ports (${init.ports.length}) must match size (${init.size})`);
         }
         this.#options = {
-            size: options.size,
-            command: [...options.command],
-            cwd: options.cwd,
-            env: options.env === undefined ? undefined : { ...options.env },
-            basePort: options.basePort,
-            ports: options.ports,
-            signals: options.signals ?? ['SIGINT', 'SIGTERM'],
-            shutdownTimeoutMs: options.shutdownTimeoutMs ?? 10_000,
-            restartBaseMs: options.restartBaseMs ?? 500,
-            restartMaxMs: options.restartMaxMs ?? 30_000,
-            restartJitter: options.restartJitter ?? 0.2,
-            maxRestartsPerWindow: options.maxRestartsPerWindow ?? 5,
-            restartWindowMs: options.restartWindowMs ?? 60_000,
+            size: init.size,
+            command: [...init.command],
+            cwd: init.cwd,
+            env: init.env === undefined ? undefined : { ...init.env },
+            basePort: init.basePort,
+            ports: init.ports,
+            signals: init.signals ?? ['SIGINT', 'SIGTERM'],
+            shutdownTimeoutMs: init.shutdownTimeoutMs ?? 10_000,
+            restartBaseMs: init.restartBaseMs ?? 500,
+            restartMaxMs: init.restartMaxMs ?? 30_000,
+            restartJitter: init.restartJitter ?? 0.2,
+            maxRestartsPerWindow: init.maxRestartsPerWindow ?? 5,
+            restartWindowMs: init.restartWindowMs ?? 60_000,
         };
-        this.#clock = options.clock ?? Date.now;
-        this.#spawner = options.spawner ?? PROCESS_SPAWNER;
-        this.#signalHost = options.signalHost ?? PROCESS_SIGNAL_HOST;
-        this.#log = options.log ?? ((message: string) => logger.info(message));
+        this.#clock = init.clock ?? Date.now;
+        this.#spawner = init.spawner ?? PROCESS_SPAWNER;
+        this.#signalHost = init.signalHost ?? PROCESS_SIGNAL_HOST;
+        this.#log = init.log ?? ((message: string) => logger.info(message));
     }
 
     /**
@@ -437,6 +437,6 @@ export class ClusterRunner {
  * const result = await runCluster({ size: 2, command: ['node', 'dist/main.js'] });
  * ```
  */
-export function runCluster(options: ClusterRunnerOptions): Promise<ClusterRunResult> {
+export function runCluster(options: ClusterRunnerInit): Promise<ClusterRunResult> {
     return new ClusterRunner(options).run();
 }

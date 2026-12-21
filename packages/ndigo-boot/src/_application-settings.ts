@@ -6,7 +6,7 @@ import type {
     ConfigurableEnvironment,
     EnvironmentCustomizer,
     RemotePropertySource,
-    RemoteSourceOptions,
+    RemoteSourceInit,
     SecretDecryptor,
 } from '@ndigo/context';
 import type { JSONObject } from '@ndigo/core';
@@ -27,7 +27,7 @@ export class ApplicationSettings {
     environment: ConfigurableEnvironment | null = null;
     name: string | null = null;
     secretDecryptor: SecretDecryptor | null = null;
-    configServer: RemoteSourceOptions | null = null;
+    configServer: RemoteSourceInit | null = null;
     configServerSource: RemotePropertySource | null = null;
     properties: JSONObject | null = null;
     defaults: JSONObject | null = null;

@@ -3,7 +3,7 @@
  */
 import { Route } from '@ndigo/router';
 import { ViewTarget } from '@ndigo/view';
-import { StaticResourceHandler, type StaticHandlerOptions } from './static-resource-handler';
+import { StaticResourceHandler, type StaticHandlerInit } from './static-resource-handler';
 
 /**
  * Serve a static file from a base directory for a matching request path.
@@ -52,10 +52,10 @@ export class StaticFileView {
      * Creates the static file view.
      *
      * @param basePath - The directory to serve files from.
-     * @param options - Static handler options.
+     * @param init - Static handler options.
      */
-    constructor(basePath: string, options: StaticHandlerOptions = {}) {
-        this.#handler = new StaticResourceHandler(basePath, options);
+    constructor(basePath: string, init: StaticHandlerInit = {}) {
+        this.#handler = new StaticResourceHandler(basePath, init);
     }
 
     /**

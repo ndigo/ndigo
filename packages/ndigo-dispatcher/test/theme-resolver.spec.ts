@@ -6,7 +6,7 @@ import {
     AttributeThemeResolver,
     FixedThemeResolver,
     SystemThemeResolver,
-    type SystemThemeResolverOptions,
+    type SystemThemeResolverInit,
 } from '../src/theme-resolver';
 
 const routeWith = (attributes: Record<string, unknown> = {}): Route => ({ attributes }) as unknown as Route;
@@ -77,7 +77,7 @@ describe('@ndigo/dispatcher SystemThemeResolver', () => {
     });
 
     test('maps the system preference to the configured theme names', () => {
-        const options: SystemThemeResolverOptions = {
+        const options: SystemThemeResolverInit = {
             darkThemeName: 'solarized-dark',
             lightThemeName: 'solarized-light',
         };

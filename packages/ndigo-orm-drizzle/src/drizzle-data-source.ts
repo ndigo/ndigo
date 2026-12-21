@@ -31,10 +31,10 @@ function ensureFileDirectory(url: string): void {
  *
  * @example
  * ```ts
- * const value = {} as DrizzleDataSourceOptions;
+ * const value = {} as DrizzleDataSourceInit;
  * ```
  */
-export interface DrizzleDataSourceOptions {
+export interface DrizzleDataSourceInit {
     /** libSQL connection URL; defaults to `:memory:`. */
     url?: string;
     /** Optional libSQL auth token. */
@@ -82,14 +82,14 @@ export class DrizzleDataSource {
     /** Entity classes whose tables this source has provisioned. */
     readonly #provisioned = new Set<Constructable>();
 
-    constructor(options: DrizzleDataSourceOptions = {}) {
-        this.#url = options.url ?? ':memory:';
+    constructor(init: DrizzleDataSourceInit = {}) {
+        this.#url = init.url ?? ':memory:';
         ensureFileDirectory(this.#url);
         // The raw client is pooled (`@libsql/client` 0.18 gives every statement
         // its own connection), so everything built on it — the Drizzle database
         // and every store handed `client` — goes through the scoped wrapper that
         // routes statements into an open transaction.
-        this.#client = new TransactionScopedClient(createClient({ url: this.#url, authToken: options.authToken }));
+        this.#client = new TransactionScopedClient(createClient({ url: this.#url, authToken: init.authToken }));
         this.#db = createDrizzle(this.#client);
     }
 

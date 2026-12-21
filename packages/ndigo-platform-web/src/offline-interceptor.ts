@@ -9,10 +9,10 @@ import { HTTPInit, ResponseAwareHTTPInterceptor } from '@ndigo/http';
  *
  * @example
  * ```ts
- * const value = {} as OfflineHTTPInterceptorConfig;
+ * const value = {} as OfflineHTTPInterceptorInit;
  * ```
  */
-export interface OfflineHTTPInterceptorConfig {
+export interface OfflineHTTPInterceptorInit {
     /**
      * The interval in milliseconds to check for online status.
      * @defaultValue 5000
@@ -56,7 +56,7 @@ export class OfflineHTTPInterceptor implements ResponseAwareHTTPInterceptor {
         return 'OfflineHTTPInterceptor';
     }
 
-    #config: OfflineHTTPInterceptorConfig;
+    #config: OfflineHTTPInterceptorInit;
     #emitter: EventEmitter;
     #isOnline: boolean = navigator.onLine;
     #heartbeat: ReturnType<typeof setInterval> | undefined;
@@ -67,11 +67,11 @@ export class OfflineHTTPInterceptor implements ResponseAwareHTTPInterceptor {
     /**
      * Creates a new offline interceptor.
      *
-     * @param config - Offline interceptor configuration.
+     * @param init - Offline interceptor configuration.
      * @param emitter - Event emitter to notify about status changes.
      */
-    constructor(config: OfflineHTTPInterceptorConfig = {}, emitter: EventEmitter) {
-        this.#config = config;
+    constructor(init: OfflineHTTPInterceptorInit = {}, emitter: EventEmitter) {
+        this.#config = init;
         this.#emitter = emitter;
         this.#onOnline = () => this.#updateStatus(true);
         this.#onOffline = () => this.#updateStatus(false);

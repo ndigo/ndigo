@@ -107,7 +107,7 @@ export interface QueueMessageStore {
 }
 
 /** Options for `InMemoryQueueMessageStore`. */
-export interface InMemoryQueueStoreOptions {
+export interface InMemoryQueueStoreInit {
     /**
      * Retained messages per destination (oldest dropped past the bound).
      * Default `1000` — parity with the broker's `queueBacklog`. `0`

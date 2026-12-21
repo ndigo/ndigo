@@ -36,7 +36,7 @@ import { drainStompFrames, type STOMPFrameRouter } from './_stomp-client-frames.
 import { openStompSession, type STOMPConnectorHost } from './_stomp-client-connector.js';
 import { watchStompStatus, type STOMPLifecycleHost } from './_stomp-client-lifecycle.js';
 import { failStompSession, type STOMPFailHost } from './_stomp-client-fail.js';
-import type { STOMPClientOptions, STOMPSubscription } from './stomp-client-types.js';
+import type { STOMPClientInit, STOMPSubscription } from './stomp-client-types.js';
 import { createSTOMPClientHosts } from './_stomp-client-hosts.js';
 
 export * from './stomp-client-types.js';
@@ -110,21 +110,21 @@ export class STOMPClient {
      * Creates a STOMP client over the given socket.
      *
      * @param socket - The underlying connection (any `SocketClient`).
-     * @param options - CONNECT headers and lifecycle policy.
+     * @param init - CONNECT headers and lifecycle policy.
      */
-    constructor(socket: SocketClient, options: STOMPClientOptions = {}) {
+    constructor(socket: SocketClient, init: STOMPClientInit = {}) {
         this.#socket = socket;
-        this.#sends = new STOMPSendTracker(options.maxPendingSends ?? DEFAULT_MAX_PENDING_SENDS);
-        this.#handshake = new STOMPHandshake(() => options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS);
+        this.#sends = new STOMPSendTracker(init.maxPendingSends ?? DEFAULT_MAX_PENDING_SENDS);
+        this.#handshake = new STOMPHandshake(() => init.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS);
         const hosts = createSTOMPClientHosts({
             socket,
-            options,
+            options: init,
             connected: this.connected,
             subscriptions: this.#subscriptions,
             sends: this.#sends,
             handshake: this.#handshake,
             closedReader: this.#closedReader,
-            maxSubscriptionMessages: options.maxSubscriptionMessages ?? DEFAULT_MAX_SUBSCRIPTION_MESSAGES,
+            maxSubscriptionMessages: init.maxSubscriptionMessages ?? DEFAULT_MAX_SUBSCRIPTION_MESSAGES,
             isDone: (): boolean => this.#done,
             setDone: (value): void => {
                 this.#done = value;

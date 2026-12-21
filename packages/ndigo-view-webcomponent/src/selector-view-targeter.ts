@@ -48,10 +48,10 @@ export type ViewTargetMount = 'element' | 'shadow' | 'iframe';
  *
  * @example
  * ```ts
- * const value = {} as SelectorViewTargeterOptions;
+ * const value = {} as SelectorViewTargeterInit;
  * ```
  */
-export interface SelectorViewTargeterOptions {
+export interface SelectorViewTargeterInit {
     /** Mount mode for resolved elements. Defaults to `element`. */
     mount?: ViewTargetMount;
     /** DOM event → application event map bridged by cached targets. */
@@ -117,13 +117,13 @@ export class SelectorViewTargeter implements ViewTargeter, Destroyable {
      * Creates a selector-driven targeter.
      *
      * @param select - Resolves the selector for a render pass.
-     * @param options - Mount mode, event map, and document override.
+     * @param init - Mount mode, event map, and document override.
      */
-    constructor(select: ViewTargetSelector, options: SelectorViewTargeterOptions = {}) {
+    constructor(select: ViewTargetSelector, init: SelectorViewTargeterInit = {}) {
         this.#select = select;
-        this.#mount = options.mount ?? 'element';
-        this.#eventMap = options.eventMap ?? {};
-        this.#document = options.document;
+        this.#mount = init.mount ?? 'element';
+        this.#eventMap = init.eventMap ?? {};
+        this.#document = init.document;
         this.#cache = new BoundedCache<string, DOMViewTarget & Destroyable>({
             maxSize: 1024,
             policy: 'fifo',

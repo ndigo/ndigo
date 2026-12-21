@@ -53,7 +53,7 @@ export interface HostRegistrationOptions extends FeatureRegistrationOptions {
  * const host = new HostManager(shellContext, { activationPolicy: 'exclusive' });
  * ```
  */
-export interface HostManagerOptions {
+export interface HostManagerInit {
     /**
      * Records feature mount/activation metrics.
      */
@@ -142,17 +142,17 @@ export class HostManager implements Destroyable {
     /**
      * Creates the host orchestrator above `parent` (the shell context).
      */
-    constructor(parent: ApplicationContext, options: HostManagerOptions = {}) {
+    constructor(parent: ApplicationContext, init: HostManagerInit = {}) {
         this.#mountManager = new FeatureContextMountManager(parent, {
-            metricRecorder: options.metricRecorder,
+            metricRecorder: init.metricRecorder,
         });
         this.#routingRegistry = new FeatureRoutingRegistry(undefined, {
-            activationPolicy: options.activationPolicy,
-            metricRecorder: options.metricRecorder,
+            activationPolicy: init.activationPolicy,
+            metricRecorder: init.metricRecorder,
         });
         this.#names = new Set();
-        this.#metricRecorder = options.metricRecorder;
-        this.#onActivationError = options.onActivationError;
+        this.#metricRecorder = init.metricRecorder;
+        this.#onActivationError = init.onActivationError;
     }
 
     /**
@@ -255,7 +255,7 @@ export class HostManager implements Destroyable {
 
     /**
      * Reports a failed lazy activation through the host's metric recorder and
-     * the optional {@link HostManagerOptions.onActivationError} handler, so a
+     * the optional {@link HostManagerInit.onActivationError} handler, so a
      * rejected loader never surfaces as an unhandled rejection. The routing
      * registry retains its retry-on-next-activate semantics.
      */

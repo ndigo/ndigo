@@ -12,7 +12,7 @@ import { STOMPSubscriptionRegistry } from './_stomp-subscriptions.js';
 import { STOMPEndpoint } from './_stomp-endpoint.js';
 import { STOMPDelivery } from './_stomp-delivery.js';
 import { controlSend, fail, receipt } from './_stomp-replies.js';
-import type { STOMPBrokerOptions } from './stomp-broker-types.js';
+import type { STOMPBrokerInit } from './stomp-broker-types.js';
 
 /** Default bound on unacked-message tracking per subscription. */
 const DEFAULT_MAX_UNACKED = 1000;
@@ -57,12 +57,12 @@ export interface STOMPBrokerCallbacks {
 
 /** The constructed broker collaborators and validated options. */
 export interface STOMPBrokerComponents {
-    readonly onMessage: STOMPBrokerOptions['onMessage'] | null;
+    readonly onMessage: STOMPBrokerInit['onMessage'] | null;
     readonly nextMessageId: () => string;
-    readonly resolveUser: NonNullable<STOMPBrokerOptions['resolveUser']>;
+    readonly resolveUser: NonNullable<STOMPBrokerInit['resolveUser']>;
     readonly maxUnacked: number;
-    readonly verifyCredentials: NonNullable<STOMPBrokerOptions['verifyCredentials']> | null;
-    readonly authorize: NonNullable<STOMPBrokerOptions['authorize']> | null;
+    readonly verifyCredentials: NonNullable<STOMPBrokerInit['verifyCredentials']> | null;
+    readonly authorize: NonNullable<STOMPBrokerInit['authorize']> | null;
     readonly queueBacklog: number;
     readonly maxSubscriptionsPerSession: number;
     readonly retention: { ttlMs?: number; maxMessages?: number } | null;
@@ -84,7 +84,7 @@ export interface STOMPBrokerComponents {
  * @returns The constructed components.
  */
 export function createSTOMPBrokerComponents(
-    options: STOMPBrokerOptions,
+    options: STOMPBrokerInit,
     callbacks: STOMPBrokerCallbacks
 ): STOMPBrokerComponents {
     const sessions = new Set<SocketSession>();

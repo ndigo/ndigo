@@ -8,12 +8,7 @@
  */
 // @vitest-environment node
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import {
-    WebSocketClient,
-    type ReconnectTrigger,
-    type SocketTransport,
-    type WebSocketClientOptions,
-} from '../src/index';
+import { WebSocketClient, type ReconnectTrigger, type SocketTransport, type WebSocketClientInit } from '../src/index';
 
 /**
  * Controlled WHATWG-subset transport: tests fire events; sent frames and
@@ -73,7 +68,7 @@ class FakeTrigger implements ReconnectTrigger {
 function createHarness(
     options: Partial<
         Pick<
-            WebSocketClientOptions,
+            WebSocketClientInit,
             | 'reconnect'
             | 'bufferWhileDisconnected'
             | 'reconnectTrigger'
@@ -560,7 +555,7 @@ describe('WebSocketClient reconnect policy sanitization', () => {
     });
 
     test('a partially-specified policy falls back to defaults instead of a NaN hot loop', () => {
-        const { client, created } = createHarness({ reconnect: {} as WebSocketClientOptions['reconnect'] });
+        const { client, created } = createHarness({ reconnect: {} as WebSocketClientInit['reconnect'] });
         created[0].fireOpen();
         created[0].fireClose(1006, '', false);
         // A NaN backoff schedules setTimeout(fn, NaN) → fires immediately

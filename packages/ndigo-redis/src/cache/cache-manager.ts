@@ -5,11 +5,11 @@ import { resolveCacheName } from '@ndigo/cache';
 import { IllegalStateError } from '@ndigo/core';
 import type { Cache, CacheManager } from '@ndigo/cache';
 import type { AsyncDestroyable, ContextToken } from '@ndigo/factory';
-import { RedisConnection, type RedisConnectionOptions } from '../connection';
+import { RedisConnection, type RedisConnectionInit } from '../connection';
 import { RedisCache } from './cache';
 
 /** Explicit connection plus application/environment namespace and TTL defaults. */
-export type RedisCacheManagerOptions = RedisConnectionOptions & {
+export type RedisCacheManagerInit = RedisConnectionInit & {
     namespace: string;
     defaults?: { defaultTTL?: number };
 };
@@ -59,7 +59,7 @@ export class RedisCacheManager implements CacheManager, AsyncDestroyable {
     /**
      * Creates a manager over a borrowed or owned Redis connection.
      *
-     * @param options - Connection, namespace, and TTL defaults.
+     * @param init - Connection, namespace, and TTL defaults.
      *
      * @example
      * ```ts
@@ -67,11 +67,11 @@ export class RedisCacheManager implements CacheManager, AsyncDestroyable {
      * const cache = manager.getCache<string>('users');
      * ```
      */
-    constructor(options: RedisCacheManagerOptions) {
+    constructor(init: RedisCacheManagerInit) {
         // Validate policy even when no handle is acquired.
-        this.#namespace = options.namespace;
-        this.#defaults = { ...options.defaults };
-        if ('maxSize' in options || 'eviction' in options) {
+        this.#namespace = init.namespace;
+        this.#defaults = { ...init.defaults };
+        if ('maxSize' in init || 'eviction' in init) {
             throw new TypeError('RedisCacheManager: maxSize and eviction are not supported');
         }
         if (typeof this.#namespace !== 'string' || this.#namespace.length === 0) {
@@ -84,7 +84,7 @@ export class RedisCacheManager implements CacheManager, AsyncDestroyable {
         if (ttl !== undefined && (!Number.isFinite(ttl) || ttl <= 0 || !Number.isSafeInteger(Math.ceil(ttl)))) {
             throw new TypeError('RedisCacheManager: TTL must be positive finite safe milliseconds');
         }
-        this.#connection = new RedisConnection(options);
+        this.#connection = new RedisConnection(init);
     }
 
     /**

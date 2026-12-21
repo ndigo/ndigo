@@ -15,7 +15,7 @@
  *   configuration: it maps the configured names to status-bearing pages and
  *   delegates every other name to the standard `EJSViewResolver`.
  */
-import { EJSView, type EJSViewOptions } from '@ndigo/view-ejs';
+import { EJSView, type EJSViewInit } from '@ndigo/view-ejs';
 import type { ResourceLoader } from '@ndigo/context';
 import type { Route } from '@ndigo/router';
 import type { RenderResult, View, ViewResolver } from '@ndigo/view';
@@ -30,10 +30,10 @@ export class StatusEJSView extends EJSView {
     /**
      * @param path - The template path (prefix + name + suffix).
      * @param status - The HTTP status to produce.
-     * @param options - The template engine/loader options of the page resolver.
+     * @param init - The template engine/loader options of the page resolver.
      */
-    constructor(path: string, status: number, options: EJSViewOptions) {
-        super(path, options);
+    constructor(path: string, status: number, init: EJSViewInit) {
+        super(path, init);
         this.#status = status;
     }
 
@@ -44,7 +44,7 @@ export class StatusEJSView extends EJSView {
 }
 
 /** The path framing and media type of the pages this resolver builds. */
-export interface StatusViewResolverOptions {
+export interface StatusViewResolverInit {
     /** Directory holding the EJS templates, with a trailing separator. */
     prefix: string;
     /** Template file extension (e.g. `.ejs`). */
@@ -65,16 +65,16 @@ export interface StatusViewResolverOptions {
  */
 export class StatusViewResolver implements ViewResolver {
     readonly #delegate: ViewResolver;
-    readonly #options: StatusViewResolverOptions;
+    readonly #options: StatusViewResolverInit;
     readonly #cached = new Map<string, StatusEJSView>();
 
     /**
      * @param delegate - The resolver serving every non-status view name.
-     * @param options - Path framing, loader and the status table.
+     * @param init - Path framing, loader and the status table.
      */
-    constructor(delegate: ViewResolver, options: StatusViewResolverOptions) {
+    constructor(delegate: ViewResolver, init: StatusViewResolverInit) {
         this.#delegate = delegate;
-        this.#options = options;
+        this.#options = init;
     }
 
     /**

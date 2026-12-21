@@ -144,10 +144,10 @@ export class AttributeThemeResolver extends AbstractThemeResolver {
  *
  * @example
  * ```ts
- * const options: SystemThemeResolverOptions = { darkThemeName: 'ndigo-dark', lightThemeName: 'ndigo-light' };
+ * const options: SystemThemeResolverInit = { darkThemeName: 'ndigo-dark', lightThemeName: 'ndigo-light' };
  * ```
  */
-export interface SystemThemeResolverOptions {
+export interface SystemThemeResolverInit {
     /** Theme name used when the system prefers dark. Default: `ndigo-dark`. */
     darkThemeName?: string;
     /** Theme name used when the system prefers light. Default: `ndigo-light`. */
@@ -185,12 +185,12 @@ export class SystemThemeResolver extends AbstractThemeResolver {
      * Creates a system-preference theme resolver.
      *
      * @param defaultThemeName - Theme used when no preference is available.
-     * @param options - Optional dark/light theme name overrides.
+     * @param init - Optional dark/light theme name overrides.
      */
-    constructor(defaultThemeName: string, options: SystemThemeResolverOptions = {}) {
+    constructor(defaultThemeName: string, init: SystemThemeResolverInit = {}) {
         super(defaultThemeName);
-        this.#darkThemeName = options.darkThemeName ?? 'ndigo-dark';
-        this.#lightThemeName = options.lightThemeName ?? 'ndigo-light';
+        this.#darkThemeName = init.darkThemeName ?? 'ndigo-dark';
+        this.#lightThemeName = init.lightThemeName ?? 'ndigo-light';
     }
 
     /**

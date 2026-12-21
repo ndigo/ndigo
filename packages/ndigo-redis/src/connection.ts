@@ -9,7 +9,7 @@ import type { AsyncDestroyable } from '@ndigo/factory';
 export type RedisClient = RedisClientType;
 
 /** Explicit connection configuration; injected ready clients are always borrowed. */
-export type RedisConnectionOptions =
+export type RedisConnectionInit =
     | { url: string; client?: never; connectTimeout?: number }
     | { client: RedisClient; url?: never; connectTimeout?: never };
 
@@ -65,7 +65,7 @@ export class RedisConnection implements AsyncDestroyable {
     /**
      * Creates a connection from a URL or an already-ready client.
      *
-     * @param options - URL or borrowed client configuration.
+     * @param init - URL or borrowed client configuration.
      *
      * @example
      * ```ts
@@ -73,38 +73,38 @@ export class RedisConnection implements AsyncDestroyable {
      * await connection.connect();
      * ```
      */
-    constructor(options: RedisConnectionOptions) {
-        if (options.client !== undefined) {
-            if (options.url !== undefined || !options.client.isReady) {
+    constructor(init: RedisConnectionInit) {
+        if (init.client !== undefined) {
+            if (init.url !== undefined || !init.client.isReady) {
                 throw new TypeError('RedisConnection: provide only an already-ready client');
             }
-            if (options.client.options?.keyPrefix !== undefined) {
+            if (init.client.options?.keyPrefix !== undefined) {
                 throw new TypeError('RedisConnection: clients with keyPrefix are not supported');
             }
             if (
-                options.client.options?.clientSideCache !== undefined ||
-                options.client.options?.commandOptions?.typeMapping !== undefined
+                init.client.options?.clientSideCache !== undefined ||
+                init.client.options?.commandOptions?.typeMapping !== undefined
             ) {
                 throw new TypeError('RedisConnection: client-side caching and custom reply mappings are not supported');
             }
-            this.#client = options.client;
+            this.#client = init.client;
             this.#owned = false;
         } else {
             let url: URL;
             try {
-                url = new URL(options.url);
+                url = new URL(init.url);
             } catch {
                 throw new TypeError('RedisConnection: an explicit redis:// or rediss:// URL is required');
             }
             if (!['redis:', 'rediss:'].includes(url.protocol) || !url.hostname) {
                 throw new TypeError('RedisConnection: an explicit redis:// or rediss:// URL is required');
             }
-            const connectTimeout = options.connectTimeout ?? 10_000;
+            const connectTimeout = init.connectTimeout ?? 10_000;
             if (!Number.isSafeInteger(connectTimeout) || connectTimeout <= 0) {
                 throw new TypeError('RedisConnection: connectTimeout must be a positive integer');
             }
             this.#client = createClient({
-                url: options.url,
+                url: init.url,
                 socket: { connectTimeout, reconnectStrategy: false },
                 disableOfflineQueue: true,
                 commandsQueueMaxLength: 1_024,

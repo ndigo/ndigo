@@ -50,10 +50,10 @@ import type {
  *
  * @example
  * ```ts
- * const options: AISDKModelOptions = { provider: 'openai', model: 'gpt-4' };
+ * const options: AISDKModelInit = { provider: 'openai', model: 'gpt-4' };
  * ```
  */
-export interface AISDKModelOptions {
+export interface AISDKModelInit {
     /** Provider name used in telemetry and rate-limit keys. */
     readonly provider?: string;
     /** Model id used in telemetry and rate-limit keys. */
@@ -100,14 +100,14 @@ export class AISDKModel implements AIModel {
 
     /**
      * @param model - The AI SDK language model (provider package output).
-     * @param options - Optional identity overrides.
+     * @param init - Optional identity overrides.
      */
-    constructor(model: LanguageModel, options: AISDKModelOptions = {}) {
+    constructor(model: LanguageModel, init: AISDKModelInit = {}) {
         this.#model = model;
         const candidate = model as { readonly provider?: string; readonly modelId?: string };
         this.info = {
-            provider: options.provider ?? candidate.provider ?? 'ai-sdk',
-            model: options.model ?? candidate.modelId ?? String(model),
+            provider: init.provider ?? candidate.provider ?? 'ai-sdk',
+            model: init.model ?? candidate.modelId ?? String(model),
         };
     }
 
@@ -217,7 +217,7 @@ export class AISDKModel implements AIModel {
  * const model = aiSdkModel(aiModel, { provider: 'openai', model: 'gpt-4' });
  * ```
  */
-export function aiSdkModel(model: LanguageModel, options: AISDKModelOptions = {}): AISDKModel {
+export function aiSdkModel(model: LanguageModel, options: AISDKModelInit = {}): AISDKModel {
     return new AISDKModel(model, options);
 }
 

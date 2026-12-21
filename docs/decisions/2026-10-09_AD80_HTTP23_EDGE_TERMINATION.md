@@ -24,7 +24,7 @@ What the repository actually is at HEAD (verified 2026-10-09):
 - **The origin listener is HTTP/1.1 and has no TLS surface at all.**
   `NodeHTTPServerAdapter` wraps `node:http.createServer()`
   (`packages/ndigo-platform-node/src/node-http-server-adapter.ts:348`);
-  `HTTPServerOptions` is port/host/adapter plus socket/limits/authenticate/
+  `HTTPServerInit` is port/host/adapter plus socket/limits/authenticate/
   trusted-proxy options (`http-server.ts:36-88`) — there is no `tls:`,
   `ssl:`, or secure-listener option anywhere in the platform.
 - **The framework already assumes an edge in front.** AD-37 ships
@@ -86,7 +86,7 @@ an opt-in TLS mode (`TLSServerOptions` + `NDIGO_TLS_*` env); the
 edge-terminated plaintext default is unchanged.
 
 1. **TLS surface first** — `tls?: { key, cert, ca?, minVersion, ciphers }`
-   on `HTTPServerOptions`; nothing listens securely today.
+   on `HTTPServerInit`; nothing listens securely today.
 2. **`http2.createSecureServer({ allowHTTP1: true })`** — ALPN negotiates
    h2/h1.1 on one port; Node's compatibility layer presents h2 streams
    through the same `req`/`res` shape, so `NodeRequest`, request limits and

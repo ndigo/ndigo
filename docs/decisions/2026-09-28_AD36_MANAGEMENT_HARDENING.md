@@ -28,7 +28,7 @@ Two items remain open:
 
 ### D-1 — Redaction on by default: no indicator error text on `/health`
 
-`ManagementAutoConfigurationOptions` gains `redactHealthErrors: boolean`
+`ManagementAutoConfigurationInit` gains `redactHealthErrors: boolean`
 **(default `true`)**. When redaction is on, `/health` replaces an indicator's
 thrown error with a non-revealing marker instead of the message:
 
@@ -57,7 +57,7 @@ host; loopback default is already the factory default).
 
 The documented posture (guide 11 §8, management README):
 
-- Bind the whole server to a private interface (`HTTPServerOptions.host` —
+- Bind the whole server to a private interface (`HTTPServerInit.host` —
   default `127.0.0.1`) or firewall the management paths at the network
   boundary (reverse proxy routing `/health|/metrics` to an internal
   listener).

@@ -13,7 +13,7 @@ import {
     type DataPoint,
 } from '@opentelemetry/sdk-metrics';
 import { metrics } from '@opentelemetry/api';
-import { WebSocketClient, type SocketTransport, type WebSocketClientOptions } from '@ndigo/socket';
+import { WebSocketClient, type SocketTransport, type WebSocketClientInit } from '@ndigo/socket';
 import { countSocketClientBytes, countSocketClientStatus, WebSocketClientInstrumentation } from '../src/index';
 
 /**
@@ -44,7 +44,7 @@ class FakeTransport implements SocketTransport {
     }
 }
 
-function createClient(options: WebSocketClientOptions = {}) {
+function createClient(options: WebSocketClientInit = {}) {
     const created: FakeTransport[] = [];
     const client = new WebSocketClient('wss://test/echo', {
         ...options,

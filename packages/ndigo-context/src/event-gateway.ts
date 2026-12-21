@@ -98,10 +98,10 @@ export interface GatewayDiagnosticHandler {
  *
  * @example
  * ```ts
- * const options: ContextEventGatewayOptions = { validationStrategy: new NamespaceRelayValidationStrategy() };
+ * const options: ContextEventGatewayInit = { validationStrategy: new NamespaceRelayValidationStrategy() };
  * ```
  */
-export interface ContextEventGatewayOptions {
+export interface ContextEventGatewayInit {
     /**
      * Optional diagnostic callback sink.
      */
@@ -121,10 +121,10 @@ export interface ContextEventGatewayOptions {
  *
  * @example
  * ```ts
- * const options: NamespaceRelayValidationOptions = { featureNamespace: 'orders' };
+ * const options: NamespaceRelayValidationInit = { featureNamespace: 'orders' };
  * ```
  */
-export interface NamespaceRelayValidationOptions {
+export interface NamespaceRelayValidationInit {
     /**
      * Optional feature namespace allowed in addition to `site`.
      */
@@ -224,10 +224,10 @@ export class NamespaceRelayValidationStrategy implements RelayValidationStrategy
     /**
      * Creates a namespace validator.
      *
-     * @param options - Validation options.
+     * @param init - Validation options.
      */
-    constructor(options: NamespaceRelayValidationOptions = {}) {
-        this.featureNamespace = options.featureNamespace;
+    constructor(init: NamespaceRelayValidationInit = {}) {
+        this.featureNamespace = init.featureNamespace;
     }
 
     /**
@@ -408,21 +408,21 @@ export class ContextEventGateway implements Destroyable {
      * @param source - The source context.
      * @param target - The target context.
      * @param relays - Initial relay mappings.
-     * @param options - Gateway validation and diagnostic options.
+     * @param init - Gateway validation and diagnostic options.
      */
     constructor(
         source: ApplicationContext,
         target: ApplicationContext,
         relays: ContextEventRelay[] = [],
-        options: ContextEventGatewayOptions = {}
+        init: ContextEventGatewayInit = {}
     ) {
         this.#connected = false;
         this.#blockedRelays = [];
-        this.#diagnosticHandler = options.diagnosticHandler;
+        this.#diagnosticHandler = init.diagnosticHandler;
         this.#relayedEventCount = 0;
         this.#subscriptions = [];
-        this.#throwOnInvalid = options.throwOnInvalid ?? false;
-        this.#validationStrategy = options.validationStrategy ?? new PermissiveRelayValidationStrategy();
+        this.#throwOnInvalid = init.throwOnInvalid ?? false;
+        this.#validationStrategy = init.validationStrategy ?? new PermissiveRelayValidationStrategy();
         this.#destroyed = false;
         this.#relays = [];
         this.source = source;

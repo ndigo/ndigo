@@ -30,10 +30,10 @@ export interface STOMPMessage<T = unknown> {
  *
  * @example
  * ```ts
- * const options: STOMPClientOptions = { url: 'ws://localhost:8080/ws' };
+ * const options: STOMPClientInit = { url: 'ws://localhost:8080/ws' };
  * ```
  */
-export interface STOMPClientOptions {
+export interface STOMPClientInit {
     /**
      * `accept-version` values offered on CONNECT (comma-separated).
      * Default `'1.2,1.1,1.0'` — the server negotiates the highest mutual.

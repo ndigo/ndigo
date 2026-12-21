@@ -63,7 +63,7 @@ What was verified before commitment (probes 2026-10-09, Node v22.22.2):
 
 ### D-1 — TLS material is an opt-in server option; the default stays plaintext h1.1
 
-`HTTPServerOptions.tls` / `NodeHTTPServerAdapterOptions.tls`
+`HTTPServerInit.tls` / `NodeHTTPServerAdapterInit.tls`
 (`TLSServerOptions`: `key`, `cert`, `ca?`, `minVersion?`, `ciphers?`)
 switches the default adapter to `http2.createSecureServer` with
 `allowHTTP1: true` and `ALPNProtocols: ['h2', 'http/1.1']`. Absent the

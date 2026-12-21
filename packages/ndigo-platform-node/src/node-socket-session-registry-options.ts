@@ -87,10 +87,10 @@ export type SocketFanoutEvent = {
  *
  * @example
  * ```ts
- * const value = {} as NodeSocketSessionRegistryOptions;
+ * const value = {} as NodeSocketSessionRegistryInit;
  * ```
  */
-export interface NodeSocketSessionRegistryOptions {
+export interface NodeSocketSessionRegistryInit {
     /** Application-owned cross-node transport. Await `NodeSocketSessionRegistry.connect` before publishing. */
     fanout?: SocketFanout;
     /**
@@ -147,8 +147,8 @@ export interface NodeSocketSessionRegistryOptions {
  */
 export function resolveSocketRegistryOptions(
     env: Readonly<Record<string, string | undefined>> = process.env
-): NodeSocketSessionRegistryOptions {
-    const options: NodeSocketSessionRegistryOptions = {};
+): NodeSocketSessionRegistryInit {
+    const options: NodeSocketSessionRegistryInit = {};
     const heartbeat = readIntEnv(env, 'NDIGO_SOCKET_HEARTBEAT_INTERVAL_MS', { allowZero: true });
     if (heartbeat !== undefined) {
         // `0` explicitly disables the heartbeat.

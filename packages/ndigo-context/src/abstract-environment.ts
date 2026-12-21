@@ -6,7 +6,7 @@ import type { ProfileTerm } from '@ndigo/core';
 import type { z } from 'zod';
 import { AsEventEmitter } from './event-emitter.js';
 import { PrototypalPropertyResolver } from './property-resolver.js';
-import type { ResolverOptions } from './property-resolver.js';
+import type { ResolverInit } from './property-resolver.js';
 import { MutablePropertySources } from './property-sources.js';
 import { resolveSchemaConfig } from './schema-config.js';
 import type { SecretDecryptor } from './secret-cipher.js';
@@ -82,7 +82,7 @@ export abstract class AbstractEnvironment extends AsEventEmitter(Null) implement
         profiles.forEach(defaultProfiles.add, defaultProfiles);
     }
 
-    constructor(propertySources: JSONObject[] = [], options: ResolverOptions = {}) {
+    constructor(propertySources: JSONObject[] = [], init: ResolverInit = {}) {
         super();
         this.#activeProfiles = new Set<string>();
         this.#defaultProfiles = new Set<string>();
@@ -91,7 +91,7 @@ export abstract class AbstractEnvironment extends AsEventEmitter(Null) implement
         for (let index = 0; index < length; index++) {
             sources.addLast(`source:${index}`, propertySources[index]);
         }
-        this.#propertyResolver = PrototypalPropertyResolver.create(sources, options);
+        this.#propertyResolver = PrototypalPropertyResolver.create(sources, init);
     }
 
     /**

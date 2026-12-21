@@ -215,10 +215,10 @@ export class CapabilityApplyError extends Error {
     /**
      * @param message - What failed and why.
      * @param step - The phase that failed.
-     * @param options - The underlying cause, when there is one.
+     * @param init - The underlying cause, when there is one.
      */
-    constructor(message: string, step: 'install' | 'write', options?: { cause?: unknown }) {
-        super(message, options);
+    constructor(message: string, step: 'install' | 'write', init?: { cause?: unknown }) {
+        super(message, init);
         this.name = 'CapabilityApplyError';
         this.step = step;
     }

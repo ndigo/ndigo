@@ -2,7 +2,7 @@
  * Schema ⇄ option-type parity (BOOT-4). The editor schema's framework sections
  * are hand-maintained (no generator); this spec keeps them tracking the option
  * types they mirror, so a rename in `TelemetryConfig` /
- * `ManagementAutoConfigurationOptions` cannot silently rot the schema while the
+ * `ManagementAutoConfigurationInit` cannot silently rot the schema while the
  * guide↔schema guard stays green.
  *
  * Direction: the schema documents a SUBSET of each option type's keys, and
@@ -13,10 +13,10 @@
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { TelemetryConfig } from '../../ndigo-telemetry-node/src/node-config';
-// The `ManagementAutoConfigurationOptions` interface is not re-exported from
+// The `ManagementAutoConfigurationInit` interface is not re-exported from
 // the `@ndigo/management` barrel, so read the real type from its source module
 // (the same cross-package test-import pattern used elsewhere in the repo).
-import type { ManagementAutoConfigurationOptions as ManagementOptions } from '../../ndigo-management/src/management-auto-configuration';
+import type { ManagementAutoConfigurationInit as ManagementOptions } from '../../ndigo-management/src/management-auto-configuration';
 
 interface SchemaNode {
     properties?: Record<string, SchemaNode>;
@@ -59,12 +59,12 @@ describe('schema ⇄ option-type parity (BOOT-4)', () => {
         expect(unknown, `schema telemetry keys not in TelemetryConfig: ${unknown.join(', ') || '(none)'}`).toEqual([]);
     });
 
-    test('management.* constructor-option keys are a subset of ManagementAutoConfigurationOptions keys', () => {
+    test('management.* constructor-option keys are a subset of ManagementAutoConfigurationInit keys', () => {
         const optionKeys = annotatedKeysOf('management');
         const unknown = optionKeys.filter((key) => !MANAGEMENT_TYPE_KEYS.some((known) => known === key));
         expect(
             unknown,
-            `annotated management keys not in ManagementAutoConfigurationOptions: ${unknown.join(', ')}`
+            `annotated management keys not in ManagementAutoConfigurationInit: ${unknown.join(', ')}`
         ).toEqual([]);
     });
 

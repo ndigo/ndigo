@@ -72,7 +72,7 @@ file layer is rejected (whole-file ≠ property values).
 ### D-5 — The decryption seam is the resolver (as-built); wiring via `builder.secrets(...)`
 
 **As-built deviation from the plan's `DecryptingPropertySource` wrapper:**
-the seam sits on the **property resolver** (`ResolverOptions.
+the seam sits on the **property resolver** (`ResolverInit.
 secretDecryptor`), applied after placeholder resolution and before
 conversion (`#decrypt`). Two structural reasons: the lookup index copies raw
 source _values_ at build (a source-level wrapper's `getProperty` never runs
@@ -129,7 +129,7 @@ ADR when a client-side consumer exists**. Explicitly NOT this wave.
 
 - New public surface: `CONFIG_REFRESH_EVENT`, `@refreshScope`/`RefreshScope`,
   `SecretCipher`/`SecretSchemeRegistry`/`parseSecretMarker`, `AESGCMCipher`
-  (+ `NDIGO_SECRET_KEY`), `RemotePropertySource`/`RemoteSourceOptions`/
+  (+ `NDIGO_SECRET_KEY`), `RemotePropertySource`/`RemoteSourceInit`/
   `RemoteSourceScheduler`, `ApplicationBuilder.secrets(...)`/`configServer(...)`.
 - Behavior changes (pre-1.0, accepted): environments are emitters;
   `refresh()` emits `config:refresh` (no listeners → no-op); `defaults`

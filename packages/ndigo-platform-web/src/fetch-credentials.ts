@@ -13,10 +13,10 @@ import { HTTP, RequestAwareHTTPInterceptor } from '@ndigo/http';
  *
  * @example
  * ```ts
- * const value = {} as FetchCredentialsHTTPInterceptorConfig;
+ * const value = {} as FetchCredentialsHTTPInterceptorInit;
  * ```
  */
-export interface FetchCredentialsHTTPInterceptorConfig {
+export interface FetchCredentialsHTTPInterceptorInit {
     /**
      * Fetch credentials mode for cross-origin requests: `'include'` sends
      * cookies/authentication on cross-origin requests (requires the server's
@@ -63,8 +63,8 @@ export class FetchCredentialsHTTPInterceptor implements RequestAwareHTTPIntercep
 
     readonly #credentials: RequestCredentials;
 
-    constructor(config: FetchCredentialsHTTPInterceptorConfig = {}) {
-        this.#credentials = config.credentials ?? 'omit';
+    constructor(init: FetchCredentialsHTTPInterceptorInit = {}) {
+        this.#credentials = init.credentials ?? 'omit';
     }
 
     /**

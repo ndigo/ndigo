@@ -22,10 +22,10 @@ interface StoredJob {
  *
  * @example
  * ```ts
- * const value = {} as InProcessJobDriverOptions;
+ * const value = {} as InProcessJobDriverInit;
  * ```
  */
-export interface InProcessJobDriverOptions {
+export interface InProcessJobDriverInit {
     /** Clock override for deterministic tests; defaults to `Date.now`. */
     clock?: () => number;
     /** Id factory override; defaults to `crypto.randomUUID`. */
@@ -84,11 +84,11 @@ export class InProcessJobDriver implements JobDriver {
     /**
      * Creates a driver with optional clock/id overrides.
      *
-     * @param options - Clock/id overrides for deterministic tests.
+     * @param init - Clock/id overrides for deterministic tests.
      */
-    constructor(options: InProcessJobDriverOptions = {}) {
-        this.#clock = options.clock ?? Date.now;
-        this.#idFactory = options.idFactory ?? randomUUID;
+    constructor(init: InProcessJobDriverInit = {}) {
+        this.#clock = init.clock ?? Date.now;
+        this.#idFactory = init.idFactory ?? randomUUID;
     }
 
     /**

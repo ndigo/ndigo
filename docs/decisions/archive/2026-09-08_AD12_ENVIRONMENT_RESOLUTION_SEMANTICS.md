@@ -43,7 +43,7 @@ gains `getPropertyAs(key, targetType, defaultValue?)` and
 `getRequiredPropertyAs(key, targetType)`; `AbstractEnvironment` delegates.
 `{ conversionService }` resolver option (Q8), default `createConversionService()`
 — same config cabinet as `{ index }`, per-instance isolated, threads through
-existing `ResolverOptions` with zero new constructor surface. Identity
+existing `ResolverInit` with zero new constructor surface. Identity
 short-circuit when already the target type. **Failure semantics** (Q5): key
 missing → `defaultValue` (no conversion); key present but unconvertible →
 `IllegalStateError` naming key, value, target type (silent `undefined` would

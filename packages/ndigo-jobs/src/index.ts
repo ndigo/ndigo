@@ -26,8 +26,8 @@
 export type { ClaimOptions, JobId, JobRecord, JobRequest, ResolvedJobRequest } from './job';
 export { likeJobDriver, type JobDriver } from './job-driver';
 export { DEFAULT_MAX_ATTEMPTS, parseJobPayload, resolveJobRequest, serializeJobPayload } from './request';
-export { InProcessJobDriver, type InProcessJobDriverOptions } from './in-process-job-driver';
-export { JobQueue, type JobQueueOptions } from './job-queue';
+export { InProcessJobDriver, type InProcessJobDriverInit } from './in-process-job-driver';
+export { JobQueue, type JobQueueInit } from './job-queue';
 export {
     JOB_HANDLER_METADATA_PREFIX,
     getJobHandlerMetadata,
@@ -38,7 +38,7 @@ export {
     type JobHandlerOptions,
 } from './job-handler';
 export { JobHandlerRegistry, likeJobHandlerRegistry, type RegisteredJobHandler } from './job-handler-registry';
-export { JobRunner, type JobRunnerOptions } from './job-runner';
+export { JobRunner, type JobRunnerInit } from './job-runner';
 export { startJobSpan, type JobSpan } from './telemetry';
 export {
     JobOutboxPublisher,
@@ -48,6 +48,6 @@ export {
     type OutboxPublisher,
     type OutboxStore,
 } from './outbox';
-export { InProcessOutboxStore, type InProcessOutboxStoreOptions } from './in-process-outbox-store';
-export { OutboxRelay, type OutboxRelayOptions } from './outbox-relay';
+export { InProcessOutboxStore, type InProcessOutboxStoreInit } from './in-process-outbox-store';
+export { OutboxRelay, type OutboxRelayInit } from './outbox-relay';
 export { JOB_DRIVER, JOB_HANDLER_REGISTRY, JOB_QUEUE, JOB_RUNNER } from './context-tokens';

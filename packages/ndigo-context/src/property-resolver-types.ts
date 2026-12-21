@@ -140,10 +140,10 @@ export interface PropertyIndex {
  *
  * @example
  * ```ts
- * const options: ResolverOptions = { index: 'flat', conversionService };
+ * const options: ResolverInit = { index: 'flat', conversionService };
  * ```
  */
-export interface ResolverOptions {
+export interface ResolverInit {
     /**
      * The lookup index to use. Defaults to the prototype chain (the
      * framework's historical behavior).

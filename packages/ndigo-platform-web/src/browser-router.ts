@@ -8,7 +8,7 @@ import { AbstractRouter, RouterCallback } from '@ndigo/router';
 import { RingBuffer } from '@ndigo/core';
 import { RouterExecutionChain } from '@ndigo/router';
 import { MappedRouterInterceptor, RouterInterceptor } from '@ndigo/router';
-import type { RouterOptions } from '@ndigo/router';
+import type { RouterInit } from '@ndigo/router';
 import { commitRoute } from './_commit-route';
 
 /**
@@ -128,10 +128,10 @@ export class BrowserRouter extends AbstractRouter {
      *
      * @param callback - The `RouterCallback` to be invoked when the route changes.
      *   Called with a `PathRoute` representing the current URL path.
-     * @param options - Router options, e.g. the navigation-error hook.
+     * @param init - Router options, e.g. the navigation-error hook.
      */
-    constructor(callback: RouterCallback, options: RouterOptions = {}) {
-        super(options);
+    constructor(callback: RouterCallback, init: RouterInit = {}) {
+        super(init);
 
         defineProperty(this, 'callback', {
             value: callback,

@@ -8,10 +8,10 @@ import { HTTP, HTTPInit, RequestAwareHTTPInterceptor, ResponseAwareHTTPIntercept
  *
  * @example
  * ```ts
- * const value = {} as CacheHTTPInterceptorConfig;
+ * const value = {} as CacheHTTPInterceptorInit;
  * ```
  */
-export interface CacheHTTPInterceptorConfig {
+export interface CacheHTTPInterceptorInit {
     /**
      * The default time-to-live for cached responses in milliseconds.
      * @defaultValue 300000 (5 minutes)
@@ -115,7 +115,7 @@ export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, Respon
         return 'CacheHTTPInterceptor';
     }
 
-    #config: CacheHTTPInterceptorConfig;
+    #config: CacheHTTPInterceptorInit;
     #cache: Map<string, CacheEntry> = new Map();
     /**
      * Responses handed out by `preRequest` so the same interceptor's
@@ -127,10 +127,10 @@ export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, Respon
     /**
      * Creates a new cache interceptor.
      *
-     * @param config - Cache interceptor configuration.
+     * @param init - Cache interceptor configuration.
      */
-    constructor(config: CacheHTTPInterceptorConfig = {}) {
-        this.#config = config;
+    constructor(init: CacheHTTPInterceptorInit = {}) {
+        this.#config = init;
     }
 
     /**

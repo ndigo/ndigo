@@ -8,10 +8,10 @@ import type { SocketSessionIndex } from './_node-socket-session-index';
  *
  * @example
  * ```ts
- * const value = {} as SocketSessionHeartbeatOptions;
+ * const value = {} as SocketSessionHeartbeatInit;
  * ```
  */
-type SocketSessionHeartbeatOptions = {
+type SocketSessionHeartbeatInit = {
     /** Ping cadence in milliseconds; `null` disables the sweep. */
     intervalMs: number | null;
     /** Reap a session with no traffic for this many milliseconds. */
@@ -39,14 +39,14 @@ export class SocketSessionHeartbeat {
      * Creates the sweep.
      *
      * @param index - The session index to probe.
-     * @param options - Cadence, idle threshold, clock, and closed predicate.
+     * @param init - Cadence, idle threshold, clock, and closed predicate.
      */
-    constructor(index: SocketSessionIndex, options: SocketSessionHeartbeatOptions) {
+    constructor(index: SocketSessionIndex, init: SocketSessionHeartbeatInit) {
         this.#index = index;
-        this.#intervalMs = options.intervalMs;
-        this.#idleTimeoutMs = options.idleTimeoutMs;
-        this.#now = options.now;
-        this.#isClosed = options.isClosed;
+        this.#intervalMs = init.intervalMs;
+        this.#idleTimeoutMs = init.idleTimeoutMs;
+        this.#now = init.now;
+        this.#isClosed = init.isClosed;
     }
 
     /**

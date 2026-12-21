@@ -151,10 +151,10 @@ interface StoredJobData {
  *
  * @example
  * ```ts
- * const value = {} as RedisJobDriverOptions;
+ * const value = {} as RedisJobDriverInit;
  * ```
  */
-export interface RedisJobDriverOptions {
+export interface RedisJobDriverInit {
     /** Borrowed connection (already connected or connected by the application). */
     connection: RedisConnection;
     /** Application/environment namespace; isolates queues sharing one Redis. */
@@ -211,25 +211,25 @@ export class RedisJobDriver implements JobDriver {
     /**
      * Creates a driver over the given connection and namespace.
      *
-     * @param options - Borrowed connection, namespace, optional id factory.
+     * @param init - Borrowed connection, namespace, optional id factory.
      *
      * @example
      * ```ts
      * const driver = new RedisJobDriver({ connection, namespace: 'app' });
      * ```
      */
-    constructor(options: RedisJobDriverOptions) {
-        if (options === null || typeof options !== 'object' || options.connection === undefined) {
+    constructor(init: RedisJobDriverInit) {
+        if (init === null || typeof init !== 'object' || init.connection === undefined) {
             throw new TypeError('RedisJobDriver: options.connection is required');
         }
-        if (typeof options.namespace !== 'string' || !/^[A-Za-z0-9._:-]+$/.test(options.namespace)) {
+        if (typeof init.namespace !== 'string' || !/^[A-Za-z0-9._:-]+$/.test(init.namespace)) {
             throw new TypeError(
-                `RedisJobDriver: namespace must be a non-empty [A-Za-z0-9._:-] string, got ${JSON.stringify(options.namespace)}`
+                `RedisJobDriver: namespace must be a non-empty [A-Za-z0-9._:-] string, got ${JSON.stringify(init.namespace)}`
             );
         }
-        this.#connection = options.connection;
-        this.#prefix = `ndigo:jobs:${options.namespace}:`;
-        this.#idFactory = options.idFactory ?? (() => crypto.randomUUID());
+        this.#connection = init.connection;
+        this.#prefix = `ndigo:jobs:${init.namespace}:`;
+        this.#idFactory = init.idFactory ?? (() => crypto.randomUUID());
     }
 
     /**

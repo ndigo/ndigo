@@ -21,7 +21,7 @@ import { FileSystemResourceLoader, SOCKET_REQUEST_AUTHENTICATOR, StaticControlle
 import type { SocketRequestAuthenticator } from '@ndigo/platform-node';
 import { EJSViewResolver } from '@ndigo/view-ejs';
 import { AUTH_SCHEME_ORDER, type AuthStack } from './auth-stack';
-import type { PlaygroundConfig } from './config';
+import type { PlaygroundInit } from './config';
 import { JWTController } from './jwt-controller';
 import { OIDCController } from './oidc-controller';
 import { PageController } from './page-controller';
@@ -65,7 +65,7 @@ function upgradeToken(sources: SocketRequestSources): string | null {
 @configuration
 export class PlaygroundConfiguration {
     readonly #runtime = runtime();
-    readonly #config: PlaygroundConfig = this.#runtime.config;
+    readonly #config: PlaygroundInit = this.#runtime.config;
     readonly #stack: AuthStack = this.#runtime.stack;
 
     /**

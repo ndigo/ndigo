@@ -5,7 +5,7 @@ import '@tsmetadata/polyfill';
 import { getEnv } from '@ndigo/context';
 import { getMapping, parameters, pathVariable, requestMapping, routeValue } from '@ndigo/dispatcher';
 import { Route } from '@ndigo/router';
-import { StaticResourceHandler, type StaticHandlerOptions } from './static-resource-handler';
+import { StaticResourceHandler, type StaticHandlerInit } from './static-resource-handler';
 
 /**
  * Static file serving controller: serves files under /static.
@@ -57,11 +57,11 @@ export class StaticController {
      * Creates the static controller.
      *
      * @param baseDir - Static root. Defaults to `STATIC_DIR` env or `./public`.
-     * @param options - Static handler options.
+     * @param init - Static handler options.
      */
-    constructor(baseDir?: string, options: StaticHandlerOptions = {}) {
+    constructor(baseDir?: string, init: StaticHandlerInit = {}) {
         const base = baseDir ?? getEnv('STATIC_DIR') ?? `${process.cwd()}/public`;
-        this.#handler = new StaticResourceHandler(base, options);
+        this.#handler = new StaticResourceHandler(base, init);
     }
 
     /**

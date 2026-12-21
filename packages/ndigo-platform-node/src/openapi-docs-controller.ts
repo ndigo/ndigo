@@ -17,7 +17,7 @@ import type { Route } from '@ndigo/router';
 import { getNodeResponse } from './node-request';
 import { ProblemTypes } from '@ndigo/http';
 import { writeProblem } from './problem-details';
-import { type ResolvedOpenAPIDocsOptions } from './openapi-docs-auto-configuration';
+import { type ResolvedOpenAPIDocsInit } from './openapi-docs-auto-configuration';
 import { getLogger } from '@ndigo/log';
 
 const logger = getLogger('ndigo-platform-node:openapi-docs-controller');
@@ -69,14 +69,14 @@ export class OpenAPIDocsController extends AsApplicationContextAware(Null) {
     /** The application context injected by the aware mixin. */
     readonly applicationContext!: ApplicationContext;
 
-    readonly #options: ResolvedOpenAPIDocsOptions;
+    readonly #options: ResolvedOpenAPIDocsInit;
 
     /** Memoized document; `null` until the first request. */
     #cached: OpenAPIDocument | null = null;
 
-    constructor(options: ResolvedOpenAPIDocsOptions) {
+    constructor(init: ResolvedOpenAPIDocsInit) {
         super();
-        this.#options = options;
+        this.#options = init;
     }
 
     /**

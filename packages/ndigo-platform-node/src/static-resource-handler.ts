@@ -85,7 +85,7 @@ export class StaticResourceHandler {
     }
 
     readonly #resolver: StaticResourceResolver;
-    readonly #options: StaticHandlerInit;
+    readonly #config: StaticHandlerInit;
 
     /**
      * Creates a handler over a static root.
@@ -95,7 +95,7 @@ export class StaticResourceHandler {
      */
     constructor(basePath: string, init: StaticHandlerInit = {}) {
         this.#resolver = new StaticResourceResolver(basePath);
-        this.#options = init;
+        this.#config = init;
     }
 
     /**
@@ -140,23 +140,23 @@ export class StaticResourceHandler {
         }
         const headers: Record<string, string | string[] | undefined> = getNodeRequest(route)?.headers ?? {};
         let result = await this.#resolver.resolve(requestPath, {
-            indexNames: this.#options.indexNames ?? DEFAULT_INDEX_NAMES,
-            listDirectories: this.#options.listDirectories,
+            indexNames: this.#config.indexNames ?? DEFAULT_INDEX_NAMES,
+            listDirectories: this.#config.listDirectories,
             acceptEncoding: ACCEPT_ENCODING.get(headers) ?? undefined,
-            maxFileSizeBytes: this.#options.maxFileSizeBytes,
-            serveDotfiles: this.#options.serveDotfiles,
+            maxFileSizeBytes: this.#config.maxFileSizeBytes,
+            serveDotfiles: this.#config.serveDotfiles,
         });
 
         // A shared cache must key an SPA fallback on `Accept` so it is
         // never replayed to clients that did not accept HTML.
         let spaFallbackServed = false;
 
-        if (result.kind === 'not-found' && this.#options.spaFallback && acceptsHtml(ACCEPT.get(headers) ?? undefined)) {
-            const indexName = this.#options.indexNames?.[0] ?? DEFAULT_INDEX_NAMES[0];
+        if (result.kind === 'not-found' && this.#config.spaFallback && acceptsHtml(ACCEPT.get(headers) ?? undefined)) {
+            const indexName = this.#config.indexNames?.[0] ?? DEFAULT_INDEX_NAMES[0];
             const index = await this.#resolver.resolve(indexName, {
                 acceptEncoding: undefined,
-                maxFileSizeBytes: this.#options.maxFileSizeBytes,
-                serveDotfiles: this.#options.serveDotfiles,
+                maxFileSizeBytes: this.#config.maxFileSizeBytes,
+                serveDotfiles: this.#config.serveDotfiles,
             });
             if (index.kind === 'ok') {
                 result = index;
@@ -189,7 +189,7 @@ export class StaticResourceHandler {
         successHeaders[nosniffName] = nosniffValue;
         // `undefined` → default; `null` → opt out of the header entirely.
         const cacheControl =
-            this.#options.cacheControl === undefined ? DEFAULT_CACHE_CONTROL : this.#options.cacheControl;
+            this.#config.cacheControl === undefined ? DEFAULT_CACHE_CONTROL : this.#config.cacheControl;
         if (cacheControl !== null) {
             successHeaders[CACHE_CONTROL.name] = cacheControl;
         }

@@ -165,12 +165,12 @@ export class SwaggerUIController {
     #assets: StaticResourceHandler | null = null;
     #page: string | null = null;
     #initScript: string | null = null;
-    readonly #options: ResolvedOpenAPIDocsInit;
+    readonly #config: ResolvedOpenAPIDocsInit;
     #distPath: string | null = null;
     #attempted = false;
 
     constructor(init: ResolvedOpenAPIDocsInit) {
-        this.#options = init;
+        this.#config = init;
     }
 
     /**
@@ -186,8 +186,8 @@ export class SwaggerUIController {
             const dist = dirname(createRequire(import.meta.url).resolve('swagger-ui-dist'));
             this.#distPath = dist;
             this.#assets = new StaticResourceHandler(dist);
-            const specUrl = relativeSpecUrl(this.#options.uiPath, this.#options.path);
-            this.#page = renderSwaggerUiPage(this.#options.title ?? 'API');
+            const specUrl = relativeSpecUrl(this.#config.uiPath, this.#config.path);
+            this.#page = renderSwaggerUiPage(this.#config.title ?? 'API');
             this.#initScript = renderSwaggerUiInitScript(specUrl);
             return true;
         } catch {

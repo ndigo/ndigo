@@ -88,7 +88,7 @@ export class RemotePropertySource {
 
     #environment: ConfigurableEnvironment;
     #name: string;
-    #options: RemoteSourceInit & { optional: boolean };
+    #config: RemoteSourceInit & { optional: boolean };
     #fetcher: RemoteSourceFetcher;
     #timerHandle: unknown = null;
     #started: boolean = false;
@@ -131,12 +131,12 @@ export class RemotePropertySource {
         }
         this.#environment = environment;
         this.#name = CONFIG_SERVER_SOURCE_NAME;
-        this.#options = {
+        this.#config = {
             ...init,
             optional: init.optional ?? true,
         };
         this.#fetcher = new RemoteSourceFetcher({
-            ...this.#options,
+            ...this.#config,
             name: this.#name,
             apply: (document) => this.#apply(document),
         });
@@ -175,7 +175,7 @@ export class RemotePropertySource {
      */
     start(): void {
         if (this.#started) return;
-        const pollMs = this.#options.pollMs ?? 0;
+        const pollMs = this.#config.pollMs ?? 0;
         if (pollMs <= 0) {
             throw new IllegalStateError(`RemotePropertySource "${this.#name}" has no pollMs; nothing to poll`);
         }
@@ -246,7 +246,7 @@ export class RemotePropertySource {
      */
     #scheduler(): RemoteSourceScheduler {
         return (
-            this.#options.scheduler ?? {
+            this.#config.scheduler ?? {
                 setInterval: (callback, ms) => globalThis.setInterval(callback, ms),
                 clearInterval: (handle) => globalThis.clearInterval(handle as never),
             }

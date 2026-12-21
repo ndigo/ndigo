@@ -154,7 +154,7 @@ export class EJSTemplateEngine {
         return 'EJSTemplateEngine';
     }
 
-    readonly #options: ejs.Options;
+    readonly #config: ejs.Options;
     readonly #compiled = new BoundedCache<string, ejs.AsyncTemplateFunction>({
         maxSize: MAX_COMPILED,
         policy: 'lru',
@@ -163,7 +163,7 @@ export class EJSTemplateEngine {
     constructor(init: EJSTemplateEngineInit = {}) {
         // `async: true` is non-negotiable: locale helpers resolve to promises,
         // so `await` must be legal in template bodies.
-        this.#options = { ...init.options, async: true };
+        this.#config = { ...init.options, async: true };
     }
 
     /**
@@ -254,7 +254,7 @@ export class EJSTemplateEngine {
      */
     #compile(template: string, filename: string | undefined): ejs.AsyncTemplateFunction {
         const asyncOptions = {
-            ...(this.#options as ejs.Options & { async: true; client?: false }),
+            ...(this.#config as ejs.Options & { async: true; client?: false }),
             filename,
         };
         // Options always carry `async: true` (forced in the constructor),
@@ -323,7 +323,7 @@ export class EJSTemplateEngine {
      * @throws When the include cannot be resolved or escapes the configured roots.
      */
     #resolveIncludePath(spec: string, parentFilename: string | undefined): string {
-        const rootOption = this.#options.root;
+        const rootOption = this.#config.root;
         const roots = rootOption === undefined ? [] : Array.isArray(rootOption) ? rootOption : [rootOption];
         const isAbsolute = /^[A-Za-z]+:\\|^\//.test(spec);
 

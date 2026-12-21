@@ -77,12 +77,12 @@ export class PrototypalPropertyResolver implements PropertyResolver {
     #index: PropertyIndex;
     #registry!: MutablePropertySources;
     #seenVersion = -1;
-    #options: ResolverInit;
+    #config: ResolverInit;
     #placeholderCache = new Map<string, JSONValue>();
     #conversionService: ConversionService | null = null;
     #forceRebuild = false;
     private constructor(init: ResolverInit) {
-        this.#options = init;
+        this.#config = init;
         this.#index = init.index === 'flat' ? new FlatMergedIndex() : new PrototypeChainIndex();
     }
     /**
@@ -110,7 +110,7 @@ export class PrototypalPropertyResolver implements PropertyResolver {
     }
     /** The resolver options. */
     get options(): ResolverInit {
-        return this.#options;
+        return this.#config;
     }
 
     /** Gets a property. @param key - The key. @param defaultValue - Default. @returns The value. */
@@ -254,7 +254,7 @@ export class PrototypalPropertyResolver implements PropertyResolver {
      */
     #decrypt(key: string, value: JSONValue | undefined): JSONValue | undefined {
         if (typeof value !== 'string') return value;
-        const decryptor = this.#options.secretDecryptor;
+        const decryptor = this.#config.secretDecryptor;
         // SEC-10 fail-open: with NO decryptor wired, the read path
         // must never throw — a marker-shaped value (even a malformed one)
         // passes through as literal plaintext, warned once per process.
@@ -283,7 +283,7 @@ export class PrototypalPropertyResolver implements PropertyResolver {
      * decryptor redacts uniformly for a single, predictable diagnostic shape.
      */
     #diagnosticValue(value: JSONValue | undefined): string {
-        return redactDiagnosticValue(value, Boolean(this.#options.secretDecryptor));
+        return redactDiagnosticValue(value, Boolean(this.#config.secretDecryptor));
     }
 
     /** Converts a resolved value to the target type via the injected conversion service. */
@@ -292,7 +292,7 @@ export class PrototypalPropertyResolver implements PropertyResolver {
         value: JSONValue | undefined,
         targetType: Constructable<T> | (() => T) | T
     ): T | undefined {
-        const conversion = this.#options.conversionService ?? (this.#conversionService ??= createConversionService());
+        const conversion = this.#config.conversionService ?? (this.#conversionService ??= createConversionService());
         if (value === undefined) return undefined;
         // Identity short-circuit: already the target type. Primitives are
         // matched by typeof against the primitive name ('boolean' from
@@ -324,7 +324,7 @@ export class PrototypalPropertyResolver implements PropertyResolver {
             // the plaintext is not reachable through the error chain either.
             throw new IllegalStateError(
                 `Property "${key}" could not be converted to ${targetName ?? String(targetType)}: ${this.#diagnosticValue(value)}`,
-                !this.#options.secretDecryptor && isError(error) ? { cause: error } : undefined
+                !this.#config.secretDecryptor && isError(error) ? { cause: error } : undefined
             );
         }
         // NaN rejection: NumberConverter yields NaN for non-numeric strings.

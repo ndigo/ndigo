@@ -65,7 +65,7 @@ export interface StatusViewResolverInit {
  */
 export class StatusViewResolver implements ViewResolver {
     readonly #delegate: ViewResolver;
-    readonly #options: StatusViewResolverInit;
+    readonly #config: StatusViewResolverInit;
     readonly #cached = new Map<string, StatusEJSView>();
 
     /**
@@ -74,7 +74,7 @@ export class StatusViewResolver implements ViewResolver {
      */
     constructor(delegate: ViewResolver, init: StatusViewResolverInit) {
         this.#delegate = delegate;
-        this.#options = init;
+        this.#config = init;
     }
 
     /**
@@ -87,13 +87,13 @@ export class StatusViewResolver implements ViewResolver {
      * @returns The view, or `null` when nothing resolves the name.
      */
     async resolveViewName(name: string, language?: unknown, request?: unknown): Promise<View | null> {
-        const status = this.#options.statuses[name];
+        const status = this.#config.statuses[name];
         if (status !== undefined) {
             const cached = this.#cached.get(name);
             if (cached !== undefined) {
                 return cached;
             }
-            const { prefix, suffix, loader } = this.#options;
+            const { prefix, suffix, loader } = this.#config;
             const page = new StatusEJSView(`${prefix}${name}${suffix}`, status, { loader });
             this.#cached.set(name, page);
             return page;

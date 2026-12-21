@@ -46,7 +46,7 @@ export class TOONView extends AbstractSerializingView {
         return 'TOONView';
     }
 
-    readonly #options: TOONEncodeInit;
+    readonly #config: TOONEncodeInit;
 
     /**
      * Creates the view; per-route options tune indentation and delimiter.
@@ -56,7 +56,7 @@ export class TOONView extends AbstractSerializingView {
     constructor(init: TOONEncodeInit = {}) {
         super();
         this.mediaType = MediaTypes.TEXT_TOON?.withCharset('UTF-8') ?? null;
-        this.#options = { ...init };
+        this.#config = { ...init };
     }
 
     /**
@@ -68,6 +68,6 @@ export class TOONView extends AbstractSerializingView {
      *   circular references) — the encoder's diagnostic contract.
      */
     protected serialize(model: unknown): string {
-        return encodeToon(model, this.#options);
+        return encodeToon(model, this.#config);
     }
 }

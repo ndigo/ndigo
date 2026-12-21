@@ -81,10 +81,17 @@ export function requestSignalValue(): ParameterExtractor {
  * name only when the form field differs from the JS variable. Resolved by
  * `NodeMultipartFileMethodArgumentResolver` (ndigo-platform-node).
  *
- * A missing part resolves to the extractor's `defaultValue` (`null`) unless
- * the part is declared required: `fileValue('avatar', { required: true })`
- * makes a missing upload a {@link error.MissingParameterError | MissingParameterError} (HTTP 400) instead
- * of a late TypeError (DOC-5).
+ * The bound value is a union: one part under the field name is a
+ * `MultipartFile`, several parts are a `MultipartFile[]`, and no part at all is
+ * the extractor's `defaultValue` — `null`, never `undefined`. Declare the
+ * handler parameter as `MultipartFile | MultipartFile[] | null` and narrow
+ * before use; an `undefined`-only check misses a missing upload and a later
+ * `file.contentType` access throws a 500.
+ *
+ * A missing part resolves to `null` unless the part is declared required:
+ * `fileValue('avatar', { required: true })` makes a missing upload a
+ * {@link error.MissingParameterError | MissingParameterError} (HTTP 400)
+ * instead of a late TypeError (DOC-5).
  *
  * @example
  * ```ts

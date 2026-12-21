@@ -81,6 +81,29 @@ pattern**: register the class and let the container construct it, or register a
 factory that returns it. The container does not care which shape produced the
 value; both are entries.
 
+### Replacing an entry
+
+Registration is **last write wins**: a second `@entry` or `setValue` under the
+same name or token overwrites the first. The container does **not** destroy the
+replaced value — at close it destroys the entries still registered, so the
+overwritten instance is simply dropped.
+
+When the replaced entry owns resources (a pool, server, worker, file handle),
+dispose it yourself after the swap:
+
+```ts
+import { JOB_DRIVER } from '@ndigo/jobs';
+import type { Destroyable } from '@ndigo/factory';
+
+const previous = context.hasValue(JOB_DRIVER) ? context.getValue<Destroyable>(JOB_DRIVER) : undefined;
+context.setValue(JOB_DRIVER, new LibSQLJobStore({ url: 'file:./jobs.db' }));
+await previous?.destroy?.(); // or close(), whichever the resource implements
+```
+
+Prefer registering your entry so the default is never created over swapping a
+live one. This differs from `refresh`, which *does* destroy the old instance of
+a refresh-scoped entry before recreating it (§7).
+
 ## 3. Scopes
 
 Scopes decide **how long an entry lives**. Declare one with a class decorator from

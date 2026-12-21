@@ -694,6 +694,43 @@ type serializable = string | number | boolean | null | undefined;
 
 **Rationale:** Complex structural types are treated like interfaces (PascalCase), while simple type aliases and functional types use camelCase for consistency with function naming.
 
+#### Initializer (`*Init`) vs Options (`*Options`) Types
+
+**Pattern:** `*Init` for the complete input that creates an instance or initiates an operation; `*Options` for optional tweaks to an already-configured operation.
+
+This mirrors the platform convention (`RequestInit` for `fetch`): the initializer is the whole input bag consumed once, while options refine a call on an existing object.
+
+```typescript
+// ✅ Correct: constructor input is an Init, parameter is named init
+export interface CacheInit {
+    maxSize?: number;
+    defaultTTL?: number;
+}
+
+class Cache {
+    constructor(init: CacheInit = {}) {}
+}
+
+// ✅ Correct: per-call tweaks stay Options
+interface LoggerOptions {
+    level?: LogLevel;
+}
+logger.getLogger('http', '1.0', options);
+
+// ❌ Incorrect: Options names a constructor input
+class Cache {
+    constructor(options: CacheOptions = {}) {}
+}
+```
+
+Rules:
+
+- A type consumed by a constructor (or another operation-initiating entry point) is named `<Thing>Init`; the parameter is `init`.
+- A type shared by several constructors is named for the shared role (`ResolverInit`), not for one class.
+- Types that only tweak an existing operation, or that belong to a non-constructing function, keep `*Options`.
+- A type that aliases or re-exports a platform type keeps the platform name (`ErrorOptions`, `RequestInit`).
+- Retained private state is `#config`; `settings` is reserved for user-facing APIs.
+
 ### 3.8. Decorators
 
 **Automated:** `@ndigo/no-mixed-decorator-paradigms` (error) rejects mixing service-call and route-mapping decorators on one class; decorator naming itself remains a review concern.
@@ -4688,7 +4725,7 @@ short:
 * {@link drizzle-entity-manager.DrizzleEntityManager | DrizzleEntityManager}
 ```
 
-Class members qualify with `#` (`{@link cache.CacheOptions#maxSize}`). A link
+Class members qualify with `#` (`{@link cache.CacheInit#maxSize}`). A link
 to another package goes in `scripts/external-symbol-links.json` — never
 inline.
 

@@ -505,6 +505,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Constructor input bags are now `*Init` instead of `*Options`/`*Config`
+  (106 types across 33 packages), and constructor parameters are named
+  `init`; `*Options` is reserved for per-call tweaks. No runtime behavior
+  changed. See the
+  [migration guide](docs/migrations/2026-12-21_INIT_NAMING.md).
 - `@ndigo/ui`: `--nd-color-info` moves to the teal family (`#54cec2` dark, `#007b71` light) so informational status sits 82° from the accent hue instead of 3.7–13.4°.
 - Public interceptor classes and their options types now state their pipeline
   (`<Concern><Pipeline>Interceptor`): the colliding `RetryInterceptor` became

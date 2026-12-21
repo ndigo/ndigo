@@ -13,7 +13,7 @@
 export type {
     HTTPMethod,
     HTTPInit,
-    HTTPConfig,
+    HTTPClientInit,
     Fetch,
     CompletionAwareHTTPInterceptor,
     ErrorAwareHTTPInterceptor,

@@ -38,7 +38,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `likeFeatureMetricAggregatorAware` — Tests whether a value looks like feature-metric-aggregator-aware state.
 - `LazyCounter` *(type)* — A counter handle keyed by metric name: creates the instrument on first use and records `value` (default `1`) against it thereafter.
 - `LazyHistogram` *(type)* — A histogram handle keyed by metric name: creates the instrument on first use and records `value` (default `1`) against it thereafter.
-- `LazyHistogramOptions` *(type)* — Options for createLazyHistogram — applied to every instrument the returned handle creates.
+- `LazyHistogramInit` *(type)* — Options for createLazyHistogram — applied to every instrument the returned handle creates.
 - `createLazyCounter` — Creates a LazyCounter. Each call resolves the named instrument against the *current* global meter the first time that name is seen — the meter provider registe…
 - `createLazyHistogram` — Creates a LazyHistogram with per-instrument options: the semconv unit/description and the advice bucket boundaries applied to every instrument the handle creat…
 - `MetricJSONPoint` *(type)* — The JSON form of one aggregated point.

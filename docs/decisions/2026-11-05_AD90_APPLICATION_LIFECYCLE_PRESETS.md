@@ -216,7 +216,7 @@ without changing its public API; the fallback is recorded in the plan.
 Phases 0–2 landed as planned; three implementation findings were folded back
 into this record:
 
-- `configureBuilder` was added to `CreateNodeApplicationOptions` — app 05's
+- `configureBuilder` was added to `NodeApplicationInit` — app 05's
   secrets, config-server, and method-interception wiring must land before
   refresh, which the post-refresh `beforeStart` cannot cover. The web preset
   deliberately has no such hook yet (no consumer needs one).

@@ -39,10 +39,10 @@ export type LazyHistogram = (name: string, attributes?: Attributes, value?: numb
  *
  * @example
  * ```ts
- * const value = {} as LazyHistogramOptions;
+ * const value = {} as LazyHistogramInit;
  * ```
  */
-export interface LazyHistogramOptions {
+export interface LazyHistogramInit {
     /**
      * The unit of the recorded values (semconv units, e.g. `s`).
      */
@@ -122,10 +122,10 @@ export function createLazyCounter(): LazyCounter {
  * createLazyHistogram();
  * ```
  */
-export function createLazyHistogram(options: LazyHistogramOptions = {}): LazyHistogram {
-    const unit = options.unit;
-    const description = options.description;
-    const boundaries = options.boundaries;
+export function createLazyHistogram(init: LazyHistogramInit = {}): LazyHistogram {
+    const unit = init.unit;
+    const description = init.description;
+    const boundaries = init.boundaries;
 
     return createLazyInstrument<Histogram>(
         (name: string): Histogram =>

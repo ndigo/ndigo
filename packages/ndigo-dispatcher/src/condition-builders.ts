@@ -25,10 +25,10 @@ import { MatrixParamExpression } from './matrix-param-condition';
  *
  * @example
  * ```ts
- * const options: ConditionBuilderOptions = { negate: true };
+ * const options: ConditionBuilderInit = { negate: true };
  * ```
  */
-export interface ConditionBuilderOptions {
+export interface ConditionBuilderInit {
     /**
      * Negate the expression (`name!=value` / `!name`). Defaults to `false`.
      */
@@ -45,9 +45,9 @@ function buildCondition(
     kind: 'query' | 'matrix',
     name: string,
     value: string | undefined,
-    options: ConditionBuilderOptions = {}
+    init: ConditionBuilderInit = {}
 ): string {
-    const negate = options.negate === true;
+    const negate = init.negate === true;
     const canonical = value === undefined ? `${negate ? '!' : ''}${name}` : `${name}${negate ? '!' : ''}=${value}`;
 
     const parsed = kind === 'query' ? new QueryParamExpression(canonical) : new MatrixParamExpression(canonical);
@@ -77,8 +77,8 @@ function buildCondition(
  * // 'filter=all'
  * ```
  */
-export function queryParamCondition(name: string, value?: string, options?: ConditionBuilderOptions): string {
-    return buildCondition('query', name, value, options);
+export function queryParamCondition(name: string, value?: string, init?: ConditionBuilderInit): string {
+    return buildCondition('query', name, value, init);
 }
 
 /**
@@ -97,6 +97,6 @@ export function queryParamCondition(name: string, value?: string, options?: Cond
  * // 'color=red'
  * ```
  */
-export function matrixParamCondition(name: string, value?: string, options?: ConditionBuilderOptions): string {
-    return buildCondition('matrix', name, value, options);
+export function matrixParamCondition(name: string, value?: string, init?: ConditionBuilderInit): string {
+    return buildCondition('matrix', name, value, init);
 }

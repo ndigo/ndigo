@@ -127,7 +127,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `NumberConverter` — Converts strings to numbers via `parseFloat`.
 - `BooleanConverter` — Converts strings to booleans using common truthy/falsy conventions.
 - `ArrayConverter` — Converts strings to arrays by splitting on a separator.
-- `ConversionServiceOptions` *(type)* — Options for creating a ConversionService.
+- `ConversionServiceInit` *(type)* — Options for creating a ConversionService.
 - `ConversionService` *(type)* — Central type-conversion service (modelled on the classic `ConversionService`, extended with schema targets).
 - `createConversionService` — Creates a new ConversionService instance with built-in converters registered.
 - `conversionService` — The default ConversionService singleton.
@@ -138,7 +138,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `NumberFormatterInit` *(type)* — Options for `NumberFormatter`.
 - `RelativeTimeFormatterInit` *(type)* — Options for `RelativeTimeFormatter`.
 - `ListFormatterInit` *(type)* — Options for `ListFormatter`.
-- `FormattingServiceOptions` *(type)* — Options for `createFormattingService`.
+- `FormattingServiceInit` *(type)* — Options for `createFormattingService`.
 - `DefaultableFormatOptions` *(type)* — Formatter options with all shared fields optional — used by `FormattingService` where service-wide defaults fill the gaps.
 - `DateTimeFormatOptions` *(type)* — `DateTimeFormatter` options with optional shared fields (service-style).
 - `NumberFormatOptions` *(type)* — `NumberFormatter` options with optional shared fields (service-style).

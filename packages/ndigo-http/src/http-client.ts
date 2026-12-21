@@ -12,7 +12,7 @@
  */
 /// <reference lib="dom" />
 // TypeScript 6.0 declaration generation fix
-import type { Fetch, HTTPConfig, HTTPInit, HTTPInterceptor } from './http-types';
+import type { Fetch, HTTPClientInit, HTTPInit, HTTPInterceptor } from './http-types';
 import { Constructable } from '@ndigo/core';
 import { Aware, AsAware, likeAwareAnd, awareInjection } from '@ndigo/factory';
 import { HTTP_CLIENT } from './context-tokens';
@@ -101,8 +101,8 @@ export class HTTP {
      *
      * @see the constructor for dependency injection scenarios
      */
-    static create(config: HTTPConfig = {}): HTTP {
-        const { interceptors = [], fetch, requestTransforms = [], responseTransforms = [], ...init } = config;
+    static create(init: HTTPClientInit = {}): HTTP {
+        const { interceptors = [], fetch, requestTransforms = [], responseTransforms = [], ...httpInit } = init;
 
         const resolvedInterceptors: HTTPInterceptor[] = [...interceptors];
 
@@ -110,7 +110,7 @@ export class HTTP {
             resolvedInterceptors.push(new TransformHTTPInterceptor(requestTransforms, responseTransforms));
         }
 
-        return new HTTP(resolvedInterceptors, init, fetch);
+        return new HTTP(resolvedInterceptors, httpInit, fetch);
     }
 
     /**

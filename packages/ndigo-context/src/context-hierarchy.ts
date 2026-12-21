@@ -18,7 +18,7 @@ import { ContextEventGateway, ContextEventGatewayInit, ContextEventRelay } from 
  * const shell = createShellContext({ name: 'shell', themeName: 'light' });
  * ```
  */
-export interface ShellContextOptions {
+export interface ShellContextInit {
     /**
      * Optional shell context name.
      */
@@ -119,8 +119,8 @@ export type FeatureUnmountPolicy = 'close' | 'preserve';
  * @param options - Optional shell context options.
  * @returns A configured shell context.
  */
-export const createShellContext = (options: ShellContextOptions = {}): GenericApplicationContext => {
-    const { contentSource, data, environment, name = 'shell', themeName, themeSource } = options;
+export const createShellContext = (init: ShellContextInit = {}): GenericApplicationContext => {
+    const { contentSource, data, environment, name = 'shell', themeName, themeSource } = init;
     const context = new GenericApplicationContext(name, data);
 
     // eslint-disable-next-line no-unused-expressions -- guarded dispatch: skip wiring when no override was provided

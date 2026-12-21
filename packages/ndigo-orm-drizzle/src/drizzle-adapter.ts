@@ -12,14 +12,14 @@ import type { Migration } from './drizzle-migrator.js';
 import type { NdigoDatabaseAdapter, MigrationStatus as AdapterMigrationStatus } from '@ndigo/orm';
 
 /**
- * DrizzleAdapterOptions.
+ * DrizzleAdapterInit.
  *
  * @example
  * ```ts
- * const value = {} as DrizzleAdapterOptions;
+ * const value = {} as DrizzleAdapterInit;
  * ```
  */
-export interface DrizzleAdapterOptions {
+export interface DrizzleAdapterInit {
     /** Adapter name used for `--db <name>` selection. */
     name: string;
     /** The data source whose connection the migrations use. */
@@ -51,26 +51,26 @@ export interface DrizzleAdapterOptions {
  * createDrizzleAdapter();
  * ```
  */
-export function createDrizzleAdapter(options: DrizzleAdapterOptions): NdigoDatabaseAdapter {
-    const migrator = new DrizzleMigrator(options.dataSource);
+export function createDrizzleAdapter(init: DrizzleAdapterInit): NdigoDatabaseAdapter {
+    const migrator = new DrizzleMigrator(init.dataSource);
 
     return {
-        name: options.name,
+        name: init.name,
         engine: 'Drizzle (libSQL)',
 
         async migrate(): Promise<void> {
-            await migrator.migrate(options.migrations);
+            await migrator.migrate(init.migrations);
         },
 
         async generate(): Promise<void> {
-            if (!options.generate) {
+            if (!init.generate) {
                 throw new IllegalStateError('generate is not configured for this adapter');
             }
-            await options.generate();
+            await init.generate();
         },
 
         async status(): Promise<AdapterMigrationStatus[]> {
-            const rows = await migrator.status(options.migrations);
+            const rows = await migrator.status(init.migrations);
             return rows.map((row) => ({
                 version: row.version,
                 description: row.description,
@@ -79,11 +79,11 @@ export function createDrizzleAdapter(options: DrizzleAdapterOptions): NdigoDatab
             }));
         },
 
-        push: options.push,
-        pull: options.pull,
-        studio: options.studio,
-        seed: options.seed,
-        rollback: options.rollback,
+        push: init.push,
+        pull: init.pull,
+        studio: init.studio,
+        seed: init.seed,
+        rollback: init.rollback,
 
         async close(): Promise<void> {
             // DataSource owns the client; nothing to close here by default.

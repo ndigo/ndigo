@@ -23,10 +23,10 @@ const logger = getLogger('ndigo-platform-node:run-node-application');
  *
  * @example
  * ```ts
- * const value = {} as CreateNodeApplicationOptions;
+ * const value = {} as NodeApplicationInit;
  * ```
  */
-export interface CreateNodeApplicationOptions {
+export interface NodeApplicationInit {
     /** Port used when `PORT` is unset; applied as the `server.port` property. */
     port?: number;
     /** Active profiles. `NDIGO_PROFILES_ACTIVE` and `--profiles.active` still take precedence. */
@@ -89,15 +89,15 @@ export interface NodeApplication {
 
 /**
  * Options for {@link createNodeContext}: the wiring half of
- * {@link CreateNodeApplicationOptions}. There is no server lifecycle to
+ * {@link NodeApplicationInit}. There is no server lifecycle to
  * configure, so the resource and shutdown options are absent.
  *
  * @example
  * ```ts
- * const value = {} as CreateNodeContextOptions;
+ * const value = {} as NodeContextInit;
  * ```
  */
-export type CreateNodeContextOptions = Omit<CreateNodeApplicationOptions, 'resources' | 'shutdown'>;
+export type NodeContextInit = Omit<NodeApplicationInit, 'resources' | 'shutdown'>;
 
 /**
  * Runs a Node application: builds the context (`NodeAutoConfiguration` and
@@ -122,9 +122,9 @@ export type CreateNodeContextOptions = Omit<CreateNodeApplicationOptions, 'resou
  */
 export async function createNodeApplication(
     sources: readonly Function[],
-    options: CreateNodeApplicationOptions = {}
+    init: NodeApplicationInit = {}
 ): Promise<NodeApplication> {
-    const context = await createNodeContext(sources, options);
+    const context = await createNodeContext(sources, init);
 
     if (!context.hasValue(HTTP_SERVER)) {
         context.close();
@@ -142,10 +142,10 @@ export async function createNodeApplication(
         throw error;
     }
 
-    const extraResources = options.resources ?? [];
+    const extraResources = init.resources ?? [];
     let unregisterSignals: (() => void) | undefined;
-    if (options.shutdown !== false) {
-        const shutdownOptions = typeof options.shutdown === 'object' ? options.shutdown : {};
+    if (init.shutdown !== false) {
+        const shutdownOptions = typeof init.shutdown === 'object' ? init.shutdown : {};
         unregisterSignals = gracefulShutdown(context, { ...shutdownOptions, resources: [server, ...extraResources] });
     }
 
@@ -195,26 +195,26 @@ export async function createNodeApplication(
  */
 export async function createNodeContext(
     sources: readonly Function[],
-    options: CreateNodeContextOptions = {}
+    init: NodeContextInit = {}
 ): Promise<ConfigurableApplicationContext> {
     const builder = new ApplicationBuilder([
-        ...((options.platform ?? true) ? [NodeAutoConfiguration] : []),
+        ...((init.platform ?? true) ? [NodeAutoConfiguration] : []),
         ...sources,
     ]).environment(new NodeEnvironment());
 
-    if (options.profiles?.length) {
-        builder.profiles(...options.profiles);
+    if (init.profiles?.length) {
+        builder.profiles(...init.profiles);
     }
 
-    const properties: JSONObject = { ...options.properties };
-    if (options.port !== undefined) {
-        properties['server.port'] = options.port;
+    const properties: JSONObject = { ...init.properties };
+    if (init.port !== undefined) {
+        properties['server.port'] = init.port;
     }
     if (Object.keys(properties).length > 0) {
         builder.properties(properties);
     }
 
-    const configFiles = options.configFiles ?? true;
+    const configFiles = init.configFiles ?? true;
     if (configFiles !== false) {
         builder.configFiles(
             configFiles === true ? new StandardConfigFileLoader({ reader: nodeConfigFileReader }) : configFiles
@@ -222,7 +222,7 @@ export async function createNodeContext(
     }
 
     try {
-        await options.configureBuilder?.(builder);
+        await init.configureBuilder?.(builder);
     } catch (error) {
         logger.error(`Startup failed: ${getErrorMessage(error)}`);
         throw error;
@@ -231,7 +231,7 @@ export async function createNodeContext(
     const context = await builder.run();
 
     try {
-        await options.beforeStart?.(context);
+        await init.beforeStart?.(context);
     } catch (error) {
         logger.error(`Startup failed: ${getErrorMessage(error)}`);
         context.close();

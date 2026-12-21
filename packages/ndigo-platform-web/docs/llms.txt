@@ -52,7 +52,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `dumpStorage` — Dumps every key/value pair of a browser storage object into a plain record.
 - `BrowserStorageValueMethodArgumentResolver` — Browser storage argument resolver for `sessionStorage` and `localStorage`.
 - `HashRouter` — A hash-based router implementation for browser environments that extends `AbstractRouter`. It manages routing based on the URL hash fragment, supports route in…
-- `CreateWebApplicationOptions` *(type)* — Options for createWebApplication. Every implicit action has an opt-out; app-specific wiring belongs in the hooks and the returned context.
+- `WebApplicationInit` *(type)* — Options for createWebApplication. Every implicit action has an opt-out; app-specific wiring belongs in the hooks and the returned context.
 - `WebApplication` *(type)* — A booted browser application: the refreshed context, the wired runtime, and a programmatic teardown.
 - `createWebApplication` — Creates a browser application: builds the context (`WebAutoConfiguration` and `BrowserEnvironment` by default), then wires the runtime routes flow through — a…
 - `BrowserRouter` — A History API-based router implementation for browser environments.

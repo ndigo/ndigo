@@ -19,8 +19,8 @@ describe('ResponseEntity', () => {
 
         expect(entity.status.code).toBe(200);
         expect(document.status).toBe(200);
-        expect(document.headers['Content-Type']).toBe('text/csv');
-        expect(document.headers['Content-Disposition']).toBe(headers['Content-Disposition']);
+        expect(document.headers?.['Content-Type']).toBe('text/csv');
+        expect(document.headers?.['Content-Disposition']).toBe(headers['Content-Disposition']);
         expect(document.body).toBe('id,name\r\n1,Jane');
     });
 

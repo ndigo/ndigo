@@ -85,10 +85,10 @@ export interface ReconnectTrigger {
  *
  * @example
  * ```ts
- * const options: WebSocketClientOptions = { url: 'ws://localhost:8080/ws' };
+ * const options: WebSocketClientInit = { url: 'ws://localhost:8080/ws' };
  * ```
  */
-export interface WebSocketClientOptions {
+export interface WebSocketClientInit {
     /**
      * Reconnect policy. `null` disables auto-reconnect (an unexpected
      * close ends in `closed`). Omit for the default policy.

@@ -18,10 +18,10 @@ import {
  *
  * @example
  * ```ts
- * const value = {} as OutboxRelayOptions;
+ * const value = {} as OutboxRelayInit;
  * ```
  */
-export interface OutboxRelayOptions {
+export interface OutboxRelayInit {
     /** The store entries are claimed from. */
     store: OutboxStore;
     /** The publisher each claim is handed to. */
@@ -98,28 +98,28 @@ export class OutboxRelay implements AsyncDestroyable {
     /**
      * Creates a relay over the given store and publisher.
      *
-     * @param options - Store, publisher, and relay tuning.
+     * @param init - Store, publisher, and relay tuning.
      */
-    constructor(options: OutboxRelayOptions) {
-        if (options === null || typeof options !== 'object') {
+    constructor(init: OutboxRelayInit) {
+        if (init === null || typeof init !== 'object') {
             throw new TypeError('OutboxRelay: options are required');
         }
-        if (!likeOutboxStore(options.store)) {
+        if (!likeOutboxStore(init.store)) {
             throw new FrameworkError('OutboxRelay: the provided store is not an OutboxStore');
         }
-        if (options.publisher === null || typeof options.publisher?.publish !== 'function') {
+        if (init.publisher === null || typeof init.publisher?.publish !== 'function') {
             throw new FrameworkError('OutboxRelay: the provided publisher does not implement publish()');
         }
-        this.#store = options.store;
-        this.#publisher = options.publisher;
-        this.#batchSize = assertPositiveInteger(options.batchSize ?? 100, 'batchSize');
-        this.#leaseMs = assertPositiveInteger(options.leaseMs ?? 60_000, 'leaseMs');
-        this.#pollIntervalMs = assertPositiveInteger(options.pollIntervalMs ?? 1000, 'pollIntervalMs');
-        if (options.retainPublishedMs !== undefined) {
-            assertPositiveInteger(options.retainPublishedMs, 'retainPublishedMs');
+        this.#store = init.store;
+        this.#publisher = init.publisher;
+        this.#batchSize = assertPositiveInteger(init.batchSize ?? 100, 'batchSize');
+        this.#leaseMs = assertPositiveInteger(init.leaseMs ?? 60_000, 'leaseMs');
+        this.#pollIntervalMs = assertPositiveInteger(init.pollIntervalMs ?? 1000, 'pollIntervalMs');
+        if (init.retainPublishedMs !== undefined) {
+            assertPositiveInteger(init.retainPublishedMs, 'retainPublishedMs');
         }
-        this.#retainPublishedMs = options.retainPublishedMs;
-        this.#logger = options.logger ?? getLogger('@ndigo/jobs');
+        this.#retainPublishedMs = init.retainPublishedMs;
+        this.#logger = init.logger ?? getLogger('@ndigo/jobs');
     }
 
     /**

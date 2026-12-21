@@ -68,7 +68,7 @@ export interface ProblemStatus {
 /**
  * Options accepted by `ApplicationError` and `FrameworkError`.
  */
-export interface NdigoErrorOptions extends ErrorOptions {
+export interface NdigoErrorInit extends ErrorOptions {
     /** Whose fault the failure is; defaults per base class. */
     readonly disposition?: ErrorDisposition;
     /** The status to render; required when `disposition` is `client`. */
@@ -215,15 +215,15 @@ export class ApplicationError extends AsSerializableError(Error) {
      * Creates an instance of ApplicationError.
      * Uses `new.target.name` so subclasses inherit the correct name automatically.
      * @param message - The error message.
-     * @param options - Cause and classification; `disposition: 'client'`
+     * @param init - Cause and classification; `disposition: 'client'`
      *   requires both `status` and `problemType`.
      */
-    constructor(message?: string, options?: NdigoErrorOptions) {
-        super(message, options);
+    constructor(message?: string, init?: NdigoErrorInit) {
+        super(message, init);
         this.name = new.target.name;
-        this.disposition = options?.disposition ?? 'application';
-        this.problemStatus = options?.problemStatus ?? null;
-        this.problemType = options?.problemType ?? null;
+        this.disposition = init?.disposition ?? 'application';
+        this.problemStatus = init?.problemStatus ?? null;
+        this.problemType = init?.problemType ?? null;
         assertClientDisposition(this.disposition, this.problemStatus, this.problemType);
         setPrototypeOf(this, new.target.prototype);
     }
@@ -270,17 +270,17 @@ export class FrameworkError extends AsSerializableError(Error) {
      * Creates an instance of FrameworkError.
      * Uses `new.target.name` so subclasses inherit the correct name automatically.
      * @param message - The error message.
-     * @param options - Standard `Error` options plus the classification;
+     * @param init - Standard `Error` options plus the classification;
      *   `{ cause }` preserves the original failure (e.g. across
      *   `Application.run()` startup failures). `disposition: 'client'`
      *   requires both `status` and `problemType`.
      */
-    constructor(message?: string, options?: NdigoErrorOptions) {
-        super(message, options);
+    constructor(message?: string, init?: NdigoErrorInit) {
+        super(message, init);
         this.name = new.target.name;
-        this.disposition = options?.disposition ?? 'framework';
-        this.problemStatus = options?.problemStatus ?? null;
-        this.problemType = options?.problemType ?? null;
+        this.disposition = init?.disposition ?? 'framework';
+        this.problemStatus = init?.problemStatus ?? null;
+        this.problemType = init?.problemType ?? null;
         assertClientDisposition(this.disposition, this.problemStatus, this.problemType);
         setPrototypeOf(this, new.target.prototype);
     }
@@ -319,12 +319,12 @@ export class IllegalStateError extends FrameworkError {
     /**
      * Creates an instance of IllegalStateError.
      * @param message - The error message. Defaults to 'Unable to complete operation due to misconfiguration'.
-     * @param options - Standard `Error` options plus the classification; pass
+     * @param init - Standard `Error` options plus the classification; pass
      *   `{ cause }` to preserve the original failure across the framework
      *   boundary (e.g. `Application.run()` startup failures).
      */
-    constructor(message: string = 'Unable to complete operation due to misconfiguration', options?: NdigoErrorOptions) {
-        super(message, options);
+    constructor(message: string = 'Unable to complete operation due to misconfiguration', init?: NdigoErrorInit) {
+        super(message, init);
         this.name = 'IllegalStateError';
     }
 }

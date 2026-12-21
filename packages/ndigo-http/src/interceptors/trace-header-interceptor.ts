@@ -9,10 +9,10 @@ import { HTTP, RequestAwareHTTPInterceptor } from '../http';
  *
  * @example
  * ```ts
- * const value = {} as TraceHeaderHTTPInterceptorOptions;
+ * const value = {} as TraceHeaderHTTPInterceptorInit;
  * ```
  */
-export interface TraceHeaderHTTPInterceptorOptions {
+export interface TraceHeaderHTTPInterceptorInit {
     /**
      * Explicit context provider for the trace header.
      *
@@ -66,10 +66,10 @@ export class TraceHeaderHTTPInterceptor implements RequestAwareHTTPInterceptor {
     /**
      * Creates the interceptor.
      *
-     * @param options - Optional explicit context provider.
+     * @param init - Optional explicit context provider.
      */
-    constructor(options: TraceHeaderHTTPInterceptorOptions = {}) {
-        this.#getContext = options.getContext ?? (() => otelContext.active());
+    constructor(init: TraceHeaderHTTPInterceptorInit = {}) {
+        this.#getContext = init.getContext ?? (() => otelContext.active());
     }
 
     /**

@@ -22,7 +22,7 @@ import { contentTypeBase, HTTPHeaders } from '@ndigo/http';
 import { rateLimit, ResponseEntity, type ProblemDetails } from '@ndigo/platform-node';
 import { JWTTokenError } from '@ndigo/auth-server';
 import { LOGIN_RATE_LIMIT } from './config';
-import type { PlaygroundConfig } from './config';
+import type { PlaygroundInit } from './config';
 import { MODES, principalView, type PrincipalView } from './api-shape';
 import type { AuthStack } from './auth-stack';
 
@@ -120,7 +120,7 @@ function readExpirySeconds(token: string): number | null {
  * @param config - The resolved configuration (secret, issuer, audience).
  * @returns `true` only for a signature-valid, issuer/audience-correct, expired token.
  */
-async function expiredAccessToken(token: string, config: PlaygroundConfig): Promise<boolean> {
+async function expiredAccessToken(token: string, config: PlaygroundInit): Promise<boolean> {
     try {
         await jwtVerify(token, new TextEncoder().encode(config.jwt.secret), {
             issuer: config.jwt.issuer,
@@ -141,15 +141,15 @@ async function expiredAccessToken(token: string, config: PlaygroundConfig): Prom
 @requestMapping('/jwt')
 export class JWTController {
     readonly #stack: AuthStack;
-    readonly #config: PlaygroundConfig;
+    readonly #config: PlaygroundInit;
 
     /**
      * @param stack - The auth stack (JWT adapter + user store).
-     * @param config - The resolved configuration (token lifetimes).
+     * @param init - The resolved configuration (token lifetimes).
      */
-    constructor(stack: AuthStack, config: PlaygroundConfig) {
+    constructor(stack: AuthStack, init: PlaygroundInit) {
         this.#stack = stack;
-        this.#config = config;
+        this.#config = init;
     }
 
     /**

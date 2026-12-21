@@ -24,7 +24,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `HTTPResponseViewTargetInstrumentation` — Instrumentation for `HTTPResponseViewTarget.commit`.
 - `ServerSentEventViewInstrumentation` — Instrumentation for `ServerSentEventView.renderTo` streaming.
 - `WebSocketServerInstrumentation` — Instrumentation for NodeSocketSessionRegistry:
-- `WebSocketServerInstrumentationOptions` *(type)* — Options for WebSocketServerInstrumentation.
+- `WebSocketServerInstrumentationInit` *(type)* — Options for WebSocketServerInstrumentation.
 - `ContextInstrumentation`
 - `PrometheusMetricReader` — A pull metric reader for the Prometheus text exposition format.
 - `SeverityFilterLogRecordProcessor` — A `LogRecordProcessor` that filters log records based on their severity number.

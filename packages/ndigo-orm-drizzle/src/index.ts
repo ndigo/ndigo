@@ -20,7 +20,7 @@
  * ```
  */
 export { DrizzleDataSource, createTableStatements } from './drizzle-data-source';
-export type { DrizzleDataSourceOptions } from './drizzle-data-source';
+export type { DrizzleDataSourceInit } from './drizzle-data-source';
 export { loadMigrations, nextMigrationVersion, migrateOnBoot } from './migration-loader';
 export type { MigrateOnBootOptions } from './migration-loader';
 export { DrizzleMigrator } from './drizzle-migrator';
@@ -44,13 +44,13 @@ export type {
     SQLiteStorageType,
 } from './schema-snapshot';
 export { LibSQLQueueMessageStore } from './libsql-queue-message-store';
-export type { LibSQLQueueMessageStoreOptions } from './libsql-queue-message-store';
+export type { LibSQLQueueMessageStoreInit } from './libsql-queue-message-store';
 export { LibSQLJobStore } from './libsql-job-store';
-export type { LibSQLJobStoreOptions } from './libsql-job-store';
+export type { LibSQLJobStoreInit } from './libsql-job-store';
 export { LibSQLOutboxStore } from './libsql-outbox-store';
-export type { LibSQLOutboxStoreOptions } from './libsql-outbox-store';
+export type { LibSQLOutboxStoreInit } from './libsql-outbox-store';
 export { LibSQLSessionStore } from './libsql-session-store';
-export type { LibSQLSessionStoreOptions } from './libsql-session-store';
+export type { LibSQLSessionStoreInit } from './libsql-session-store';
 export { DrizzleEntityManager } from './drizzle-entity-manager';
 export { DrizzleTransactionManager } from './drizzle-transaction-manager';
 export { DrizzleUnitOfWork } from './drizzle-unit-of-work';

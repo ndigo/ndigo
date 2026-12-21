@@ -47,7 +47,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `A2UIView` — Serializes an array of A2UI messages (for example `createSurface` and `updateComponents`) as `application/a2ui+json`.
 - `a2uiViewResolver` — Builds a resolver that serves A2UIView for one logical view name, so content negotiation can pick A2UI against other representations.
 - `TextView` — A view that encodes its model as plain text (`text/plain`).
-- `CSVViewOptions` *(type)* — Construction options for CSVView.
+- `CSVViewInit` *(type)* — Construction options for CSVView.
 - `CSVView` — A view that encodes an array of record objects as a CSV document (`text/csv`), RFC 4180-style: a header row, `\r\n` row endings, and quoting of fields containi…
 - `OctetStreamView` — A view that encodes its model as raw bytes (`application/octet-stream`) for downloads and binary payloads.
 - `ContentNegotiationViewResolver` — Resolves views using content negotiation results.
@@ -66,7 +66,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `parseModel` — Parses a serialized island model back into a JS value.
 - `isValidCustomElementName` — Returns whether `name` is a valid, non-reserved custom-element tag name.
 - `IslandView` — A server-rendered HTML view for partial hydration ("islands").
-- `IslandViewOptions` *(type)* — Construction options for IslandView.
-- `IslandViewResolverOptions` *(type)* — Configuration for IslandViewResolver.
+- `IslandViewInit` *(type)* — Construction options for IslandView.
+- `IslandViewResolverInit` *(type)* — Configuration for IslandViewResolver.
 - `IslandViewResolver` — Resolves view names to `IslandView` markers.
 - `likeView` — Tests whether a value behaves like a View: an object exposing a `render` function and a `mediaType`.

@@ -10,10 +10,10 @@ import {
     stringifyOptions,
 } from './_formatter-cache.js';
 import type {
-    DateTimeFormatterOptions,
-    ListFormatterOptions,
-    NumberFormatterOptions,
-    RelativeTimeFormatterOptions,
+    DateTimeFormatterInit,
+    ListFormatterInit,
+    NumberFormatterInit,
+    RelativeTimeFormatterInit,
 } from './formatter-options.js';
 
 /**
@@ -52,10 +52,10 @@ export class DateTimeFormatter {
     /**
      * Creates a date/time formatter.
      *
-     * @param options - Locale, time zone, and presentation styles.
+     * @param init - Locale, time zone, and presentation styles.
      */
-    constructor(options: DateTimeFormatterOptions) {
-        const { locale, timeZone, dateStyle, timeStyle } = options;
+    constructor(init: DateTimeFormatterInit) {
+        const { locale, timeZone, dateStyle, timeStyle } = init;
         const key = stringifyOptions({
             locale,
             timeZone: timeZone ?? null,
@@ -127,10 +127,10 @@ export class NumberFormatter {
     /**
      * Creates a number formatter.
      *
-     * @param options - Locale and number presentation options.
+     * @param init - Locale and number presentation options.
      */
-    constructor(options: NumberFormatterOptions) {
-        const { locale, style, currency, unit, minimumFractionDigits, maximumFractionDigits, notation } = options;
+    constructor(init: NumberFormatterInit) {
+        const { locale, style, currency, unit, minimumFractionDigits, maximumFractionDigits, notation } = init;
         const key = stringifyOptions({
             locale,
             style: style ?? null,
@@ -204,10 +204,10 @@ export class RelativeTimeFormatter {
     /**
      * Creates a relative-time formatter.
      *
-     * @param options - Locale and presentation options.
+     * @param init - Locale and presentation options.
      */
-    constructor(options: RelativeTimeFormatterOptions) {
-        const { locale, numeric, style } = options;
+    constructor(init: RelativeTimeFormatterInit) {
+        const { locale, numeric, style } = init;
         const key = stringifyOptions({ locale, numeric: numeric ?? null, style: style ?? null });
 
         this.#format = cachedFormatter(
@@ -269,10 +269,10 @@ export class ListFormatter {
     /**
      * Creates a list formatter.
      *
-     * @param options - Locale and list presentation options.
+     * @param init - Locale and list presentation options.
      */
-    constructor(options: ListFormatterOptions) {
-        const { locale, type, style } = options;
+    constructor(init: ListFormatterInit) {
+        const { locale, type, style } = init;
         const key = stringifyOptions({ locale, type: type ?? null, style: style ?? null });
 
         this.#format = cachedFormatter(

@@ -33,7 +33,7 @@ const primitiveNameOf = (name: string): PrimitiveLike | undefined => {
     return lower === 'boolean' || lower === 'number' || lower === 'string' ? lower : undefined;
 };
 
-import type { PropertyResolver, ResolverOptions, PropertyIndex } from './property-resolver-types';
+import type { PropertyResolver, ResolverInit, PropertyIndex } from './property-resolver-types';
 import { PrototypeChainIndex, FlatMergedIndex } from './property-index';
 import { isError } from '@ndigo/util';
 
@@ -77,13 +77,13 @@ export class PrototypalPropertyResolver implements PropertyResolver {
     #index: PropertyIndex;
     #registry!: MutablePropertySources;
     #seenVersion = -1;
-    #options: ResolverOptions;
+    #options: ResolverInit;
     #placeholderCache = new Map<string, JSONValue>();
     #conversionService: ConversionService | null = null;
     #forceRebuild = false;
-    private constructor(options: ResolverOptions) {
-        this.#options = options;
-        this.#index = options.index === 'flat' ? new FlatMergedIndex() : new PrototypeChainIndex();
+    private constructor(init: ResolverInit) {
+        this.#options = init;
+        this.#index = init.index === 'flat' ? new FlatMergedIndex() : new PrototypeChainIndex();
     }
     /**
      * Creates a resolver backed by a live property source registry.
@@ -95,7 +95,7 @@ export class PrototypalPropertyResolver implements PropertyResolver {
      * @param options - Resolver options (index strategy).
      * @returns The registry-backed resolver.
      */
-    static create(registry: MutablePropertySources, options: ResolverOptions = {}): PrototypalPropertyResolver {
+    static create(registry: MutablePropertySources, options: ResolverInit = {}): PrototypalPropertyResolver {
         const resolver = new PrototypalPropertyResolver(options);
         resolver.#registry = registry;
         resolver.#syncRegistry();
@@ -109,7 +109,7 @@ export class PrototypalPropertyResolver implements PropertyResolver {
         return this.#registry;
     }
     /** The resolver options. */
-    get options(): ResolverOptions {
+    get options(): ResolverInit {
         return this.#options;
     }
 

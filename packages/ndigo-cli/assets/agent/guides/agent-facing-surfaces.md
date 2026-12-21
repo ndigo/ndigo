@@ -239,14 +239,16 @@ export class ReportController {
 }
 ```
 
-Register the resolver so `orders` has two representations. JSON stays first, so
-an unopinionated `Accept: */*` keeps the JSON default:
+Register the resolver so `orders` has two representations. JSON stays first,
+so an unopinionated `Accept: */*` keeps the JSON default. The app owns **one**
+`viewResolvers()` collection entry and composes every resolver into it: two
+single `viewResolver` entries are last-write-wins, and the loser's routes 404.
 
 ```ts
 @configuration
 export class AgentLabConfiguration {
     @entry()
-    viewResolver(): ContentNegotiationViewResolver {
+    viewResolvers(): ViewResolver[] {
         const manager = new ContentNegotiationManager([
             new PathExtensionContentNegotiationStrategy(
                 new Map([
@@ -260,10 +262,14 @@ export class AgentLabConfiguration {
             resolveViewName: async (name: string) => (name === 'orders' ? new JSONView() : null),
         };
         resolver.viewResolvers = [jsonOrders, a2uiViewResolver('orders')];
-        return resolver;
+        // Compose the rest of the app's resolvers here too (e.g. the EJS pages).
+        return [resolver];
     }
 }
 ```
+
+The `a2ui` capability exports its resolver as `createA2UIViewResolver()` for
+exactly this composition step; it does not register an entry of its own.
 
 ```bash
 curl -s localhost:3210/reports/orders -H 'accept: application/a2ui+json'

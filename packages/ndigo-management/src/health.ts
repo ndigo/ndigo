@@ -31,15 +31,15 @@ export const HEALTH_ERROR_REDACTED = 'unavailable';
  *
  * @example
  * ```ts
- * const options: HealthRegistryOptions = { redactHealthErrors: true };
+ * const options: HealthRegistryInit = { redactHealthErrors: true };
  * ```
  */
-export interface HealthRegistryOptions {
+export interface HealthRegistryInit {
     /**
      * Whether thrown indicator errors are redacted to
      * {@link HEALTH_ERROR_REDACTED}. Default `false` — the registry is a
      * shared API; the `/health` endpoint opts into redaction by
-     * default via `ManagementAutoConfigurationOptions.redactHealthErrors`.
+     * default via `ManagementAutoConfigurationInit.redactHealthErrors`.
      */
     redactHealthErrors?: boolean;
 }
@@ -149,10 +149,10 @@ export class HealthRegistry implements Enumerable<string, HealthIndicator> {
     /**
      * Creates a registry with the given options.
      *
-     * @param options - Registry options (e.g. error redaction).
+     * @param init - Registry options (e.g. error redaction).
      */
-    constructor(options: HealthRegistryOptions = {}) {
-        this.#redactHealthErrors = options.redactHealthErrors ?? false;
+    constructor(init: HealthRegistryInit = {}) {
+        this.#redactHealthErrors = init.redactHealthErrors ?? false;
     }
 
     /**

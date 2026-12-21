@@ -9,11 +9,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Public exports
 
-- `ClusterRunner` — The cluster supervisor. Construct with ClusterRunnerOptions, then `await run()`; the returned result carries the resolved exit code and per-slot snapshots.
+- `ClusterRunner` — The cluster supervisor. Construct with ClusterRunnerInit, then `await run()`; the returned result carries the resolved exit code and per-slot snapshots.
 - `runCluster` — Runs a cluster to completion and returns the outcome — the top-level entry for applications that have nothing else after the cluster (the GAP-6 CLI's `serve --…
 - `ClusterChild` *(type)*
 - `ClusterRunResult` *(type)*
-- `ClusterRunnerOptions` *(type)*
+- `ClusterRunnerInit` *(type)*
 - `ClusterSignalHost` *(type)*
 - `ClusterSlotSnapshot` *(type)*
 - `ClusterSpawner` *(type)*

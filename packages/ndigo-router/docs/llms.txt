@@ -22,13 +22,13 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ROUTER` — A `ContextToken` for retrieving the application's `Router` instance from the dependency injection context.
 - `RouterCallback` *(type)* — A callback function type that is invoked when a route changes.
 - `RouterErrorHandler` *(type)* — Invoked when a navigation's interceptor pipeline throws or an `afterCompletion` hook rejects. Lets routers surface failures instead of swallowing them.
-- `RouterOptions` *(type)* — Options accepted by router implementations.
+- `RouterInit` *(type)* — Options accepted by router implementations.
 - `Router` *(type)* — Defines the core interface for a router, providing access to the current route and a mechanism to refresh it.
 - `AbstractRouter` — An abstract base class that provides common functionality for router implementations. It includes mechanisms for managing route interceptors.
 - `RouterExecutionChain`
 - `FeatureMetricRecorder` *(type)*
 - `FeatureActivationPolicy` *(type)* — Defines the policy for how features are activated within the `FeatureRoutingRegistry`. - `'tracked'`: Allows multiple features to be active, tracking each one.…
-- `FeatureRoutingRegistryOptions` *(type)* — Options for configuring the `FeatureRoutingRegistry`.
+- `FeatureRoutingRegistryInit` *(type)* — Options for configuring the `FeatureRoutingRegistry`.
 - `FeatureRouteRegistration` *(type)* — Defines the structure for registering a feature with the `FeatureRoutingRegistry`.
 - `FeatureRoutingRegistry` — Manages the registration and activation of features based on routing. It allows features to be mounted at specific URL prefixes and provides policies for featu…
 - `normalizePartitionPrefix` — Normalize a route partition prefix.

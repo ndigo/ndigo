@@ -31,7 +31,7 @@ import { HTTPHeaders } from '@ndigo/http';
 import { getNodeRequest, hasDuplicateCookie, NodeSessionRouteHandlerInterceptor } from '@ndigo/platform-node';
 import { AuthMatrixGuard } from '@ndigo/auth-server';
 import { AUTH_SCHEME_ORDER, type AuthStack } from './auth-stack';
-import type { PlaygroundConfig } from './config';
+import type { PlaygroundInit } from './config';
 
 /** Session-bag key holding the authenticated principal (matches NodeSessionRouteHandlerInterceptor). */
 export const REQUEST_PRINCIPAL_KEY = 'principal';
@@ -47,7 +47,7 @@ export const REQUEST_TOKEN_KEY = 'token';
  * @param stack - The auth stack (session store + adapter resolution).
  * @param config - The resolved configuration (session cookie name).
  */
-export function applyAuthPipeline(context: ApplicationContext, stack: AuthStack, config: PlaygroundConfig): void {
+export function applyAuthPipeline(context: ApplicationContext, stack: AuthStack, config: PlaygroundInit): void {
     const mapping = context.getValue(HANDLER_MAPPING);
     mapping.interceptors.push(
         new NodeSessionRouteHandlerInterceptor(stack.sessions, config.cookieName),

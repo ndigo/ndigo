@@ -24,20 +24,20 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ModelAwareElement` *(type)* — An HTMLElement that carries the view model used to render it.
 - `WebComponentView` — A view that renders a custom element into a view target.
 - `viewMapping` — Registers a view name in decorator metadata for later lookup.
-- `WebComponentViewResolverOptions` *(type)* — Configuration for WebComponentViewResolver.
+- `WebComponentViewResolverInit` *(type)* — Configuration for WebComponentViewResolver.
 - `WebComponentViewResolver` — Resolves view names to `WebComponentView` descriptors.
 - `ViewTargetSelector` *(type)* — Resolves a CSS selector for one render pass.
 - `ViewTargetMount` *(type)* — Where a selected element receives rendered content.
-- `SelectorViewTargeterOptions` *(type)* — Options for SelectorViewTargeter.
+- `SelectorViewTargeterInit` *(type)* — Options for SelectorViewTargeter.
 - `SelectorViewTargeter` — Resolves a selector to a cached DOM view target.
 - `idSelector` — Builds a selector for an element id.
 - `destroyViewTargeters` — Destroys every targeter in `targeters` that owns cached targets.
 - `NameSelectorResolver` *(type)* — Maps a view name to a selector.
 - `NameViewTargeter` — Targets the element named after the rendered view.
 - `RouteSelectorMap` *(type)* — Maps a route pattern to a selector.
-- `RouteViewTargeterOptions` *(type)* — Options for RouteViewTargeter.
+- `RouteViewTargeterInit` *(type)* — Options for RouteViewTargeter.
 - `RouteViewTargeter` — Targets the element configured for the current route path.
-- `AttributeViewTargeterOptions` *(type)* — Options for AttributeViewTargeter.
+- `AttributeViewTargeterInit` *(type)* — Options for AttributeViewTargeter.
 - `AttributeViewTargeter` — Targets the element named by a route attribute.
 - `hydrateIslands` — Hydrates all islands in a root element: finds every `[data-ndigo-island]` marker, connects it to its serialized `data-ndigo-model`, and drives the element's fi…
 - `WebMCPToolAnnotations` *(type)* — Safety hints understood by WebMCP hosts — the neutral AgentToolAnnotations vocabulary.

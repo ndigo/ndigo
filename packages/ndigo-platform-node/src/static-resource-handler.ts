@@ -35,7 +35,7 @@ import {
     toHttpDate,
 } from './_static-resource-http.js';
 import { sendRepresentation, sendRouteProblem } from './_static-resource-response.js';
-import type { StaticHandlerOptions } from './static-resource-handler-types.js';
+import type { StaticHandlerInit } from './static-resource-handler-types.js';
 
 export * from './static-resource-handler-types.js';
 
@@ -85,17 +85,17 @@ export class StaticResourceHandler {
     }
 
     readonly #resolver: StaticResourceResolver;
-    readonly #options: StaticHandlerOptions;
+    readonly #options: StaticHandlerInit;
 
     /**
      * Creates a handler over a static root.
      *
      * @param basePath - The directory to serve files from.
-     * @param options - Handler options.
+     * @param init - Handler options.
      */
-    constructor(basePath: string, options: StaticHandlerOptions = {}) {
+    constructor(basePath: string, init: StaticHandlerInit = {}) {
         this.#resolver = new StaticResourceResolver(basePath);
-        this.#options = options;
+        this.#options = init;
     }
 
     /**

@@ -53,10 +53,10 @@ export const DEFAULT_MAX_RETRY_INTERVAL = 30000;
  *
  * @example
  * ```ts
- * const value = {} as RetryOnOfflineConfig;
+ * const value = {} as RetryOnOfflineInit;
  * ```
  */
-export interface RetryOnOfflineConfig {
+export interface RetryOnOfflineInit {
     /**
      * Maximum number of retry attempts when offline. Defaults to 5.
      */
@@ -142,7 +142,7 @@ export class RetryOnOfflineHTTPInterceptor
         return 'RetryOnOfflineHTTPInterceptor';
     }
 
-    readonly #config: RetryOnOfflineConfig;
+    readonly #config: RetryOnOfflineInit;
     /**
      * Undisturbed `Request.clone()` per live request, captured in `preRequest`
      * before fetch reads the body stream. The failed request's body is
@@ -164,8 +164,8 @@ export class RetryOnOfflineHTTPInterceptor
     #queue: OfflineQueueEntry[];
     #timer: ReturnType<typeof setInterval> | null;
 
-    constructor(config: RetryOnOfflineConfig = {}) {
-        this.#config = config;
+    constructor(init: RetryOnOfflineInit = {}) {
+        this.#config = init;
         this.#queue = [];
         this.#timer = null;
     }

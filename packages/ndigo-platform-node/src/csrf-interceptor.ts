@@ -41,10 +41,10 @@ const CSRF_HEADER = String(HTTPHeaders.X_CSRF_TOKEN);
  *
  * @example
  * ```ts
- * const value = {} as CSRFRouteHandlerInterceptorOptions;
+ * const value = {} as CSRFRouteHandlerInterceptorInit;
  * ```
  */
-export interface CSRFRouteHandlerInterceptorOptions {
+export interface CSRFRouteHandlerInterceptorInit {
     /**
      * Cookie name; defaults to `'__Host-ndigo-csrf'`. A name without the
      * `__Host-` prefix gives up the sibling-subdomain cookie-tossing
@@ -113,16 +113,16 @@ export class CSRFRouteHandlerInterceptor implements RouteHandlerInterceptor {
     /**
      * Creates the CSRF interceptor.
      *
-     * @param options - Interceptor options.
+     * @param init - Interceptor options.
      */
-    constructor(options: CSRFRouteHandlerInterceptorOptions = {}) {
-        this.#cookieName = options.cookieName ?? CSRF_COOKIE;
-        this.#fieldName = options.fieldName ?? 'csrf_token';
-        this.#headerName = options.headerName ?? CSRF_HEADER;
+    constructor(init: CSRFRouteHandlerInterceptorInit = {}) {
+        this.#cookieName = init.cookieName ?? CSRF_COOKIE;
+        this.#fieldName = init.fieldName ?? 'csrf_token';
+        this.#headerName = init.headerName ?? CSRF_HEADER;
         // `Secure` by default: on HTTPS deployments served alongside an HTTP
         // listener, a cookie without it would be transmitted in clear.
-        this.#cookieOptions = options.cookieOptions ?? 'SameSite=Lax; Secure; Path=/';
-        this.#tokenBytes = options.tokenBytes ?? 32;
+        this.#cookieOptions = init.cookieOptions ?? 'SameSite=Lax; Secure; Path=/';
+        this.#tokenBytes = init.tokenBytes ?? 32;
         if (!Number.isInteger(this.#tokenBytes) || this.#tokenBytes < 16 || this.#tokenBytes > 1024) {
             throw new RangeError(
                 `CSRFRouteHandlerInterceptor tokenBytes must be an integer between 16 and 1024, received ${String(this.#tokenBytes)}`

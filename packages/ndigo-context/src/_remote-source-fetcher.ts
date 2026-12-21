@@ -4,7 +4,7 @@
  */
 import { IllegalStateError, JSONObject } from '@ndigo/core';
 import { getLogger } from '@ndigo/log';
-import type { RemoteSourceOptions } from './remote-property-source-types.js';
+import type { RemoteSourceInit } from './remote-property-source-types.js';
 import { isError } from '@ndigo/util';
 
 const logger = getLogger('ndigo-context:remote-property-source');
@@ -16,7 +16,7 @@ const DEFAULT_FETCH_TIMEOUT_MS = 10_000;
 const DEFAULT_MAX_RESPONSE_BYTES = 1_048_576;
 
 /** Configuration for {@link RemoteSourceFetcher}. */
-export interface RemoteSourceFetcherOptions extends RemoteSourceOptions {
+export interface RemoteSourceFetcherInit extends RemoteSourceInit {
     /** Source name used in diagnostics. */
     readonly name: string;
     /** Applies a changed document to the environment. */
@@ -31,13 +31,13 @@ export interface RemoteSourceFetcherOptions extends RemoteSourceOptions {
  * after it, every failure keeps the last-good document and warns.
  */
 export class RemoteSourceFetcher {
-    readonly #options: RemoteSourceFetcherOptions;
+    readonly #options: RemoteSourceFetcherInit;
     #lastBody: string | null = null;
     #etag: string | null = null;
     #fetchInFlight = false;
 
-    constructor(options: RemoteSourceFetcherOptions) {
-        this.#options = options;
+    constructor(init: RemoteSourceFetcherInit) {
+        this.#options = init;
     }
 
     /** Whether a poll tick is already in flight. */

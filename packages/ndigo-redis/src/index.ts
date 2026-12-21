@@ -17,4 +17,4 @@
  * ```
  */
 export { RedisConnection } from './connection';
-export type { RedisClient, RedisConnectionOptions } from './connection';
+export type { RedisClient, RedisConnectionInit } from './connection';

@@ -6,7 +6,7 @@ import { type SessionRecord, type SessionStore } from '@ndigo/auth-core';
 import { IllegalStateError } from '@ndigo/core';
 
 /** Options for the in-memory session store. */
-export interface InMemorySessionStoreOptions {
+export interface InMemorySessionStoreInit {
     /**
      * Hard cap on concurrently stored sessions (default 512). The
      * opportunistic sweep reclaims expired entries at the cap; a create
@@ -15,7 +15,7 @@ export interface InMemorySessionStoreOptions {
     maxSessions?: number;
 }
 
-/** Default cap on live sessions (see {@link InMemorySessionStoreOptions}). */
+/** Default cap on live sessions (see {@link InMemorySessionStoreInit}). */
 const DEFAULT_MAX_SESSIONS = 512;
 
 /**
@@ -74,10 +74,10 @@ export class InMemorySessionStore implements SessionStore {
     /**
      * Creates a store with the given capacity.
      *
-     * @param options - Store options (maximum live sessions).
+     * @param init - Store options (maximum live sessions).
      */
-    constructor(options: InMemorySessionStoreOptions = {}) {
-        this.#maxSessions = options.maxSessions ?? DEFAULT_MAX_SESSIONS;
+    constructor(init: InMemorySessionStoreInit = {}) {
+        this.#maxSessions = init.maxSessions ?? DEFAULT_MAX_SESSIONS;
         if (!Number.isInteger(this.#maxSessions) || this.#maxSessions < 1) {
             throw new RangeError(
                 `InMemorySessionStore maxSessions must be a positive integer, got ${String(this.#maxSessions)}`

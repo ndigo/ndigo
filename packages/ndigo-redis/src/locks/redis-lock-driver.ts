@@ -111,10 +111,10 @@ function requireTTL(ttlMs: number): void {
  *
  * @example
  * ```ts
- * const value = {} as RedisLockDriverOptions;
+ * const value = {} as RedisLockDriverInit;
  * ```
  */
-export interface RedisLockDriverOptions {
+export interface RedisLockDriverInit {
     /** Borrowed connection (already connected or connected by the application). */
     connection: RedisConnection;
     /** Application/environment namespace; isolates lock spaces sharing one Redis. */
@@ -172,7 +172,7 @@ export class RedisLockDriver implements LockDriver {
     /**
      * Creates a driver over the given connection and namespace.
      *
-     * @param options - Borrowed connection and namespace.
+     * @param init - Borrowed connection and namespace.
      *
      * @example
      * ```ts
@@ -180,17 +180,17 @@ export class RedisLockDriver implements LockDriver {
      * const handle = await driver.acquire('job:1', { ttlMs: 30_000 });
      * ```
      */
-    constructor(options: RedisLockDriverOptions) {
-        if (options === null || typeof options !== 'object' || options.connection === undefined) {
+    constructor(init: RedisLockDriverInit) {
+        if (init === null || typeof init !== 'object' || init.connection === undefined) {
             throw new TypeError('RedisLockDriver: options.connection is required');
         }
-        if (typeof options.namespace !== 'string' || !/^[A-Za-z0-9._:-]+$/.test(options.namespace)) {
+        if (typeof init.namespace !== 'string' || !/^[A-Za-z0-9._:-]+$/.test(init.namespace)) {
             throw new TypeError(
-                `RedisLockDriver: namespace must be a non-empty [A-Za-z0-9._:-] string, got ${JSON.stringify(options.namespace)}`
+                `RedisLockDriver: namespace must be a non-empty [A-Za-z0-9._:-] string, got ${JSON.stringify(init.namespace)}`
             );
         }
-        this.#connection = options.connection;
-        this.#prefix = `ndigo:locks:${options.namespace}:`;
+        this.#connection = init.connection;
+        this.#prefix = `ndigo:locks:${init.namespace}:`;
     }
 
     /**

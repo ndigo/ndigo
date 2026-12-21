@@ -35,7 +35,7 @@ import type {
     StoredQueueMessage,
     QueueStoreRetention,
     QueueMessageStore,
-    InMemoryQueueStoreOptions,
+    InMemoryQueueStoreInit,
     InMemoryQueueStoreStats,
 } from './message-store-types';
 
@@ -129,16 +129,16 @@ export class InMemoryQueueMessageStore implements QueueMessageStore {
     /**
      * Creates a store with the given retention bounds.
      *
-     * @param options - Retained-message bounds. Defaults mirror the
+     * @param init - Retained-message bounds. Defaults mirror the
      *   broker's backlog caps; `0`/`null` disables a bound.
      */
-    constructor(options: InMemoryQueueStoreOptions = {}) {
+    constructor(init: InMemoryQueueStoreInit = {}) {
         const resolve = (value: number | undefined, fallback: number): number | null =>
             value === undefined || value === null ? fallback : value <= 0 ? null : value;
-        this.#maxMessagesPerDestination = resolve(options.maxMessagesPerDestination, 1000);
-        this.#maxDestinations = resolve(options.maxDestinations, 1000);
-        this.#maxBytes = resolve(options.maxBytes, 64 * 1024 * 1024);
-        this.#now = options.now ?? Date.now;
+        this.#maxMessagesPerDestination = resolve(init.maxMessagesPerDestination, 1000);
+        this.#maxDestinations = resolve(init.maxDestinations, 1000);
+        this.#maxBytes = resolve(init.maxBytes, 64 * 1024 * 1024);
+        this.#now = init.now ?? Date.now;
     }
 
     /**

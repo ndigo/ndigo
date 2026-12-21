@@ -12,13 +12,13 @@
  * them are published alongside.
  */
 import { IllegalStateError } from '@ndigo/core';
-import { loadConfig, type PlaygroundConfig } from './config';
+import { loadConfig, type PlaygroundInit } from './config';
 import { AuthStack } from './auth-stack';
 
 /** The wired playground: resolved configuration plus the ready auth stack. */
 export interface PlaygroundRuntime {
     /** The resolved configuration. */
-    readonly config: PlaygroundConfig;
+    readonly config: PlaygroundInit;
     /** The auth stack: user store, durable session store, both adapters. */
     readonly stack: AuthStack;
 }
@@ -32,7 +32,7 @@ let installed: PlaygroundRuntime | null = null;
  * @param config - The resolved configuration; the environment is read when omitted.
  * @returns The published runtime.
  */
-export async function createRuntime(config: PlaygroundConfig = loadConfig()): Promise<PlaygroundRuntime> {
+export async function createRuntime(config: PlaygroundInit = loadConfig()): Promise<PlaygroundRuntime> {
     const stack = await AuthStack.create(config);
     const created: PlaygroundRuntime = { config, stack };
     installed = created;

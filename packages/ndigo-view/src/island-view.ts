@@ -114,10 +114,10 @@ export function isValidCustomElementName(name: string): boolean {
  *
  * @example
  * ```ts
- * const value = {} as IslandViewOptions;
+ * const value = {} as IslandViewInit;
  * ```
  */
-export interface IslandViewOptions {
+export interface IslandViewInit {
     /**
      * Trusted, author/design-system-supplied markup rendered inside a
      * Declarative Shadow DOM `<template shadowrootmode="open">` wrapper
@@ -144,7 +144,7 @@ export interface IslandViewOptions {
  * <my-element data-ndigo-island data-ndigo-model="&quot;{...}&quot;"></my-element>
  * ```
  *
- * When {@link IslandViewOptions.shadowHtml} is supplied, the marker also
+ * When {@link IslandViewInit.shadowHtml} is supplied, the marker also
  * carries a declarative shadow root so the first paint shows real content:
  *
  * ```html
@@ -206,10 +206,10 @@ export class IslandView extends AbstractTemplateView {
      * loudly instead of emitting attacker-controlled markup.
      *
      * @param name - The custom element tag name.
-     * @param options - Island rendering options ({@link IslandViewOptions.shadowHtml}).
+     * @param init - Island rendering options ({@link IslandViewInit.shadowHtml}).
      * @throws When `name` is not a valid custom-element name.
      */
-    constructor(name: string, options: IslandViewOptions = {}) {
+    constructor(name: string, init: IslandViewInit = {}) {
         super();
         if (!isValidCustomElementName(name)) {
             throw new FrameworkError(
@@ -217,7 +217,7 @@ export class IslandView extends AbstractTemplateView {
             );
         }
         this.tagName = name;
-        this.shadowHtml = options.shadowHtml;
+        this.shadowHtml = init.shadowHtml;
     }
 
     /**
@@ -239,7 +239,7 @@ export class IslandView extends AbstractTemplateView {
         const rawLocale = (request as Route | null)?.attributes?.[LANGUAGE_ATTRIBUTE];
         const locale = typeof rawLocale === 'string' ? rawLocale : '';
 
-        // `shadowHtml` is trusted markup (see {@link IslandViewOptions.shadowHtml});
+        // `shadowHtml` is trusted markup (see {@link IslandViewInit.shadowHtml});
         // it is deliberately NOT escaped — the browser parses it into a real
         // shadow root, giving the island a content-first paint.
         const shadowRoot =

@@ -52,16 +52,16 @@ export class ShadowRootViewTarget implements DOMViewTarget, Destroyable {
      *
      * @param host - The host element (an open shadow root is attached if missing)
      *   or an existing `ShadowRoot`.
-     * @param options - Event mapping used to bridge DOM events to the application context.
+     * @param init - Event mapping used to bridge DOM events to the application context.
      * @throws When `host` is null/undefined or lacks `attachShadow`.
      * @throws When the host already has a closed shadow root.
      */
-    constructor(host: Element | ShadowRoot | null, options: { eventMap?: Record<string, string> } = {}) {
+    constructor(host: Element | ShadowRoot | null, init: { eventMap?: Record<string, string> } = {}) {
         if (!host) {
             throw new TypeError('ShadowRootViewTarget requires a host element or shadow root.');
         }
         const shadowRoot = this.#resolveShadowRoot(host);
-        this.#inner = new DOMElementViewTarget(shadowRoot, options);
+        this.#inner = new DOMElementViewTarget(shadowRoot, init);
     }
 
     /** The host node that receives rendered content. */

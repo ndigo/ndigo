@@ -2,17 +2,17 @@
  * View targeter that selects a destination from a route attribute.
  */
 import type { ViewTargetSelector } from './selector-view-targeter';
-import { SelectorViewTargeter, type SelectorViewTargeterOptions } from './selector-view-targeter';
+import { SelectorViewTargeter, type SelectorViewTargeterInit } from './selector-view-targeter';
 
 /**
  * Options for {@link AttributeViewTargeter}.
  *
  * @example
  * ```ts
- * const value = {} as AttributeViewTargeterOptions;
+ * const value = {} as AttributeViewTargeterInit;
  * ```
  */
-export interface AttributeViewTargeterOptions extends SelectorViewTargeterOptions {
+export interface AttributeViewTargeterInit extends SelectorViewTargeterInit {
     /**
      * Route-attribute key holding the selector. Defaults to `viewTarget`.
      *
@@ -65,10 +65,10 @@ export class AttributeViewTargeter extends SelectorViewTargeter {
     /**
      * Creates an attribute-driven targeter.
      *
-     * @param options - Attribute key, mount mode, event map, and document.
+     * @param init - Attribute key, mount mode, event map, and document.
      */
-    constructor(options: AttributeViewTargeterOptions = {}) {
-        const { attribute = 'viewTarget', ...targeterOptions } = options;
+    constructor(init: AttributeViewTargeterInit = {}) {
+        const { attribute = 'viewTarget', ...targeterOptions } = init;
 
         const select: ViewTargetSelector = (context) => {
             const value = context.route?.attributes?.[attribute];

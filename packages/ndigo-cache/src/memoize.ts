@@ -20,7 +20,7 @@ export interface MemoizeOptions<A extends unknown[] = unknown[]> {
     ttl?: number;
     /**
      * Maximum memoized entries before eviction (see
-     * {@link cache.CacheOptions#maxSize | CacheOptions.maxSize}).
+     * {@link cache.CacheInit#maxSize | CacheInit.maxSize}).
      */
     maxSize?: number;
     /**

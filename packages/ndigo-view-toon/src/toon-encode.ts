@@ -17,10 +17,10 @@ import { encode as encodeReference } from '@toon-format/toon';
  *
  * @example
  * ```ts
- * const options: TOONEncodeOptions = { indentSize: 2, delimiter: '|' };
+ * const options: TOONEncodeInit = { indentSize: 2, delimiter: '|' };
  * ```
  */
-export interface TOONEncodeOptions {
+export interface TOONEncodeInit {
     /**
      * Spaces per indentation level. Defaults to `2`.
      */
@@ -33,7 +33,7 @@ export interface TOONEncodeOptions {
 }
 
 /** Maps package options onto the SDK surface (without leaking its type). */
-const toEncodeOptions = (options: TOONEncodeOptions): EncodeOptions => {
+const toEncodeOptions = (options: TOONEncodeInit): EncodeOptions => {
     const result: EncodeOptions = {};
     if (options.indentSize !== undefined) result.indentSize = options.indentSize;
     if (options.delimiter !== undefined) result.delimiter = options.delimiter;
@@ -73,7 +73,7 @@ const sanitizeDiagnosticMessage = (message: string): string => {
  * // rows[2]{id,qty}: a,2 / b,5 — the tabular form TOON exists for
  * ```
  */
-export function encodeToon(value: unknown, options: TOONEncodeOptions = {}): string {
+export function encodeToon(value: unknown, options: TOONEncodeInit = {}): string {
     try {
         return encodeReference(value, toEncodeOptions(options));
     } catch (cause) {

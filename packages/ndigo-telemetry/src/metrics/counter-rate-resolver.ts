@@ -45,10 +45,10 @@ export interface CounterRateAlert {
  *
  * @example
  * ```ts
- * const value = {} as CounterRateResolverOptions;
+ * const value = {} as CounterRateResolverInit;
  * ```
  */
-export interface CounterRateResolverOptions {
+export interface CounterRateResolverInit {
     /** The aggregator whose counters are sampled. */
     readonly aggregator: FeatureMetricAggregator;
     /** Per-counter alert thresholds. */
@@ -100,13 +100,13 @@ export class CounterRateResolver {
 
     /**
      * Creates an instance of `CounterRateResolver`.
-     * @param options - Configuration options for the resolver.
+     * @param init - Configuration options for the resolver.
      */
-    constructor(options: CounterRateResolverOptions) {
-        this.#aggregator = options.aggregator;
+    constructor(init: CounterRateResolverInit) {
+        this.#aggregator = init.aggregator;
         this.#sampleHistory = new Deque<{ timestamp: number; values: Map<string, number> }>();
-        this.#thresholdByCounterKey = new Map(options.thresholds);
-        this.#windowSize = options.windowSize ?? 1;
+        this.#thresholdByCounterKey = new Map(init.thresholds);
+        this.#windowSize = init.windowSize ?? 1;
     }
 
     /**

@@ -46,10 +46,10 @@ import { SecurityHeadersRouteHandlerInterceptor } from './security-headers-inter
  *
  * @example
  * ```ts
- * const value = {} as OpenAPIDocsAutoConfigurationOptions;
+ * const value = {} as OpenAPIDocsAutoConfigurationInit;
  * ```
  */
-export interface OpenAPIDocsAutoConfigurationOptions extends OpenAPIGeneratorOptions {
+export interface OpenAPIDocsAutoConfigurationInit extends OpenAPIGeneratorOptions {
     /** Kill switch for serving (generation stays usable via the library). */
     enabled?: boolean;
     /** Spec document URL; defaults to `/v3/api-docs`. */
@@ -75,10 +75,10 @@ export interface OpenAPIDocsAutoConfigurationOptions extends OpenAPIGeneratorOpt
  *
  * @example
  * ```ts
- * const value = {} as ResolvedOpenAPIDocsOptions;
+ * const value = {} as ResolvedOpenAPIDocsInit;
  * ```
  */
-export interface ResolvedOpenAPIDocsOptions extends OpenAPIGeneratorOptions {
+export interface ResolvedOpenAPIDocsInit extends OpenAPIGeneratorOptions {
     /** Whether the docs endpoints are enabled. */
     enabled: boolean;
     /** The spec path. */
@@ -101,7 +101,7 @@ export interface ResolvedOpenAPIDocsOptions extends OpenAPIGeneratorOptions {
  * resolveOpenAPIDocsOptions();
  * ```
  */
-export function resolveOpenAPIDocsOptions(options: OpenAPIDocsAutoConfigurationOptions): ResolvedOpenAPIDocsOptions {
+export function resolveOpenAPIDocsOptions(options: OpenAPIDocsAutoConfigurationInit): ResolvedOpenAPIDocsInit {
     const uiRaw = options.uiPath ?? '/swagger-ui/';
     return {
         enabled: options.enabled ?? true,
@@ -137,10 +137,7 @@ class DocsHandlerMapping extends RadixMetadataHandlerMapping {
  * Scopes a guard to the docs endpoints so it never denies (or rewrites)
  * non-docs routes.
  */
-function scopedToDocsPaths(
-    guard: RouteHandlerInterceptor,
-    options: ResolvedOpenAPIDocsOptions
-): RouteHandlerInterceptor {
+function scopedToDocsPaths(guard: RouteHandlerInterceptor, options: ResolvedOpenAPIDocsInit): RouteHandlerInterceptor {
     const prefixes = [options.path, options.uiPath].map((candidate) =>
         candidate.endsWith('/') ? candidate : `${candidate}/`
     );
@@ -198,12 +195,12 @@ export class OpenAPIDocsAutoConfiguration {
         return 'OpenAPIDocsAutoConfiguration';
     }
 
-    readonly #options: ResolvedOpenAPIDocsOptions;
+    readonly #options: ResolvedOpenAPIDocsInit;
     readonly #docs: OpenAPIDocsController;
     readonly #ui: SwaggerUIController;
 
-    constructor(options: OpenAPIDocsAutoConfigurationOptions = {}) {
-        this.#options = resolveOpenAPIDocsOptions(options);
+    constructor(init: OpenAPIDocsAutoConfigurationInit = {}) {
+        this.#options = resolveOpenAPIDocsOptions(init);
         // Single instances: the entries (context-aware injection) and
         // the mapping registration must address the same controllers.
         this.#docs = new OpenAPIDocsController(this.#options);

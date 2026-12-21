@@ -41,10 +41,10 @@ export interface RemoteSourceScheduler {
  *
  * @example
  * ```ts
- * const options: RemoteSourceOptions = { pollMs: 1000 };
+ * const options: RemoteSourceInit = { pollMs: 1000 };
  * ```
  */
-export interface RemoteSourceOptions {
+export interface RemoteSourceInit {
     /**
      * The remote configuration URL. Required; when using the default fetch,
      * the scheme is validated at construction and must be `https:`.

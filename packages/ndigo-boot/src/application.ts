@@ -3,7 +3,7 @@
  * creation, and shutdown.
  */
 import { ConfigurableApplicationContext, ConfigurableEnvironment, Emitter, StandardEnvironment } from '@ndigo/context';
-import type { EnvironmentCustomizer, RemotePropertySource, RemoteSourceOptions, SecretDecryptor } from '@ndigo/context';
+import type { EnvironmentCustomizer, RemotePropertySource, RemoteSourceInit, SecretDecryptor } from '@ndigo/context';
 import { IllegalStateError, JSONObject } from '@ndigo/core';
 import { toError } from '@ndigo/util';
 import type { EntryProcessor } from '@ndigo/factory';
@@ -232,7 +232,7 @@ export class Application extends Emitter {
      *
      * @param options - The remote source configuration, or `null` to disable.
      */
-    setConfigServerOptions(options: RemoteSourceOptions | null): void {
+    setConfigServerOptions(options: RemoteSourceInit | null): void {
         this.#settings.configServer = options;
     }
 

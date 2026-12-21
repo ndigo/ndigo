@@ -14,7 +14,7 @@ import { getLogger } from '@ndigo/log';
 import type { NodeDispatcher } from './node-dispatcher.js';
 import { nodeSocketSession, type ResolvedSocketLimits } from './node-socket-session.js';
 import type { NodeSocketSessionRegistry } from './node-socket-session-registry.js';
-import type { NodeHTTPServerAdapterOptions } from './node-http-server-adapter-options.js';
+import type { NodeHTTPServerAdapterInit } from './node-http-server-adapter-options.js';
 import { likeRolePrincipal, likeScopePrincipal } from './node-http-server-adapter-options.js';
 import { pumpFunction, socketAuthRequirements } from './_node-http-server-socket-support.js';
 import type { Route } from '@ndigo/router';
@@ -42,7 +42,7 @@ export interface NodeSocketDispatchHost {
     /** Socket transport bounds. */
     readonly socketLimits: ResolvedSocketLimits;
     /** Upgrade-time identity hook. */
-    readonly authenticate: NodeHTTPServerAdapterOptions['authenticate'];
+    readonly authenticate: NodeHTTPServerAdapterInit['authenticate'];
     /** Upgrade-authentication budget in ms. */
     readonly authenticateTimeoutMs: number;
     /** Admitted upgrades (the connection ledger). */
@@ -116,7 +116,7 @@ export class NodeSocketDispatcher {
      * outbound until the connection closes.
      *
      * Fail-closed paths: an upgrade over {@link
-     * NodeHTTPServerAdapterOptions.maxConnections} closes `1013`; a missing
+     * NodeHTTPServerAdapterInit.maxConnections} closes `1013`; a missing
      * required `@parameters` value, a rejecting `authenticate` hook, or an
      * unmet `@authenticated`/`@authorized` requirement closes `1008`; a
      * throwing or timing-out hook closes `1011`.

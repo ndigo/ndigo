@@ -21,7 +21,7 @@ export interface ResolvedMultipartLimits {
  * uploads. NOTE: `maxRequestSize`/`maxFileSize` default to 10 MiB while the
  * adapter's whole-body cap (`HTTPRequestLimits.maxBodyBytes`) defaults to
  * 1 MiB — the multipart parser is deliberately configured independently
- * (surfaced via {@link NodeHTTPServerAdapterOptions.multipart}); deployments
+ * (surfaced via {@link NodeHTTPServerAdapterInit.multipart}); deployments
  * that want one budget for every body shape should align the two explicitly.
  */
 const DEFAULT_MPART_LIMITS: ResolvedMultipartLimits = {

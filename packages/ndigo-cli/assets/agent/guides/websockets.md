@@ -56,7 +56,7 @@ async *room(session: SocketSession, token: string) { /* … */ }
 A missing required parameter closes the socket with `1008` (policy
 violation); unknown paths refuse the handshake; an `allowedWebSocketOrigins`
 adapter option rejects forged origins with `403` before the connection (in
-`NodeHTTPServerAdapterOptions`).
+`NodeHTTPServerAdapterInit`).
 
 ## 2. The session registry
 

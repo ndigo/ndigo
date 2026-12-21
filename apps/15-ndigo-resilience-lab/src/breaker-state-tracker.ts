@@ -54,7 +54,7 @@ interface CircuitCell {
 /**
  * Options for {@link BreakerStateTracker}.
  */
-export interface BreakerStateTrackerOptions {
+export interface BreakerStateTrackerInit {
     /** Time source shared with the real breaker (the lab's clock). */
     readonly now: () => number;
     /** Receives every outcome and transition. */
@@ -83,11 +83,11 @@ export class BreakerStateTracker implements MethodInterceptor {
     readonly #observer?: BreakerObserver;
 
     /**
-     * @param options - The shared time source and the event observer.
+     * @param init - The shared time source and the event observer.
      */
-    constructor(options: BreakerStateTrackerOptions) {
-        this.#now = options.now;
-        this.#observer = options.observer;
+    constructor(init: BreakerStateTrackerInit) {
+        this.#now = init.now;
+        this.#observer = init.observer;
     }
 
     /**

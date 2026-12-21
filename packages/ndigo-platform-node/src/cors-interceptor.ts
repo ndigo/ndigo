@@ -22,10 +22,10 @@ import { getNodeRequest, getNodeResponse } from './node-request';
  *
  * @example
  * ```ts
- * const value = {} as CORSRouteHandlerInterceptorOptions;
+ * const value = {} as CORSRouteHandlerInterceptorInit;
  * ```
  */
-export interface CORSRouteHandlerInterceptorOptions {
+export interface CORSRouteHandlerInterceptorInit {
     /**
      * Allowed origins (scheme://host[:port], case-insensitive). Defaults to
      * `[]` — no cross-origin requests are allowed unless configured. Use
@@ -115,9 +115,9 @@ export class CORSRouteHandlerInterceptor implements RouteHandlerInterceptor {
     readonly #maxAgeSeconds: number;
     readonly #allowAnyOrigin: boolean;
 
-    constructor(options: CORSRouteHandlerInterceptorOptions = {}) {
-        const allowedOrigins = (options.allowedOrigins ?? []).map((origin) => normalizeOrigin(origin));
-        const allowCredentials = options.allowCredentials ?? false;
+    constructor(init: CORSRouteHandlerInterceptorInit = {}) {
+        const allowedOrigins = (init.allowedOrigins ?? []).map((origin) => normalizeOrigin(origin));
+        const allowCredentials = init.allowCredentials ?? false;
 
         if (allowCredentials && allowedOrigins.includes('*')) {
             throw new TypeError(
@@ -128,11 +128,11 @@ export class CORSRouteHandlerInterceptor implements RouteHandlerInterceptor {
 
         this.#allowedOrigins = allowedOrigins;
         this.#allowAnyOrigin = allowedOrigins.includes('*');
-        this.#allowedMethods = options.allowedMethods ?? DEFAULT_ALLOWED_METHODS;
-        this.#allowedHeaders = options.allowedHeaders ?? DEFAULT_ALLOWED_HEADERS;
+        this.#allowedMethods = init.allowedMethods ?? DEFAULT_ALLOWED_METHODS;
+        this.#allowedHeaders = init.allowedHeaders ?? DEFAULT_ALLOWED_HEADERS;
         this.#allowCredentials = allowCredentials;
-        this.#exposedHeaders = options.exposedHeaders ?? [];
-        this.#maxAgeSeconds = options.maxAgeSeconds ?? 86_400;
+        this.#exposedHeaders = init.exposedHeaders ?? [];
+        this.#maxAgeSeconds = init.maxAgeSeconds ?? 86_400;
     }
 
     /**

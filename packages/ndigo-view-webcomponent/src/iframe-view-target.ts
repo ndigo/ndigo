@@ -62,12 +62,12 @@ export class IframeViewTarget implements DOMViewTarget, Destroyable {
      * Creates an iframe-backed view target.
      *
      * @param iframe - The iframe whose document will host rendered content.
-     * @param options - Event mapping used to bridge DOM events to the application context.
+     * @param init - Event mapping used to bridge DOM events to the application context.
      * @throws When `iframe` is null/undefined or is not an `<iframe>` element —
      *   a non-iframe host has no `contentDocument` and would never fire `load`,
      *   so the render pipeline would hang forever instead of failing fast.
      */
-    constructor(iframe: HTMLIFrameElement | null, options: { eventMap?: Record<string, string> } = {}) {
+    constructor(iframe: HTMLIFrameElement | null, init: { eventMap?: Record<string, string> } = {}) {
         if (!iframe) {
             throw new TypeError('IframeViewTarget requires an iframe element.');
         }
@@ -82,7 +82,7 @@ export class IframeViewTarget implements DOMViewTarget, Destroyable {
             );
         }
         this.#iframe = iframe;
-        this.#eventMap = options.eventMap ?? {};
+        this.#eventMap = init.eventMap ?? {};
         this.#applicationContext = null;
         this.#inner = null;
         this.#loadPromise = null;

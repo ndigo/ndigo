@@ -20,10 +20,10 @@ import type { LockDriver, LockHandle } from './lock-driver';
  *
  * @example
  * ```ts
- * const options: InProcessLockDriverOptions = { prefix: 'my-app' };
+ * const options: InProcessLockDriverInit = { prefix: 'my-app' };
  * ```
  */
-export interface InProcessLockDriverOptions {
+export interface InProcessLockDriverInit {
     /**
      * Injectable epoch-millisecond clock (defaults to `Date.now`). Tests
      * advance it to prove expiry and fencing without sleeping.
@@ -134,7 +134,7 @@ export class InProcessLockDriver implements LockDriver {
     readonly #acquired = new Map<string, number>();
 
     /**
-     * @param options - Clock override and key prefix (see the interface).
+     * @param init - Clock override and key prefix (see the interface).
      *
      * @example
      * ```ts
@@ -146,9 +146,9 @@ export class InProcessLockDriver implements LockDriver {
      * }
      * ```
      */
-    constructor(options: InProcessLockDriverOptions = {}) {
-        this.#clock = options.clock ?? Date.now;
-        this.#prefix = options.prefix ?? 'ndigo';
+    constructor(init: InProcessLockDriverInit = {}) {
+        this.#clock = init.clock ?? Date.now;
+        this.#prefix = init.prefix ?? 'ndigo';
     }
 
     /**

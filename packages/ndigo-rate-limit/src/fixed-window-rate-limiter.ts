@@ -57,15 +57,15 @@ export class FixedWindowRateLimiter implements RateLimiter {
     readonly #maxEntries: number;
 
     /**
-     * @param options - Optional `maxEntries` cap (default 10 000).
+     * @param init - Optional `maxEntries` cap (default 10 000).
      *
      * @example
      * ```ts
      * const limiter = new FixedWindowRateLimiter({ maxEntries: 1000 });
      * ```
      */
-    constructor(options: { maxEntries?: number } = {}) {
-        this.#maxEntries = options.maxEntries ?? 10_000;
+    constructor(init: { maxEntries?: number } = {}) {
+        this.#maxEntries = init.maxEntries ?? 10_000;
         if (!Number.isInteger(this.#maxEntries) || this.#maxEntries < 1) {
             throw new RangeError(
                 `FixedWindowRateLimiter maxEntries must be a positive integer, got ${String(this.#maxEntries)}`

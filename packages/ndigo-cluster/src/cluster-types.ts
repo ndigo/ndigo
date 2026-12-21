@@ -74,12 +74,12 @@ export interface ClusterSignalHost {
  *
  * @example
  * ```ts
- * const options: ClusterRunnerOptions = { size: 2, command: ['node', 'dist/main.js'] };
+ * const options: ClusterRunnerInit = { size: 2, command: ['node', 'dist/main.js'] };
  * const runner = new ClusterRunner(options);
  * const result = await runner.run();
  * ```
  */
-export interface ClusterRunnerOptions {
+export interface ClusterRunnerInit {
     /** Number of worker slots (≥ 1). */
     size: number;
     /** The child command (argv), e.g. `['node', 'dist/main.js']`. */

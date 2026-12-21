@@ -48,7 +48,7 @@ import type { ConfigurableEnvironment } from './environment.js';
 import type { MutablePropertySources } from './property-sources.js';
 import { RemoteSourceFetcher } from './_remote-source-fetcher.js';
 import { CONFIG_SERVER_SOURCE_NAME } from './remote-property-source-types.js';
-import type { RemoteSourceOptions, RemoteSourceScheduler } from './remote-property-source-types.js';
+import type { RemoteSourceInit, RemoteSourceScheduler } from './remote-property-source-types.js';
 
 export * from './remote-property-source-types.js';
 
@@ -88,7 +88,7 @@ export class RemotePropertySource {
 
     #environment: ConfigurableEnvironment;
     #name: string;
-    #options: RemoteSourceOptions & { optional: boolean };
+    #options: RemoteSourceInit & { optional: boolean };
     #fetcher: RemoteSourceFetcher;
     #timerHandle: unknown = null;
     #started: boolean = false;
@@ -104,22 +104,22 @@ export class RemotePropertySource {
      * Creates a remote property source.
      *
      * @param environment - The environment the source fetches into.
-     * @param options - The source configuration.
+     * @param init - The source configuration.
      * @throws When the URL is missing, or — with the
      * default fetch (no injected seam) — when the URL scheme is not `https:`.
      */
-    constructor(environment: ConfigurableEnvironment, options: RemoteSourceOptions) {
-        if (!options.url || options.url.length === 0) {
+    constructor(environment: ConfigurableEnvironment, init: RemoteSourceInit) {
+        if (!init.url || init.url.length === 0) {
             throw new IllegalStateError('RemotePropertySource requires a url');
         }
-        if (!options.fetch) {
+        if (!init.fetch) {
             // Config in transit is a secret-bearing channel; never
             // silently downgrade it to plaintext because an operator error or
             // influenced env value named an `http:` URL. The injected-fetch
             // seam owns the transport and skips the check.
             let scheme: string | null = null;
             try {
-                scheme = new URL(options.url).protocol;
+                scheme = new URL(init.url).protocol;
             } catch {
                 // unparseable — the default fetch would fail loudly anyway
             }
@@ -132,8 +132,8 @@ export class RemotePropertySource {
         this.#environment = environment;
         this.#name = CONFIG_SERVER_SOURCE_NAME;
         this.#options = {
-            ...options,
-            optional: options.optional ?? true,
+            ...init,
+            optional: init.optional ?? true,
         };
         this.#fetcher = new RemoteSourceFetcher({
             ...this.#options,

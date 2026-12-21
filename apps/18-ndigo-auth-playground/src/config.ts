@@ -56,7 +56,7 @@ export interface OIDCConfig {
 }
 
 /** The playground's resolved configuration. */
-export interface PlaygroundConfig {
+export interface PlaygroundInit {
     /** The HTTP port this server listens on. */
     readonly port: number;
     /** LibSQL URL of the durable session database (a `file:` URL in the demo). */
@@ -100,7 +100,7 @@ export const SESSION_DB_URL_ENV = 'SESSION_DB_URL';
  *
  * @returns The playground configuration; every value has a boot-safe default.
  */
-export function loadConfig(): PlaygroundConfig {
+export function loadConfig(): PlaygroundInit {
     const port = int('PORT', 3110);
     const cookieSecure = flag('AUTH_COOKIE_SECURE', true);
     const oidcIssuerPort = int('OIDC_ISSUER_PORT', 3111);
@@ -147,6 +147,6 @@ export function loadConfig(): PlaygroundConfig {
  * @param config - The resolved configuration.
  * @returns The cookie options for every session write.
  */
-export function sessionCookieOptions(config: PlaygroundConfig): SessionCookieOptions {
+export function sessionCookieOptions(config: PlaygroundInit): SessionCookieOptions {
     return { name: config.cookieName, secure: config.cookieSecure };
 }

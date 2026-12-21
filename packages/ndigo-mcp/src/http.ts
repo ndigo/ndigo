@@ -19,10 +19,10 @@ import { FrameworkError } from '@ndigo/core';
  *
  * @example
  * ```ts
- * const options: MCPHTTPEndpointOptions = { source: 'http' };
+ * const options: MCPHTTPEndpointInit = { source: 'http' };
  * ```
  */
-export interface MCPHTTPEndpointOptions {
+export interface MCPHTTPEndpointInit {
     /** The application manifest, exposed as MCP resources. */
     readonly inspect?: InspectManifest;
     /** MCP Apps `ui://` resources served as `text/html;profile=mcp-app`. */
@@ -75,17 +75,17 @@ export class MCPHTTPEndpoint {
     }
 
     readonly #registry: MCPToolRegistry;
-    readonly #options: MCPHTTPEndpointOptions;
+    readonly #options: MCPHTTPEndpointInit;
 
     /**
      * Creates the endpoint.
      *
      * @param registry - The projected tools.
-     * @param options - Endpoint options.
+     * @param init - Endpoint options.
      */
-    constructor(registry: MCPToolRegistry, options: MCPHTTPEndpointOptions = {}) {
+    constructor(registry: MCPToolRegistry, init: MCPHTTPEndpointInit = {}) {
         this.#registry = registry;
-        this.#options = options;
+        this.#options = init;
     }
 
     /**

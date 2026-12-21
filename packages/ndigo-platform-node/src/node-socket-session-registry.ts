@@ -10,14 +10,14 @@ import { SocketSessionHeartbeat } from './_node-socket-session-heartbeat';
 import { SocketSessionIndex } from './_node-socket-session-index';
 import { SocketSessionRooms } from './_node-socket-session-rooms';
 import type {
-    NodeSocketSessionRegistryOptions,
+    NodeSocketSessionRegistryInit,
     SocketBackpressureEvent,
     SocketFanoutEvent,
 } from './node-socket-session-registry-options';
 import { assertCloseFrame } from './node-socket-session';
 
 export type {
-    NodeSocketSessionRegistryOptions,
+    NodeSocketSessionRegistryInit,
     SocketBackpressureEvent,
     SocketBackpressurePolicy,
     SocketFanoutEvent,
@@ -70,10 +70,10 @@ export class NodeSocketSessionRegistry implements SocketSessionRegistry, AsyncDe
     /**
      * Creates the registry.
      *
-     * @param options - Heartbeat/backpressure knobs and clock.
+     * @param init - Heartbeat/backpressure knobs and clock.
      */
-    constructor(options: NodeSocketSessionRegistryOptions = {}) {
-        const now = options.now ?? Date.now;
+    constructor(init: NodeSocketSessionRegistryInit = {}) {
+        const now = init.now ?? Date.now;
         // `0` disables the heartbeat, matching `resolveSocketRegistryOptions`
         // (env `NDIGO_SOCKET_HEARTBEAT_INTERVAL_MS=0` → null). Treating 0 as
         // a real interval would spin a busy `setInterval(fn, 0)`; an
@@ -81,19 +81,19 @@ export class NodeSocketSessionRegistry implements SocketSessionRegistry, AsyncDe
         // default).
         this.#index = new SocketSessionIndex(now);
         this.#rooms = new SocketSessionRooms();
-        this.#connection = new SocketFanoutConnection(options.fanout, (scope, key, body) => {
+        this.#connection = new SocketFanoutConnection(init.fanout, (scope, key, body) => {
             this.#deliver(scope, key, body);
         });
         this.#heartbeat = new SocketSessionHeartbeat(this.#index, {
             intervalMs:
-                options.heartbeatIntervalMs === 0 || options.heartbeatIntervalMs === null
+                init.heartbeatIntervalMs === 0 || init.heartbeatIntervalMs === null
                     ? null
-                    : (options.heartbeatIntervalMs ?? 30_000),
-            idleTimeoutMs: options.idleTimeoutMs ?? 60_000,
+                    : (init.heartbeatIntervalMs ?? 30_000),
+            idleTimeoutMs: init.idleTimeoutMs ?? 60_000,
             now,
             isClosed: () => this.#connection.isClosed,
         });
-        this.#delivery = new SocketFanoutDelivery(this.#index, options.backpressure, options.onOverflow);
+        this.#delivery = new SocketFanoutDelivery(this.#index, init.backpressure, init.onOverflow);
     }
 
     /**

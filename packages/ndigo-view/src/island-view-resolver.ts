@@ -10,10 +10,10 @@ import { customElementNamePattern, isValidCustomElementName, IslandView } from '
  *
  * @example
  * ```ts
- * const value = {} as IslandViewResolverOptions;
+ * const value = {} as IslandViewResolverInit;
  * ```
  */
-export interface IslandViewResolverOptions {
+export interface IslandViewResolverInit {
     /**
      * Name filter. When set, only names matching these patterns resolve;
      * everything else falls through the resolver chain. Defaults to the
@@ -26,7 +26,7 @@ export interface IslandViewResolverOptions {
 /**
  * Resolves view names to `IslandView` markers.
  *
- * Only names matching {@link IslandViewResolverOptions.viewNames} (by default
+ * Only names matching {@link IslandViewResolverInit.viewNames} (by default
  * the {@link isValidCustomElementName} predicate) resolve; every other name
  * returns `null` so the resolver chain continues (there is no implicit
  * fallback — an unmatched name is only served if a later resolver claims it,
@@ -68,12 +68,12 @@ export class IslandViewResolver extends AbstractPathBasedViewResolver {
     /**
      * Creates an island resolver with an optional name filter.
      *
-     * @param options - Name filter options.
+     * @param init - Name filter options.
      */
-    constructor(options: IslandViewResolverOptions = {}) {
+    constructor(init: IslandViewResolverInit = {}) {
         super();
-        this.viewNames = options.viewNames ?? [customElementNamePattern];
-        this.#usesDefaultFilter = options.viewNames === undefined;
+        this.viewNames = init.viewNames ?? [customElementNamePattern];
+        this.#usesDefaultFilter = init.viewNames === undefined;
     }
 
     /**

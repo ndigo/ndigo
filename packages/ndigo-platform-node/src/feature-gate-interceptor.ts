@@ -45,10 +45,10 @@ import { SessionPrincipalFlagContextResolver, type FlagEvaluationContextResolver
  *
  * @example
  * ```ts
- * const value = {} as FeatureGateRouteHandlerInterceptorOptions;
+ * const value = {} as FeatureGateRouteHandlerInterceptorInit;
  * ```
  */
-export interface FeatureGateRouteHandlerInterceptorOptions {
+export interface FeatureGateRouteHandlerInterceptorInit {
     /** The evaluator to use instead of the `FLAG_EVALUATOR` entry. */
     readonly evaluator?: FlagEvaluator;
     /** The context resolver to use instead of the `FLAG_CONTEXT_RESOLVER` entry. */
@@ -98,12 +98,12 @@ export class FeatureGateRouteHandlerInterceptor implements RouteHandlerIntercept
     #fallbackContextResolver: FlagEvaluationContextResolver | null = null;
 
     /**
-     * @param options - Optional evaluator/resolver overrides; omit both to
+     * @param init - Optional evaluator/resolver overrides; omit both to
      *   resolve the entries from the application context.
      */
-    constructor(options: FeatureGateRouteHandlerInterceptorOptions = {}) {
-        this.#evaluatorOverride = options.evaluator;
-        this.#contextResolverOverride = options.contextResolver;
+    constructor(init: FeatureGateRouteHandlerInterceptorInit = {}) {
+        this.#evaluatorOverride = init.evaluator;
+        this.#contextResolverOverride = init.contextResolver;
     }
 
     /**

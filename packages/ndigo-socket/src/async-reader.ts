@@ -77,18 +77,18 @@ export class AsyncReader<T> {
     /**
      * @param maxQueue - Maximum queued values before overflow handling.
      * @param onOverflow - Invoked once when a push hits a full queue.
-     * @param options - Optional byte budget: with `sizeOf` and `maxBytes`
+     * @param init - Optional byte budget: with `sizeOf` and `maxBytes`
      *   set, pushes are also dropped past `maxBytes` cumulative bytes.
      */
     constructor(
         maxQueue: number = Number.POSITIVE_INFINITY,
         onOverflow: () => void = () => undefined,
-        options: { maxBytes?: number | null; sizeOf?: (value: T) => number } = {}
+        init: { maxBytes?: number | null; sizeOf?: (value: T) => number } = {}
     ) {
         this.#maxQueue = maxQueue;
         this.#onOverflow = onOverflow;
-        this.#maxBytes = options.maxBytes ?? null;
-        this.#sizeOf = options.sizeOf ?? ((): number => 1);
+        this.#maxBytes = init.maxBytes ?? null;
+        this.#sizeOf = init.sizeOf ?? ((): number => 1);
         // Power-of-2 capacity ≥ 16 (RingBuffer's floor); the exact bound
         // is enforced by the length guards below, so rounding up never
         // changes drop semantics.

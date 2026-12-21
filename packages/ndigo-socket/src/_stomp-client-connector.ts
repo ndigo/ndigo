@@ -2,13 +2,13 @@
  * CONNECT-on-open flow for the STOMP client.
  */
 import type { Handshake } from './_stomp-client-internal.js';
-import type { STOMPClientOptions } from './stomp-client-types.js';
+import type { STOMPClientInit } from './stomp-client-types.js';
 import type { STOMPFrame } from './stomp-frame.js';
 
 /** Live session accessors the open flow reads before and after the await. */
 export interface STOMPConnectorHost {
     /** CONNECT headers. */
-    readonly options: STOMPClientOptions;
+    readonly options: STOMPClientInit;
     /** Whether the session already ended. */
     readonly done: boolean;
     /** The current session epoch. */

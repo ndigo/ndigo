@@ -52,16 +52,16 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `SetCookieHeader` — Set-Cookie header category: value construction on the constant itself.
 - `AppResetInit` *(type)* — Extends HTTP initialization with app-reset response handling options.
 - `AppResetHTTPInterceptor` — HTTP interceptor that reloads the page when a matching reset response is received.
-- `CacheHTTPInterceptorConfig` *(type)* — Configuration options for the CacheHTTPInterceptor.
+- `CacheHTTPInterceptorInit` *(type)* — Configuration options for the CacheHTTPInterceptor.
 - `CacheHTTPInterceptor` — HTTP interceptor that provides in-memory response caching.
 - `ContentTypeInit` *(type)* — Request settings for ContentTypeHTTPInterceptor.
 - `ContentTypeHTTPInterceptor` — Adds a `Content-Type` header when request settings provide one.
 - `DataInit` *(type)* — Body value accepted by DataParameterHTTPInterceptor.
 - `DataParameterInit` *(type)* — Request settings for DataParameterHTTPInterceptor.
 - `DataParameterHTTPInterceptor` — Moves `data` into the URL for bodyless methods and into `body` otherwise.
-- `ErrorNormalizationHTTPInterceptorConfig` *(type)* — Configuration options for the ErrorNormalizationHTTPInterceptor.
+- `ErrorNormalizationHTTPInterceptorInit` *(type)* — Configuration options for the ErrorNormalizationHTTPInterceptor.
 - `ErrorNormalizationHTTPInterceptor` — HTTP interceptor that standardizes error responses into a consistent shape.
-- `HeaderHTTPInterceptorConfig` *(type)* — Configuration options for the HeaderHTTPInterceptor.
+- `HeaderHTTPInterceptorInit` *(type)* — Configuration options for the HeaderHTTPInterceptor.
 - `HeaderHTTPInterceptor` — HTTP interceptor that adds standard headers to outgoing requests.
 - `IfModifiedInit` *(type)* — Request settings for IfModifiedHTTPInterceptor.
 - `IfModifiedHTTPInterceptor` — Adds conditional request headers and caches validators from prior responses.
@@ -89,11 +89,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ResponseTypeHTTPInterceptor` — Parses response bodies into typed data and attaches the result as `data`.
 - `RetryInit` *(type)* — Configuration options for the retry interceptor.
 - `RetryHTTPInterceptor` — Retries failed HTTP requests up to a configurable limit.
-- `StatusHTTPInterceptorConfig` *(type)* — Configuration options for the StatusHTTPInterceptor.
+- `StatusHTTPInterceptorInit` *(type)* — Configuration options for the StatusHTTPInterceptor.
 - `StatusHTTPInterceptor` — HTTP interceptor that normalizes HTTP status codes into consistent application-level status representations.
 - `TimeoutInit` *(type)* — Request settings for TimeoutHTTPInterceptor.
 - `TimeoutHTTPInterceptor` — Aborts slow requests and converts aborts into timeout responses.
-- `TraceHeaderHTTPInterceptorOptions` *(type)* — Options for the TraceHeaderHTTPInterceptor.
+- `TraceHeaderHTTPInterceptorInit` *(type)* — Options for the TraceHeaderHTTPInterceptor.
 - `TraceHeaderHTTPInterceptor` — HTTP interceptor that injects W3C `traceparent`/`tracestate` headers from the active trace context — the client half of distributed tracing.
 - `TransformHTTPInterceptor` — Applies request and response body transforms at the interceptor boundary.
 - `QueryString`

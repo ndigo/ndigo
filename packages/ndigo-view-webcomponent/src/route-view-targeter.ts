@@ -3,7 +3,7 @@
  */
 import { URLGlobPathMatcher, type PathMatcher } from '@ndigo/core';
 import type { ViewTargetSelector } from './selector-view-targeter';
-import { SelectorViewTargeter, type SelectorViewTargeterOptions } from './selector-view-targeter';
+import { SelectorViewTargeter, type SelectorViewTargeterInit } from './selector-view-targeter';
 
 /**
  * Maps a route pattern to a selector.
@@ -24,10 +24,10 @@ export type RouteSelectorMap = Record<string, string> | Map<string, string>;
  *
  * @example
  * ```ts
- * const value = {} as RouteViewTargeterOptions;
+ * const value = {} as RouteViewTargeterInit;
  * ```
  */
-export interface RouteViewTargeterOptions extends SelectorViewTargeterOptions {
+export interface RouteViewTargeterInit extends SelectorViewTargeterInit {
     /** The pattern matcher. Defaults to `URLGlobPathMatcher`. */
     pathMatcher?: PathMatcher;
 }
@@ -69,10 +69,10 @@ export class RouteViewTargeter extends SelectorViewTargeter {
      * Creates a route-driven targeter.
      *
      * @param routes - Route pattern → selector entries.
-     * @param options - Matcher override, mount mode, event map, and document.
+     * @param init - Matcher override, mount mode, event map, and document.
      */
-    constructor(routes: RouteSelectorMap, options: RouteViewTargeterOptions = {}) {
-        const { pathMatcher = new URLGlobPathMatcher(), ...targeterOptions } = options;
+    constructor(routes: RouteSelectorMap, init: RouteViewTargeterInit = {}) {
+        const { pathMatcher = new URLGlobPathMatcher(), ...targeterOptions } = init;
         const entries: [string, string][] = routes instanceof Map ? [...routes] : Object.entries(routes);
 
         const select: ViewTargetSelector = (context) => {

@@ -5,7 +5,7 @@ import {
     ConfigurableApplicationContext,
     ConfigurableEnvironment,
     EventListener,
-    RemoteSourceOptions,
+    RemoteSourceInit,
     SecretCipher,
     SecretSchemeRegistry,
 } from '@ndigo/context';
@@ -36,7 +36,7 @@ export interface FromConfigOptions {
      */
     format?: ConfigFileFormat;
     /**
-     * TOON decoder seam, mirroring `ConfigFileLoaderOptions.decodeToon`.
+     * TOON decoder seam, mirroring `ConfigFileLoaderInit.decodeToon`.
      * Defaults to the lazy optional `@toon-format/toon` peer; injectable for
      * specs and alternative validators.
      */
@@ -478,7 +478,7 @@ export class ApplicationBuilder {
      * @param options - The remote source configuration.
      * @returns This builder for chaining.
      */
-    configServer(options: RemoteSourceOptions): ApplicationBuilder {
+    configServer(options: RemoteSourceInit): ApplicationBuilder {
         this.#application.setConfigServerOptions(options);
         return this;
     }

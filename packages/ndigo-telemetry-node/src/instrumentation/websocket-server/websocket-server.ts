@@ -13,10 +13,10 @@ import { AbstractBaseInstrumentation, createLazyCounter } from '@ndigo/telemetry
  *
  * @example
  * ```ts
- * const options: WebSocketServerInstrumentationOptions = { roomAttribute: true };
+ * const options: WebSocketServerInstrumentationInit = { roomAttribute: true };
  * ```
  */
-export interface WebSocketServerInstrumentationOptions {
+export interface WebSocketServerInstrumentationInit {
     /**
      * Record the `socket.room` attribute on room fan-out series
      * (`ndigo.socket.messages.sent` / `.bytes` for
@@ -46,7 +46,7 @@ export interface WebSocketServerInstrumentationOptions {
  *   fan-out **delivered** messages + bytes — scaled by recipient count, so a
  *   broadcast to N open sessions records N messages and N × wire bytes (per
  *   path; per room only with
- *   {@link WebSocketServerInstrumentationOptions.roomAttribute}),
+ *   {@link WebSocketServerInstrumentationInit.roomAttribute}),
  *   backpressure closes (close code `1013`).
  *
  * Backpressure envelope (`close`/`drop`, buffered bytes) also reaches the
@@ -84,7 +84,7 @@ export class WebSocketServerInstrumentation extends AbstractBaseInstrumentation 
 
     /**
      * Whether room fan-out series carry the `socket.room` attribute (see
-     * {@link WebSocketServerInstrumentationOptions.roomAttribute}).
+     * {@link WebSocketServerInstrumentationInit.roomAttribute}).
      *
      * Read lazily inside the wrapped `broadcastTo`, never in `enable()`:
      * `InstrumentationBase` runs `enable()` from its own constructor —
@@ -94,12 +94,12 @@ export class WebSocketServerInstrumentation extends AbstractBaseInstrumentation 
     readonly #roomAttribute: boolean;
 
     /**
-     * @param options - Room-attribute opt-in (see
-     *   {@link WebSocketServerInstrumentationOptions}).
+     * @param init - Room-attribute opt-in (see
+     *   {@link WebSocketServerInstrumentationInit}).
      */
-    constructor(options: WebSocketServerInstrumentationOptions = {}) {
+    constructor(init: WebSocketServerInstrumentationInit = {}) {
         super('websocket-server');
-        this.#roomAttribute = options.roomAttribute ?? false;
+        this.#roomAttribute = init.roomAttribute ?? false;
     }
 
     /**

@@ -110,14 +110,14 @@ export class BoardService {
     #tail: Promise<unknown> = Promise.resolve();
 
     /**
-     * @param options - `seed` writes a board synchronously at construction
+     * @param init - `seed` writes a board synchronously at construction
      *   (defaults to {@link DEMO_BOARD}); pass `null` to start empty.
      */
-    constructor(options: { seed?: BoardSeed | null } = {}) {
+    constructor(init: { seed?: BoardSeed | null } = {}) {
         this.#dataSource.init();
         this.#entities = new InMemoryEntityManager(this.#dataSource);
         this.#transactions = new InMemoryTransactionManager(this.#dataSource);
-        const seed = options.seed === undefined ? DEMO_BOARD : options.seed;
+        const seed = init.seed === undefined ? DEMO_BOARD : init.seed;
         if (seed !== null) {
             this.bootstrap(seed);
         }

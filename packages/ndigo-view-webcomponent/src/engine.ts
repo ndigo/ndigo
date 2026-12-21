@@ -112,12 +112,12 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
      * Creates a DOM-backed view target for the provided host node.
      *
      * @param host - The host node that will contain rendered content.
-     * @param options - Event mapping used to bridge DOM events to the application context.
+     * @param init - Event mapping used to bridge DOM events to the application context.
      * @throws When `host` is null or undefined.
      */
     constructor(
         host: RenderHost | null,
-        options: {
+        init: {
             eventMap?: Record<string, string>;
         } = {}
     ) {
@@ -126,7 +126,7 @@ export class DOMElementViewTarget implements DOMViewTarget, Destroyable {
         }
 
         this.#host = host;
-        this.#eventMap = options.eventMap ?? {};
+        this.#eventMap = init.eventMap ?? {};
         this.#applicationContext = null;
         this.#binder = new DOMEventBinder(host);
         this.destroyed = false;

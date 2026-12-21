@@ -16,7 +16,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `circuitBreaker` — `@circuitBreaker` annotation key: methods carrying a CircuitBreakerSpec are protected by a registered CircuitBreakerMethodInterceptor.
 - `CircuitBreakerSpec` *(type)* — Circuit-breaking policy for one method: after `failureThreshold` consecutive failures the circuit opens and calls fail fast; once `resetMs` has elapsed a singl…
 - `CircuitOpenError` — Thrown while a circuit is open: the call was not executed.
-- `CircuitBreakerMethodInterceptorOptions` *(type)* — Options for CircuitBreakerMethodInterceptor.
+- `CircuitBreakerMethodInterceptorInit` *(type)* — Options for CircuitBreakerMethodInterceptor.
 - `CircuitBreakerMethodInterceptor` — Around-advice keeping a per-(entry, method) circuit. Awaits `next()` so it observes the final outcome of the inner chain — when composed outside a retry interc…
 - `DEFAULT_RETRY_ATTEMPTS` — Total call attempts per invocation when `@retry` omits `attempts` the first attempt plus two retries.
 - `retry` — `@retry` annotation key: methods carrying a RetrySpec are retried by a registered RetryMethodInterceptor.

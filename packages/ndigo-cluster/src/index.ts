@@ -18,7 +18,7 @@ export {
     runCluster,
     type ClusterChild,
     type ClusterRunResult,
-    type ClusterRunnerOptions,
+    type ClusterRunnerInit,
     type ClusterSignalHost,
     type ClusterSlotSnapshot,
     type ClusterSpawner,

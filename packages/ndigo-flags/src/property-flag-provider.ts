@@ -33,10 +33,10 @@ export type FlagPropertyReader = {
  *
  * @example
  * ```ts
- * const value = {} as PropertyFlagProviderOptions;
+ * const value = {} as PropertyFlagProviderInit;
  * ```
  */
-export interface PropertyFlagProviderOptions {
+export interface PropertyFlagProviderInit {
     /** The property reader (typically a `ConfigurableEnvironment`). */
     getProperty: FlagPropertyReader['getProperty'];
     /**
@@ -202,7 +202,7 @@ export class PropertyFlagProvider implements FlagEvaluator {
     #namespace: string;
 
     /**
-     * @param options - The reader and optional namespace.
+     * @param init - The reader and optional namespace.
      * @throws When the namespace is empty or malformed.
      *
      * @example
@@ -211,8 +211,8 @@ export class PropertyFlagProvider implements FlagEvaluator {
      * const result = await provider.evaluate('checkout.newFlow', false);
      * ```
      */
-    constructor(options: PropertyFlagProviderOptions) {
-        const { getProperty, namespace = 'feature' } = options;
+    constructor(init: PropertyFlagProviderInit) {
+        const { getProperty, namespace = 'feature' } = init;
         if (typeof getProperty !== 'function') {
             throw new TypeError('PropertyFlagProvider: "getProperty" reader is required');
         }

@@ -41,7 +41,7 @@ belongs to it.
 ### D-1 — Explicit allowlist, empty by default: trust nobody
 
 `trustedProxies` (IP literal or CIDR prefix, IPv4/IPv6) on
-`NodeHTTPServerAdapterOptions` / `HTTPServerOptions`, plus the
+`NodeHTTPServerAdapterInit` / `HTTPServerInit`, plus the
 `NDIGO_TRUSTED_PROXIES` env var (comma-separated) for deploy-time config.
 Empty default: the socket address stands and the header is never read.
 

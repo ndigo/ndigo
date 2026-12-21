@@ -9,13 +9,13 @@ import { LanguageCode, MessageParams, MessageSource, normalizeLocale } from '@nd
  *
  * @example
  * ```ts
- * const options: I18nextMessageSourceOptions = {
+ * const options: I18nextMessageSourceInit = {
  *     resources: { en: { translation: { greeting: 'Hello {{name}}!' } } },
  *     language: 'en',
  * };
  * ```
  */
-export interface I18nextMessageSourceOptions {
+export interface I18nextMessageSourceInit {
     /**
      * Static resource bundles (namespaces keyed by language) — the
      * synchronous path for SSR and tests.
@@ -94,10 +94,10 @@ export class I18nextMessageSource implements MessageSource {
     /**
      * Creates a message source over i18next.
      *
-     * @param options - i18next configuration mapped onto the Ndigo contract.
+     * @param init - i18next configuration mapped onto the Ndigo contract.
      */
-    constructor(options: I18nextMessageSourceOptions = {}) {
-        const { resources, language, fallbackLanguage, backend, ns, defaultNS } = options;
+    constructor(init: I18nextMessageSourceInit = {}) {
+        const { resources, language, fallbackLanguage, backend, ns, defaultNS } = init;
 
         this.instance = createInstance();
         // initAsync: false + static resources make getMessage available

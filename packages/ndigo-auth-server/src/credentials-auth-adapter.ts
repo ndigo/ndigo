@@ -32,10 +32,10 @@ export interface Credentials {
  *
  * @example
  * ```ts
- * const value = {} as CredentialsAuthAdapterOptions;
+ * const value = {} as CredentialsAuthAdapterInit;
  * ```
  */
-export interface CredentialsAuthAdapterOptions {
+export interface CredentialsAuthAdapterInit {
     /** First-party user lookup (app-owned store, typically over `ndigo-orm`). */
     userStore: UserStore;
     /** Hash verifier/encoder (`DelegatingPasswordEncoder` for multi-scheme). */
@@ -161,13 +161,13 @@ export class CredentialsAuthAdapter implements AuthAdapter {
     /**
      * Creates the adapter over the given stores.
      *
-     * @param options - User store, password encoder, session store, and TTL.
+     * @param init - User store, password encoder, session store, and TTL.
      */
-    constructor(options: CredentialsAuthAdapterOptions) {
-        this.#userStore = options.userStore;
-        this.#passwordEncoder = options.passwordEncoder;
-        this.#sessionStore = options.sessionStore;
-        this.#sessionTTLMs = options.sessionTTLMs ?? DEFAULT_SESSION_TTL_MS;
+    constructor(init: CredentialsAuthAdapterInit) {
+        this.#userStore = init.userStore;
+        this.#passwordEncoder = init.passwordEncoder;
+        this.#sessionStore = init.sessionStore;
+        this.#sessionTTLMs = init.sessionTTLMs ?? DEFAULT_SESSION_TTL_MS;
     }
 
     /**

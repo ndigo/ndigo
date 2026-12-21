@@ -1,4 +1,4 @@
 /**
  * Redis live socket fan-out exports.
  */
-export { RedisSocketFanout, type RedisSocketFanoutOptions } from './socket-fanout';
+export { RedisSocketFanout, type RedisSocketFanoutInit } from './socket-fanout';

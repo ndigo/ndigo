@@ -21,10 +21,10 @@ const PROMETHEUS_TEXT_CONTENT_TYPE = 'text/plain; version=0.0.4; charset=utf-8';
  *
  * @example
  * ```ts
- * const options: MetricsControllerOptions = { unitSuffixes: false };
+ * const options: MetricsControllerInit = { unitSuffixes: false };
  * ```
  */
-export interface MetricsControllerOptions {
+export interface MetricsControllerInit {
     /**
      * Whether Prometheus exposition names carry the unit suffix derived from
      * the metric unit. Programmatic override of
@@ -111,9 +111,9 @@ export class MetricsController extends AsApplicationContextAware(Null) {
 
     readonly #unitSuffixes: boolean | undefined;
 
-    constructor(options: MetricsControllerOptions = {}) {
+    constructor(init: MetricsControllerInit = {}) {
         super(); // AsApplicationContextAware mixin base (Null)
-        this.#unitSuffixes = options.unitSuffixes;
+        this.#unitSuffixes = init.unitSuffixes;
     }
 
     /**

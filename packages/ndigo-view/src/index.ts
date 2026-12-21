@@ -42,6 +42,6 @@ export * from './not-acceptable-error.js';
 // (only `IslandViewResolver` uses the raw regex); consumers get the
 // `isValidCustomElementName` predicate instead.
 export { serializeModel, parseModel, isValidCustomElementName, IslandView } from './island-view.js';
-export type { IslandViewOptions } from './island-view.js';
+export type { IslandViewInit } from './island-view.js';
 export * from './island-view-resolver.js';
 export * from './like-view.js';

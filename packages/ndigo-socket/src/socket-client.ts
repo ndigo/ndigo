@@ -17,7 +17,7 @@ import type {
     SocketClient,
     SocketStatus,
     SocketTransport,
-    WebSocketClientOptions,
+    WebSocketClientInit,
 } from './socket-client-types.js';
 
 export * from './socket-client-types.js';
@@ -74,24 +74,24 @@ export class WebSocketClient implements SocketClient {
      * Creates a client and starts connecting.
      *
      * @param url - The endpoint URL (e.g. `ws://host/ws/chat`).
-     * @param options - Reconnect/buffering/trigger/transport options.
+     * @param init - Reconnect/buffering/trigger/transport options.
      */
-    constructor(url: string, options: WebSocketClientOptions = {}) {
+    constructor(url: string, init: WebSocketClientInit = {}) {
         this.url = url;
-        const configured = options.reconnect;
+        const configured = init.reconnect;
         this.#reconnect = configured === undefined ? DEFAULT_RECONNECT : configured;
-        this.#trigger = options.reconnectTrigger ?? null;
-        this.#onStatusChange = options.onStatusChange ?? null;
-        this.#transportFactory = options.transportFactory ?? defaultTransportFactory;
+        this.#trigger = init.reconnectTrigger ?? null;
+        this.#onStatusChange = init.onStatusChange ?? null;
+        this.#transportFactory = init.transportFactory ?? defaultTransportFactory;
         this.#outbound = new SocketOutboundQueue(
-            options.bufferWhileDisconnected?.maxMessages ?? null,
-            options.onSend ?? null
+            init.bufferWhileDisconnected?.maxMessages ?? null,
+            init.onSend ?? null
         );
         // Inbound watermark (opt-in): while the queue is at the cap, the newest
         // frame is dropped and the reader reports one overflow episode; the
         // stream resumes once the consumer drains below the cap (mirrors
         // the server's overflow posture).
-        this.#inbound = new AsyncReader<unknown>(options.maxInboundMessages ?? Number.POSITIVE_INFINITY);
+        this.#inbound = new AsyncReader<unknown>(init.maxInboundMessages ?? Number.POSITIVE_INFINITY);
         // Keep the unsubscribe: a shared trigger (e.g. the browser global
         // `createOnlineReconnectTrigger`) otherwise pins every closed client
         // in its listener list forever (M6).

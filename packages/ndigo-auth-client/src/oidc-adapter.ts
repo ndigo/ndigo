@@ -3,7 +3,7 @@
  */
 import { type AuthAdapter, type AuthResult, type Principal } from '@ndigo/auth-core';
 import { FrameworkError } from '@ndigo/core';
-import { OIDCError, type AuthorizationRequest, type OIDCAdapterConfig, type OIDCResult } from './oidc-types.js';
+import { OIDCError, type AuthorizationRequest, type OIDCAdapterInit, type OIDCResult } from './oidc-types.js';
 import { principalFromPayload } from './_oidc-helpers.js';
 import { OIDCVerifier } from './_oidc-verifier.js';
 import { OIDCTokenFlow } from './_oidc-token-flow.js';
@@ -35,8 +35,8 @@ export * from './oidc-stores.js';
  * are in-memory and scoped to this adapter instance, so a flow that spans a
  * redirect or a refresh that arrives on another instance MUST reuse that
  * instance or inject a shared store — see
- * {@link OIDCAdapterConfig.pendingStore} and
- * {@link OIDCAdapterConfig.refreshStore}.
+ * {@link OIDCAdapterInit.pendingStore} and
+ * {@link OIDCAdapterInit.refreshStore}.
  *
  * @example
  * ```ts
@@ -79,20 +79,20 @@ export class OIDCAdapter implements AuthAdapter {
     /**
      * Creates an OIDC adapter.
      *
-     * @param config - Issuer, client, redirect, verification source, and
+     * @param init - Issuer, client, redirect, verification source, and
      *   store seams.
      * @throws When no signature-verification source is configured.
      */
-    constructor(config: OIDCAdapterConfig) {
-        if (!config.jwksUrl && !config.discovery && !config.tokenValidator) {
+    constructor(init: OIDCAdapterInit) {
+        if (!init.jwksUrl && !init.discovery && !init.tokenValidator) {
             throw new OIDCError(
                 'configuration',
                 'OIDCAdapter requires a trusted verification source: provide jwksUrl, discovery: true, or tokenValidator. ' +
                     'Accepting tokens without signature verification is not supported.'
             );
         }
-        this.#verifier = new OIDCVerifier(config);
-        this.#tokens = new OIDCTokenFlow(config, this.#verifier);
+        this.#verifier = new OIDCVerifier(init);
+        this.#tokens = new OIDCTokenFlow(init, this.#verifier);
     }
 
     /**

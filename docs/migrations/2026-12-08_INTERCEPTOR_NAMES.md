@@ -90,21 +90,21 @@ name (`[object RetryHTTPInterceptor]`), because every interceptor's
 
 Options and config interfaces carry the same pipeline segment as their class.
 
-| Before                                | After                                           |
-| :------------------------------------ | :---------------------------------------------- |
-| `AuthHeaderInterceptorOptions`        | `AuthHeaderHTTPInterceptorOptions`              |
-| `CacheInterceptorConfig`              | `CacheHTTPInterceptorConfig`                    |
-| `CORSInterceptorOptions`              | `CORSRouteHandlerInterceptorOptions`            |
-| `CSRFInterceptorOptions`              | `CSRFRouteHandlerInterceptorOptions`            |
-| `CircuitBreakerInterceptorOptions`    | `CircuitBreakerMethodInterceptorOptions`        |
-| `ErrorNormalizationInterceptorConfig` | `ErrorNormalizationHTTPInterceptorConfig`       |
-| `FeatureGateInterceptorOptions`       | `FeatureGateRouteHandlerInterceptorOptions`     |
-| `FetchCredentialsInterceptorConfig`   | `FetchCredentialsHTTPInterceptorConfig`         |
-| `HeaderInterceptorConfig`             | `HeaderHTTPInterceptorConfig`                   |
-| `OfflineInterceptorConfig`            | `OfflineHTTPInterceptorConfig`                  |
-| `SecurityHeadersInterceptorOptions`   | `SecurityHeadersRouteHandlerInterceptorOptions` |
-| `StatusInterceptorConfig`             | `StatusHTTPInterceptorConfig`                   |
-| `TraceHeaderInterceptorOptions`       | `TraceHeaderHTTPInterceptorOptions`             |
+| Before                                | After                                        |
+| :------------------------------------ | :------------------------------------------- |
+| `AuthHeaderInterceptorOptions`        | `AuthHeaderHTTPInterceptorInit`              |
+| `CacheInterceptorConfig`              | `CacheHTTPInterceptorInit`                   |
+| `CORSInterceptorOptions`              | `CORSRouteHandlerInterceptorInit`            |
+| `CSRFInterceptorOptions`              | `CSRFRouteHandlerInterceptorInit`            |
+| `CircuitBreakerInterceptorOptions`    | `CircuitBreakerMethodInterceptorInit`        |
+| `ErrorNormalizationInterceptorConfig` | `ErrorNormalizationHTTPInterceptorInit`      |
+| `FeatureGateInterceptorOptions`       | `FeatureGateRouteHandlerInterceptorInit`     |
+| `FetchCredentialsInterceptorConfig`   | `FetchCredentialsHTTPInterceptorInit`        |
+| `HeaderInterceptorConfig`             | `HeaderHTTPInterceptorInit`                  |
+| `OfflineInterceptorConfig`            | `OfflineHTTPInterceptorInit`                 |
+| `SecurityHeadersInterceptorOptions`   | `SecurityHeadersRouteHandlerInterceptorInit` |
+| `StatusInterceptorConfig`             | `StatusHTTPInterceptorInit`                  |
+| `TraceHeaderInterceptorOptions`       | `TraceHeaderHTTPInterceptorInit`             |
 
 ## Support types stay unqualified
 

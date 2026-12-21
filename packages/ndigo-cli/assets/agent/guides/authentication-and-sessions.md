@@ -327,7 +327,7 @@ two hardening layers on by default since:
 
 **Bind-address separation .** Management routes share the
 application listener and follow its bind address — the platform server
-binds `HTTPServerOptions.host` (default `127.0.0.1`, loopback). Documented
+binds `HTTPServerInit.host` (default `127.0.0.1`, loopback). Documented
 posture:
 
 1. Bind the whole server to a private interface (`host` option) or firewall

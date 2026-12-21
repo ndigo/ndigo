@@ -10,10 +10,10 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `EJSIncludeCycleError` — Raised when EJS `include(...)` recursion exceeds the depth bound, or revisits a template already open in the current include chain (a cycle).
-- `EJSTemplateEngineOptions` *(type)* — Options accepted by EJSTemplateEngine.
+- `EJSTemplateEngineInit` *(type)* — Options accepted by EJSTemplateEngine.
 - `EJSTemplateEngine` — Renders EJS template strings to HTML using the `ejs` package.
 - `EJSLocaleHelpers` *(type)* — Locale-aware template locals injected by EJSView.
-- `EJSViewOptions` *(type)* — Construction options for EJSView.
+- `EJSViewInit` *(type)* — Construction options for EJSView.
 - `EJSView` — A view that renders an EJS template into HTML.
-- `EJSViewResolverOptions` *(type)* — Construction options for EJSViewResolver. Extends the shared view options with the path framing this resolver applies around each name.
+- `EJSViewResolverInit` *(type)* — Construction options for EJSViewResolver. Extends the shared view options with the path framing this resolver applies around each name.
 - `EJSViewResolver` — Resolves logical view names to EJSView instances by applying a prefix and suffix around the name (e.g. `views/` + name + `.html`).

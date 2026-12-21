@@ -10,13 +10,13 @@ import { IllegalStateError } from '@ndigo/core';
 import { getEnv, type ApplicationContext, type ApplicationContextAware } from '@ndigo/context';
 import { DISPATCHER } from '@ndigo/dispatcher';
 import type { NodeDispatcher } from './node-dispatcher.js';
-import { NodeHTTPServerAdapter, type NodeHTTPServerAdapterOptions } from './node-http-server-adapter.js';
+import { NodeHTTPServerAdapter, type NodeHTTPServerAdapterInit } from './node-http-server-adapter.js';
 import type { SocketLimits } from './node-socket-session.js';
 import { NodeSocketSessionRegistry } from './node-socket-session-registry.js';
 import { SOCKET_SESSION_REGISTRY, SOCKET_REQUEST_AUTHENTICATOR } from './context-tokens.js';
 import { readIntEnv } from './read-int-env.js';
 import { readTLSOptionsFromEnv, parseCSVEnv } from './_http-server-env.js';
-import type { HTTPServerAdapter, HTTPServerOptions, TLSServerOptions } from './http-server-types.js';
+import type { HTTPServerAdapter, HTTPServerInit, TLSServerOptions } from './http-server-types.js';
 import type { MultipartLimits } from './parse-multipart-types.js';
 import { resolveConfigurationProperties } from '@ndigo/boot';
 import { MultipartLimitsConfig, multipartLimitsOf } from './multipart-limits-config.js';
@@ -76,7 +76,7 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
     #tls: TLSServerOptions | null;
     #socketLimits: SocketLimits | undefined;
     #allowedWebSocketOrigins: string[] | undefined;
-    #authenticate: NodeHTTPServerAdapterOptions['authenticate'];
+    #authenticate: NodeHTTPServerAdapterInit['authenticate'];
     #maxConnections: number | undefined;
     #authenticateTimeoutMs: number | undefined;
     #trustedProxies: string[] | undefined;
@@ -124,10 +124,10 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
      * @param dispatcher - The dispatcher to handle incoming requests. When
      * omitted, the dispatcher is resolved from the application context at
      * start time.
-     * @param options - Server configuration.
+     * @param init - Server configuration.
      */
-    constructor(dispatcher: NodeDispatcher | null = null, options: HTTPServerOptions = {}) {
-        if (options.adapter !== undefined && options.socketRegistry !== undefined) {
+    constructor(dispatcher: NodeDispatcher | null = null, init: HTTPServerInit = {}) {
+        if (init.adapter !== undefined && init.socketRegistry !== undefined) {
             // The registry is passed to the DEFAULT adapter; a custom adapter
             // owns its own registry. Accepting both silently would leave the
             // context entry and the adapter's registry disjoint — broadcasts
@@ -138,15 +138,15 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
         }
         // Strict env parse (`Number('')`/`Number(' 80 ')` traps) — 0 is
         // still a valid ephemeral-port request, so `allowZero` is set.
-        const rawPort = options.port ?? readIntEnv(process.env, 'PORT', { allowZero: true }) ?? 3000;
+        const rawPort = init.port ?? readIntEnv(process.env, 'PORT', { allowZero: true }) ?? 3000;
         if (!Number.isInteger(rawPort) || rawPort < 0 || rawPort > 65_535) {
             throw new RangeError(`HTTPServer: invalid port ${String(rawPort)} — must be an integer in [0, 65535]`);
         }
         this.#port = rawPort;
         this.#boundPort = null;
-        this.#host = options.host ?? '127.0.0.1';
+        this.#host = init.host ?? '127.0.0.1';
         this.#dispatcher = dispatcher;
-        this.#socketRegistry = options.socketRegistry ?? null;
+        this.#socketRegistry = init.socketRegistry ?? null;
         // Explicit TLS material wins; otherwise the env pair
         // (`NDIGO_TLS_KEY`/`NDIGO_TLS_CERT`, plus optional `NDIGO_TLS_CA`) is
         // read — all-or-nothing, so a half-configured pair fails loud
@@ -154,24 +154,23 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
         // env applies to the default adapter only — a custom adapter owns
         // its own TLS story, so a stale `NDIGO_TLS_KEY` export must not
         // break or secretly reconfigure it.
-        this.#tls =
-            options.tls ?? (options.adapter === undefined ? readTLSOptionsFromEnv(process.env) : undefined) ?? null;
-        this.#socketLimits = options.socketLimits;
+        this.#tls = init.tls ?? (init.adapter === undefined ? readTLSOptionsFromEnv(process.env) : undefined) ?? null;
+        this.#socketLimits = init.socketLimits;
         // Env-tunable origin allowlist for the default adapter: comma-
         // separated bare origins (`NDIGO_SOCKET_ALLOWED_ORIGINS`). Absent
         // both, any origin may upgrade — the explicit public-socket
         // posture.
         this.#allowedWebSocketOrigins =
-            options.allowedWebSocketOrigins ?? parseCSVEnv(getEnv('NDIGO_SOCKET_ALLOWED_ORIGINS'));
-        this.#authenticate = options.authenticate ?? undefined;
-        this.#maxConnections = options.maxConnections;
-        this.#authenticateTimeoutMs = options.authenticateTimeoutMs;
+            init.allowedWebSocketOrigins ?? parseCSVEnv(getEnv('NDIGO_SOCKET_ALLOWED_ORIGINS'));
+        this.#authenticate = init.authenticate ?? undefined;
+        this.#maxConnections = init.maxConnections;
+        this.#authenticateTimeoutMs = init.authenticateTimeoutMs;
         // Env-tunable trusted-proxy allowlist for the default adapter:
         // comma-separated IPs/CIDRs (`NDIGO_TRUSTED_PROXIES`). Explicit
         // option wins over the env. Empty = trust nobody.
-        this.#trustedProxies = options.trustedProxies ?? parseCSVEnv(getEnv('NDIGO_TRUSTED_PROXIES'));
-        this.#multipartLimits = options.multipart;
-        this.#adapter = options.adapter ?? null;
+        this.#trustedProxies = init.trustedProxies ?? parseCSVEnv(getEnv('NDIGO_TRUSTED_PROXIES'));
+        this.#multipartLimits = init.multipart;
+        this.#adapter = init.adapter ?? null;
         this.#started = false;
     }
 
@@ -324,7 +323,7 @@ export class HTTPServer implements ManagedLifecycle, ApplicationContextAware {
      *
      * @returns The hook to hand the adapter, or `undefined` (public sockets).
      */
-    #resolveAuthenticateHook(): NodeHTTPServerAdapterOptions['authenticate'] {
+    #resolveAuthenticateHook(): NodeHTTPServerAdapterInit['authenticate'] {
         if (this.#authenticate) {
             return this.#authenticate;
         }

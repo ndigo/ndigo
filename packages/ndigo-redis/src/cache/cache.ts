@@ -6,7 +6,7 @@ import { RedisConnection } from '../connection';
 import { encode, decode } from './_codec';
 
 /** Redis-only policy: TTL, not memory's per-store LRU/FIFO or maxSize. */
-export interface RedisCacheOptions {
+export interface RedisCacheInit {
     /** Application/environment namespace; required and encoded independently of cacheName. */
     namespace: string;
     /** Required cache name; shared across independently constructed handles. */
@@ -70,7 +70,7 @@ export class RedisCache<V = unknown> implements Cache<V> {
      * Creates a cache handle over the given connection and namespace.
      *
      * @param connection - The Redis connection to run commands on.
-     * @param options - Namespace, cache name, and TTL defaults.
+     * @param init - Namespace, cache name, and TTL defaults.
      *
      * @example
      * ```ts
@@ -78,21 +78,21 @@ export class RedisCache<V = unknown> implements Cache<V> {
      * await cache.set('u:1', 'alice');
      * ```
      */
-    constructor(connection: RedisConnection, options: RedisCacheOptions) {
+    constructor(connection: RedisConnection, init: RedisCacheInit) {
         if (
-            typeof options.namespace !== 'string' ||
-            options.namespace.length === 0 ||
-            typeof options.cacheName !== 'string' ||
-            options.cacheName.length === 0
+            typeof init.namespace !== 'string' ||
+            init.namespace.length === 0 ||
+            typeof init.cacheName !== 'string' ||
+            init.cacheName.length === 0
         ) {
             throw new TypeError('RedisCache: namespace and cacheName must be non-empty strings');
         }
-        if ('maxSize' in options || 'eviction' in options) {
+        if ('maxSize' in init || 'eviction' in init) {
             throw new TypeError('RedisCache: maxSize and eviction are not supported');
         }
-        this.#defaultTTL = options.defaultTTL === undefined ? undefined : this.#ttl(options.defaultTTL);
+        this.#defaultTTL = init.defaultTTL === undefined ? undefined : this.#ttl(init.defaultTTL);
         this.#connection = connection;
-        this.#prefix = `ndigo:cache:v1:${component(options.namespace)}:${component(options.cacheName)}:`;
+        this.#prefix = `ndigo:cache:v1:${component(init.namespace)}:${component(init.cacheName)}:`;
     }
 
     #key(key: string): string {

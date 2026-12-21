@@ -9,10 +9,10 @@ import { AbstractSerializingView } from './abstract-serializing-view.js';
  *
  * @example
  * ```ts
- * const value = {} as CSVViewOptions;
+ * const value = {} as CSVViewInit;
  * ```
  */
-export interface CSVViewOptions {
+export interface CSVViewInit {
     /**
      * Column order for the header and every row. When omitted, the columns
      * are derived from the first record's keys.
@@ -74,12 +74,12 @@ export class CSVView extends AbstractSerializingView {
     readonly #delimiter: string;
     readonly #records?: string;
 
-    constructor(options: CSVViewOptions = {}) {
+    constructor(init: CSVViewInit = {}) {
         super();
         this.mediaType = MediaTypes.TEXT_CSV?.withCharset('UTF-8') ?? null;
-        this.#columns = options.columns;
-        this.#delimiter = options.delimiter ?? ',';
-        this.#records = options.records;
+        this.#columns = init.columns;
+        this.#delimiter = init.delimiter ?? ',';
+        this.#records = init.records;
     }
 
     /**

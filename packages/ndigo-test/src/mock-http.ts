@@ -336,18 +336,18 @@ export class MockHTTP {
 
     /**
      * @param arg - (application dispatcher) - A configured node dispatcher, or an app with one.
-     * @param options - Optional harness configuration. `multipartLimits` is
+     * @param init - Optional harness configuration. `multipartLimits` is
      * passed through to the multipart parser, mirroring
-     * `NodeHTTPServerAdapterOptions.multipart`; `limits` are the transport
+     * `NodeHTTPServerAdapterInit.multipart`; `limits` are the transport
      * request limits the live adapter enforces (HTT-REV-014).
      */
     constructor(
         arg: NodeDispatcher | { dispatcher: NodeDispatcher },
-        options: { multipartLimits?: Partial<MultipartLimits>; limits?: HTTPRequestLimits } = {}
+        init: { multipartLimits?: Partial<MultipartLimits>; limits?: HTTPRequestLimits } = {}
     ) {
         this.#dispatcher = typeof arg === 'object' && 'dispatcher' in arg ? arg.dispatcher : arg;
-        this.#multipartLimits = options.multipartLimits;
-        this.#limits = resolveHTTPRequestLimits(options.limits);
+        this.#multipartLimits = init.multipartLimits;
+        this.#limits = resolveHTTPRequestLimits(init.limits);
     }
 
     /**

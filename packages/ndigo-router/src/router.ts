@@ -45,10 +45,10 @@ export type RouterErrorHandler = (error: unknown, route: Route) => void;
  *
  * @example
  * ```ts
- * const options: RouterOptions = { onError: (err, route) => console.error(route, err) };
+ * const options: RouterInit = { onError: (err, route) => console.error(route, err) };
  * ```
  */
-export interface RouterOptions {
+export interface RouterInit {
     /**
      * Navigation-error hook. Defaults to logging through the `@ndigo/log`
      * logger for `ndigo-router:router`.
@@ -125,10 +125,10 @@ export abstract class AbstractRouter implements Router, RouterInterceptorRegistr
     #interceptors: RouterInterceptor[];
     #onError: RouterErrorHandler;
 
-    constructor(options: RouterOptions = {}) {
+    constructor(init: RouterInit = {}) {
         this.#interceptors = [];
         this.#onError =
-            options.onError ??
+            init.onError ??
             ((error, route) => {
                 logger.error(`[Router] navigation to "${route}" failed`, toError(error));
             });
@@ -150,7 +150,7 @@ export abstract class AbstractRouter implements Router, RouterInterceptorRegistr
     /**
      * The navigation-error hook, passed to the commit pipeline so pipeline
      * failures are surfaced rather than silently swallowed. Configured via
-     * {@link RouterOptions.onError}.
+     * {@link RouterInit.onError}.
      */
     protected get onError(): RouterErrorHandler {
         return this.#onError;

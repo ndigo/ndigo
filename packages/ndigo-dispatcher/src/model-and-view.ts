@@ -16,10 +16,10 @@ type Model<T = unknown> = { [key: string]: T } | Map<string, T> | readonly unkno
  *
  * @example
  * ```ts
- * const opts: ModelAndViewOptions = { status: 201 };
+ * const opts: ModelAndViewInit = { status: 201 };
  * ```
  */
-export interface ModelAndViewOptions {
+export interface ModelAndViewInit {
     /**
      * Destination for this result, bypassing the dispatcher's targeter chain.
      *
@@ -83,9 +83,9 @@ export class ModelAndView {
      *
      * @param view - The view name or view instance.
      * @param model - Optional model data to expose to the view.
-     * @param options - Optional placement settings ({@link ModelAndViewOptions.viewTarget}).
+     * @param init - Optional placement settings ({@link ModelAndViewInit.viewTarget}).
      */
-    constructor(view: View | string, model: Model | null = null, options: ModelAndViewOptions = {}) {
+    constructor(view: View | string, model: Model | null = null, init: ModelAndViewInit = {}) {
         if (typeof view === 'string') {
             this.viewName = view;
             this.view = null;
@@ -100,8 +100,8 @@ export class ModelAndView {
             this.model = model;
         }
 
-        if (options.viewTarget) {
-            this.viewTarget = options.viewTarget;
+        if (init.viewTarget) {
+            this.viewTarget = init.viewTarget;
         }
     }
 }

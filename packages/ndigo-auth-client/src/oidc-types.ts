@@ -69,13 +69,13 @@ export class OIDCError extends FrameworkError {
     constructor(
         code: OIDCErrorCode,
         message: string,
-        options?: { cause?: unknown; httpStatus?: number; oauthError?: string }
+        init?: { cause?: unknown; httpStatus?: number; oauthError?: string }
     ) {
-        super(message, options !== undefined ? { cause: options.cause } : undefined);
+        super(message, init !== undefined ? { cause: init.cause } : undefined);
         this.name = 'OIDCError';
         this.code = code;
-        this.httpStatus = options?.httpStatus;
-        this.oauthError = options?.oauthError;
+        this.httpStatus = init?.httpStatus;
+        this.oauthError = init?.oauthError;
     }
 }
 
@@ -88,10 +88,10 @@ export class OIDCError extends FrameworkError {
  *
  * @example
  * ```ts
- * const value = {} as OIDCAdapterConfig;
+ * const value = {} as OIDCAdapterInit;
  * ```
  */
-export interface OIDCAdapterConfig {
+export interface OIDCAdapterInit {
     /** The issuer identifier (e.g., 'https://auth.example.com'). */
     issuer: string;
     /** The client ID registered with the identity provider. */
@@ -163,7 +163,7 @@ export interface OIDCAdapterConfig {
  *
  * `state` is the callback correlation value; re-read it from the
  * authorization response. The nonce and PKCE verifier live in the adapter's
- * configured {@link OIDCAdapterConfig.pendingStore} — see that option for
+ * configured {@link OIDCAdapterInit.pendingStore} — see that option for
  * surviving the redirect across adapter instances.
  *
  * @example

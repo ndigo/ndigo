@@ -31,10 +31,10 @@ const SCHEMA = [
  *
  * @example
  * ```ts
- * const value = {} as LibSQLSessionStoreOptions;
+ * const value = {} as LibSQLSessionStoreInit;
  * ```
  */
-export interface LibSQLSessionStoreOptions {
+export interface LibSQLSessionStoreInit {
     /**
      * Injected clients are borrowed unless ownership is explicitly transferred.
      * Use the default `intMode: 'number'`; strict decoding rejects other modes.
@@ -106,13 +106,13 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
     readonly #maxSessions: number;
     #disposed = false;
 
-    constructor(options: LibSQLSessionStoreOptions = {}) {
-        this.#maxSessions = options.maxSessions ?? 512;
+    constructor(init: LibSQLSessionStoreInit = {}) {
+        this.#maxSessions = init.maxSessions ?? 512;
         if (!Number.isSafeInteger(this.#maxSessions) || this.#maxSessions < 1) {
             throw new RangeError('LibSQLSessionStore maxSessions must be a positive safe integer');
         }
-        this.#client = options.client ?? createClient({ url: options.url ?? ':memory:', authToken: options.authToken });
-        this.#ownsClient = options.client === undefined || options.ownsClient === true;
+        this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#ownsClient = init.client === undefined || init.ownsClient === true;
     }
 
     /**

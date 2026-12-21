@@ -9,7 +9,7 @@ import { NodeDispatcher } from '../src/node-dispatcher';
 import { NodeHTTPServerAdapter } from '../src/node-http-server-adapter';
 import { NodeAutoConfiguration } from '../src/node-auto-configuration';
 import { SecurityHeadersRouteHandlerInterceptor } from '../src/security-headers-interceptor';
-import type { SecurityHeadersRouteHandlerInterceptorOptions } from '../src/security-headers-interceptor';
+import type { SecurityHeadersRouteHandlerInterceptorInit } from '../src/security-headers-interceptor';
 
 /**
  * Security headers over a real socket: the default-on set, fallback
@@ -25,7 +25,7 @@ class APIController {
     }
 }
 
-async function boot(options?: SecurityHeadersRouteHandlerInterceptorOptions): Promise<{
+async function boot(options?: SecurityHeadersRouteHandlerInterceptorInit): Promise<{
     base: string;
     dispatcher: NodeDispatcher;
     adapter: NodeHTTPServerAdapter;

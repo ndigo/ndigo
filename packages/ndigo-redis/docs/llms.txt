@@ -23,4 +23,4 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 - `RedisConnection` — Owns a URL-created client or borrows an already-ready client. Construction never connects. Owned connections fail fast without automatic reconnect or offline q…
 - `RedisClient` *(type)* — Standalone node-redis client with default string replies (no keyPrefix).
-- `RedisConnectionOptions` *(type)* — Explicit connection configuration; injected ready clients are always borrowed.
+- `RedisConnectionInit` *(type)* — Explicit connection configuration; injected ready clients are always borrowed.

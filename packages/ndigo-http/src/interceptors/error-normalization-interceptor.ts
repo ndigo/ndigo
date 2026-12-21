@@ -11,10 +11,10 @@ const { defineProperty } = Reflect;
  *
  * @example
  * ```ts
- * const value = {} as ErrorNormalizationHTTPInterceptorConfig;
+ * const value = {} as ErrorNormalizationHTTPInterceptorInit;
  * ```
  */
-export interface ErrorNormalizationHTTPInterceptorConfig {
+export interface ErrorNormalizationHTTPInterceptorInit {
     /**
      * The default error type to use when a specific type cannot be determined.
      * @defaultValue 'HTTP_ERROR'
@@ -62,15 +62,15 @@ export class ErrorNormalizationHTTPInterceptor implements ResponseAwareHTTPInter
         return 'ErrorNormalizationHTTPInterceptor';
     }
 
-    #config: ErrorNormalizationHTTPInterceptorConfig;
+    #config: ErrorNormalizationHTTPInterceptorInit;
 
     /**
      * Creates a new error normalization interceptor.
      *
-     * @param config - Error normalization configuration.
+     * @param init - Error normalization configuration.
      */
-    constructor(config: ErrorNormalizationHTTPInterceptorConfig = {}) {
-        this.#config = config;
+    constructor(init: ErrorNormalizationHTTPInterceptorInit = {}) {
+        this.#config = init;
     }
 
     /**

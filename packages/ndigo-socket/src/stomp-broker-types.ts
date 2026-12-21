@@ -68,14 +68,14 @@ import type { QueueMessageStore } from './message-store.js';
 export type STOMPAckMode = 'auto' | 'client' | 'client-individual';
 
 /**
- * STOMPBrokerOptions.
+ * STOMPBrokerInit.
  *
  * @example
  * ```ts
- * const value = {} as STOMPBrokerOptions;
+ * const value = {} as STOMPBrokerInit;
  * ```
  */
-export interface STOMPBrokerOptions {
+export interface STOMPBrokerInit {
     /** Optional application-owned live transport; only `/topic/*` crosses nodes. */
     fanout?: SocketFanout;
     /**

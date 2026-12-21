@@ -1,7 +1,7 @@
 /**
  * Public contracts for the managed HTTP server.
  */
-import type { NodeHTTPServerAdapterOptions } from './node-http-server-adapter.js';
+import type { NodeHTTPServerAdapterInit } from './node-http-server-adapter.js';
 import type { NodeSocketSessionRegistry } from './node-socket-session-registry.js';
 import type { SocketLimits } from './node-socket-session.js';
 import type { MultipartLimits } from './parse-multipart-types.js';
@@ -79,10 +79,10 @@ export interface TLSServerOptions {
  *
  * @example
  * ```ts
- * const value = {} as HTTPServerOptions;
+ * const value = {} as HTTPServerInit;
  * ```
  */
-export interface HTTPServerOptions {
+export interface HTTPServerInit {
     /** TCP port to listen on. Defaults to `3000` or `process.env.PORT`. */
     port?: number;
     /** Host to bind to. Defaults to `'127.0.0.1'`. */
@@ -95,13 +95,13 @@ export interface HTTPServerOptions {
      * ALPN negotiates `h2` with an HTTP/1.1 fallback, and WebSocket
      * upgrades keep working over the h1.1 path (RFC 8441 is not
      * implemented by `ws` or browsers — WebSockets cannot ride h2).
-     * Ignored when a custom {@link HTTPServerOptions.adapter} is passed.
+     * Ignored when a custom {@link HTTPServerInit.adapter} is passed.
      *
      * Env fallback when omitted: `NDIGO_TLS_KEY` + `NDIGO_TLS_CERT` (both
      * required together — a half-configured pair throws rather than
      * silently serving plaintext) and optional `NDIGO_TLS_CA`. Blank env
      * values count as unset, and the env is consulted for the default
-     * adapter only — a custom {@link HTTPServerOptions.adapter} is never
+     * adapter only — a custom {@link HTTPServerInit.adapter} is never
      * TLS-configured through it.
      */
     tls?: TLSServerOptions;
@@ -127,11 +127,11 @@ export interface HTTPServerOptions {
     allowedWebSocketOrigins?: string[];
     /**
      * Upgrade-time authentication hook for the default adapter — see
-     * {@link NodeHTTPServerAdapterOptions.authenticate}. When omitted, the
+     * {@link NodeHTTPServerAdapterInit.authenticate}. When omitted, the
      * default adapter uses the application-context
      * `socketRequestAuthenticator` entry.
      */
-    authenticate?: NodeHTTPServerAdapterOptions['authenticate'];
+    authenticate?: NodeHTTPServerAdapterInit['authenticate'];
     /**
      * Trusted-proxy allowlist handed to the default adapter: IP
      * literals and CIDR prefixes (IPv4/IPv6) whose `X-Forwarded-For`
@@ -143,12 +143,12 @@ export interface HTTPServerOptions {
     trustedProxies?: string[];
     /**
      * Maximum concurrent socket connections for the default adapter — see
-     * {@link NodeHTTPServerAdapterOptions.maxConnections}.
+     * {@link NodeHTTPServerAdapterInit.maxConnections}.
      */
     maxConnections?: number;
     /**
      * Milliseconds the default adapter waits for its authentication hook —
-     * see {@link NodeHTTPServerAdapterOptions.authenticateTimeoutMs}.
+     * see {@link NodeHTTPServerAdapterInit.authenticateTimeoutMs}.
      */
     authenticateTimeoutMs?: number;
     /**

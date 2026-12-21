@@ -32,7 +32,7 @@ export {
     PropertyFlagProvider,
     stableBucket,
     type FlagPropertyReader,
-    type PropertyFlagProviderOptions,
+    type PropertyFlagProviderInit,
 } from './property-flag-provider';
 export { getWhenFeature, whenFeature, WHEN_FEATURE_KEY } from './when-feature';
 export { FLAG_EVALUATOR } from './context-tokens';

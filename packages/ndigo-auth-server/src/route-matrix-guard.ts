@@ -32,7 +32,7 @@ export interface AuthScheme {
 }
 
 /** Options for {@link AuthMatrixGuard}. */
-export interface AuthMatrixGuardOptions {
+export interface AuthMatrixGuardInit {
     /** The schemes to try, in fallback order — explicit adapter ids only. */
     readonly schemes: readonly AuthScheme[];
     /**
@@ -104,12 +104,12 @@ export class AuthMatrixGuard implements RouteHandlerInterceptor {
      * Creates the guard with the explicit scheme list.
      *
      * @param authServer - The server-side auth coordinator (adapter resolution).
-     * @param options - The explicit scheme list and optional principal sink.
+     * @param init - The explicit scheme list and optional principal sink.
      */
-    constructor(authServer: AuthServer, options: AuthMatrixGuardOptions) {
+    constructor(authServer: AuthServer, init: AuthMatrixGuardInit) {
         this.#authServer = authServer;
-        this.#schemes = [...options.schemes];
-        this.#onAuthenticated = options.onAuthenticated;
+        this.#schemes = [...init.schemes];
+        this.#onAuthenticated = init.onAuthenticated;
     }
 
     #deny(statusCode: number): InterceptorDenial {

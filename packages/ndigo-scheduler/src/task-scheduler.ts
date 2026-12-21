@@ -24,7 +24,7 @@ export const DEFAULT_LOCK_WAIT_STEP_MS = 100;
 /**
  * A runnable scheduled task as registered with {@link TaskScheduler}.
  */
-import type { ScheduledTaskDefinition, TaskSchedulerOptions, TaskStats, TaskState } from './task-scheduler-types';
+import type { ScheduledTaskDefinition, TaskSchedulerInit, TaskStats, TaskState } from './task-scheduler-types';
 
 // Re-export moved contracts for backward compat.
 export * from './task-scheduler-types';
@@ -81,11 +81,11 @@ export class TaskScheduler implements AsyncDestroyable {
     /**
      * Creates a task scheduler.
      *
-     * @param options - Clock, warning-sink, and lock-driver injection.
+     * @param init - Clock, warning-sink, and lock-driver injection.
      */
-    constructor(options: TaskSchedulerOptions = {}) {
-        this.#clock = options.clock ?? (() => new Date());
-        this.#warn = options.warn ?? ((message: string) => logger.warn(message));
+    constructor(init: TaskSchedulerInit = {}) {
+        this.#clock = init.clock ?? (() => new Date());
+        this.#warn = init.warn ?? ((message: string) => logger.warn(message));
         const schedulerDestroyed = (): boolean => this.destroyed;
         this.#locks = new TaskLockManager({
             get destroyed(): boolean {
@@ -94,7 +94,7 @@ export class TaskScheduler implements AsyncDestroyable {
             warn: this.#warn,
             now: this.#clock,
             context: (): ApplicationContext | null => this.#context,
-            lockDriverOption: (): typeof options.lockDriver => options.lockDriver,
+            lockDriverOption: (): typeof init.lockDriver => init.lockDriver,
             defaultTTLMs: DEFAULT_LOCK_TTL_MS,
             defaultWaitStepMs: DEFAULT_LOCK_WAIT_STEP_MS,
         });

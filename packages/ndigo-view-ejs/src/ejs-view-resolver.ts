@@ -4,7 +4,7 @@
 import { AbstractPathBasedViewResolver, View } from '@ndigo/view';
 import { MediaTypes } from '@ndigo/core';
 
-import { EJSView, EJSViewOptions } from './ejs-view';
+import { EJSView, EJSViewInit } from './ejs-view';
 
 /**
  * Construction options for {@link EJSViewResolver}. Extends the shared view
@@ -15,11 +15,18 @@ import { EJSView, EJSViewOptions } from './ejs-view';
  * const resolver = new EJSViewResolver({ prefix: 'views/', suffix: '.html' });
  * ```
  */
-export interface EJSViewResolverOptions extends EJSViewOptions {
+export interface EJSViewResolverInit extends EJSViewInit {
     /** Prefix applied before the resolved view name (e.g. `views/`). */
     prefix?: string;
     /** Suffix applied after the resolved view name (e.g. `.html`). */
     suffix?: string;
+    /**
+     * Names this resolver serves. When omitted, every name resolves (as long
+     * as the template exists). In a composed resolver chain this allow-list is
+     * the only guard: EJS resolves first-match, so an unrestricted EJS
+     * resolver shadows every resolver after it.
+     */
+    viewNames?: (string | RegExp)[];
 }
 
 /**
@@ -28,8 +35,14 @@ export interface EJSViewResolverOptions extends EJSViewOptions {
  *
  * This is the Ndigo equivalent of the classic `InternalResourceViewResolver`: it
  * maps a controller's returned view name to a template on disk. Restrict the
- * names it serves by setting {@link EJSViewResolver.viewNames}; when left null
- * every name is resolved.
+ * names it serves by passing {@link EJSViewResolverInit.viewNames} (or
+ * setting {@link EJSViewResolver.viewNames}) to configure an allow-list; when
+ * left null every existing template is resolved.
+ *
+ * View names are one flat namespace shared with every other resolver in a
+ * chain: an EJS template named like another technology's view shadows it
+ * (EJS resolves first-match). Give each technology distinct names or rely on
+ * the allow-list.
  *
  * @example
  * ```ts
@@ -58,23 +71,26 @@ export class EJSViewResolver extends AbstractPathBasedViewResolver {
         return 'EJSViewResolver';
     }
 
-    readonly #options: EJSViewResolverOptions;
+    readonly #options: EJSViewResolverInit;
 
     /**
      * Creates a new EJS view resolver.
      *
-     * @param options - Engine, resource-loader, and path-framing options shared by resolved views.
+     * @param init - Engine, resource-loader, and path-framing options shared by resolved views.
      */
-    constructor(options: EJSViewResolverOptions = {}) {
+    constructor(init: EJSViewResolverInit = {}) {
         super();
         this.mediaType = MediaTypes.TEXT_HTML?.withCharset('UTF-8') ?? null;
-        if (options.prefix != null) {
-            this.prefix = options.prefix;
+        if (init.prefix != null) {
+            this.prefix = init.prefix;
         }
-        if (options.suffix != null) {
-            this.suffix = options.suffix;
+        if (init.suffix != null) {
+            this.suffix = init.suffix;
         }
-        this.#options = options;
+        if (init.viewNames != null) {
+            this.viewNames = init.viewNames;
+        }
+        this.#options = init;
     }
 
     /**
@@ -97,10 +113,25 @@ export class EJSViewResolver extends AbstractPathBasedViewResolver {
             return null;
         }
 
-        return new EJSView(`${this.prefix}${name}${this.suffix}`, {
+        const path = `${this.prefix}${name}${this.suffix}`;
+
+        // A composed chain relies on a miss falling through to the next
+        // resolver, but EJS would otherwise claim every name and fail only at
+        // render. With a loader configured, a template that does not exist is
+        // a miss. (An inline template needs no loader; without one the view
+        // falls back to the application context at render time, which the
+        // resolver cannot inspect.)
+        if (this.#options.template === undefined && this.#options.loader !== undefined) {
+            const resource = await this.#options.loader.getResource(path);
+            if (!resource.exists) {
+                return null;
+            }
+        }
+
+        return new EJSView(path, {
             engine: this.#options.engine,
             loader: this.#options.loader,
-            // The options type extends EJSViewOptions; dropping `template`
+            // The options type extends EJSViewInit; dropping `template`
             // silently ignored an inline template configured on the resolver.
             ...(this.#options.template === undefined ? {} : { template: this.#options.template }),
         });

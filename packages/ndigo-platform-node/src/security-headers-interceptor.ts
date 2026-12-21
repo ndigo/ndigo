@@ -24,10 +24,10 @@ type HeaderMiddleware = (req: IncomingMessage, res: ServerResponse, next: (err?:
  *
  * @example
  * ```ts
- * const value = {} as SecurityHeadersRouteHandlerInterceptorOptions;
+ * const value = {} as SecurityHeadersRouteHandlerInterceptorInit;
  * ```
  */
-export interface SecurityHeadersRouteHandlerInterceptorOptions {
+export interface SecurityHeadersRouteHandlerInterceptorInit {
     /**
      * Master switch: `false` sends no security headers at all.
      * Default: `true`.
@@ -49,7 +49,7 @@ export interface SecurityHeadersRouteHandlerInterceptorOptions {
 // `'self'` covers same-host WebSockets under CSP3. A socket server
 // on a *different* host opts in by widening `connect-src` explicitly — e.g.
 // `directives: { 'connect-src': ["'self'", 'wss://<ws-host>'] }` via
-// `SecurityHeadersRouteHandlerInterceptorOptions.headers.contentSecurityPolicy` — never
+// `SecurityHeadersRouteHandlerInterceptorInit.headers.contentSecurityPolicy` — never
 // bare `ws:`/`wss:`, which admit connections to ANY origin.
 const DEFAULT_CONNECT_SRC = ["'self'"];
 
@@ -108,15 +108,15 @@ export class SecurityHeadersRouteHandlerInterceptor implements RouteHandlerInter
     readonly #middlewares: HeaderMiddleware[];
 
     /**
-     * @param options - Header configuration (see
-     *   {@link SecurityHeadersRouteHandlerInterceptorOptions}).
+     * @param init - Header configuration (see
+     *   {@link SecurityHeadersRouteHandlerInterceptorInit}).
      */
-    constructor(options: SecurityHeadersRouteHandlerInterceptorOptions = {}) {
-        if (options.enabled === false) {
+    constructor(init: SecurityHeadersRouteHandlerInterceptorInit = {}) {
+        if (init.enabled === false) {
             this.#middlewares = [];
             return;
         }
-        const headers = options.headers ?? {};
+        const headers = init.headers ?? {};
         const middlewares: HeaderMiddleware[] = [];
 
         // Content-Security-Policy — the default pins `connect-src` to

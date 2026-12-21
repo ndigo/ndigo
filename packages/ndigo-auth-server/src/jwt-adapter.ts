@@ -15,7 +15,7 @@ import { JWTKeyResolver } from './_jwt-keys.js';
 import { JWTRevocationTracker } from './_jwt-revocation.js';
 import { principalFromPayload, storeIdentity } from './_jwt-identity.js';
 import { JWTTokenError } from './jwt-adapter-types.js';
-import type { JWTAdapterConfig, JWTRefreshResult, TokenSubject } from './jwt-adapter-types.js';
+import type { JWTAdapterInit, JWTRefreshResult, TokenSubject } from './jwt-adapter-types.js';
 
 const DEFAULT_ACCESS_TTL_MS = 15 * 60 * 1000;
 const DEFAULT_REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -73,20 +73,20 @@ export class JWTAdapter implements AuthAdapter {
 
     /** Adapter identifier (`'jwt'`). */
     readonly id = 'jwt';
-    readonly #config: JWTAdapterConfig;
+    readonly #config: JWTAdapterInit;
     readonly #keys: JWTKeyResolver;
     readonly #revocation: JWTRevocationTracker;
     readonly #userStore: UserStore | undefined;
     readonly #accessTTLMs: number;
     readonly #refreshTTLMs: number;
 
-    constructor(config: JWTAdapterConfig) {
-        this.#config = config;
-        this.#keys = new JWTKeyResolver(config);
-        this.#revocation = new JWTRevocationTracker(config.userStore, config.revocationCacheTTLMs ?? 0);
-        this.#userStore = config.userStore;
-        this.#accessTTLMs = config.accessTokenTTLMs ?? DEFAULT_ACCESS_TTL_MS;
-        this.#refreshTTLMs = config.refreshTokenTTLMs ?? DEFAULT_REFRESH_TTL_MS;
+    constructor(init: JWTAdapterInit) {
+        this.#config = init;
+        this.#keys = new JWTKeyResolver(init);
+        this.#revocation = new JWTRevocationTracker(init.userStore, init.revocationCacheTTLMs ?? 0);
+        this.#userStore = init.userStore;
+        this.#accessTTLMs = init.accessTokenTTLMs ?? DEFAULT_ACCESS_TTL_MS;
+        this.#refreshTTLMs = init.refreshTokenTTLMs ?? DEFAULT_REFRESH_TTL_MS;
     }
 
     /**

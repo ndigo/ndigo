@@ -2,7 +2,7 @@
  * Public options for the static-resource handler.
  */
 /** Handler options — defaults preserve today's plain-file behavior. */
-export interface StaticHandlerOptions {
+export interface StaticHandlerInit {
     /** `Cache-Control` value on success; `null` omits the header. Default `'public, max-age=3600'`. */
     cacheControl?: string | null;
     /** Directory index files, tried in order for a directory path. Default `['index.html']`. */

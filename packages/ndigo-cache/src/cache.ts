@@ -70,10 +70,10 @@ export const isCacheMiss = (value: unknown): value is CacheMiss => value === Cac
  *
  * @example
  * ```ts
- * const options: CacheOptions = { maxSize: 128, defaultTTL: 60_000 };
+ * const options: CacheInit = { maxSize: 128, defaultTTL: 60_000 };
  * ```
  */
-export interface CacheOptions {
+export interface CacheInit {
     /**
      * Default lifetime in milliseconds for entries set without an explicit
      * TTL. Omitted (or `0`) = entries live until evicted or cleared.
@@ -81,12 +81,12 @@ export interface CacheOptions {
     defaultTTL?: number;
     /**
      * Maximum number of entries before eviction. Omitted (or `0`) = no size
-     * eviction — entries are bounded only by {@link CacheOptions.defaultTTL}
+     * eviction — entries are bounded only by {@link CacheInit.defaultTTL}
      * and explicit deletes. Default: no size bound.
      */
     maxSize?: number;
     /**
-     * Size-limit eviction policy when {@link CacheOptions#maxSize | maxSize} is
+     * Size-limit eviction policy when {@link CacheInit#maxSize | maxSize} is
      * set: `lru` (default) evicts the least-recently-used entry (get and set
      * hits promote it), `fifo` evicts the oldest-inserted entry regardless of
      * access or update.
@@ -202,7 +202,7 @@ export class MemoryCache<V = unknown> implements Cache<V> {
     /**
      * Creates a cache with the given options.
      *
-     * @param options - Store configuration (see {@link CacheOptions}).
+     * @param init - Store configuration (see {@link CacheInit}).
      * @throws For a non-integer/negative `maxSize`, a
      *   non-positive `defaultTTL`, or an unknown `eviction` policy.
      *
@@ -214,10 +214,10 @@ export class MemoryCache<V = unknown> implements Cache<V> {
      * console.log(value); // "hello"
      * ```
      */
-    constructor(options: CacheOptions = {}) {
-        const maxSize = options.maxSize ?? 0;
-        const defaultTTL = options.defaultTTL;
-        const eviction = options.eviction ?? 'lru';
+    constructor(init: CacheInit = {}) {
+        const maxSize = init.maxSize ?? 0;
+        const defaultTTL = init.defaultTTL;
+        const eviction = init.eviction ?? 'lru';
         if (!Number.isInteger(maxSize) || maxSize < 0) {
             throw new TypeError(`MemoryCache: maxSize must be a non-negative integer — got ${maxSize}`);
         }

@@ -7,7 +7,7 @@
  * tracked connection.
  *
  * Protocol posture, delivery accounting, queue retention, and policy seams
- * are documented on `STOMPBrokerOptions` in `stomp-broker-types.ts`.
+ * are documented on `STOMPBrokerInit` in `stomp-broker-types.ts`.
  */
 
 import type { QueueMessageStore, StoredQueueMessage } from './message-store.js';
@@ -21,7 +21,7 @@ import type { STOMPDelivery } from './_stomp-delivery.js';
 import { IllegalStateError } from '@ndigo/core';
 import { createSTOMPBrokerComponents } from './_stomp-broker-components.js';
 import { fanoutLocal, type STOMPFanoutHost } from './_stomp-broker-fanout.js';
-import type { STOMPBrokerOptions } from './stomp-broker-types.js';
+import type { STOMPBrokerInit } from './stomp-broker-types.js';
 
 export * from './stomp-broker-types.js';
 /**
@@ -80,10 +80,10 @@ export class STOMPBroker {
     /**
      * Creates a broker with the given routing seams and hooks.
      *
-     * @param options - Routing seam and test hooks.
+     * @param init - Routing seam and test hooks.
      */
-    constructor(options: STOMPBrokerOptions = {}) {
-        const components = createSTOMPBrokerComponents(options, {
+    constructor(init: STOMPBrokerInit = {}) {
+        const components = createSTOMPBrokerComponents(init, {
             isClosed: (): boolean => this.#closed,
             fanoutLocal: (destination, body, headers): void =>
                 fanoutLocal(this.#fanoutHost, destination, body, headers),

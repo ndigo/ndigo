@@ -53,10 +53,10 @@ export interface AIRolloutOptions {
  *
  * @example
  * ```ts
- * const value = {} as AIAgentOptions;
+ * const value = {} as AIAgentInit;
  * ```
  */
-export interface AIAgentOptions {
+export interface AIAgentInit {
     /** The provider-neutral model. */
     readonly model: AIModel;
     /** The tool source; omit for a chat-only agent. */
@@ -185,19 +185,19 @@ export class AIAgent {
     readonly #rollout: AIRolloutOptions | undefined;
 
     /**
-     * @param options - The model, optional tool source, and policy.
+     * @param init - The model, optional tool source, and policy.
      * @throws When `maxSteps` is not a positive integer.
      */
-    constructor(options: AIAgentOptions) {
-        const maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
+    constructor(init: AIAgentInit) {
+        const maxSteps = init.maxSteps ?? DEFAULT_MAX_STEPS;
         if (!Number.isInteger(maxSteps) || maxSteps < 1) {
             throw new TypeError(`AIAgent maxSteps must be a positive integer — got ${String(maxSteps)}`);
         }
-        this.#model = options.model;
-        this.#tools = options.tools;
+        this.#model = init.model;
+        this.#tools = init.tools;
         this.#maxSteps = maxSteps;
-        this.#rateLimit = options.rateLimit;
-        this.#rollout = options.rollout;
+        this.#rateLimit = init.rateLimit;
+        this.#rollout = init.rollout;
     }
 
     /**

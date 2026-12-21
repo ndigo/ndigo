@@ -25,5 +25,5 @@
  * ```
  */
 
-export { OpenFeatureFlagEvaluator, type OpenFeatureFlagEvaluatorOptions } from './openfeature-flag-evaluator';
+export { OpenFeatureFlagEvaluator, type OpenFeatureFlagEvaluatorInit } from './openfeature-flag-evaluator';
 export { FeatureFlagTelemetryHook } from './feature-flag-telemetry-hook';

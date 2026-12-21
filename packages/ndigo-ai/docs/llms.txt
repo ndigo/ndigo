@@ -14,7 +14,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `AIAgent` — Drives one model through a bounded tool-calling loop.
-- `AIAgentOptions` *(type)* — Agent construction options.
+- `AIAgentInit` *(type)* — Agent construction options.
 - `AIAgentStream` *(type)* — The streaming run handle: an async generator of events whose return value is the settled AIRunResult.
 - `AIRateLimitOptions` *(type)* — Per-run rate-limit policy. The limiter is the shared `@ndigo/rate-limit` backend; the key defaults to `provider:model`.
 - `AIRolloutOptions` *(type)* — Model-rollout gate. The flag is evaluated as a boolean with a `false` default, so a broken or missing flag disables the model (fail closed).

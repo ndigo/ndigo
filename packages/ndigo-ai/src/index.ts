@@ -19,7 +19,7 @@
  */
 export {
     AIAgent,
-    type AIAgentOptions,
+    type AIAgentInit,
     type AIAgentStream,
     type AIRateLimitOptions,
     type AIRolloutOptions,

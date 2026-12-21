@@ -23,7 +23,7 @@ const IDENTIFIER_HEADERS: readonly string[] = [
 /**
  * Construction seams for {@link STOMPLimits}.
  */
-export interface STOMPLimitOptions {
+export interface STOMPLimitInit {
     /** Maximum identifier header length; `0` disables the cap. */
     readonly maxIdentifierLength: number;
     /** Maximum serialized header octets; `0` disables the cap. */
@@ -49,18 +49,18 @@ export class STOMPLimits {
     readonly #maxIdentifierLength: number;
     readonly #maxHeaderBytes: number;
     readonly #maxReplayBytesPerSession: number;
-    readonly #fail: STOMPLimitOptions['fail'];
-    readonly #stateFor: STOMPLimitOptions['stateFor'];
+    readonly #fail: STOMPLimitInit['fail'];
+    readonly #stateFor: STOMPLimitInit['stateFor'];
 
     /**
-     * @param options - The configured bounds and the broker's reply seams.
+     * @param init - The configured bounds and the broker's reply seams.
      */
-    constructor(options: STOMPLimitOptions) {
-        this.#maxIdentifierLength = options.maxIdentifierLength;
-        this.#maxHeaderBytes = options.maxHeaderBytes;
-        this.#maxReplayBytesPerSession = options.maxReplayBytesPerSession;
-        this.#fail = options.fail;
-        this.#stateFor = options.stateFor;
+    constructor(init: STOMPLimitInit) {
+        this.#maxIdentifierLength = init.maxIdentifierLength;
+        this.#maxHeaderBytes = init.maxHeaderBytes;
+        this.#maxReplayBytesPerSession = init.maxReplayBytesPerSession;
+        this.#fail = init.fail;
+        this.#stateFor = init.stateFor;
     }
 
     /**

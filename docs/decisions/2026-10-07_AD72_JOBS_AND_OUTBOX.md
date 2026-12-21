@@ -178,7 +178,7 @@ interface OutboxStore {
   runner per process with its own client/url for throughput.
 - `RedisJobDriver` (`@ndigo/redis/jobs`): ready/lease ZSETs + record hash under
   `ndigo:jobs:<namespace>:*`, atomic claim/reclaim via one Lua script
-  (EVAL), owned/borrowed `RedisConnection` per `RedisConnectionOptions`.
+  (EVAL), owned/borrowed `RedisConnection` per `RedisConnectionInit`.
 
 ### D-8 — Observability and configuration
 

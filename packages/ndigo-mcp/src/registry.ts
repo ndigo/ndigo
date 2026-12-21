@@ -69,10 +69,10 @@ export interface MCPToolCall {
  *
  * @example
  * ```ts
- * const options: MCPToolRegistryOptions = { readOnly: true };
+ * const options: MCPToolRegistryInit = { readOnly: true };
  * ```
  */
-export interface MCPToolRegistryOptions {
+export interface MCPToolRegistryInit {
     /** Omit mutating tools from `tools/list` and reject them on call. */
     readonly readOnly?: boolean;
     /**
@@ -155,12 +155,12 @@ export class MCPToolRegistry {
     readonly #authorize: ((call: MCPToolCall) => boolean | Promise<boolean>) | undefined;
     readonly #confirm: ((call: MCPToolCall) => string | undefined | Promise<string | undefined>) | undefined;
 
-    private constructor(tools: readonly RegisteredTool[], options: MCPToolRegistryOptions) {
+    private constructor(tools: readonly RegisteredTool[], init: MCPToolRegistryInit) {
         this.#tools = tools;
-        this.#readOnly = options.readOnly === true;
-        this.#isFeatureEnabled = options.isFeatureEnabled;
-        this.#authorize = options.authorize;
-        this.#confirm = options.confirm;
+        this.#readOnly = init.readOnly === true;
+        this.#isFeatureEnabled = init.isFeatureEnabled;
+        this.#authorize = init.authorize;
+        this.#confirm = init.confirm;
     }
 
     /**
@@ -170,7 +170,7 @@ export class MCPToolRegistry {
      * @param options - Read-only and feature policy.
      * @returns The registry.
      */
-    static from(source: MappingSource, options: MCPToolRegistryOptions = {}): MCPToolRegistry {
+    static from(source: MappingSource, options: MCPToolRegistryInit = {}): MCPToolRegistry {
         const projected = projectTools(source);
         const resolvers =
             options.argumentResolvers ?? (isDispatcherSource(source) ? source.argumentResolvers : undefined);

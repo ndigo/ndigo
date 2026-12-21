@@ -9,5 +9,5 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Public exports
 
-- `I18nextMessageSourceOptions` *(type)* — Options for constructing an I18nextMessageSource.
+- `I18nextMessageSourceInit` *(type)* — Options for constructing an I18nextMessageSource.
 - `I18nextMessageSource` — A MessageSource implemented over an i18next instance.

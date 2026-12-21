@@ -70,12 +70,12 @@ export class HNAPIError extends Error {
      *
      * @param status - HTTP status, or `0` when the request never got a response.
      * @param url - The requested URL.
-     * @param options - Optional message override and underlying cause.
+     * @param init - Optional message override and underlying cause.
      */
-    constructor(status: number, url: string, options: { cause?: unknown; message?: string } = {}) {
+    constructor(status: number, url: string, init: { cause?: unknown; message?: string } = {}) {
         super(
-            options.message ?? `HN request failed (${status}) for ${url}`,
-            options.cause === undefined ? undefined : { cause: options.cause }
+            init.message ?? `HN request failed (${status}) for ${url}`,
+            init.cause === undefined ? undefined : { cause: init.cause }
         );
         this.name = 'HNAPIError';
         this.status = status;

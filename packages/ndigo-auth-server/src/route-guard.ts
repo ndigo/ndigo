@@ -13,7 +13,7 @@ import { authenticatedSpec, authorizedRoles, authorizedScopesSpec } from '@ndigo
 import { type AuthServer } from './server';
 
 /** Denial behavior overrides for {@link AuthRouteGuard}. */
-export interface AuthGuardDenialOptions {
+export interface AuthGuardDenialInit {
     /** Status for missing/invalid credentials (default `401`). */
     unauthenticatedStatus?: number;
     /** Status for insufficient roles (default `403`). */
@@ -73,7 +73,7 @@ export class AuthRouteGuard implements RouteHandlerInterceptor {
     #authServer: AuthServer;
     #adapterId: string;
     #tokenExtractor: (route: Route) => string | null;
-    #denialOptions: AuthGuardDenialOptions;
+    #denialOptions: AuthGuardDenialInit;
 
     /**
      * Creates the guard with the given token extraction and denial policy.
@@ -87,7 +87,7 @@ export class AuthRouteGuard implements RouteHandlerInterceptor {
         authServer: AuthServer,
         tokenExtractor: (route: Route) => string | null,
         adapterId: string,
-        denialOptions: AuthGuardDenialOptions = {}
+        denialOptions: AuthGuardDenialInit = {}
     ) {
         this.#authServer = authServer;
         this.#adapterId = adapterId;

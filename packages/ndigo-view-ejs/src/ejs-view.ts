@@ -88,7 +88,7 @@ export interface EJSLocaleHelpers {
  * const view = new EJSView('pages/home', { template: '<h1><%= await t("home.title") %></h1>' });
  * ```
  */
-export interface EJSViewOptions {
+export interface EJSViewInit {
     /**
      * An inline EJS template source. When set, it takes precedence over any
      * `path`/{@link ResourceLoader} during rendering.
@@ -172,13 +172,13 @@ export class EJSView extends AbstractTemplateView implements ProducerView {
      * Creates a new EJS view.
      *
      * @param path - The template path (used with a {@link ResourceLoader}).
-     * @param options - Engine and resource-loader options.
+     * @param init - Engine and resource-loader options.
      */
-    constructor(path: string | null = null, options: EJSViewOptions = {}) {
+    constructor(path: string | null = null, init: EJSViewInit = {}) {
         super(path);
-        this.template = options.template;
-        this.#engine = options.engine ?? new EJSTemplateEngine();
-        this.#loader = options.loader;
+        this.template = init.template;
+        this.#engine = init.engine ?? new EJSTemplateEngine();
+        this.#loader = init.loader;
     }
 
     /**

@@ -10,7 +10,7 @@ import { IllegalStateError } from '@ndigo/core';
 /**
  * Construction seams for {@link STOMPFanout}.
  */
-export interface STOMPFanoutOptions {
+export interface STOMPFanoutInit {
     /** The application-owned backend, or `undefined` for local-only fan-out. */
     readonly fanout: SocketFanout | undefined;
     /** Reads the broker's closed flag at delivery time (not at construction). */
@@ -39,12 +39,12 @@ export class STOMPFanout {
     #closing: Promise<void> | undefined;
 
     /**
-     * @param options - The backend and the broker's local delivery seams.
+     * @param init - The backend and the broker's local delivery seams.
      */
-    constructor(options: STOMPFanoutOptions) {
-        this.#fanout = options.fanout;
-        this.#isClosed = options.isClosed;
-        this.#onLocal = options.onLocal;
+    constructor(init: STOMPFanoutInit) {
+        this.#fanout = init.fanout;
+        this.#isClosed = init.isClosed;
+        this.#onLocal = init.onLocal;
     }
 
     /**

@@ -3,4 +3,4 @@
  * `@openfeature/web-sdk`, for SPA/UI flag gating.
  */
 
-export { WebOpenFeatureFlagEvaluator, type WebOpenFeatureFlagEvaluatorOptions } from './openfeature-web-flag-evaluator';
+export { WebOpenFeatureFlagEvaluator, type WebOpenFeatureFlagEvaluatorInit } from './openfeature-web-flag-evaluator';

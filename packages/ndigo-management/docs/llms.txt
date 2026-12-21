@@ -10,7 +10,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `HealthRegistry` — Collects HealthIndicator results into a single aggregate status.
-- `HealthRegistryOptions` *(type)* — Options for HealthRegistry.
+- `HealthRegistryInit` *(type)* — Options for HealthRegistry.
 - `HealthState` *(type)* — The overall health of a subsystem.
 - `HealthResult` *(type)* — The health result of a single indicator.
 - `HealthIndicator` *(type)* — A component that reports the health of one subsystem.
@@ -25,11 +25,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ConfigurationPropertiesController`
 - `LoggersController`
 - `MetricsController`
-- `MetricsControllerOptions` *(type)* — Options for MetricsController.
+- `MetricsControllerInit` *(type)* — Options for MetricsController.
 - `METRIC_AGGREGATOR` — Context token for the shared FeatureMetricAggregator entry that management endpoints read. Apps wire one (e.g. via `ManagementAutoConfiguration`) so `/metrics`…
 - `HEALTH_REGISTRY` — Context token for the shared HealthRegistry that the `/health` endpoint reads. `ManagementAutoConfiguration` registers one and populates it with indicator wiri…
 - `INFO_REGISTRY` — Context token for the shared InfoRegistry that the `/info` endpoint reads. `ManagementAutoConfiguration` registers one with the built-in runtime and framework…
 - `TelemetryHealthIndicator` — A HealthIndicator reporting the health of the telemetry/metrics pipeline.
 - `ManagementAutoConfiguration`
-- `ManagementAutoConfigurationOptions` *(type)* — Options for ManagementAutoConfiguration.
+- `ManagementAutoConfigurationInit` *(type)* — Options for ManagementAutoConfiguration.
 - `ManagementProperties` *(type)* — The validated `management.*` settings (see managementSchema).

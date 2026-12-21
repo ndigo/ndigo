@@ -18,7 +18,7 @@ import type { Route } from '@ndigo/router';
 import { getNodeResponse } from './node-request';
 import { StaticResourceHandler } from './static-resource-handler';
 import { writeProblem } from './problem-details';
-import { type ResolvedOpenAPIDocsOptions } from './openapi-docs-auto-configuration';
+import { type ResolvedOpenAPIDocsInit } from './openapi-docs-auto-configuration';
 
 /**
  * Asset file names served by the UI — `swagger-ui-dist` files plus the
@@ -165,12 +165,12 @@ export class SwaggerUIController {
     #assets: StaticResourceHandler | null = null;
     #page: string | null = null;
     #initScript: string | null = null;
-    readonly #options: ResolvedOpenAPIDocsOptions;
+    readonly #options: ResolvedOpenAPIDocsInit;
     #distPath: string | null = null;
     #attempted = false;
 
-    constructor(options: ResolvedOpenAPIDocsOptions) {
-        this.#options = options;
+    constructor(init: ResolvedOpenAPIDocsInit) {
+        this.#options = init;
     }
 
     /**

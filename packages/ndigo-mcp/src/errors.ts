@@ -8,10 +8,10 @@
  *
  * @example
  * ```ts
- * const options: MCPToolDeniedOptions = { confirm: 'Ask the person before sending.' };
+ * const options: MCPToolDeniedInit = { confirm: 'Ask the person before sending.' };
  * ```
  */
-export interface MCPToolDeniedOptions {
+export interface MCPToolDeniedInit {
     /** The person-facing confirmation sentence that withheld the call. */
     readonly confirm?: string;
 }
@@ -40,14 +40,12 @@ export class MCPToolDeniedError extends Error {
      * Creates the error.
      *
      * @param tool - The refused tool's name.
-     * @param options - The confirmation sentence, when there is one.
+     * @param init - The confirmation sentence, when there is one.
      */
-    constructor(tool: string, options: MCPToolDeniedOptions = {}) {
-        super(
-            options.confirm === undefined ? `MCP tool '${tool}' denied by policy` : `Needs a person: ${options.confirm}`
-        );
+    constructor(tool: string, init: MCPToolDeniedInit = {}) {
+        super(init.confirm === undefined ? `MCP tool '${tool}' denied by policy` : `Needs a person: ${init.confirm}`);
         this.name = 'MCPToolDeniedError';
         this.tool = tool;
-        if (options.confirm !== undefined) this.confirm = options.confirm;
+        if (init.confirm !== undefined) this.confirm = init.confirm;
     }
 }

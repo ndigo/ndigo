@@ -18,10 +18,10 @@ import { createNull } from './null.js';
  *
  * @example
  * ```ts
- * const options: BoundedCacheOptions<string, number> = { maxSize: 128, policy: 'lru' };
+ * const options: BoundedCacheInit<string, number> = { maxSize: 128, policy: 'lru' };
  * ```
  */
-export interface BoundedCacheOptions<K, V> {
+export interface BoundedCacheInit<K, V> {
     /** Maximum number of entries before eviction occurs. Default: 256. */
     maxSize?: number;
     /** Eviction policy. Default: `'lru'`. */
@@ -74,12 +74,12 @@ export class BoundedCache<K, V> {
     /**
      * Creates a bounded cache.
      *
-     * @param options - Cache configuration.
+     * @param init - Cache configuration.
      */
-    constructor(options: BoundedCacheOptions<K, V> = {}) {
-        this.#capacity = options.maxSize ?? 256;
-        this.#policy = options.policy ?? 'lru';
-        this.#onEvict = options.onEvict;
+    constructor(init: BoundedCacheInit<K, V> = {}) {
+        this.#capacity = init.maxSize ?? 256;
+        this.#policy = init.policy ?? 'lru';
+        this.#onEvict = init.onEvict;
     }
 
     /** Maximum number of entries before eviction occurs. */

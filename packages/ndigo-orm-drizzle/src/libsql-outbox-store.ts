@@ -72,10 +72,10 @@ type Row = [id: string, type: string, payload: string, occurredAt: number];
  *
  * @example
  * ```ts
- * const value = {} as LibSQLOutboxStoreOptions;
+ * const value = {} as LibSQLOutboxStoreInit;
  * ```
  */
-export interface LibSQLOutboxStoreOptions {
+export interface LibSQLOutboxStoreInit {
     /**
      * The application's libsql client — pass the `DrizzleDataSource.client`
      * to join `@transactional` boundaries. Borrowed by default.
@@ -131,13 +131,13 @@ export class LibSQLOutboxStore implements OutboxStore {
     #disposed = false;
 
     /**
-     * @param options - The data-source client (recommended), or url/authToken
+     * @param init - The data-source client (recommended), or url/authToken
      *   to create an owned client (url defaults to `':memory:'`).
      */
-    constructor(options: LibSQLOutboxStoreOptions = {}) {
-        this.#client = options.client ?? createClient({ url: options.url ?? ':memory:', authToken: options.authToken });
-        this.#ownsClient = options.client === undefined || options.ownsClient === true;
-        this.#idFactory = options.idFactory ?? randomUUID;
+    constructor(init: LibSQLOutboxStoreInit = {}) {
+        this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#ownsClient = init.client === undefined || init.ownsClient === true;
+        this.#idFactory = init.idFactory ?? randomUUID;
         this.#ready = this.#client.batch(SCHEMA.map((sql) => ({ sql }))).then(() => undefined);
         // Attach a handler immediately; methods still await the original
         // promise and propagate schema errors, even when first used later.

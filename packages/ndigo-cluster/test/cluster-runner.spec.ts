@@ -10,7 +10,7 @@ import {
     ClusterRunner,
     runCluster,
     type ClusterChild,
-    type ClusterRunnerOptions,
+    type ClusterRunnerInit,
     type ClusterSignalHost,
 } from '../src/index';
 
@@ -65,7 +65,7 @@ class ScriptedChild implements ClusterChild {
 /**
  * A harness bundling the three seams.
  */
-function harness(options: Partial<ClusterRunnerOptions> & { size: number; command: string[] }) {
+function harness(options: Partial<ClusterRunnerInit> & { size: number; command: string[] }) {
     const spawned: { env: Record<string, string> }[] = [];
     const children: ScriptedChild[] = [];
     const hostHandlers = new Map<string, () => void>();

@@ -12,7 +12,7 @@ import { NODE_INCOMING_ATTRIBUTE, NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUT
 import type { Route } from '@ndigo/router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getErrorMessage } from '@ndigo/util';
-import { MCPHTTPEndpoint, type MCPHTTPEndpointOptions, protectedResourceMetadata } from '../src/http';
+import { MCPHTTPEndpoint, type MCPHTTPEndpointInit, protectedResourceMetadata } from '../src/http';
 import { MCPToolRegistry } from '../src/registry';
 import { createUiResource, MCP_APP_MIME_TYPE } from '../src/ui-resource';
 import { handlerMethod, mapping, table } from './_fixtures';
@@ -52,7 +52,7 @@ afterEach(async () => {
     }
 });
 
-async function start(options: MCPHTTPEndpointOptions = {}): Promise<Client> {
+async function start(options: MCPHTTPEndpointInit = {}): Promise<Client> {
     const endpoint = new MCPHTTPEndpoint(registry(), options);
     const server = createServer((req, res) => {
         void (async () => {

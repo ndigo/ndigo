@@ -52,11 +52,11 @@ export class ContextToken<_T> implements Equatable<ContextToken<_T>>, Serializab
     /**
      * Creates a new ContextToken.
      * @param description - A descriptive string for the token.
-     * @param options - Optional configuration including `requiredVersion`.
+     * @param init - Optional configuration including `requiredVersion`.
      */
-    constructor(description: string, options?: { requiredVersion?: string }) {
+    constructor(description: string, init?: { requiredVersion?: string }) {
         this.description = description;
-        this.requiredVersion = options?.requiredVersion;
+        this.requiredVersion = init?.requiredVersion;
     }
 
     /**

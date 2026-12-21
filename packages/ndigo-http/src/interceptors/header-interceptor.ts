@@ -9,10 +9,10 @@ import * as HTTPHeaders from '../http-headers';
  *
  * @example
  * ```ts
- * const value = {} as HeaderHTTPInterceptorConfig;
+ * const value = {} as HeaderHTTPInterceptorInit;
  * ```
  */
-export interface HeaderHTTPInterceptorConfig {
+export interface HeaderHTTPInterceptorInit {
     /**
      * The CSRF token to include in the X-CSRF-Token header.
      */
@@ -63,15 +63,15 @@ export class HeaderHTTPInterceptor implements RequestAwareHTTPInterceptor {
         return 'HeaderHTTPInterceptor';
     }
 
-    #config: HeaderHTTPInterceptorConfig;
+    #config: HeaderHTTPInterceptorInit;
 
     /**
      * Creates a new header interceptor.
      *
-     * @param config - Header interceptor configuration.
+     * @param init - Header interceptor configuration.
      */
-    constructor(config: HeaderHTTPInterceptorConfig = {}) {
-        this.#config = config;
+    constructor(init: HeaderHTTPInterceptorInit = {}) {
+        this.#config = init;
     }
 
     /**

@@ -66,6 +66,9 @@ export * from './http-request-limits';
 export * from './node-dispatcher';
 export * from './node-view-target';
 export * from './response-view-targeter';
+// The status vocabulary an app needs to build `ResponseEntity` values,
+// reachable without a direct @ndigo/http dependency.
+export { ResponseStatus, ResponseStatuses } from '@ndigo/http';
 export * from './response-entity';
 export * from './response-entity-view';
 export * from './static-file-view';

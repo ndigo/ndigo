@@ -43,7 +43,7 @@ export interface JobRunnerInit {
     leaseMs?: number;
     /** Clock override for deterministic tests; default `Date.now`. */
     clock?: () => number;
-    /** Retry backoff (milliseconds until the next attempt); default exponential. */
+    /** Retry backoff (milliseconds until the next attempt); default exponential. The base delay is read from `jobs.runner.backoffMs` when no function is given. */
     backoffMs?: (attempt: number) => number;
     /** Logger override; default `getLogger('@ndigo/jobs')`. */
     logger?: Logger;
@@ -123,7 +123,8 @@ export class JobRunner implements AsyncDestroyable {
     readonly #pollIntervalMs: number;
     readonly #leaseMs: number;
     readonly #clock: () => number;
-    readonly #backoffMs: (attempt: number) => number;
+    #backoffMs: (attempt: number) => number;
+    readonly #backoffExplicit: boolean;
     readonly #logger: Logger;
 
     /**
@@ -142,6 +143,7 @@ export class JobRunner implements AsyncDestroyable {
         this.#leaseMs = assertPositiveInteger(init.leaseMs ?? 30_000, 'leaseMs');
         this.#clock = init.clock ?? Date.now;
         this.#backoffMs = init.backoffMs ?? defaultBackoffMs;
+        this.#backoffExplicit = init.backoffMs !== undefined;
         this.#logger = init.logger ?? getLogger('@ndigo/jobs');
         this.isAutoStartup = init.autoStart ?? false;
     }
@@ -162,12 +164,32 @@ export class JobRunner implements AsyncDestroyable {
 
     /**
      * Container injection: the context drivers and registries are resolved
-     * from when not passed to the constructor.
+     * from when not passed to the constructor. Also applies the
+     * `jobs.runner.backoffMs` base delay when no explicit backoff was given.
      *
      * @param applicationContext - The application context.
      */
     setApplicationContext(applicationContext: ApplicationContext): void {
         this.#context = applicationContext;
+        this.#applyBackoffConfig(applicationContext);
+    }
+
+    /**
+     * Reads the optional backoff base from the environment. Explicit
+     * constructor backoff wins; the default stays one second doubling to
+     * thirty when the property is absent or invalid.
+     *
+     * @param applicationContext - The application context.
+     */
+    #applyBackoffConfig(applicationContext: ApplicationContext): void {
+        if (this.#backoffExplicit) {
+            return;
+        }
+        const raw = applicationContext.environment.getProperty('jobs.runner.backoffMs');
+        const baseMs = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN;
+        if (Number.isFinite(baseMs) && baseMs >= 0) {
+            this.#backoffMs = (attempt) => Math.min(30_000, baseMs * 2 ** (attempt - 1));
+        }
     }
 
     /**
@@ -310,6 +332,7 @@ export class JobRunner implements AsyncDestroyable {
                         jobId: record.id,
                         type: record.type,
                         attempt: record.attempts,
+                        maxAttempts,
                         signal: controller.signal,
                     }),
                 timeoutMs,

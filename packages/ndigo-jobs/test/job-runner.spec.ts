@@ -3,6 +3,7 @@
 import { describe, test, expect } from 'vitest';
 import { delay } from '@ndigo/util';
 import { GenericApplicationContext } from '@ndigo/context';
+import type { ConfigurableEnvironment } from '@ndigo/context';
 import { JOB_DRIVER, JOB_HANDLER_REGISTRY } from '../src/context-tokens';
 import { InProcessJobDriver } from '../src/in-process-job-driver';
 import { JobHandlerRegistry } from '../src/job-handler-registry';
@@ -55,6 +56,29 @@ describe('JobRunner', () => {
         expect(await driver.size()).toBe(0);
     });
 
+    test('reads the backoff base from jobs.runner.backoffMs', async () => {
+        const { runner, driver, registry, advance } = makeRunner();
+        const context = new GenericApplicationContext('jobs');
+        (context.environment as ConfigurableEnvironment).getPropertySources().addFirst('test', {
+            'jobs.runner.backoffMs': 10,
+        });
+        runner.setApplicationContext(context);
+        registry.register('flaky', () => {
+            throw new Error('boom');
+        });
+        await driver.enqueue({ type: 'flaky', maxAttempts: 2 });
+
+        expect(await runner.tick()).toBe(1);
+        await runner.drain();
+
+        advance(9);
+        expect(await runner.tick()).toBe(0);
+        advance(1);
+        expect(await runner.tick()).toBe(1);
+        await runner.drain();
+        context.close();
+    });
+
     test('a failing handler retries with backoff until maxAttempts, then fails terminally', async () => {
         const { runner, driver, registry, advance } = makeRunner();
         const attempts: number[] = [];
@@ -85,10 +109,12 @@ describe('JobRunner', () => {
     test('registry handler options override record values', async () => {
         const { runner, driver, registry } = makeRunner();
         const attempts: number[] = [];
+        const limits: number[] = [];
         registry.register(
             'override',
             (_payload, context) => {
                 attempts.push(context.attempt);
+                limits.push(context.maxAttempts);
                 throw new Error('boom');
             },
             { type: 'override', maxAttempts: 1 }
@@ -99,6 +125,7 @@ describe('JobRunner', () => {
         await runner.drain();
 
         expect(attempts).toEqual([1]);
+        expect(limits).toEqual([1]);
         expect(await driver.size()).toBe(0);
     });
 

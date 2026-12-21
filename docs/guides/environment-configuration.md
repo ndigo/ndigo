@@ -86,6 +86,36 @@ environment.originOf('missing'); // → null
 With the default index, `originOf` returns `null` (origins are not retained) —
 a flat index is the documented configuration the example requires.
 
+### Which environment names bind a dotted key
+
+Property lookup is by **literal keypath** in each source, so a dotted key such
+as `notifications.webhookUrl` matches either a nested object or a flat key with
+that exact spelling:
+
+| Name in the source                                            | Binds `notifications.webhookUrl`?                                  |
+| :------------------------------------------------------------ | :----------------------------------------------------------------- |
+| `{ notifications: { webhookUrl: '…' } }`                      | ✅ nested object                                                   |
+| `'notifications.webhookUrl'` (flat key)                       | ✅ exact spelling                                                  |
+| `'notifications.webhook-url'` / `'notifications.webhook_url'` | ✅ only with `@configurationProperties(prefix, { relaxed: true })` |
+| `NOTIFICATIONS_WEBHOOKURL`                                    | ❌ no case or underscore folding                                   |
+| `NOTIFICATIONS_WEBHOOK_URL`                                   | ❌                                                                 |
+| `NDIGO_NOTIFICATIONS_WEBHOOK_URL`                             | ❌ no prefix stripping                                             |
+
+`process.env` is snapshotted verbatim, so an all-caps underscore name is a
+different key and never reaches the dotted path. Relaxed binding is opt-in and
+only probes spelling variants of the dotted key itself (exact, camelCase,
+kebab-case, snake_case per segment); schema mode does not relax at all.
+
+To set a dotted value from the shell, use `env` (a dot is not a valid shell
+variable name):
+
+```bash
+env 'notifications.webhookUrl=https://example.test/hook' node dist/main.js
+```
+
+In code, prefer `builder.properties({ 'notifications.webhookUrl': url })`, a
+config file (`{ "notifications": { "webhookUrl": url } }`), or a test override.
+
 ### Raw env reads — `getEnv` and `isDevMode`
 
 Read `process.env` through the two accessors, never directly. Both live in

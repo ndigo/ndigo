@@ -173,6 +173,24 @@ describe('installSynchronousAnimationFrames', () => {
     });
 });
 
+describe('bootNodeApp properties', () => {
+    it('adds builder properties to the environment before refresh', () => {
+        const app = bootNodeApp([], {
+            properties: {
+                'notifications.webhookUrl': 'https://example.test/hook',
+                nested: { value: 42 },
+            },
+        });
+
+        try {
+            expect(app.context.environment.getProperty('notifications.webhookUrl')).toBe('https://example.test/hook');
+            expect(app.context.environment.getProperty('nested.value')).toBe(42);
+        } finally {
+            app.close();
+        }
+    });
+});
+
 describe('bootNodeApp processors', () => {
     it('runs registered processors against the entries the context creates', () => {
         class Audited {

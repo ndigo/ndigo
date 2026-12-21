@@ -84,7 +84,7 @@ describe('JobHandlerRegistry', () => {
         }
         await handler.run(
             { to: 'a@b.c' },
-            { jobId: 'j1', type: 'email.send', attempt: 1, signal: new AbortController().signal }
+            { jobId: 'j1', type: 'email.send', attempt: 1, maxAttempts: 1, signal: new AbortController().signal }
         );
         expect(worker.sent).toEqual(['a@b.c']);
         expect(registry.handlers).toHaveLength(1);
@@ -149,6 +149,7 @@ describe('JobHandlerRegistry', () => {
             jobId: 'j1',
             type: 'manual.work',
             attempt: 1,
+            maxAttempts: 1,
             signal: new AbortController().signal,
         });
         expect(calls).toEqual(['one']);

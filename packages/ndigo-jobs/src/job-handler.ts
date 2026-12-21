@@ -59,6 +59,11 @@ export interface JobHandlerContext {
     /** The attempt being executed (1 for the first). */
     attempt: number;
     /**
+     * The maximum attempts allowed for this job, after handler overrides.
+     * Compare with `attempt` to decide whether this is the last try.
+     */
+    maxAttempts: number;
+    /**
      * Aborted when the execution exceeds `timeoutMs`. Cooperative: a handler
      * that ignores the signal is still settled as failed by the runner.
      */

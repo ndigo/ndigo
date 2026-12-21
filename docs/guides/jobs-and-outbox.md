@@ -77,7 +77,9 @@ into refresh-driven start.
 - **Failures retry** with exponential backoff (1 s doubling, capped at 30 s)
   until `maxAttempts` (default 3), then fail terminally. Handler options
   (`@jobHandler(type, { maxAttempts, timeoutMs })`) override per-request
-  values.
+  values. Set `jobs.runner.backoffMs` (for example via
+  `app.properties({ jobs: { runner: { backoffMs: 50 } } })`) to change the
+  base delay; an explicit `JobRunner({ backoffMs })` function still wins.
 - **`timeoutMs`** aborts the handler's `AbortSignal` and settles the attempt
   as failed; a handler that ignores the signal is still settled by the runner.
 - **Payloads are JSON.** Enqueue fails loud on functions, symbols, bigints,

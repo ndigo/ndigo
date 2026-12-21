@@ -77,7 +77,9 @@ into refresh-driven start.
 - **Failures retry** with exponential backoff (1 s doubling, capped at 30 s)
   until `maxAttempts` (default 3), then fail terminally. Handler options
   (`@jobHandler(type, { maxAttempts, timeoutMs })`) override per-request
-  values.
+  values. Set `jobs.runner.backoffMs` (for example via
+  `app.properties({ jobs: { runner: { backoffMs: 50 } } })`) to change the
+  base delay; an explicit `JobRunner({ backoffMs })` function still wins.
 - **`timeoutMs`** aborts the handler's `AbortSignal` and settles the attempt
   as failed; a handler that ignores the signal is still settled by the runner.
 - **Payloads are JSON.** Enqueue fails loud on functions, symbols, bigints,
@@ -131,12 +133,12 @@ the application data source's client (it must see the same transaction), while
 the job store owns a worker connection. Whether they see the same data depends
 on the URL:
 
-| Topology | Same database? | Notes |
-| :--- | :--- | :--- |
-| Both `url: 'file:./app.db'` | ✅ | Two connections, one file. Reads see committed writes. |
-| Both `url: ':memory:'` | ❌ | Each client is its own private in-memory database. A job enqueued by the app is invisible to the worker. |
-| `:memory:` plus an injected shared `client` | ✅ | Pass the same `Client` to every store (`{ client }`). |
-| `file:` mixed with `:memory:` | ❌ | Different databases. |
+| Topology                                    | Same database? | Notes                                                                                                    |
+| :------------------------------------------ | :------------- | :------------------------------------------------------------------------------------------------------- |
+| Both `url: 'file:./app.db'`                 | ✅             | Two connections, one file. Reads see committed writes.                                                   |
+| Both `url: ':memory:'`                      | ❌             | Each client is its own private in-memory database. A job enqueued by the app is invisible to the worker. |
+| `:memory:` plus an injected shared `client` | ✅             | Pass the same `Client` to every store (`{ client }`).                                                    |
+| `file:` mixed with `:memory:`               | ❌             | Different databases.                                                                                     |
 
 For in-memory tests, either inject one client into every store, or use a temp
 file per test. `DrizzleDataSource` takes a `url` (not a client), so a test that

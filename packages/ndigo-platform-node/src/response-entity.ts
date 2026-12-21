@@ -62,48 +62,53 @@ export class ResponseEntity<T = unknown> {
      * Creates a `200 OK` response.
      *
      * @param body - The response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static ok<T>(body: T): ResponseEntity<T> {
-        return new ResponseEntity(body, ResponseStatuses.OK);
+    static ok<T>(body: T, headers: Record<string, string> = {}): ResponseEntity<T> {
+        return new ResponseEntity(body, ResponseStatuses.OK, headers);
     }
 
     /**
      * Creates a `201 Created` response.
      *
      * @param body - The response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static created<T>(body: T): ResponseEntity<T> {
-        return new ResponseEntity(body, ResponseStatuses.CREATED);
+    static created<T>(body: T, headers: Record<string, string> = {}): ResponseEntity<T> {
+        return new ResponseEntity(body, ResponseStatuses.CREATED, headers);
     }
 
     /**
      * Creates a `204 No Content` response.
      *
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static noContent(): ResponseEntity<void> {
-        return new ResponseEntity(undefined, ResponseStatuses.NO_CONTENT);
+    static noContent(headers: Record<string, string> = {}): ResponseEntity<void> {
+        return new ResponseEntity(undefined, ResponseStatuses.NO_CONTENT, headers);
     }
 
     /**
      * Creates a `404 Not Found` response.
      *
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static notFound(): ResponseEntity<void> {
-        return new ResponseEntity(undefined, ResponseStatuses.NOT_FOUND);
+    static notFound(headers: Record<string, string> = {}): ResponseEntity<void> {
+        return new ResponseEntity(undefined, ResponseStatuses.NOT_FOUND, headers);
     }
 
     /**
      * Creates a `400 Bad Request` response.
      *
      * @param body - The optional response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static badRequest<T = unknown>(body?: T): ResponseEntity<T | undefined> {
-        return new ResponseEntity(body, ResponseStatuses.BAD_REQUEST);
+    static badRequest<T = unknown>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.BAD_REQUEST, headers);
     }
 
     /**
@@ -121,80 +126,103 @@ export class ResponseEntity<T = unknown> {
      * Creates a `403 Forbidden` response.
      *
      * @param body - The optional response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static forbidden<T = unknown>(body?: T): ResponseEntity<T | undefined> {
-        return new ResponseEntity(body, ResponseStatuses.FORBIDDEN);
+    static forbidden<T = unknown>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.FORBIDDEN, headers);
     }
 
     /**
      * Creates a `405 Method Not Allowed` response.
      *
      * @param body - The optional response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static methodNotAllowed<T = unknown>(body?: T): ResponseEntity<T | undefined> {
-        return new ResponseEntity(body, ResponseStatuses.METHOD_NOT_ALLOWED);
+    static methodNotAllowed<T = unknown>(
+        body?: T,
+        headers: Record<string, string> = {}
+    ): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.METHOD_NOT_ALLOWED, headers);
     }
 
     /**
      * Creates a `406 Not Acceptable` response.
      *
      * @param body - The optional response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static notAcceptable<T = unknown>(body?: T): ResponseEntity<T | undefined> {
-        return new ResponseEntity(body, ResponseStatuses.NOT_ACCEPTABLE);
+    static notAcceptable<T = unknown>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.NOT_ACCEPTABLE, headers);
     }
 
     /**
      * Creates a `415 Unsupported Media Type` response.
      *
      * @param body - The optional response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static unsupportedMediaType<T = unknown>(body?: T): ResponseEntity<T | undefined> {
-        return new ResponseEntity(body, ResponseStatuses.UNSUPPORTED_MEDIA_TYPE);
+    static unsupportedMediaType<T = unknown>(
+        body?: T,
+        headers: Record<string, string> = {}
+    ): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.UNSUPPORTED_MEDIA_TYPE, headers);
     }
 
     /**
      * Creates a `422 Unprocessable Entity` response (schema validation failures).
      *
      * @param body - The optional response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static unprocessableEntity<T = unknown>(body?: T): ResponseEntity<T | undefined> {
-        return new ResponseEntity(body, ResponseStatuses.UNPROCESSABLE_ENTITY);
+    static unprocessableEntity<T = unknown>(
+        body?: T,
+        headers: Record<string, string> = {}
+    ): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.UNPROCESSABLE_ENTITY, headers);
     }
 
     /**
      * Creates a `429 Too Many Requests` response.
      *
      * @param body - The optional response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static tooManyRequests<T = unknown>(body?: T): ResponseEntity<T | undefined> {
-        return new ResponseEntity(body, ResponseStatuses.TOO_MANY_REQUESTS);
+    static tooManyRequests<T = unknown>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.TOO_MANY_REQUESTS, headers);
     }
 
     /**
      * Creates a `503 Service Unavailable` response.
      *
      * @param body - The optional response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static serviceUnavailable<T = unknown>(body?: T): ResponseEntity<T | undefined> {
-        return new ResponseEntity(body, ResponseStatuses.SERVICE_UNAVAILABLE);
+    static serviceUnavailable<T = unknown>(
+        body?: T,
+        headers: Record<string, string> = {}
+    ): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.SERVICE_UNAVAILABLE, headers);
     }
 
     /**
      * Creates a `500 Internal Server Error` response.
      *
      * @param body - The optional response body.
+     * @param headers - Response headers.
      * @returns The response entity.
      */
-    static internalServerError<T = unknown>(body?: T): ResponseEntity<T | undefined> {
-        return new ResponseEntity(body, ResponseStatuses.INTERNAL_SERVER_ERROR);
+    static internalServerError<T = unknown>(
+        body?: T,
+        headers: Record<string, string> = {}
+    ): ResponseEntity<T | undefined> {
+        return new ResponseEntity(body, ResponseStatuses.INTERNAL_SERVER_ERROR, headers);
     }
 }
 

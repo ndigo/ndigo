@@ -1,0 +1,54 @@
+// @vitest-environment node
+import { describe, expect, test } from 'vitest';
+import { PathRoute } from '@ndigo/router';
+import { ResponseEntity, ResponseEntityView, ResponseStatus, ResponseStatuses } from '../src/index';
+
+/**
+ * App-facing contract: the statics forward custom headers, and the status
+ * vocabulary is reachable through `@ndigo/platform-node` alone.
+ */
+describe('ResponseEntity', () => {
+    const headers = {
+        'Content-Type': 'text/csv',
+        'Content-Disposition': 'attachment; filename="rows.csv"',
+    };
+
+    test('ok carries a body and custom headers into the rendered document', async () => {
+        const entity = ResponseEntity.ok('id,name\r\n1,Jane', headers);
+        const document = await new ResponseEntityView().renderTo(entity, new PathRoute('/rows.csv'));
+
+        expect(entity.status.code).toBe(200);
+        expect(document.status).toBe(200);
+        expect(document.headers?.['Content-Type']).toBe('text/csv');
+        expect(document.headers?.['Content-Disposition']).toBe(headers['Content-Disposition']);
+        expect(document.body).toBe('id,name\r\n1,Jane');
+    });
+
+    test('every static accepts response headers', () => {
+        const entities = [
+            ResponseEntity.ok('ok', headers),
+            ResponseEntity.created({ id: 1 }, headers),
+            ResponseEntity.noContent(headers),
+            ResponseEntity.notFound(headers),
+            ResponseEntity.badRequest({ error: 'bad' }, headers),
+            ResponseEntity.unauthorized({ error: 'auth' }, headers),
+            ResponseEntity.forbidden({ error: 'forbidden' }, headers),
+            ResponseEntity.methodNotAllowed({ error: 'method' }, headers),
+            ResponseEntity.notAcceptable({ error: 'accept' }, headers),
+            ResponseEntity.unsupportedMediaType({ error: 'media' }, headers),
+            ResponseEntity.unprocessableEntity({ error: 'entity' }, headers),
+            ResponseEntity.tooManyRequests({ error: 'rate' }, headers),
+            ResponseEntity.serviceUnavailable({ error: 'down' }, headers),
+            ResponseEntity.internalServerError({ error: 'boom' }, headers),
+        ];
+
+        for (const entity of entities) {
+            expect(entity.headers).toEqual(headers);
+        }
+    });
+
+    test('re-exports the status vocabulary from the package entry', () => {
+        expect(ResponseStatuses.OK.code).toBe(200);
+        expect(ResponseStatus.for(200, 'OK')).toBe(ResponseStatuses.OK);
+    });
+});

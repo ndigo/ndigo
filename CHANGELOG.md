@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `@ndigo/context`: `@imports(...classes)` composes configuration classes, so a capability's `@configurationProperties` class binds when only the importing app configuration is a boot source.
 - `@ndigo/test`: `bootNodeAppWithHooks` boots a test app and awaits a `beforeStart`
   hook (the `createNodeApplication` seam) before returning it, so migrations and
   interceptor registration are not copied into every spec; a throwing hook closes
@@ -512,6 +513,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `@ndigo/context`: `@property(path, Type)` on a plain `@configuration` class now converts the value to the declared type (a numeric field is a number); without a `Type` the raw environment value is kept.
 - Constructor input bags are now `*Init` instead of `*Options`/`*Config`
   (106 types across 33 packages), and constructor parameters are named
   `init`; `*Options` is reserved for per-call tweaks. No runtime behavior

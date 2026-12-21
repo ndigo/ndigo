@@ -7,6 +7,7 @@ import type { ConfigurableApplicationContext, ConfigurableEnvironment } from '@n
 import {
     MetadataConfigApplicationContext,
     getEnvironmentSchema,
+    getImportsMetadata,
     getScope,
     redactDiagnosticValue,
     validateEnvironment,
@@ -93,6 +94,25 @@ export function prepareApplicationContext(
             activeSources.push(source);
             context.register(source);
         }
+    }
+
+    // `@imports` composition: imported classes join the active set (binding,
+    // refresh scope, schema validation) even though the context parser already
+    // registered the `@configuration` ones recursively.
+    const seenSources = new Set<Function>(activeSources);
+    const importInto = (source: Function): void => {
+        for (const imported of getImportsMetadata(source) as Function[]) {
+            if (seenSources.has(imported)) continue;
+            seenSources.add(imported);
+            if (isActive(imported, conditionContext)) {
+                activeSources.push(imported);
+                importInto(imported);
+            }
+        }
+    };
+    const initialSourceCount = activeSources.length;
+    for (let index = 0; index < initialSourceCount; index++) {
+        importInto(activeSources[index]);
     }
     context.refresh();
 

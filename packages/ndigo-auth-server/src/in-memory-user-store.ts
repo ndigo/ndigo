@@ -10,8 +10,9 @@ import { IllegalStateError } from '@ndigo/core';
 /**
  * In-memory `UserStore`: users live in two maps (by username and by id) and
  * vanish with the process, which makes it the store for tests and
- * single-process demos. The constructor seeds it in bulk; `upsert` keeps both
- * indexes in step thereafter.
+ * single-process demos. The constructor seeds it in bulk through a private
+ * initializer (never the overridable `upsert`); `upsert` keeps both indexes in
+ * step thereafter.
  *
  * @example
  * ```ts
@@ -50,7 +51,7 @@ export class InMemoryUserStore implements UserStore {
      * @param records - Initial user records.
      */
     constructor(records: readonly UserRecord[] = []) {
-        for (const record of records) this.upsert(record);
+        for (const record of records) this.#seed(record);
     }
 
     /**
@@ -127,8 +128,19 @@ export class InMemoryUserStore implements UserStore {
      * @returns This store.
      */
     upsert(record: UserRecord): this {
+        this.#seed(record);
+        return this;
+    }
+
+    /**
+     * Writes both indexes without dispatching through `upsert`, so a subclass
+     * override is never called from the base constructor (its fields would not
+     * be initialized yet).
+     *
+     * @param record - The user record to store.
+     */
+    #seed(record: UserRecord): void {
         this.#byUsername.set(record.username, record);
         this.#byId.set(record.id, record);
-        return this;
     }
 }

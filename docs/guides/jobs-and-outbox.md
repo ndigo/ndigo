@@ -126,6 +126,41 @@ statements never share the application's transactional connection. The Redis
 driver borrows a `RedisConnection` (the `RedisSocketFanout` pattern) and
 isolates queues by `namespace`.
 
+### Multiple connections to one store
+
+The outbox and the worker often use different connections: the outbox shares
+the application data source's client (it must see the same transaction), while
+the job store owns a worker connection. Whether they see the same data depends
+on the URL:
+
+| Topology                                    | Same database? | Notes                                                                                                    |
+| :------------------------------------------ | :------------- | :------------------------------------------------------------------------------------------------------- |
+| Both `url: 'file:./app.db'`                 | ✅             | Two connections, one file. Reads see committed writes.                                                   |
+| Both `url: ':memory:'`                      | ❌             | Each client is its own private in-memory database. A job enqueued by the app is invisible to the worker. |
+| `:memory:` plus an injected shared `client` | ✅             | Pass the same `Client` to every store (`{ client }`).                                                    |
+| `file:` mixed with `:memory:`               | ❌             | Different databases.                                                                                     |
+
+For in-memory tests, either inject one client into every store, or use a temp
+file per test. `DrizzleDataSource` takes a `url` (not a client), so a test that
+needs the data source and the job store to share state should use a temp file.
+
+When two connections write the same file, SQLite can answer `SQLITE_BUSY`. Set
+WAL and a busy timeout on each connection after creating it:
+
+```ts
+import { createClient } from '@libsql/client';
+
+const client = createClient({ url: 'file:./jobs.db' });
+await client.execute('PRAGMA journal_mode = WAL');
+await client.execute('PRAGMA busy_timeout = 5000');
+```
+
+Keep write transactions short and never hold one open across unrelated I/O; a
+long write transaction makes the other connection wait.
+
+**Will my queued job see the app's data?** With a shared file or a shared
+client, yes once the transaction commits. With two `:memory:` connections, no.
+
 ## 4. The transactional outbox
 
 The failure mode every application hits: sending the message inside the

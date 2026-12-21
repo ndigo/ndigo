@@ -92,14 +92,14 @@ Property lookup is by **literal keypath** in each source, so a dotted key such
 as `notifications.webhookUrl` matches either a nested object or a flat key with
 that exact spelling:
 
-| Name in the source | Binds `notifications.webhookUrl`? |
-| :--- | :--- |
-| `{ notifications: { webhookUrl: '…' } }` | ✅ nested object |
-| `'notifications.webhookUrl'` (flat key) | ✅ exact spelling |
+| Name in the source                                            | Binds `notifications.webhookUrl`?                                  |
+| :------------------------------------------------------------ | :----------------------------------------------------------------- |
+| `{ notifications: { webhookUrl: '…' } }`                      | ✅ nested object                                                   |
+| `'notifications.webhookUrl'` (flat key)                       | ✅ exact spelling                                                  |
 | `'notifications.webhook-url'` / `'notifications.webhook_url'` | ✅ only with `@configurationProperties(prefix, { relaxed: true })` |
-| `NOTIFICATIONS_WEBHOOKURL` | ❌ no case or underscore folding |
-| `NOTIFICATIONS_WEBHOOK_URL` | ❌ |
-| `NDIGO_NOTIFICATIONS_WEBHOOK_URL` | ❌ no prefix stripping |
+| `NOTIFICATIONS_WEBHOOKURL`                                    | ❌ no case or underscore folding                                   |
+| `NOTIFICATIONS_WEBHOOK_URL`                                   | ❌                                                                 |
+| `NDIGO_NOTIFICATIONS_WEBHOOK_URL`                             | ❌ no prefix stripping                                             |
 
 `process.env` is snapshotted verbatim, so an all-caps underscore name is a
 different key and never reaches the dotted path. Relaxed binding is opt-in and

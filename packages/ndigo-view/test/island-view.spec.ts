@@ -5,7 +5,8 @@ import { describe, test, expect, beforeEach } from 'vitest';
 import { LANGUAGE_ATTRIBUTE } from '@ndigo/router';
 import type { Route } from '@ndigo/router';
 import { ViewTarget } from '@ndigo/view';
-import { IslandView, parseModel, serializeModel } from '../src/island-view';
+import { IslandView } from '../src/island-view';
+import { parseModel, serializeModel } from '../src/island-marker';
 
 // IslandView._renderTemplate is protected; expose a structural view of it so
 // the specs can drive the render pipeline without widening the public API

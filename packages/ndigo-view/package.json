@@ -18,6 +18,10 @@
     ".": {
       "default": "./lib/index.js",
       "types": "./lib/index.d.ts"
+    },
+    "./islands": {
+      "types": "./lib/islands.d.ts",
+      "import": "./lib/islands.js"
     }
   },
   "types": "lib/index.d.ts",

@@ -3,7 +3,8 @@
  */
 import { AbstractPathBasedViewResolver } from './view-resolver.js';
 import { View } from './view.js';
-import { customElementNamePattern, isValidCustomElementName, IslandView } from './island-view.js';
+import { IslandView } from './island-view.js';
+import { customElementNamePattern, isValidCustomElementName } from './island-marker.js';
 
 /**
  * Configuration for {@link IslandViewResolver}.

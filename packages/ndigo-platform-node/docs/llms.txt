@@ -35,6 +35,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `NDIGO_SECRET_KEY` — The environment variable carrying the raw AES-256 key (base64, 32 bytes).
 - `AESGCMCipher` — AES-256-GCM SecretCipher implementation ( rung 1).
 - `HTTP_SERVER` — Token for the managed HTTPServer entry.
+- `LANGUAGE_RESOLVER` — Token for the request LanguageResolver entry.
 - `SOCKET_SESSION_REGISTRY` — Token for the shared WebSocket session registry entry.
 - `SOCKET_REQUEST_AUTHENTICATOR` — Token for the socket upgrade authenticator entry.
 - `FLAG_CONTEXT_RESOLVER` — Token for the flag targeting-context resolver entry: the default resolves the session-bag principal, then the client address.

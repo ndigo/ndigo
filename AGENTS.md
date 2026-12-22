@@ -67,7 +67,7 @@ primitives, per AD-118). The rest of §3.13 remains a review check.
 
 - **Type:** Nx Monorepo with pnpm workspaces.
 - **Module System:** **ESM Only**. No CommonJS (`require`) allowed.
-- **Language:** TypeScript (Target: `ES2022`; single compiler line `~7.0.2` pinned in the pnpm catalog — root, packages, and apps resolve it from there; TypeDoc still runs on the shimmed 6.0.3 toolchain, see `scripts/typedoc-ts-shim.mjs`).
+- **Language:** TypeScript (Target: `ES2022`; single compiler line `~7.1.2` pinned in the pnpm catalog — root, packages, and apps resolve it from there; TypeDoc still runs on the shimmed 6.0.3 toolchain, see `scripts/typedoc-ts-shim.mjs`).
 - **Package Manager:** pnpm >= 12.0.0.
 - **Node Version:** >= 26.0.0 (root `engines`, `engine-strict=true`; the floor
   every package README and the README template state).

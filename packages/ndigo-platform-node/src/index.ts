@@ -76,6 +76,7 @@ export * from './static-resource-handler';
 export * from './static-resource-resolver';
 export * from './static-controller';
 export * from './cookie-parser';
+export * from './cookie-builder';
 export * from './csrf-interceptor';
 export * from './session-cookie';
 export * from './node-session-interceptor';

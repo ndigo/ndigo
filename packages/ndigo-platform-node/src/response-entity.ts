@@ -1,7 +1,7 @@
 /**
  * `ResponseEntity` — rich HTTP response wrapper for Node.js handlers.
  */
-import { ResponseStatus, ResponseStatuses } from '@ndigo/http';
+import { ResponseHeaders, ResponseStatus, ResponseStatuses } from '@ndigo/http';
 
 /**
  * A response with an explicit HTTP status, headers, and body.
@@ -43,7 +43,7 @@ export class ResponseEntity<T = unknown> {
     /**
      * Response headers, keyed by header name.
      */
-    readonly headers: Record<string, string>;
+    readonly headers: ResponseHeaders;
 
     /**
      * Creates a response entity.
@@ -52,7 +52,7 @@ export class ResponseEntity<T = unknown> {
      * @param status - The HTTP status.
      * @param headers - Response headers.
      */
-    constructor(body: T, status: ResponseStatus, headers: Record<string, string> = {}) {
+    constructor(body: T, status: ResponseStatus, headers: ResponseHeaders = {}) {
         this.body = body;
         this.status = status;
         this.headers = headers;
@@ -65,7 +65,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static ok<T>(body: T, headers: Record<string, string> = {}): ResponseEntity<T> {
+    static ok<T>(body: T, headers: ResponseHeaders = {}): ResponseEntity<T> {
         return new ResponseEntity(body, ResponseStatuses.OK, headers);
     }
 
@@ -76,7 +76,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static created<T>(body: T, headers: Record<string, string> = {}): ResponseEntity<T> {
+    static created<T>(body: T, headers: ResponseHeaders = {}): ResponseEntity<T> {
         return new ResponseEntity(body, ResponseStatuses.CREATED, headers);
     }
 
@@ -87,7 +87,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static accepted<T>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+    static accepted<T>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.ACCEPTED, headers);
     }
 
@@ -97,7 +97,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static noContent(headers: Record<string, string> = {}): ResponseEntity<void> {
+    static noContent(headers: ResponseHeaders = {}): ResponseEntity<void> {
         return new ResponseEntity(undefined, ResponseStatuses.NO_CONTENT, headers);
     }
 
@@ -107,7 +107,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static notFound(headers: Record<string, string> = {}): ResponseEntity<void> {
+    static notFound(headers: ResponseHeaders = {}): ResponseEntity<void> {
         return new ResponseEntity(undefined, ResponseStatuses.NOT_FOUND, headers);
     }
 
@@ -118,7 +118,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static badRequest<T = unknown>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+    static badRequest<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.BAD_REQUEST, headers);
     }
 
@@ -129,7 +129,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static unauthorized<T = unknown>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+    static unauthorized<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.UNAUTHORIZED, headers);
     }
 
@@ -140,7 +140,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static forbidden<T = unknown>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+    static forbidden<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.FORBIDDEN, headers);
     }
 
@@ -151,10 +151,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static methodNotAllowed<T = unknown>(
-        body?: T,
-        headers: Record<string, string> = {}
-    ): ResponseEntity<T | undefined> {
+    static methodNotAllowed<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.METHOD_NOT_ALLOWED, headers);
     }
 
@@ -165,7 +162,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static notAcceptable<T = unknown>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+    static notAcceptable<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.NOT_ACCEPTABLE, headers);
     }
 
@@ -176,10 +173,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static unsupportedMediaType<T = unknown>(
-        body?: T,
-        headers: Record<string, string> = {}
-    ): ResponseEntity<T | undefined> {
+    static unsupportedMediaType<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.UNSUPPORTED_MEDIA_TYPE, headers);
     }
 
@@ -190,10 +184,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static unprocessableEntity<T = unknown>(
-        body?: T,
-        headers: Record<string, string> = {}
-    ): ResponseEntity<T | undefined> {
+    static unprocessableEntity<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.UNPROCESSABLE_ENTITY, headers);
     }
 
@@ -204,7 +195,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static tooManyRequests<T = unknown>(body?: T, headers: Record<string, string> = {}): ResponseEntity<T | undefined> {
+    static tooManyRequests<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.TOO_MANY_REQUESTS, headers);
     }
 
@@ -215,10 +206,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static serviceUnavailable<T = unknown>(
-        body?: T,
-        headers: Record<string, string> = {}
-    ): ResponseEntity<T | undefined> {
+    static serviceUnavailable<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.SERVICE_UNAVAILABLE, headers);
     }
 
@@ -229,10 +217,7 @@ export class ResponseEntity<T = unknown> {
      * @param headers - Response headers.
      * @returns The response entity.
      */
-    static internalServerError<T = unknown>(
-        body?: T,
-        headers: Record<string, string> = {}
-    ): ResponseEntity<T | undefined> {
+    static internalServerError<T = unknown>(body?: T, headers: ResponseHeaders = {}): ResponseEntity<T | undefined> {
         return new ResponseEntity(body, ResponseStatuses.INTERNAL_SERVER_ERROR, headers);
     }
 }

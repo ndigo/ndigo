@@ -2,6 +2,7 @@
  * The producer-view contract for whole-document rendering.
  */
 import { MediaType } from '@ndigo/core';
+import type { ResponseHeaders } from '@ndigo/http';
 import type { Route } from '@ndigo/router';
 
 /**
@@ -20,9 +21,9 @@ export interface RenderResult {
 
     /**
      * Response headers. A `Content-Type` derived from {@link RenderResult.mediaType | `mediaType`}
-     * is added when absent.
+     * is added when absent. Multi-value headers (`Set-Cookie`) use an array.
      */
-    headers?: Record<string, string>;
+    headers?: ResponseHeaders;
 
     /**
      * The media type of the produced body.

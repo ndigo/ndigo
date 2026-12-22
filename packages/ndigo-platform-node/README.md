@@ -400,6 +400,31 @@ Every 4xx/5xx response is `application/problem+json`: `type`
 `errors` extension for validation issues. `ProblemDetails`, `ProblemTypes`,
 and `writeProblem` are exported for custom errors.
 
+### Cookies
+
+`buildCookie(name, value, options?)` builds a `Set-Cookie` value with the
+standard attributes (defaults: `Path=/`, `SameSite=Lax`):
+
+```typescript
+import { buildCookie } from '@ndigo/platform-node';
+
+buildCookie('lang', 'fr', { maxAge: 3600 });
+// 'lang=fr; Path=/; Max-Age=3600; SameSite=Lax'
+```
+
+The name and value are validated (`__Host-`/`__Secure-` prefix rules,
+`SameSite=None` requires `Secure`, control characters / `;` / `,` are
+rejected), so a request-derived value cannot inject another header line.
+
+`ResponseEntity` headers accept `string[]` for multi-value headers, so one
+response can carry several cookies:
+
+```typescript
+ResponseEntity.ok(body, {
+    'Set-Cookie': [buildCookie('lang', 'fr'), buildCookie('theme', 'dark', { httpOnly: true })],
+});
+```
+
 ### Guides
 
 - [Building a Node API](../../docs/guides/building-a-node-api.md)

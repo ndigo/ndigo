@@ -24,6 +24,15 @@ type HeaderEntries = Array<[string, string]>;
 export type HeaderRecord = Record<string, string | string[] | undefined>;
 
 /**
+ * A response header value: one string, or several lines for multi-value
+ * headers such as `Set-Cookie`.
+ */
+export type ResponseHeaderValue = string | string[];
+
+/** Response headers keyed by header name (values are never `undefined`). */
+export type ResponseHeaders = Record<string, ResponseHeaderValue>;
+
+/**
  * Folds a header name to the lower-cased spelling used by Node server
  * header records.
  *

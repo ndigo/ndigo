@@ -141,6 +141,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `CookieParseOptions` *(type)* — Limits applied while parsing a `Cookie` header: how many cookies are kept (`maxCookies`) and how long a single value may be (`maxValueBytes`). Values beyond ei…
 - `hasDuplicateCookie` — Reports whether a raw `Cookie` header presents `name` more than once.
 - `parseCookies` — Parses a raw `Cookie` header value into a name→value record. Duplicated names keep the **first** occurrence (RFC 6265 §5.3 ordering); malformed entries (no `=`…
+- `CookieOptions` *(type)* — Options for buildCookie.
+- `buildCookie` — Builds a `Set-Cookie` value: `name=value` plus the attributes in CookieOptions, `; `-joined (RFC 6265 §4.1).
 - `CSRF_COOKIE` — The cookie name holding the CSRF token.
 - `CSRFRouteHandlerInterceptorInit` *(type)* — Options for the CSRF interceptor.
 - `CSRFRouteHandlerInterceptor` — A RouteHandlerInterceptor enforcing double-submit-cookie CSRF.

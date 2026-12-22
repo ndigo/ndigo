@@ -2,6 +2,7 @@
  * Writes producer-view results to Node responses.
  */
 import type { ServerResponse } from 'node:http';
+import type { ResponseHeaders } from '@ndigo/http';
 import { RenderResult } from '@ndigo/view';
 import { waitForDrainOrClose } from './_response-backpressure.js';
 
@@ -22,7 +23,7 @@ export async function writeRenderResult(res: ServerResponse | undefined, result:
         return;
     }
 
-    const headers: Record<string, string> = { ...result.headers };
+    const headers: ResponseHeaders = { ...result.headers };
     if (headers['Content-Type'] === undefined && result.mediaType) {
         headers['Content-Type'] = result.mediaType.toString();
     }

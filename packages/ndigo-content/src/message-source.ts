@@ -21,7 +21,7 @@ import { LanguageCode } from './language-code';
  */
 export interface MessageParams {
     /**
-     * Named interpolation values for `{name}` placeholders.
+     * Named interpolation values for `{{name}}` placeholders.
      */
     values?: Record<string, unknown>;
     /**

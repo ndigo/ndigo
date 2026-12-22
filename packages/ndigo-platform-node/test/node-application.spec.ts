@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { HTTP_SERVER } from '../src/context-tokens';
+import { HTTP_SERVER, LANGUAGE_RESOLVER } from '../src/context-tokens';
 import { createNodeApplication, createNodeContext } from '../src/node-application';
 import type { NodeApplication, NodeApplicationInit } from '../src/node-application';
+import { AcceptHeaderLanguageResolver } from '@ndigo/dispatcher';
+import { ACCEPT_LANGUAGE_ATTRIBUTE, type Route } from '@ndigo/router';
 
 class EmptyConfiguration {}
 
@@ -235,5 +237,23 @@ describe('createNodeContext', () => {
                 },
             })
         ).rejects.toThrow('hook failed');
+    });
+
+    test('exposes the configured language resolver through LANGUAGE_RESOLVER', async () => {
+        const context = await createNodeContext([EmptyConfiguration], { port: 0 });
+
+        try {
+            const resolver = context.getValue(LANGUAGE_RESOLVER);
+            // The dispatcher's language strategy reads the same entry by name.
+            expect(resolver).toBe(context.getValue('languageResolver'));
+            expect(resolver).toBeInstanceOf(AcceptHeaderLanguageResolver);
+
+            const route = {
+                attributes: { [ACCEPT_LANGUAGE_ATTRIBUTE]: 'fr-CH, fr;q=0.9, en;q=0.8' },
+            } as unknown as Route;
+            expect(resolver.resolveLanguage(route)).toBe('fr-CH');
+        } finally {
+            context.close();
+        }
     });
 });

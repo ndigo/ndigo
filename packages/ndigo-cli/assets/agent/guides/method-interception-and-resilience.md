@@ -262,6 +262,51 @@ numbers: register the circuit first and it wraps retry.
 - Service clients are function-shaped targets, so they are advised through the
   `Proxy` fallback: their advice does not cover self-invocation.
 
+### Rules carry interceptor instances
+
+A rule holds a live instance (`use: new CircuitBreakerMethodInterceptor()`), and
+the circuit breaker keeps its state on that instance (`#cells`, a `WeakMap`
+keyed by target type). A rules array declared at module scope is therefore
+shared by every advised object that uses it: one open circuit fails fast for
+unrelated clients, and a test inherits the previous test's state.
+
+Build rules per advised object (a factory), not once at module scope:
+
+```ts
+import { hasAnnotation, interceptMethods } from '@ndigo/advice';
+import { circuitBreaker, CircuitBreakerMethodInterceptor, retry, RetryMethodInterceptor } from '@ndigo/resilience';
+
+const resilienceRules = () => [
+    { when: hasAnnotation(circuitBreaker), use: new CircuitBreakerMethodInterceptor() },
+    { when: hasAnnotation(retry), use: new RetryMethodInterceptor() },
+];
+
+const api = interceptMethods(serviceClient(IslandPushAPI, new HTTP()), resilienceRules());
+```
+
+A registry populated once at module scope has the same hazard: the registry
+holds the instances. Share rules for stateless interceptors; give stateful ones
+an instance per advised object.
+
+### Policy is static
+
+`RetryMethodInterceptor` takes no options, and `CircuitBreakerMethodInterceptor`
+takes only `{ now }` (a clock for tests). Attempts, threshold, and reset are
+annotation arguments fixed when the class is defined:
+
+```ts
+class PushAPI {
+    @retry({ attempts: 3 })
+    @circuitBreaker({ failureThreshold: 5, resetMs: 10_000 })
+    push(payload: Payload): Promise<void> {}
+}
+```
+
+They cannot be read from the application context or typed configuration at
+runtime. To vary policy per environment, resolve the numbers when the module
+loads (from environment properties into constants) or register different
+advised classes per profile; a running interceptor cannot be reconfigured.
+
 ## 7. Advice that used to wrap
 
 `@cached`, `@traced`, `@counted`, and `@transactional` used to replace the

@@ -10,9 +10,13 @@ import type { Logger } from '@ndigo/log';
 /**
  * @see module:context.AsApplicationContextAware
  */
+// The return type names the constructor inline instead of reusing Constructable:
+// a public mixin must not leak a type from a package its consumers may not depend
+// on, or declaration emit fails with TS2883 in every app that exports a class.
 export const AsApplicationContextAware = <T extends Constructable>(
     superclass: T
-): Constructable<ApplicationContextAware> & T =>
+    // oxlint-disable-next-line typescript/no-explicit-any -- TS2545: mixin constructors must be exactly `new (...args: any[]) => T`; narrower parameter types break `class extends`.
+): T & (new (...args: any[]) => ApplicationContextAware) =>
     class extends AsAware(superclass) implements ApplicationContextAware {
         readonly applicationContext?: ApplicationContext;
 
@@ -38,7 +42,10 @@ export const AsApplicationContextAware = <T extends Constructable>(
 /**
  * Mixin adding logger awareness to a class.
  */
-export const AsLoggerAware = <T extends Constructable>(superclass: T): Constructable<LoggerAware> & T =>
+export const AsLoggerAware = <T extends Constructable>(
+    superclass: T
+    // oxlint-disable-next-line typescript/no-explicit-any -- TS2545: mixin constructors must be exactly `new (...args: any[]) => T`; narrower parameter types break `class extends`.
+): T & (new (...args: any[]) => LoggerAware) =>
     class extends AsAware(superclass) implements LoggerAware {
         readonly logger?: Logger;
 

@@ -81,6 +81,23 @@ const app = await bootNodeAppWithHooks([AppConfiguration], {
 
 The hook runs once after refresh; a throw closes the app and rethrows.
 
+### Cookie jar
+
+`MockHTTP` can carry cookies between requests: pass `{ cookies: true }` and
+every response's `Set-Cookie` values are stored and sent on later requests
+(per-request `.cookies()` values still win):
+
+```ts
+const mockHTTP = new MockHTTP(app, { cookies: true });
+
+await mockHTTP.post('/login').body({ user: 'ada' }).exec(); // Set-Cookie: session=...
+const me = await mockHTTP.get('/me').exec(); // Cookie: session=...
+```
+
+The jar is exposed as `mockHTTP.cookies` (`CookieJar | null`): assert on it
+with `toRecord()` / `get()` / `has()`, or feed it directly with
+`absorb('theme=dark; Path=/')`. It is off by default.
+
 ### Hand-rolled browser entries
 
 `bootBrowserEntry` is the jsdom lane for plain entry scripts (`web/*.ts`) that
@@ -140,7 +157,7 @@ Complete generated reference (all exports): run `pnpm doc:api`.
 - **`bootNodeApp(sources: Function[], options?: BootNodeAppOptions): NdigoTestApp`** — boots a real `MetadataConfigApplicationContext` with `NodeAutoConfiguration`, wires the handler mapping + dispatcher. Returns `{ context, dispatcher, close }`. `options.processors` is the test-side equivalent of `ApplicationBuilder.processors(...)`, which is how a suite advises entries with `@ndigo/advice` rules.
 - **`bootNodeAppWithHooks(sources, options?): Promise<NdigoTestApp>`** — boots like `bootNodeApp`, then awaits `options.beforeStart(context)` (the `createNodeApplication` seam), closing the app if the hook throws.
 - **`cachedBootNodeApp(sources, options?)` / `releaseCachedNodeApp(sources, options?)`** — same-sources dedupe within a worker: multiple suites booting the same sources share one context (ref-counted; released via `releaseCachedNodeApp` or `app.close()`). The cache key includes the processor count, so an advised app is never handed to a caller that asked for an unadvised one — callers needing distinct advice sets should use `bootNodeApp` directly.
-- **`MockHTTP(dispatcher | app)`** — socket-free request client. Methods `get/post/put/delete/patch/query`, then fluent `.query()/.body()/.headers()/.cookies()/.session()`, then `.exec()` → `MockResult`.
+- **`MockHTTP(dispatcher | app, init?)`** — socket-free request client. Methods `get/post/put/delete/patch/query`, then fluent `.query()/.body()/.headers()/.cookies()/.session()`, then `.exec()` → `MockResult`. `init.cookies: true` turns on the cross-request cookie jar (`mockHTTP.cookies`).
 - **`MockResult`** — `{ response, route, json(), text() }`. `response` is a `MemoryResponse` `{ status, headers, body, completed }`.
 - **`bootBrowserEntry(options)`** — installs server-rendered markup and optional `fetch`/`EventSource` stubs, runs a hand-rolled browser entry, and returns the page with an idempotent `close()`.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).

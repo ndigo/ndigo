@@ -25,6 +25,7 @@ import type { Route } from '@ndigo/router';
 import { getLogger } from '@ndigo/log';
 import { buildRoute, MockRequest, PreparedRoute } from './request-builder';
 import { createMemoryResponse, MemoryResponse } from './memory-response';
+import { CookieJar } from './cookie-jar';
 
 const logger = getLogger('ndigo-test:mock-http');
 
@@ -333,21 +334,25 @@ export class MockHTTP {
     #dispatcher: NodeDispatcher;
     readonly #multipartLimits: Partial<MultipartLimits> | undefined;
     readonly #limits: ResolvedHTTPRequestLimits;
+    readonly #cookies: CookieJar | null;
 
     /**
      * @param arg - (application dispatcher) - A configured node dispatcher, or an app with one.
      * @param init - Optional harness configuration. `multipartLimits` is
      * passed through to the multipart parser, mirroring
      * `NodeHTTPServerAdapterInit.multipart`; `limits` are the transport
-     * request limits the live adapter enforces (HTT-REV-014).
+     * request limits the live adapter enforces (HTT-REV-014); `cookies`
+     * turns on the cookie jar (response `Set-Cookie` values are stored and
+     * sent on later requests).
      */
     constructor(
         arg: NodeDispatcher | { dispatcher: NodeDispatcher },
-        init: { multipartLimits?: Partial<MultipartLimits>; limits?: HTTPRequestLimits } = {}
+        init: { multipartLimits?: Partial<MultipartLimits>; limits?: HTTPRequestLimits; cookies?: boolean } = {}
     ) {
         this.#dispatcher = typeof arg === 'object' && 'dispatcher' in arg ? arg.dispatcher : arg;
         this.#multipartLimits = init.multipartLimits;
         this.#limits = resolveHTTPRequestLimits(init.limits);
+        this.#cookies = init.cookies ? new CookieJar() : null;
     }
 
     /**
@@ -355,6 +360,13 @@ export class MockHTTP {
      */
     get dispatcher(): NodeDispatcher {
         return this.#dispatcher;
+    }
+
+    /**
+     * The cookie jar when enabled (`{ cookies: true }`), otherwise `null`.
+     */
+    get cookies(): CookieJar | null {
+        return this.#cookies;
     }
 
     /**
@@ -375,7 +387,10 @@ export class MockHTTP {
      */
     async request(req: MockRequest): Promise<MockResult> {
         const { response, sink } = createMemoryResponse();
-        const prepared = buildRoute(req, sink);
+        // Jar cookies act as defaults; explicit per-request cookies win.
+        const withJar =
+            this.#cookies === null ? req : { ...req, cookies: { ...this.#cookies.toRecord(), ...req.cookies } };
+        const prepared = buildRoute(withJar, sink);
         let multipart: NodeMultipartContext | undefined;
 
         try {
@@ -527,6 +542,14 @@ export class MockHTTP {
                 }
             }
         } finally {
+            // The jar follows every response, early returns included, so a
+            // denial's Set-Cookie is not lost.
+            const setCookie = response.headers['set-cookie'];
+            if (this.#cookies && setCookie !== undefined) {
+                for (const cookie of Array.isArray(setCookie) ? setCookie : [setCookie]) {
+                    this.#cookies.absorb(cookie);
+                }
+            }
             // Mirror the live adapter — parsed multipart temp parts are
             // disposed once dispatch has finished (success or error).
             if (multipart) {

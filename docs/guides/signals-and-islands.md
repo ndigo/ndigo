@@ -183,6 +183,10 @@ Declare `@ndigo/view-webcomponent` in the app (`pnpm add @ndigo/view-webcomponen
 browser apps get it transitively through `@ndigo/platform-web`, but a Node app
 does not install that platform, and a transitive dependency is not a contract.
 
+If you write your own hydration instead of `hydrateIslands`, import the marker
+helpers from `@ndigo/view/islands` (a browser-safe subpath) rather than the
+package root.
+
 Shell-level attributes are not part of the marker: `lang` and `data-theme` ride
 the server-rendered `<html>`, and hydration trusts them. The island does not
 re-resolve locale or theme, so the first paint matches the server.

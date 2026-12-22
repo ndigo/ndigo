@@ -42,7 +42,8 @@ export * from './not-acceptable-error.js';
 // Explicit, not `export *`: `customElementNamePattern` is resolver-internal
 // (only `IslandViewResolver` uses the raw regex); consumers get the
 // `isValidCustomElementName` predicate instead.
-export { serializeModel, parseModel, isValidCustomElementName, IslandView } from './island-view.js';
+export { IslandView } from './island-view.js';
 export type { IslandViewInit } from './island-view.js';
+export { serializeModel, parseModel, isValidCustomElementName } from './island-marker.js';
 export * from './island-view-resolver.js';
 export * from './like-view.js';

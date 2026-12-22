@@ -100,6 +100,22 @@ views.
 
 Candidate aggregation is cached per (view name, language) — the `Promise.all` over delegate resolvers runs once per name, not per request. Only the media type selection reads the current request.
 
+### Islands on the client
+
+Client code that reads or writes island markers should import the
+`@ndigo/view/islands` subpath instead of the package root: it pulls only the
+pure marker helpers (no view resolvers or context wiring), so a browser bundle
+shares the exact serialization and parse the server uses.
+
+```ts
+import { isValidCustomElementName, parseModel, serializeModel } from '@ndigo/view/islands';
+
+const marker = document.querySelector('[data-ndigo-island]');
+const model = parseModel(marker?.getAttribute('data-ndigo-model') ?? undefined);
+
+const attribute = serializeModel({ items: [] }); // HTML-escaped JSON for data-ndigo-model
+```
+
 ## API
 
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
@@ -111,6 +127,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 - **View targeting** — `ViewTargeter` contract, ordered `ViewTargeterComposite`, `FixedViewTargeter`, `likeViewTarget`
 - **Resolution** — `ContentNegotiationManager` + strategies, `ContentNegotiationViewResolver`, path-based resolvers with per-name caching, `IslandViewResolver`/`IslandView`
 - **Island first paint** — `IslandView` accepts trusted `shadowHtml` (author/design-system markup, never user input) rendered as a Declarative Shadow DOM `<template shadowrootmode="open">`, so the first paint shows real content before any script runs
+- **Browser-safe islands** — the `@ndigo/view/islands` entry exports `serializeModel`, `parseModel`, `isValidCustomElementName`, and `customElementNamePattern` without the view graph
 
 ## Development
 

@@ -153,6 +153,13 @@ sessions deliberately do **not** compare `tokenVersion` — JWT refresh
 rotation advances that counter and must never log server sessions out;
 sessions revoke by deletion.
 
+Role edits do **not** reach live sessions. A session stores the `Principal`
+snapshot from login, and `CredentialsAuthAdapter.validate` returns that stored
+snapshot after checking only that the account is still enabled, so an account
+whose roles changed keeps its old roles until the session ends. After writing
+new roles, call `logoutAll(userId)`: the edited user is signed out (and must
+log in again), and the next session carries the new roles.
+
 ## 5. Principal identity
 
 Every adapter materializes the same `Principal` shape (`id`, `name`, `roles`,
@@ -206,6 +213,64 @@ board(principal: Principal) {
 
 `hasRole` is exact, `hasAnyRole` is any-of; neither knows about rank. The
 guard's `403` only ever reflects the literal roles you listed.
+
+### Admin surfaces are app-owned
+
+`UserStore` is a lookup contract (`findByUsername`, `findById`,
+`incrementTokenVersion`, `incrementTokenVersionIfCurrent`); it has no list or
+role write, and `InMemoryUserStore.upsert` is a test/demo helper, not an admin
+API. Account administration belongs to the application: query your own
+entity table, or wrap the shipped store with the extra operations you need.
+
+```ts
+import type { UserRecord, UserStore } from '@ndigo/auth-core';
+import type { CredentialsAuthAdapter } from '@ndigo/auth-server';
+import { InMemoryUserStore } from '@ndigo/auth-server';
+
+class AdminUserStore implements UserStore {
+    readonly #store: InMemoryUserStore;
+    readonly #credentials: CredentialsAuthAdapter;
+    readonly #records = new Map<string, UserRecord>();
+
+    constructor(store: InMemoryUserStore, credentials: CredentialsAuthAdapter, seed: readonly UserRecord[]) {
+        this.#store = store;
+        this.#credentials = credentials;
+        for (const record of seed) this.#records.set(record.id, record);
+    }
+
+    findByUsername(username: string) {
+        return this.#store.findByUsername(username);
+    }
+    findById(id: string) {
+        return this.#store.findById(id);
+    }
+    incrementTokenVersion(id: string) {
+        return this.#store.incrementTokenVersion(id);
+    }
+    incrementTokenVersionIfCurrent(id: string, expected: number) {
+        return this.#store.incrementTokenVersionIfCurrent(id, expected);
+    }
+
+    list(): UserRecord[] {
+        return [...this.#records.values()];
+    }
+
+    async replaceRoles(id: string, roles: readonly string[]): Promise<UserRecord> {
+        const current = await this.#store.findById(id);
+        if (current === null) throw new Error(`Unknown user ${id}`);
+        const next = { ...current, roles };
+        this.#store.upsert(next); // demo store only; write your entity in production
+        this.#records.set(id, next);
+        await this.#credentials.logoutAll(id); // role changes do not reach live sessions (§4)
+        return next;
+    }
+}
+```
+
+The wrapper composes rather than subclasses: `InMemoryUserStore` seeds through
+its overridable `upsert` in the constructor, so an override runs before the
+subclass's field initializers exist. Keep the admin `list()` view in sync with
+the store on every write, or list directly from your persistence layer.
 
 ## 7. Rate limiting login
 

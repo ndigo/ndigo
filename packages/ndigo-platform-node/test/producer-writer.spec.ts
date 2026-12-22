@@ -33,6 +33,21 @@ const withDeadline = <T>(promise: Promise<T>, ms = 500): Promise<T> => {
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 };
 
+describe('writeRenderResult headers', () => {
+    test('passes multi-value headers (Set-Cookie lines) through to writeHead', async () => {
+        const sink = new BackpressureSink();
+        const cookies = ['lang=fr; Path=/; SameSite=Lax', 'theme=dark; Path=/; SameSite=Lax'];
+
+        await writeRenderResult(sink as unknown as ServerResponse, {
+            headers: { 'Set-Cookie': cookies },
+            body: 'ok',
+        });
+
+        expect(sink.writeHead).toHaveBeenCalledWith(200, { 'Set-Cookie': cookies });
+        expect(sink.end).toHaveBeenCalledWith('ok');
+    });
+});
+
 describe('writeRenderResult backpressure', () => {
     test('waits for drain before writing the next streamed chunk', async () => {
         const sink = new BackpressureSink();

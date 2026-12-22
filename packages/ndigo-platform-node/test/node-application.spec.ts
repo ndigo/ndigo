@@ -16,10 +16,11 @@ describe('createNodeApplication', () => {
     let savedPort: string | undefined;
 
     beforeEach(() => {
-        // `PORT` would win over the requested port (the documented
-        // precedence); pin it away so the preset options decide.
+        // `PORT` wins over the requested port (documented precedence), so pin
+        // it to 0: even a concurrent spec that mutates the shared environment
+        // can never make these tests bind a fixed port.
         savedPort = process.env.PORT;
-        delete process.env.PORT;
+        process.env.PORT = '0';
         apps = [];
     });
 
@@ -185,7 +186,7 @@ describe('createNodeContext', () => {
 
     beforeEach(() => {
         savedPort = process.env.PORT;
-        delete process.env.PORT;
+        process.env.PORT = '0';
     });
 
     afterEach(() => {

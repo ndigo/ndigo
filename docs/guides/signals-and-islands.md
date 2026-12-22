@@ -100,6 +100,8 @@ class SignalsCounter extends AbstractWebComponent {
   outside the field accessors.
 - When the class defines `destroy`/`dispose`, activation wraps them to
   dispose the effects and drop the signal maps.
+- Stage-3 decorators are not browser syntax: a bundled browser entry needs a
+  lowering step ([Building a Browser App § Lowering decorators](building-a-browser-app.md#5-lowering-decorators)).
 
 The runnable demo is [apps/03-ndigo-todo-web](https://github.com/ndigo/ndigo/tree/main/apps/03-ndigo-todo-web)'s `signals-counter-view.ts`.
 

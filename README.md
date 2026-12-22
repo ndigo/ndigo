@@ -15,7 +15,7 @@ Ndigo gives TypeScript applications the structure of a server framework and the 
 
 ## Technology Stack
 
-- **TypeScript:** 7.0.2 (native compiler line; **doc tooling** runs on the
+- **TypeScript:** 7.1.2 (native compiler line; **doc tooling** runs on the
   pinned 6.0.3 toolchain — see `scripts/typedoc-ts-shim.mjs`)
 - **Oxlint** (`pnpm lint`) + **oxfmt** (`pnpm format`) — formatting and
   linting

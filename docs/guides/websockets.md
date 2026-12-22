@@ -42,10 +42,10 @@ iterable of inbound frames, and each yielded value is sent to the peer
 (strings as text frames, everything else JSON). The stream ends when the
 connection closes.
 
-Upgrade-time facts — query, headers, cookies — are bound like HTTP params
-(e.g. `queryValue`, `headerValue`, `cookieValue`), including Zod
-validation; route conditions (query params, matrix params) gate the
-handshake itself:
+Upgrade-time facts — query, path variables, headers, cookies — are bound like
+HTTP params (e.g. `queryValue`, `pathVariable`, `headerValue`, `cookieValue`),
+including Zod validation; route conditions (query params, matrix params) gate
+the handshake itself:
 
 ```ts
 @socketMapping({ value: '/room', queryParams: 'token=abc' })
@@ -57,6 +57,21 @@ A missing required parameter closes the socket with `1008` (policy
 violation); unknown paths refuse the handshake; an `allowedWebSocketOrigins`
 adapter option rejects forged origins with `403` before the connection (in
 `NodeHTTPServerAdapterInit`).
+
+### Error frames
+
+Close codes say why the connection ended; a frame says what failed while it is
+still open. The convention (the chat demo's `error` event):
+
+```ts
+session.send({ event: 'error', data: { reason: 'unknown room' } });
+session.close(1008, 'unknown room'); // policy violation, same reason
+```
+
+Send the frame first, then close with the same reason. Use `1008` for a
+rejected request (bad payload, unknown resource, failed auth), `1013` for
+overload/backpressure, and `1011` for an unexpected handler failure (the
+adapter's own close, not yours).
 
 ## 2. The session registry
 
@@ -208,24 +223,21 @@ The principal must be on the session's attribute bag
 upgrade-time authenticator is what puts it there:
 
 ```ts
+// Opaque session cookie → SessionStore → principal
+const authenticate = async (sources: SocketRequestSources) => {
+    const token = sources.cookies['__Host-ndigo-session'];
+    const record = token ? await sessionStore.get(token) : null; // SessionRecord | null
+    return record ? { principal: record.principal } : null; // null ⇒ close 1008
+};
+
 // direct wiring
-new HTTPServer(dispatcher, {
-    authenticate: (sources) => {
-        const principal = lookupPrincipal(sources.query.token as string);
-        return principal ? { principal, user: principal.id } : null; // null ⇒ close 1008
-    },
-});
+new HTTPServer(dispatcher, { authenticate });
 
 // or as a context entry (entry-based apps never construct the server):
 class SocketAuthConfiguration {
     @entry
     socketRequestAuthenticator(): SocketRequestAuthenticator {
-        return {
-            authenticate: (sources) => {
-                const principal = lookupPrincipal(tokenFrom(sources));
-                return principal ? { principal, user: principal.id } : null;
-            },
-        };
+        return { authenticate };
     }
 }
 ```
@@ -236,6 +248,8 @@ attribute bag is merged into `session.attributes`, so `{ user }` also
 drives STOMP `/user/*` routing (`resolveUser`). `authenticateTimeoutMs`
 (default 10 s) closes a socket whose authenticator never settles, and
 `maxConnections` bounds concurrent accepted upgrades (`1013` over the cap).
+CSP: under CSP3, `connect-src 'self'` covers same-origin `ws:`/`wss:`; a
+socket served from another origin must be listed there.
 [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) wires the reference implementation (demo token in
 `?token=` or `Authorization: Bearer …`) and marks its STOMP endpoint
 `@authenticated`; its raw `/ws/chat` endpoint stays open as the documented
@@ -244,7 +258,10 @@ public-socket contrast.
 ## 6. The client (`@ndigo/socket`)
 
 `WebSocketClient` is the isomorphic client: WHATWG `WebSocket` global in
-browsers **and** Node ≥26, with signal-based status and reconnect:
+browsers **and** Node ≥26, with signal-based status and reconnect. Declare
+`@ndigo/socket` when you use `WebSocketClient` or `STOMPClient`; `@ndigo/dispatcher`
+re-exports the handler vocabulary (`SocketSession`, …), so a server-only app
+does not need the client package:
 
 ```ts
 import { WebSocketClient } from '@ndigo/socket';

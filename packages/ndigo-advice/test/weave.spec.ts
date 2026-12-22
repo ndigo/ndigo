@@ -52,6 +52,32 @@ describe('standalone weaving', () => {
         expect(log).toEqual(['advice:submit']);
     });
 
+    test('createIntercepted accepts a class with typed constructor arguments', () => {
+        class ConfiguredService {
+            readonly region: string;
+
+            constructor(region: string) {
+                this.region = region;
+            }
+
+            @audited({ action: 'configured.run' })
+            run(): string {
+                return this.region;
+            }
+        }
+
+        const log: string[] = [];
+        const service = createIntercepted(
+            ConfiguredService,
+            [{ when: hasAnnotation(audited), use: recorder(log) }],
+            'us-east'
+        );
+
+        expect(service.region).toBe('us-east');
+        expect(service.run()).toBe('us-east');
+        expect(log).toEqual(['advice:run']);
+    });
+
     test('weaving the same instance twice reuses the first result', () => {
         const rules = [{ use: recorder([]) }];
         const service = new OrderService();

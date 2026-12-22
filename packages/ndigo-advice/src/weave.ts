@@ -216,9 +216,10 @@ export function interceptMethods<T extends object>(
  * Constructs and advises in one step.
  *
  * @typeParam T - The instance type.
+ * @typeParam A - The constructor's parameter tuple, inferred from `target`.
  * @param target - The class to construct.
  * @param rules - The rules to compile, or a registry holding them.
- * @param args - Constructor arguments.
+ * @param args - Constructor arguments, checked against `target`'s signature.
  * @returns The advised instance.
  *
  * @example
@@ -226,10 +227,10 @@ export function interceptMethods<T extends object>(
  * const service = createIntercepted(OrderService, rules, 'us-east');
  * ```
  */
-export function createIntercepted<T extends object>(
-    target: new (...args: unknown[]) => T,
+export function createIntercepted<T extends object, A extends unknown[]>(
+    target: new (...args: A) => T,
     rules: MethodInterceptorRegistry | readonly MethodInterceptorRule[],
-    ...args: readonly unknown[]
+    ...args: A
 ): T {
     return interceptMethods(new target(...args), rules);
 }

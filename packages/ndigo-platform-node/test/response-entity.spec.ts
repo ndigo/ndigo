@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
 import { PathRoute } from '@ndigo/router';
-import { ResponseEntity, ResponseEntityView, ResponseStatus, ResponseStatuses } from '../src/index';
+import { ResponseEntity, ResponseEntityView, ResponseStatus, ResponseStatuses, buildCookie } from '../src/index';
 
 /**
  * App-facing contract: the statics forward custom headers, and the status
@@ -22,6 +22,17 @@ describe('ResponseEntity', () => {
         expect(document.headers?.['Content-Type']).toBe('text/csv');
         expect(document.headers?.['Content-Disposition']).toBe(headers['Content-Disposition']);
         expect(document.body).toBe('id,name\r\n1,Jane');
+    });
+
+    test('ok carries multiple Set-Cookie values as an array', async () => {
+        const cookies = [buildCookie('lang', 'fr'), buildCookie('theme', 'dark')];
+        const entity = ResponseEntity.ok('ok', { 'Set-Cookie': cookies });
+        const document = await new ResponseEntityView().renderTo(entity, new PathRoute('/'));
+
+        expect(document.headers?.['Set-Cookie']).toEqual([
+            'lang=fr; Path=/; SameSite=Lax',
+            'theme=dark; Path=/; SameSite=Lax',
+        ]);
     });
 
     test('every static accepts response headers', () => {

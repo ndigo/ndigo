@@ -3,6 +3,7 @@
  */
 import { Route } from '@ndigo/router';
 import { MediaTypes } from '@ndigo/core';
+import type { ResponseHeaders } from '@ndigo/http';
 import { type ProducerView, type RenderResult } from '@ndigo/view';
 import { ResponseEntity } from './response-entity';
 import { isProblemDetails, toProblemDetails, type ProblemDetails } from './problem-details';
@@ -60,7 +61,7 @@ export class ResponseEntityView implements ProducerView {
             };
         }
 
-        const headers: Record<string, string> = {
+        const headers: ResponseHeaders = {
             'Content-Type': String(MediaTypes.APPLICATION_JSON),
             ...entity.headers,
         };
@@ -68,7 +69,9 @@ export class ResponseEntityView implements ProducerView {
         if (entity.body === undefined || entity.body === null) {
             return { status: entity.status.code, headers, body: '' };
         }
-        if (typeof entity.body === 'string' && !headers['Content-Type']?.includes('application/json')) {
+        const contentType = headers['Content-Type'];
+        const contentTypeText = Array.isArray(contentType) ? contentType.join(',') : (contentType ?? '');
+        if (typeof entity.body === 'string' && !contentTypeText.includes('application/json')) {
             // Raw string body for non-JSON content types (e.g. HTML, CSS).
             return { status: entity.status.code, headers, body: entity.body };
         }

@@ -3043,10 +3043,16 @@ importers:
       '@ndigo/view':
         specifier: ~0.0.1
         version: link:../ndigo-view
+      ws:
+        specifier: 'catalog:'
+        version: 8.23.4
     devDependencies:
       '@ndigo/view-webcomponent':
         specifier: ~0.0.1
         version: link:../ndigo-view-webcomponent
+      '@types/ws':
+        specifier: 'catalog:'
+        version: 8.18.2
 
   packages/ndigo-util: {}
 
@@ -10701,7 +10707,7 @@ snapshots:
   '@libsql/isomorphic-ws@0.1.5':
     dependencies:
       '@types/ws': 8.18.2
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate

@@ -17,6 +17,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `likeContentSource` — Tests whether a value looks like a content source.
 - `likeContentSourceAware` — Tests whether a value looks like content-source-aware state.
 - `normalizeLocale` — Validates and canonicalizes a language tag.
+- `languageCandidates` — Builds the language lookup chain shared by every content and message source.
 - `LanguageCode` — Represents a validated, canonicalized BCP 47 language tag.
 - `AR`
 - `DE`

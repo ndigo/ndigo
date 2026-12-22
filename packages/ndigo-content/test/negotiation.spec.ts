@@ -56,6 +56,16 @@ describe('NegotiatingContentSource', () => {
         expect(await negotiator.getContent('welcome', 'fr-CH, fr;q=0.9, en;q=0.8')).toBe('Bienvenue');
     });
 
+    test('region subtags resolve to their base language, exact tags first', async () => {
+        const regional = new StaticContentSource({
+            title: { en: 'Hello', fr: 'Bonjour', 'fr-CA': 'Allo' },
+        });
+        const negotiator = new NegotiatingContentSource(regional, 'en');
+
+        expect(await negotiator.getContent('title', 'fr-CA')).toBe('Allo');
+        expect(await negotiator.getContent('title', 'fr-BE')).toBe('Bonjour');
+    });
+
     test('parses a single tag carrying a q parameter', async () => {
         const negotiator = new NegotiatingContentSource(source, 'en');
         expect(await negotiator.getContent('welcome', 'fr;q=0.9')).toBe('Bienvenue');

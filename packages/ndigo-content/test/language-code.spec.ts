@@ -1,7 +1,7 @@
 /**
  */
 import { describe, test, expect } from 'vitest';
-import { LanguageCode, normalizeLocale } from '../src/language-code';
+import { LanguageCode, languageCandidates, normalizeLocale } from '../src/language-code';
 import { comparableComparison, equates, type Equatable, type StringComparable } from '@ndigo/core';
 
 describe('normalizeLocale', () => {
@@ -30,6 +30,19 @@ describe('normalizeLocale', () => {
         const longTag = `en-${'a'.repeat(62)}`;
         expect(longTag.length).toBeGreaterThan(64);
         expect(normalizeLocale(longTag)).toBeUndefined();
+    });
+});
+
+describe('languageCandidates', () => {
+    test('orders the tag, its base language, then the default', () => {
+        expect(languageCandidates('fr-CA', 'en')).toEqual(['fr-CA', 'fr', 'en']);
+        expect(languageCandidates('fr', 'en')).toEqual(['fr', 'en']);
+        expect(languageCandidates(new LanguageCode('EN-us'), 'en')).toEqual(['en-US', 'en']);
+    });
+
+    test('de-duplicates and accepts an omitted default', () => {
+        expect(languageCandidates('en', 'en')).toEqual(['en']);
+        expect(languageCandidates('fr-CA')).toEqual(['fr-CA', 'fr']);
     });
 });
 

@@ -67,8 +67,8 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 [`src/index.ts`](src/index.ts);
 
 - **Messages** — `MessageSource` contract, `DictionaryMessageSource` (in-memory, `{{name}}` interpolation, base-language then default fallback), and `MessageSourceAware` mixins/guards
-- **Sources** — `ContentSource`, `StaticContentSource` (default-language fallback), `CompositeContentSource`
-- **Language codes** — `LanguageCode` (validated, canonicalized BCP 47 tags) and the `LanguageCodes` constant catalog (`LanguageCodes.EN_US` instead of `'en-US'` magic strings)
+- **Sources** — `ContentSource`, `StaticContentSource` (exact → base → default language fallback), `CompositeContentSource`
+- **Language codes** — `LanguageCode` (validated, canonicalized BCP 47 tags), `languageCandidates` (the shared lookup chain: tag → base language → default), and the `LanguageCodes` constant catalog (`LanguageCodes.EN_US` instead of `'en-US'` magic strings)
 - **Themes** — `Theme`, `ThemeSource` (the registry: `StaticThemeSource`, `CompositeThemeSource`). Per-request theme _selection_ lives in `@ndigo/dispatcher`, not here.
 - **Theme names** — `normalizeThemeName` validates untrusted names (lowercase kebab, ≤64 chars) before they reach `data-theme` or CSS.
 - **Mixins & guards** — `AsContentSourceAware` awareness mixins and duck-type guards

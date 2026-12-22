@@ -12,6 +12,8 @@
         "dev": "vite",
         "build": "vite build",
         "preview": "vite preview",
+        "typecheck": "pnpm typecheck:tests && tsc -p tsconfig.json --noEmit",
+        "typecheck:tests": "tsc -p tsconfig.test.json",
         "test": "vite build && vitest run"
     },
     "author": "Jeff Rose <jeff_rose@outlook.com>",

@@ -8,6 +8,8 @@
         "lint": "oxlint",
         "start": "tsx src/index.ts",
         "inspect": "tsx src/inspect.ts",
+        "typecheck": "pnpm typecheck:tests && tsc -p tsconfig.json --noEmit",
+        "typecheck:tests": "tsc -p tsconfig.test.json",
         "test": "vitest run"
     },
     "author": "Jeff Rose <jeff_rose@outlook.com>",

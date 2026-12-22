@@ -165,7 +165,49 @@ A full-stack app resolves the same cookie per request and renders `data-theme`,
 so applying it again on boot is idempotent. [UI Components & Integration](component-integration.md) covers precedence, custom
 themes, and Tailwind interop.
 
-## 5. Testing
+## 5. Lowering decorators
+
+TC39 (stage-3) decorators are syntax browsers cannot parse, and Vite 8's Oxc
+transform passes them through unchanged. `@tagMapping`, `@reactive`, `@signal`
+and friends therefore need a lowering step in any browser bundle. esbuild
+lowers standard decorators for any target below `esnext`; run it as a `pre`
+Vite plugin for both `build` and `dev` — and in `vitest.config.ts`, because
+Vitest transforms through the same Vite pipeline:
+
+```ts
+// vite.config.ts (same plugin in vitest.config.ts)
+import { defineConfig } from 'vite';
+import { transform } from 'esbuild';
+
+const lowerDecorators = () => ({
+    name: 'lower-decorators',
+    enforce: 'pre',
+    async transform(code: string, id: string) {
+        const file = id.split('?')[0];
+        if (!/\.(?:[cm]?ts|tsx)$/.test(file) || !/^\s*@|[{(;]\s*@/m.test(code)) {
+            return null;
+        }
+        const result = await transform(code, {
+            loader: file.endsWith('.tsx') ? 'tsx' : 'ts',
+            target: 'ES2022',
+            sourcemap: true,
+        });
+        return { code: result.code, map: result.map ?? null };
+    },
+});
+
+export default defineConfig({ plugins: [lowerDecorators()] });
+```
+
+Add `esbuild` as a dev dependency if the bundler does not already provide it.
+Only your TypeScript sources need this: the framework packages ship compiled
+`lib/` output, where `tsc` has already lowered decorators into helper calls.
+
+The ndigo repository itself uses
+`scripts/vite-plugin-lower-decorators.mjs` (same shape, plus a workspace-source
+filter) in every browser app's Vite and Vitest configs.
+
+## 6. Testing
 
 The `@ndigo/test` harness boots a browser app without a DOM root
 (`MemoryViewTarget`) and drives dispatches through `MockWebClient` —

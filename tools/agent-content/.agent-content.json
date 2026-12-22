@@ -113,7 +113,7 @@
     "packages/ndigo-rate-limit/docs/llms.txt": "b12379c4c6b2ed5188cb9100d3a554f5b65bce02e7c2ab36c7c012b7e350cb18",
     "packages/ndigo-redis/docs/llms.txt": "a9fea64de81ec36374967a7828d0219132873be53b2050df353d9d0284d7248f",
     "packages/ndigo-resilience/docs/llms.txt": "bcbee6ad39df6472a48946e66e7ef90d7371a3872b3cf1b4090b56d2d64e8f3c",
-    "packages/ndigo-router/docs/llms.txt": "331147ee1c1a973c1f73fccdd0c2d056e399a0c889cbf150b6a9ec3b58fe1acf",
+    "packages/ndigo-router/docs/llms.txt": "80ef41735c6428fed5079e333c8b122849ddd9cf7698bd9faf93f319b126e327",
     "packages/ndigo-scheduler/docs/llms.txt": "c797acb3073a5dd3fca0c599e581a3f777490fba9d265e4eee0744b2bb94e9fe",
     "packages/ndigo-service/docs/llms.txt": "19b928b70200aaa5b718e9ab9068d9d9aa37e49dcec68c3569711fbee84f1b2d",
     "packages/ndigo-signals/docs/llms.txt": "bde8a213af7b4b55936addfa92da3e3dce6f88bba5a4d5d39e384d2d5d5cc540",

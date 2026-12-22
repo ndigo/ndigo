@@ -44,6 +44,22 @@ registry.registerFeature({
 registry.navigate('/todo/active'); // activates 'todo' and routes '/active'
 ```
 
+### Rebuilding the request URL
+
+`route.data` mixes matrix parameters (path segments) with query parameters, so
+re-serializing it as a query string moves matrix entries into the query.
+`routeURL` and `routeQueryString` read the original request target instead,
+keeping matrix parameters in place and preserving the original encoding:
+
+```ts
+import { PathRoute, routeQueryString, routeURL } from '@ndigo/router';
+
+const route = new PathRoute('/items;color=red?page=2&tag=a%20b');
+
+routeQueryString(route); // 'page=2&tag=a%20b'
+routeURL(route); // '/items;color=red?page=2&tag=a%20b'
+```
+
 ## API
 
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in

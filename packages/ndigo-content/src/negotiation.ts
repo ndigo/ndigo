@@ -4,7 +4,7 @@
 import { compareBy, invertComparison, numberComparator } from '@ndigo/core';
 
 import { ContentSource } from './content';
-import { LanguageCode } from './language-code';
+import { LanguageCode, languageCandidates } from './language-code';
 import * as LanguageCodes from './language-codes';
 
 /**
@@ -107,9 +107,9 @@ export class NegotiatingContentSource implements ContentSource {
      * Resolves content using the language from the Accept-Language header.
      *
      * The `language` parameter is treated as a raw `Accept-Language` header value.
-     * The first language tag is parsed and used for content resolution.
-     * Region subtags (e.g. `fr-CH`) are stripped to the base language (`fr`)
-     * before looking up content.
+     * The first language tag is parsed and used for content resolution, then the
+     * shared lookup chain applies: the requested tag, its base language
+     * (e.g. `fr-CH` → `fr`), and the default language.
      *
      * @param key - The content key to resolve.
      * @param language - An `Accept-Language` header value or bare language code.
@@ -123,23 +123,12 @@ export class NegotiatingContentSource implements ContentSource {
         const isHeader = lang.includes(',') || lang.includes(';');
         const resolved = isHeader ? (parseAcceptLanguage(lang) ?? this.#defaultLanguage) : lang;
 
-        // Strip region subtag (e.g. fr-CH → fr) for content lookup
-        const baseLang = resolved.split('-')[0];
-        if (baseLang !== resolved) {
-            const result = await this.#source.getContent(key, baseLang);
+        for (const candidate of languageCandidates(resolved, this.#defaultLanguage)) {
+            // oxlint-disable-next-line no-await-in-loop -- ordered fallback chain: the first match wins, so later candidates must not run early or in parallel.
+            const result = await this.#source.getContent(key, candidate);
             if (result !== key) {
                 return result;
             }
-        }
-
-        const result = await this.#source.getContent(key, resolved);
-        if (result !== key) {
-            return result;
-        }
-
-        // Try the default language as a final fallback
-        if (resolved !== this.#defaultLanguage) {
-            return this.#source.getContent(key, this.#defaultLanguage);
         }
 
         return key;

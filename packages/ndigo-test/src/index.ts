@@ -17,6 +17,7 @@
  * ```
  */
 export { MockHTTP, MockHTTPRequestBuilder } from './mock-http';
+export { CookieJar } from './cookie-jar';
 export type { MockRequest, PreparedRoute } from './request-builder';
 export { buildRoute } from './request-builder';
 export { createMemoryResponse } from './memory-response';

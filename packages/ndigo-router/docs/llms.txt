@@ -19,6 +19,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `THEME_ATTRIBUTE` — Route attribute carrying the negotiated theme name. Dispatchers write the theme after negotiation so views and server-rendered shells can emit `data-theme` and…
 - `applyNegotiatedLanguage` — Records the negotiated request language on the route.
 - `applyNegotiatedTheme` — Records the negotiated request theme on the route.
+- `routeQueryString` — The query string of the route's original request target, without the `?`.
+- `routeURL` — The route's original request target: path with matrix parameters, plus the query string when present.
 - `ROUTER` — A `ContextToken` for retrieving the application's `Router` instance from the dependency injection context.
 - `RouterCallback` *(type)* — A callback function type that is invoked when a route changes.
 - `RouterErrorHandler` *(type)* — Invoked when a navigation's interceptor pipeline throws or an `afterCompletion` hook rejects. Lets routers surface failures instead of swallowing them.

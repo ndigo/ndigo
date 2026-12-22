@@ -37,13 +37,43 @@ Ndigo owns the contract (`MessageSource`), wraps i18next for message translation
 
 Register a `MessageSource` on the application context — the context itself
 becomes a `MessageSource`, so any `ApplicationContextAware` entry can format
-messages:
+messages. Every source shares one placeholder syntax: `{{name}}` for named
+values and `{{count}}` for the plural count.
+
+### The zero-dependency dictionary source
+
+`@ndigo/content` ships `DictionaryMessageSource` for in-memory catalogs — no
+adapter, no network, works offline and in tests:
 
 ```ts
-import { I18nextMessageSource } from '@ndigo/content-i18next';
+import { DictionaryMessageSource } from '@ndigo/content';
 import { ApplicationBuilder } from '@ndigo/boot';
 
 const context = await new ApplicationBuilder([/* configurations */]).run();
+
+context.setMessageSource(
+    new DictionaryMessageSource(
+        {
+            greeting: { en: 'Hello {{name}}!', fr: 'Bonjour {{name}} !' },
+            items: { en: '{{count}} items' },
+        },
+        'en'
+    )
+);
+
+await context.getMessage('greeting', { values: { name: 'Ada' } }, 'fr-CA'); // 'Bonjour Ada !'
+```
+
+Lookup order is the requested language, its base language (`fr-CA` → `fr`),
+the default language, then the key itself.
+
+### The i18next adapter
+
+For plural keys (`items_one`/`items_other`), context suffixes, and lazy-loaded
+resources, use `I18nextMessageSource`:
+
+```ts
+import { I18nextMessageSource } from '@ndigo/content-i18next';
 
 context.setMessageSource(
     new I18nextMessageSource({

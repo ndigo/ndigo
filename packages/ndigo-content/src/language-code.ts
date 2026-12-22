@@ -52,6 +52,43 @@ export const normalizeLocale = (value: unknown): string | undefined => {
 };
 
 /**
+ * Builds the language lookup chain shared by every content and message source.
+ *
+ * The chain is the requested tag, its base language (`fr-CA` → `fr`), then the
+ * default language, de-duplicated and in that order. One rule for every source
+ * means the same request cannot get different translations from different
+ * sources.
+ *
+ * @param language - The requested language tag.
+ * @param defaultLanguage - The fallback language tag.
+ * @returns The ordered candidate tags.
+ *
+ * @example
+ * ```ts
+ * languageCandidates('fr-CA', 'en'); // ['fr-CA', 'fr', 'en']
+ * languageCandidates('en', 'en');     // ['en']
+ * ```
+ */
+export const languageCandidates = (
+    language: string | LanguageCode,
+    defaultLanguage?: string | LanguageCode
+): string[] => {
+    const tag = String(language);
+    const baseLanguage = tag.split('-')[0];
+    const candidates = [tag];
+
+    if (baseLanguage !== undefined && baseLanguage !== tag) {
+        candidates.push(baseLanguage);
+    }
+
+    if (defaultLanguage !== undefined && !candidates.includes(String(defaultLanguage))) {
+        candidates.push(String(defaultLanguage));
+    }
+
+    return candidates;
+};
+
+/**
  * Represents a validated, canonicalized BCP 47 language tag.
  *
  * The instance stores only the canonical tag; construction validates and

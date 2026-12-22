@@ -17,6 +17,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `likeContentSource` — Tests whether a value looks like a content source.
 - `likeContentSourceAware` — Tests whether a value looks like content-source-aware state.
 - `normalizeLocale` — Validates and canonicalizes a language tag.
+- `languageCandidates` — Builds the language lookup chain shared by every content and message source.
 - `LanguageCode` — Represents a validated, canonicalized BCP 47 language tag.
 - `AR`
 - `DE`
@@ -61,6 +62,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AsMessageSourceAware` — Mixes message-source awareness into a base class.
 - `likeMessageSource` — Tests whether a value looks like a message source.
 - `likeMessageSourceAware` — Tests whether a value looks like message-source-aware state.
+- `MessageDictionary` *(type)* — Nested dictionary of messages keyed by message id and language code.
+- `DictionaryMessageSource` — In-memory MessageSource with `{{name}}` interpolation and language fallback.
 - `Theme` *(type)* — Describes a named theme and the content source it exposes.
 - `ThemeSource` *(type)* — Looks up themes by name — the theme registry.
 - `StaticThemeSource` — In-memory theme source for static theme maps.

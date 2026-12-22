@@ -20,6 +20,7 @@ export * from './content';
 export * from './language-code';
 export * from './language-codes';
 export * from './message-source';
+export * from './dictionary-message-source';
 export * from './theme';
 export * from './ttl';
 export * from './composite';

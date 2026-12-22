@@ -21,14 +21,15 @@ Some work is expensive and repeatable: a database query, a remote API call, a de
 ## 1. The store
 
 ```ts
-import { MemoryCache, MemoryCacheManager, CacheMiss } from '@ndigo/cache';
+import { MemoryCache, MemoryCacheManager, isCacheMiss } from '@ndigo/cache';
 
 const cache = new MemoryCache<string>({ defaultTTL: 60_000, maxSize: 1_000 });
 
 await cache.set('greeting', 'hello', 30_000); // per-entry TTL overrides the default
 const value = await cache.get('greeting');
-if (value !== CacheMiss.INSTANCE) {
-    // value: string — CacheMiss distinguishes "absent/expired" from a stored undefined
+if (!isCacheMiss(value)) {
+    // value: string — isCacheMiss narrows; `value !== CacheMiss.INSTANCE` is
+    // runtime-correct but leaves the union in the type.
 }
 await cache.has('greeting'); // false once expired
 await cache.delete('greeting');
@@ -41,6 +42,9 @@ All `Cache` operations are asynchronous, including the in-memory implementation:
 `has(key): Promise<boolean>`, `delete(key): Promise<boolean>`,
 `clear: Promise<void>`, and `size: Promise<number>`.
 
+- **TTLs must be positive** — `set` rejects zero, negative, and non-finite
+  TTLs with a `TypeError` (so does a non-positive `defaultTTL` at
+  construction). Omitted TTL means the store default, then no expiry.
 - **Expiry is lazy** — expired entries are dropped on access; no timers, safe
   in browsers and workers.
 - **Eviction** — `maxSize` set → the size cap evicts per `eviction`:
@@ -173,7 +177,69 @@ await catalog.getCache('catalog').delete('…'); // named-entry eviction
 await catalog.getCache('catalog').clear(); // whole-store eviction
 ```
 
-## 5. Pitfalls
+## 5. Dynamic caching: config TTL, bypass, eviction
+
+`@cached`'s TTL is a decorator literal and `@cacheEvict` is deliberately absent
+(§2), so a TTL from configuration, a per-request bypass (`?fresh=true`), and
+eviction on writes cannot be expressed with the annotation. Drop to the
+`CacheManager` and do cache-aside by hand:
+
+```ts
+import { isCacheMiss, type Cache } from '@ndigo/cache';
+
+const SUMMARY_KEY = 'summary';
+
+async function cachedSummary(cache: Cache<Summary>, ttlMs: number, bypass: boolean): Promise<Summary> {
+    if (!bypass) {
+        const hit = await cache.get(SUMMARY_KEY);
+        if (!isCacheMiss(hit)) {
+            return hit; // narrowed to Summary
+        }
+    }
+
+    const summary = await computeSummary(); // expensive
+    if (ttlMs > 0) {
+        await cache.set(SUMMARY_KEY, summary, ttlMs); // set rejects ttl <= 0
+    }
+    return summary;
+}
+```
+
+The handler reads the TTL from configuration and the bypass from the request:
+
+```ts
+const handler = (route: Route) => {
+    const cache = this.cacheManager.getCache('summary');
+    const ttlMs = this.applicationContext.environment.getPropertyAs('cache.summary.ttlMs', Number, 60_000);
+    const bypass = route.data?.['fresh'] === 'true';
+    return cachedSummary(cache, ttlMs, bypass);
+};
+```
+
+Evict on writes instead of waiting for the TTL:
+
+```ts
+async function updateSummary(
+    input: SummaryInput,
+    service: SummaryService,
+    cacheManager: CacheManager
+): Promise<Summary> {
+    const summary = await service.update(input);
+    await cacheManager.getCache('summary').delete(SUMMARY_KEY);
+    return summary;
+}
+```
+
+- **TTL must be positive** — `MemoryCache.set` rejects `ttl <= 0` with a
+  `TypeError` (`RedisCache` follows the same contract). Treat a configured `0`
+  as "do not cache" (skip `set`) instead of passing it through.
+- **A bypass still writes** unless you skip the write too: skipping only the
+  read refreshes the entry for the next caller.
+- **`isCacheMiss` narrows** the `V | CacheMiss` union; comparing with
+  `CacheMiss.INSTANCE` does not, and assigning the union to `V` is the
+  `TS2322` this avoids.
+
+## 6. Pitfalls
 
 - **Shared manager, args-only keys** — two service instances sharing one
   manager cache the same arguments to the same key. Mitigate with distinct
@@ -189,7 +255,7 @@ Reference: [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-
 in `app-bootstrap.spec.ts`) and the `ndigo-views` client demo (memoized
 payload derivation next to the HTTP cache-hit refresh).
 
-## 6. Shared Node cache with Redis
+## 7. Shared Node cache with Redis
 
 `@ndigo/redis/cache` supplies `RedisCacheManager` and `RedisCache` against the
 same awaitable contract. The memory backend remains the framework default;

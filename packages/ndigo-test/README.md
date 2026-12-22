@@ -98,6 +98,32 @@ The jar is exposed as `mockHTTP.cookies` (`CookieJar | null`): assert on it
 with `toRecord()` / `get()` / `has()`, or feed it directly with
 `absorb('theme=dark; Path=/')`. It is off by default.
 
+### Socket testing
+
+`startNodeServer` starts the app's managed HTTP server (boot with
+`{ properties: { 'server.port': 0 } }` for an ephemeral port), and
+`SocketTestClient` connects to a WebSocket endpoint with handshake
+headers/cookies:
+
+```ts
+const app = bootNodeApp([ChatConfiguration], { properties: { 'server.port': 0 } });
+const server = await startNodeServer(app);
+
+const socket = await SocketTestClient.connect(`ws://${server.origin}/ws/rooms/lobby`, {
+    cookies: { session: 'token-1' },
+});
+socket.send({ text: 'hello' }); // strings as text, anything else JSON
+console.log(await socket.nextMessage()); // string for text, Uint8Array for binary
+socket.close();
+console.log((await socket.closed).code); // 1000
+
+await server.close();
+app.close();
+```
+
+`messages()` is the async-iterable form of `nextMessage()`; `headers` carries
+any other handshake header (an explicit `cookie` header wins over `cookies`).
+
 ### Hand-rolled browser entries
 
 `bootBrowserEntry` is the jsdom lane for plain entry scripts (`web/*.ts`) that
@@ -159,6 +185,8 @@ Complete generated reference (all exports): run `pnpm doc:api`.
 - **`cachedBootNodeApp(sources, options?)` / `releaseCachedNodeApp(sources, options?)`** — same-sources dedupe within a worker: multiple suites booting the same sources share one context (ref-counted; released via `releaseCachedNodeApp` or `app.close()`). The cache key includes the processor count, so an advised app is never handed to a caller that asked for an unadvised one — callers needing distinct advice sets should use `bootNodeApp` directly.
 - **`MockHTTP(dispatcher | app, init?)`** — socket-free request client. Methods `get/post/put/delete/patch/query`, then fluent `.query()/.body()/.headers()/.cookies()/.session()`, then `.exec()` → `MockResult`. `init.cookies: true` turns on the cross-request cookie jar (`mockHTTP.cookies`).
 - **`MockResult`** — `{ response, route, json(), text() }`. `response` is a `MemoryResponse` `{ status, headers, body, completed }`.
+- **`startNodeServer(app)`** — starts the managed HTTP server; returns `{ origin, port, server, close() }`.
+- **`SocketTestClient.connect(url, init?)`** — WebSocket test client whose handshake carries `headers`/`cookies`; `send()`, `nextMessage()`, `messages()`, `close()`, `closed`.
 - **`bootBrowserEntry(options)`** — installs server-rendered markup and optional `fetch`/`EventSource` stubs, runs a hand-rolled browser entry, and returns the page with an idempotent `close()`.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).
 

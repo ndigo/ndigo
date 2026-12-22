@@ -25,6 +25,8 @@ export { createMemoryResponse } from './memory-response';
 export type { MemoryResponse, ResponseSink } from './memory-response';
 export { bootNodeApp, bootNodeAppWithHooks, cachedBootNodeApp, releaseCachedNodeApp } from './ndigo-test';
 export type { BootNodeAppHooksOptions, BootNodeAppOptions, NdigoTestApp } from './ndigo-test';
+export { SocketTestClient, startNodeServer } from './socket-test-client';
+export type { SocketCloseInfo, SocketTestClientInit, TestServer } from './socket-test-client';
 export { bootWebApp, MockWebClient } from './browser-mock-client';
 export type { BrowserTestApp } from './browser-mock-client';
 export { bootBrowserEntry } from './browser-entry';

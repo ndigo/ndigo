@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/test",
   "version": "0.0.1",
-  "description": "Ndigo integration test harness — MockMVC-style in-process request dispatch",
+  "description": "Ndigo integration test harness \u2014 MockMVC-style in-process request dispatch",
   "type": "module",
   "files": [
     "api",
@@ -42,10 +42,12 @@
     "@ndigo/platform-web": "~0.0.1",
     "@ndigo/router": "~0.0.1",
     "@ndigo/util": "~0.0.1",
-    "@ndigo/view": "~0.0.1"
+    "@ndigo/view": "~0.0.1",
+    "ws": "catalog:"
   },
   "sideEffects": false,
   "devDependencies": {
-    "@ndigo/view-webcomponent": "~0.0.1"
+    "@ndigo/view-webcomponent": "~0.0.1",
+    "@types/ws": "catalog:"
   }
 }

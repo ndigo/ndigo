@@ -8,7 +8,7 @@ If you want to render with React, Vue, Svelte, or a bespoke renderer, Ndigo's vi
 
 EJS and Web Components are the two shipped engines; the same recipe applies to any renderer.
 
-**Audience:** Node and browser application developers · **Prerequisites:** Guides [Views & Content Negotiation](views-and-content-negotiation.md) and [UI Components & Integration](component-integration.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views)
+**Audience:** Node and browser application developers · **Prerequisites:** Guides [Views & Content Negotiation](views-and-content-negotiation.md) and [UI Components & Integration](component-integration.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views)
 
 ## What you'll learn
 

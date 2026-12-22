@@ -8,7 +8,7 @@ Calling another service shouldn't mean hand-writing URLs and parsing responses. 
 
 `@ndigo/service` is the domain façade over `@ndigo/http`; the transport and interceptors still come from there.
 
-**Audience:** Node and browser application developers · **Prerequisites:** Guides [The HTTP Client](http-client.md) and [WebSockets](websockets.md) · **Reference app:** [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island)
+**Audience:** Node and browser application developers · **Prerequisites:** Guides [The HTTP Client](http-client.md) and [WebSockets](websockets.md) · **Reference app (monorepo only):** [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island)
 
 ## What you'll learn
 

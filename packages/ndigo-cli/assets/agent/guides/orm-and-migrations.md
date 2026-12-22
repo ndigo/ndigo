@@ -8,7 +8,7 @@ Your database schema changes over time, and each change needs to be versioned, r
 
 Decorator entities are the single schema source; `ndigo db generate` renders migrations, `ndigo db migrate` applies them, and `ndigo db status` reports the journal.
 
-**Audience:** Node application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Node application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

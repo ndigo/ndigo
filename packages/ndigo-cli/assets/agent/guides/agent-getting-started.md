@@ -15,7 +15,7 @@ prompts, and the checks that keep the agent honest.
 that means the package mirror and workspace overrides; see the repository
 README. You also need the `ndigo` CLI and an agent harness such as OpenCode.
 
-**Reference app:** `apps/20-ndigo-agent-lab` (Node) and the consumer
+**Reference app (monorepo only):** `apps/20-ndigo-agent-lab` (Node) and the consumer
 [ndigo-demo](https://github.com/ndigo/ndigo-demo) rebuilt from these prompts.
 
 ## What you'll learn

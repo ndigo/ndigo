@@ -8,7 +8,7 @@ If you need a standard messaging protocol over WebSockets, or multiple nodes to 
 
 The socket guide covers transport, sessions, rooms, and the client; this guide covers the protocol and cross-node path.
 
-**Audience:** Node and browser application developers · **Prerequisites:** Guides [WebSockets](websockets.md) and [Persistence & Shared Stores](persistence-and-shared-stores.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/16-ndigo-redis-fanout](https://github.com/ndigo/ndigo/tree/main/apps/16-ndigo-redis-fanout)
+**Audience:** Node and browser application developers · **Prerequisites:** Guides [WebSockets](websockets.md) and [Persistence & Shared Stores](persistence-and-shared-stores.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/16-ndigo-redis-fanout](https://github.com/ndigo/ndigo/tree/main/apps/16-ndigo-redis-fanout)
 
 ## What you'll learn
 

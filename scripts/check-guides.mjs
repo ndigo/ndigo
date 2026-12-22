@@ -211,7 +211,7 @@ for (const file of files) {
             failures.push(`${file}: missing **${label}:** block`);
         }
     }
-    if (!/\*\*Reference (app|package):\*\*/.test(text)) {
+    if (!/\*\*Reference (app|package)( \(monorepo only\))?:\*\*/.test(text)) {
         failures.push(`${file}: missing **Reference app:** (or **Reference package:**) block`);
     }
 

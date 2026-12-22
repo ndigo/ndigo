@@ -8,7 +8,7 @@ Users upload files; the server needs to accept them without buffering the whole 
 
 The client half — building a `multipart/form-data` body — already exists in `@ndigo/http`. This guide covers server-side acceptance.
 
-**Audience:** Node application developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Argument Binding](argument-binding.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Node application developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Argument Binding](argument-binding.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

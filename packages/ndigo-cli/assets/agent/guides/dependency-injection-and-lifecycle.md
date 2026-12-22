@@ -9,7 +9,7 @@ registration surface, the scope strategies, and the lifecycle hooks.
 
 **Not for:** global mutable state or a service locator pattern; inject the dependency instead.
 
-**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) (Node) or [Building a Browser App](building-a-browser-app.md) (browser) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) (Node) or [Building a Browser App](building-a-browser-app.md) (browser) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

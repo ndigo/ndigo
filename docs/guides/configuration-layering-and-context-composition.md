@@ -23,7 +23,7 @@ environment.
 **Audience:** application and platform architects, and developers composing
 more than one context · **Prerequisites:** [Environment & Configuration](environment-configuration.md),
 [Injection & Lifecycle](dependency-injection-and-lifecycle.md),
-[Micro Frontends](micro-frontends.md) · **Reference app:**
+[Micro Frontends](micro-frontends.md) · **Reference app (monorepo only):**
 [apps/06-ndigo-host-demo](https://github.com/ndigo/ndigo/tree/main/apps/06-ndigo-host-demo)
 (feature composition) and
 [apps/03-ndigo-todo-web](https://github.com/ndigo/ndigo/tree/main/apps/03-ndigo-todo-web)

@@ -9,7 +9,7 @@ registers; feature gates decide at request time whether a route is reachable
 
 **Not for:** boot-time conditional registration ([Environment & Configuration](environment-configuration.md)); use that for environment-gated config.
 
-**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) or [Building a Browser App](building-a-browser-app.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) or [Building a Browser App](building-a-browser-app.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

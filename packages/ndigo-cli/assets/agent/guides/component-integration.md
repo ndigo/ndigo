@@ -16,7 +16,7 @@ and the catalogue at [ndigo.dev/ui](https://ndigo.dev/ui).
 
 **Not for:** building custom view engines ([Custom View Engines](custom-view-engines.md)) or the design-system catalogue.
 
-**Audience:** Browser application developers · **Prerequisites:** [Building a Browser App](building-a-browser-app.md) · **Reference app:** [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island)
+**Audience:** Browser application developers · **Prerequisites:** [Building a Browser App](building-a-browser-app.md) · **Reference app (monorepo only):** [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island)
 
 ## What you'll learn
 

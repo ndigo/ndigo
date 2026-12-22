@@ -8,7 +8,7 @@ A handler shouldn't parse the request by hand. Argument binding turns path param
 
 Ndigo provides a resolver for each parameter source, plus whole-source data binding for forms and JSON parts for multipart uploads.
 
-**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) (Node) or [Building a Browser App](building-a-browser-app.md) (browser); [Request Validation](request-validation.md) for validation · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) (Node) or [Building a Browser App](building-a-browser-app.md) (browser); [Request Validation](request-validation.md) for validation · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

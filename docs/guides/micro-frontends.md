@@ -14,7 +14,7 @@ contexts. This guide is the host/feature path.
 
 **Not for:** in-page islands ([Signals & Islands](signals-and-islands.md)); use islands for presentation units, not full contexts.
 
-**Audience:** Browser application developers · **Prerequisites:** Guides [Building a Browser App](building-a-browser-app.md), [Routing & Route Conditions](routing-and-route-conditions.md), and [Signals & Islands](signals-and-islands.md) · **Reference app:** [apps/06-ndigo-host-demo](https://github.com/ndigo/ndigo/tree/main/apps/06-ndigo-host-demo), [apps/03-ndigo-todo-web](https://github.com/ndigo/ndigo/tree/main/apps/03-ndigo-todo-web)
+**Audience:** Browser application developers · **Prerequisites:** Guides [Building a Browser App](building-a-browser-app.md), [Routing & Route Conditions](routing-and-route-conditions.md), and [Signals & Islands](signals-and-islands.md) · **Reference app (monorepo only):** [apps/06-ndigo-host-demo](https://github.com/ndigo/ndigo/tree/main/apps/06-ndigo-host-demo), [apps/03-ndigo-todo-web](https://github.com/ndigo/ndigo/tree/main/apps/03-ndigo-todo-web)
 
 ## What you'll learn
 

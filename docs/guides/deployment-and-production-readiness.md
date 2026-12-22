@@ -12,7 +12,7 @@ the clustering, management, telemetry, TLS, and static-file guides.
 
 **Not for:** development or testing workflows ([Building a Node API](building-a-node-api.md) and [Integration Testing](testing.md)).
 
-**Audience:** Node application developers and operators · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md), [Distributed Locks](distributed-locks.md), [Management Endpoints](management-endpoints.md), and [The Ndigo CLI](ndigo-cli.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/16-ndigo-redis-fanout](https://github.com/ndigo/ndigo/tree/main/apps/16-ndigo-redis-fanout)
+**Audience:** Node application developers and operators · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md), [Distributed Locks](distributed-locks.md), [Management Endpoints](management-endpoints.md), and [The Ndigo CLI](ndigo-cli.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/16-ndigo-redis-fanout](https://github.com/ndigo/ndigo/tree/main/apps/16-ndigo-redis-fanout)
 
 ## What you'll learn
 

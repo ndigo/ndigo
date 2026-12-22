@@ -8,7 +8,7 @@ Every app needs the same lifecycle commands: serve, build, test, lint, scaffold,
 
 Built on `@stricli/core` as an embedded library — commands, typed flags, `--help`, exit codes.
 
-**Audience:** All application developers · **Prerequisites:** Workspace bootstrapped · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** All application developers · **Prerequisites:** Workspace bootstrapped · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

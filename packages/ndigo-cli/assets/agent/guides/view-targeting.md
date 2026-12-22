@@ -12,7 +12,7 @@ the browser differ.
 
 **Not for:** the view contract or content negotiation ([Views & Content Negotiation](views-and-content-negotiation.md)).
 
-**Audience:** Browser and Node application developers · **Prerequisites:** [Views & Content Negotiation](views-and-content-negotiation.md) (view targets and the render pipeline) · **Reference app:** [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views) (centralized placement), [apps/01-ndigo-hello](https://github.com/ndigo/ndigo/tree/main/apps/01-ndigo-hello) (decentralized placement)
+**Audience:** Browser and Node application developers · **Prerequisites:** [Views & Content Negotiation](views-and-content-negotiation.md) (view targets and the render pipeline) · **Reference app (monorepo only):** [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views) (centralized placement), [apps/01-ndigo-hello](https://github.com/ndigo/ndigo/tree/main/apps/01-ndigo-hello) (decentralized placement)
 
 ## What you'll learn
 

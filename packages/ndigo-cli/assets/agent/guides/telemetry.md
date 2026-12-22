@@ -8,7 +8,7 @@ When a request is slow or failing in production, you need to see where it went a
 
 `@ndigo/telemetry-node` wraps the OTel `NodeSDK`; `@ndigo/telemetry-web` configures the browser pipeline.
 
-**Audience:** Node and browser application developers and operators · **Prerequisites:** [Building a Node API](building-a-node-api.md) or [Building a Browser App](building-a-browser-app.md) · **Reference app:** [apps/17-ndigo-telemetry-lab](https://github.com/ndigo/ndigo/tree/main/apps/17-ndigo-telemetry-lab)
+**Audience:** Node and browser application developers and operators · **Prerequisites:** [Building a Node API](building-a-node-api.md) or [Building a Browser App](building-a-browser-app.md) · **Reference app (monorepo only):** [apps/17-ndigo-telemetry-lab](https://github.com/ndigo/ndigo/tree/main/apps/17-ndigo-telemetry-lab)
 
 ## What you'll learn
 

@@ -8,7 +8,7 @@ Your domain model and your API response should not be the same object. A DTO is 
 
 `ConversionService` converts any value to a target constructor (leaf, registry-backed) or a target Zod schema (shape projection).
 
-**Audience:** Node API developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Request Validation](request-validation.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Node API developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Request Validation](request-validation.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

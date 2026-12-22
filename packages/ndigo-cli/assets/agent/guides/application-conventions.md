@@ -10,7 +10,7 @@ lists the older shapes that are deliberately left for follow-up work.
 
 **Not for:** production application structure; these are conventions for the framework's own demos.
 
-**Audience:** Framework contributors · **Prerequisites:** Workspace bootstrapped; [The Ndigo CLI](ndigo-cli.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Framework contributors · **Prerequisites:** Workspace bootstrapped; [The Ndigo CLI](ndigo-cli.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

@@ -14,7 +14,7 @@ playground app.
 
 **Not for:** first-party credential login ([Authentication & Sessions](authentication-and-sessions.md)) or non-browser clients.
 
-**Audience:** Browser application developers · **Prerequisites:** [Building a Browser App](building-a-browser-app.md) and [Authentication & Sessions](authentication-and-sessions.md) · **Reference app:** [apps/18-ndigo-auth-playground](https://github.com/ndigo/ndigo/tree/main/apps/18-ndigo-auth-playground)
+**Audience:** Browser application developers · **Prerequisites:** [Building a Browser App](building-a-browser-app.md) and [Authentication & Sessions](authentication-and-sessions.md) · **Reference app (monorepo only):** [apps/18-ndigo-auth-playground](https://github.com/ndigo/ndigo/tree/main/apps/18-ndigo-auth-playground)
 
 ## What you'll learn
 

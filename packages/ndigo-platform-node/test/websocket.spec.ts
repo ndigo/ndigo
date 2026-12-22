@@ -57,8 +57,9 @@ class SocketController {
         }
     }
 
-    // @parameters on a socket: bound from the upgrade sources into
-    // session.params (query/header), gated by the query condition.
+    // @parameters on a socket: extractors resolve against the upgrade
+    // sources (query/header), gated by the query condition, and are passed
+    // positionally to the handler. `session.params` stays empty on Node.
     @socketMapping({ value: '/room', queryParams: 'token=abc', private: false })
     @parameters({
         session: socketSessionValue('session'),
@@ -69,7 +70,7 @@ class SocketController {
         for await (const message of session.messages) {
             yield {
                 event: 'room',
-                data: { token: String(token), via: String(via), text: String(message) },
+                data: { token: String(token), via: String(via), text: String(message), params: session.params },
             };
         }
     }
@@ -200,8 +201,12 @@ describe('Node WebSocket pipeline', () => {
 
         const reply = await received;
         const parsed = JSON.parse(String(reply));
-        // @parameters bound from the upgrade sources into session.params.
-        expect(parsed).toEqual({ event: 'room', data: { token: 'abc', via: 'ws-client', text: 'hello room' } });
+        // @parameters values arrive as positional handler arguments; the
+        // session's `params` bag is empty on the Node adapter.
+        expect(parsed).toEqual({
+            event: 'room',
+            data: { token: 'abc', via: 'ws-client', text: 'hello room', params: {} },
+        });
         ws.close(1000, 'done');
     });
 

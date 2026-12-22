@@ -36,8 +36,10 @@ export interface SocketSession {
     readonly path: string;
 
     /**
-     * Params extracted from the upgrade request via `@parameters`
-     * extractors (query/path/header values, validated with Zod as usual).
+     * Reserved: always `{}` on the Node adapter. `@parameters` extractors
+     * (query/path/header values, validated with Zod as usual) are passed to
+     * the handler as positional arguments in signature order, not stored
+     * here.
      */
     readonly params: Record<string, unknown>;
 

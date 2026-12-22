@@ -42,6 +42,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `HTTP` — HTTP client with interceptor support and convenience verb helpers.
 - `ResponseError` — Error wrapper that also exposes the `Response` interface.
 - `HeaderRecord` *(type)* — Node `IncomingMessage`-style header record (lower-cased name → value or lines).
+- `ResponseHeaderValue` *(type)* — A response header value: one string, or several lines for multi-value headers such as `Set-Cookie`.
+- `ResponseHeaders` *(type)* — Response headers keyed by header name (values are never `undefined`).
 - `foldHeaderName` — Folds a header name to the lower-cased spelling used by Node server header records.
 - `HTTPHeader` — Represents a single HTTP header name with helpers for common header collections.
 - `AuthorizationHeader` — Authorization header category: credential-scheme parsing on the constant itself.

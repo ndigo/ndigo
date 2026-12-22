@@ -39,6 +39,8 @@ const multipartLimitsSchema = z.object({
  *
  * @example
  * ```ts
+ * import type { MultipartLimitsConfig } from '@ndigo/platform-node';
+ *
  * // config file / env:
  * // server.multipart.maxFileSize: 1048576
  * // server.multipart.maxFiles: 3

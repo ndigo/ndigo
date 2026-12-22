@@ -23,6 +23,20 @@ describe('@ndigo/content content utilities', () => {
         expect(source.hasContent('toString', 'en')).toBe(false);
     });
 
+    test('region subtags resolve to their base language, exact tags first', async () => {
+        const source = new StaticContentSource(
+            {
+                welcome: { en: 'Welcome', fr: 'Bienvenue', 'fr-CA': 'Bienvenue au Canada' },
+            },
+            'en'
+        );
+
+        expect(await source.getContent('welcome', 'fr-CA')).toBe('Bienvenue au Canada');
+        expect(await source.getContent('welcome', 'fr-BE')).toBe('Bienvenue');
+        expect(source.hasContent('welcome', 'fr-BE')).toBe(true);
+        expect(source.hasContent('welcome', 'de-DE')).toBe(true); // default language
+    });
+
     test('AsContentSourceAware injects content source on instances', async () => {
         class Plain {}
 

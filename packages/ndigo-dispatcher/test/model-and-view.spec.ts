@@ -38,6 +38,17 @@ describe('ModelAndView', () => {
         expect(mav.model).toBe(model);
     });
 
+    test('it should accept a model declared as an interface', () => {
+        interface AdminPageModel {
+            title: string;
+            count: number;
+        }
+        const model: AdminPageModel = { title: 'Admin', count: 2 };
+        const mav = new ModelAndView('admin', model);
+
+        expect(mav.model).toBe(model);
+    });
+
     test('it should accept an array model for array-shaped views', () => {
         const messages = [{ version: '1.0', createSurface: { surfaceId: 's1' } }];
         const mav = new ModelAndView('a2ui', messages);

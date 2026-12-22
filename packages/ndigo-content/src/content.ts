@@ -5,7 +5,7 @@
 import { like } from '@ndigo/util/types';
 import { Constructable } from '@ndigo/core';
 import { likeAwareAnd, Aware, AsAware } from '@ndigo/factory';
-import { LanguageCode } from './language-code';
+import { LanguageCode, languageCandidates } from './language-code';
 import * as LanguageCodes from './language-codes';
 
 /**
@@ -95,17 +95,15 @@ export class StaticContentSource implements ContentSource {
      * @returns The localized content or the key when no translation exists.
      */
     async getContent(key: string, language: string | LanguageCode): Promise<string> {
-        const lang = String(language);
         // Own keys only: `content['constructor']` would otherwise resolve to
         // an inherited member and serve it as content.
         const entry = (Object.hasOwn(this.#content, key) ? this.#content[key] : undefined) ?? {};
 
-        if (typeof entry[lang] === 'string') {
-            return entry[lang];
-        }
-
-        if (typeof entry[this.#defaultLanguage] === 'string') {
-            return entry[this.#defaultLanguage];
+        for (const candidate of languageCandidates(language, this.#defaultLanguage)) {
+            const value = Object.hasOwn(entry, candidate) ? entry[candidate] : undefined;
+            if (typeof value === 'string') {
+                return value;
+            }
         }
 
         return key;
@@ -119,9 +117,10 @@ export class StaticContentSource implements ContentSource {
      * @returns `true` when a translation is available.
      */
     hasContent(key: string, language: string | LanguageCode): boolean {
-        const lang = String(language);
         const entry = (Object.hasOwn(this.#content, key) ? this.#content[key] : undefined) ?? {};
-        return typeof entry[lang] === 'string' || typeof entry[this.#defaultLanguage] === 'string';
+        return languageCandidates(language, this.#defaultLanguage).some(
+            (candidate) => Object.hasOwn(entry, candidate) && typeof entry[candidate] === 'string'
+        );
     }
 }
 

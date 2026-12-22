@@ -36,6 +36,22 @@ const welcome = await source.getTheme().contentSource.getContent('welcome', 'en'
 
 ## Usage
 
+### Messages
+
+```ts
+import { DictionaryMessageSource } from '@ndigo/content';
+
+const messages = new DictionaryMessageSource({ greeting: { en: 'Hello {{name}}!', fr: 'Bonjour {{name}} !' } }, 'en');
+
+await messages.getMessage('greeting', { values: { name: 'Ada' } }, 'fr-CA'); // 'Bonjour Ada !'
+await messages.getMessage('greeting', { values: { name: 'Ada' } }, 'de'); // 'Hello Ada!'
+await messages.getMessage('missing'); // 'missing'
+```
+
+Placeholders use `{{name}}`; the plural count interpolates as `{{count}}`.
+Lookup order is requested language, base language (`fr-CA` → `fr`), then the
+default language.
+
 ### Canonical language codes
 
 ```ts
@@ -50,8 +66,9 @@ LanguageCode.for('en_us'); // null — invalid tags never become codes
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
 [`src/index.ts`](src/index.ts);
 
-- **Sources** — `ContentSource`, `StaticContentSource` (default-language fallback), `CompositeContentSource`
-- **Language codes** — `LanguageCode` (validated, canonicalized BCP 47 tags) and the `LanguageCodes` constant catalog (`LanguageCodes.EN_US` instead of `'en-US'` magic strings)
+- **Messages** — `MessageSource` contract, `DictionaryMessageSource` (in-memory, `{{name}}` interpolation, base-language then default fallback), and `MessageSourceAware` mixins/guards
+- **Sources** — `ContentSource`, `StaticContentSource` (exact → base → default language fallback), `CompositeContentSource`
+- **Language codes** — `LanguageCode` (validated, canonicalized BCP 47 tags), `languageCandidates` (the shared lookup chain: tag → base language → default), and the `LanguageCodes` constant catalog (`LanguageCodes.EN_US` instead of `'en-US'` magic strings)
 - **Themes** — `Theme`, `ThemeSource` (the registry: `StaticThemeSource`, `CompositeThemeSource`). Per-request theme _selection_ lives in `@ndigo/dispatcher`, not here.
 - **Theme names** — `normalizeThemeName` validates untrusted names (lowercase kebab, ≤64 chars) before they reach `data-theme` or CSS.
 - **Mixins & guards** — `AsContentSourceAware` awareness mixins and duck-type guards

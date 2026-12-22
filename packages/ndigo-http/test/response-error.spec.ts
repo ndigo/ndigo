@@ -1,7 +1,7 @@
 /**
  */
 import { describe, test, expect } from 'vitest';
-import { ResponseError } from '../src/response-error';
+import { ResponseError, isTransportError } from '../src/response-error';
 
 describe('ResponseError', () => {
     test('it should create empty response errors', async () => {
@@ -22,6 +22,20 @@ describe('ResponseError', () => {
         expect((await response.blob()).size).toBe(0);
         expect(await response.text()).toBe('');
         expect(Object.prototype.toString.call(response)).toBe('[object ResponseError]');
+    });
+
+    test('a ResponseError without a response is a transport failure, not a real 418', () => {
+        const transport = new ResponseError(undefined, new Error('ECONNREFUSED'));
+        expect(transport.transport).toBe(true);
+        expect(transport.status).toBe(418); // placeholder only
+        expect(transport.cause).toBeInstanceOf(Error);
+        expect(isTransportError(transport)).toBe(true);
+
+        const answered = new ResponseError(new Response('', { status: 418 }), 'real teapot');
+        expect(answered.transport).toBe(false);
+        expect(answered.status).toBe(418); // the server's own status
+        expect(isTransportError(answered)).toBe(false);
+        expect(isTransportError(new Error('plain'))).toBe(false);
     });
 
     test('formData() reads through the cached buffer after another read (HTT-REV-016)', async () => {

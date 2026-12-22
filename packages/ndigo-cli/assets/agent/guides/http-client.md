@@ -124,6 +124,36 @@ const params = QueryString.parse('a=1&a=2&b=3'); // { a: ['1','2'], b: '3' }
 - Keep auth tokens in memory or httpOnly cookies, never `localStorage`, and
   refresh through the interceptor chain.
 
+## 6. Errors: `ResponseError`
+
+A failed call throws `ResponseError`, which is both an `Error` and a
+`Response` — `status`, `headers`, and the body readers (`json()`, `text()`)
+are always available. Two very different failures share the type:
+
+- **The server answered** with a non-2xx status: `error.status` is the real
+  status, and `error.transport` is `false`.
+- **No response at all** (dead host, refused connection, DNS failure):
+  `error.transport` is `true`. `error.status` is a placeholder `418` /
+  `I'm a teapot` and must not be classified as a server answer. The
+  underlying failure is on `error.cause`.
+
+```ts
+import { isTransportError, ResponseError } from '@ndigo/http';
+
+try {
+    await client.get('/health');
+} catch (error) {
+    if (isTransportError(error)) {
+        // unreachable: report 'unavailable', not 'degraded'
+    } else if (error instanceof ResponseError) {
+        // the server answered: error.status is real
+    }
+}
+```
+
+`isTransportError(value)` narrows to the transport case without reading the
+placeholder status.
+
 ## See also
 
 - Generated API: run `pnpm doc:api` for `@ndigo/http`;

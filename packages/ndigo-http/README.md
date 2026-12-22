@@ -50,6 +50,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 - **Parsers** — `QueryString` (WHATWG `URLSearchParams` parity), `MatrixString` for path-segment parameters
 - **Body transforms** — request/response transform pipelines
 - **HTTP vocabulary** — status code and header constants
+- **Errors** — `ResponseError` (an `Error` that is also a `Response`); `transport` / `isTransportError` distinguish "no response" (dead host, refused connection) from a real non-2xx answer
 - **Context integration** — `HTTP_CLIENT` token and `HTTPAware` / `AsHTTPAware` /
   `likeHTTPAware` for receiving the shared `http` entry registered by the
   platform auto-configuration. `serviceClient` resolves the client from the

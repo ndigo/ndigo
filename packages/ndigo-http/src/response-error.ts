@@ -30,6 +30,7 @@ const { defineProperty } = Reflect,
 export class ResponseError extends FrameworkError implements Error, Response {
     #originalError: Error;
     #response: Response;
+    #transport: boolean;
     /** Cached buffer for multiple body reads (body can only be read once). */
     #bodyBuffer: ArrayBuffer | null = null;
 
@@ -63,6 +64,18 @@ export class ResponseError extends FrameworkError implements Error, Response {
     }
 
     /**
+     * Whether the failure happened before any HTTP response existed: a dead
+     * host, refused connection, or DNS failure.
+     *
+     * When `true`, `status`/`statusText`/`headers` describe a placeholder
+     * (`418` / `I'm a teapot`) and MUST NOT be classified as a real server
+     * answer. When `false`, the wrapped response is the server's own.
+     */
+    get transport(): boolean {
+        return this.#transport;
+    }
+
+    /**
      * Wraps a response with a message or error.
      *
      * @param response - The response to expose.
@@ -77,16 +90,15 @@ export class ResponseError extends FrameworkError implements Error, Response {
      */
     constructor(response?: Response, error?: Error);
     constructor(response: Response | null = null, messageOrError: string | Error = 'Invalid response') {
-        super(isError(messageOrError) ? messageOrError.message : messageOrError);
+        const originalError = isError(messageOrError) ? messageOrError : new Error(messageOrError as string);
+        super(isError(messageOrError) ? messageOrError.message : messageOrError, { cause: originalError });
         this.stack = isError(messageOrError) ? messageOrError.stack : '';
 
-        this.#originalError = isError(messageOrError) ? messageOrError : new Error(messageOrError as string);
+        this.#originalError = originalError;
 
-        if (!likeResponse(response)) {
-            response = IM_A_TEAPOT.createResponse('');
-        }
-
-        this.#response = response;
+        const hasResponse = likeResponse(response);
+        this.#transport = !hasResponse;
+        this.#response = hasResponse ? response : IM_A_TEAPOT.createResponse('');
 
         defineProperty(this, 'body', {
             get: () => this.#response.body,
@@ -231,4 +243,31 @@ export class ResponseError extends FrameworkError implements Error, Response {
             return bytes;
         });
     }
+}
+
+/**
+ * Tests whether a value is a transport failure: a {@link ResponseError} that
+ * never received an HTTP response.
+ *
+ * Classify with this instead of the placeholder `status`, so a dead upstream
+ * is not reported as a real `418`.
+ *
+ * @param value - The caught value.
+ * @returns `true` for a transport-level {@link ResponseError}.
+ *
+ * @example
+ * ```ts
+ * import { isTransportError } from '@ndigo/http';
+ *
+ * try {
+ *     await client.get('/health');
+ * } catch (error) {
+ *     if (isTransportError(error)) {
+ *         console.log('unreachable', error.cause);
+ *     }
+ * }
+ * ```
+ */
+export function isTransportError(value: unknown): value is ResponseError {
+    return value instanceof ResponseError && value.transport;
 }

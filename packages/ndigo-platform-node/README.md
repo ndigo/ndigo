@@ -211,8 +211,10 @@ Auto-configuration for Node.js-based applications that provisions:
 - The error-resolver chain (400 binding, 401/403 denials, 422 validation,
   500 last-resort)
   :- An `Accept-Language` language resolver (`AcceptHeaderLanguageResolver`,
-  default `en-US`) — the negotiated language reaches views, templates,
-  and islands via the route's `language` attribute
+  default `en-US`), addressable through the `LANGUAGE_RESOLVER` token so
+  handlers can reuse the same negotiation the dispatcher runs — the negotiated
+  language reaches views, templates, and islands via the route's `language`
+  attribute
   :- A `taskScheduler` + `scheduleRegistry` pair: `@scheduled` methods on
   registered entries are auto-discovered and auto-started with zero wiring
   :- A `jobDriver` + `jobQueue` + `jobHandlerRegistry` + `jobRunner` set

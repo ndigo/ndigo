@@ -12,7 +12,7 @@ default envelope.
 
 **Not for:** validation schemas ([Request Validation](request-validation.md)) or auth logic ([Authentication & Sessions](authentication-and-sessions.md)).
 
-**Audience:** Node and browser application developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Request Validation](request-validation.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/11-ndigo-conduit-api](https://github.com/ndigo/ndigo/tree/main/apps/11-ndigo-conduit-api)
+**Audience:** Node and browser application developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Request Validation](request-validation.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/11-ndigo-conduit-api](https://github.com/ndigo/ndigo/tree/main/apps/11-ndigo-conduit-api)
 
 ## What you'll learn
 

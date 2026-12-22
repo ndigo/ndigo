@@ -14,7 +14,7 @@ and how to roll it back.
 
 **Not for:** routine development; only consult when upgrading.
 
-**Audience:** Application developers · **Prerequisites:** Guides [Clustering](clustering.md), [The Ndigo CLI](ndigo-cli.md), and [Package Documentation](package-documentation.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Application developers · **Prerequisites:** Guides [Clustering](clustering.md), [The Ndigo CLI](ndigo-cli.md), and [Package Documentation](package-documentation.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

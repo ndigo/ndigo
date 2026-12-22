@@ -14,7 +14,7 @@ production build.
 
 **Not for:** premature optimization; measure first, then change one thing.
 
-**Audience:** Node and browser application developers and operators · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Building a Browser App](building-a-browser-app.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/19-ndigo-hn](https://github.com/ndigo/ndigo/tree/main/apps/19-ndigo-hn), [apps/17-ndigo-telemetry-lab](https://github.com/ndigo/ndigo/tree/main/apps/17-ndigo-telemetry-lab)
+**Audience:** Node and browser application developers and operators · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Building a Browser App](building-a-browser-app.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/19-ndigo-hn](https://github.com/ndigo/ndigo/tree/main/apps/19-ndigo-hn), [apps/17-ndigo-telemetry-lab](https://github.com/ndigo/ndigo/tree/main/apps/17-ndigo-telemetry-lab)
 
 ## What you'll learn
 

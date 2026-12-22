@@ -8,7 +8,7 @@ Your API documentation shouldn't drift from your code. Ndigo generates the OpenA
 
 The framework generates an OpenAPI 3.0.3 document from the dispatch metadata itself — the same route table and parameter maps that serve requests.
 
-**Audience:** Node API developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md), [Request Validation](request-validation.md), and [DTO & Conversion](dto-conversion.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Node API developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md), [Request Validation](request-validation.md), and [DTO & Conversion](dto-conversion.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

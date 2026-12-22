@@ -9,7 +9,7 @@ status code or the error class, then follow the link into the owning guide.
 
 **Not for:** learning a subsystem; follow the linked owning guide for depth.
 
-**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) or [Building a Browser App](building-a-browser-app.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/09-ndigo-httpbin](https://github.com/ndigo/ndigo/tree/main/apps/09-ndigo-httpbin)
+**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) or [Building a Browser App](building-a-browser-app.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/09-ndigo-httpbin](https://github.com/ndigo/ndigo/tree/main/apps/09-ndigo-httpbin)
 
 ## What you'll learn
 

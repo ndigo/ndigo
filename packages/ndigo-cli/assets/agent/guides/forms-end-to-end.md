@@ -13,7 +13,7 @@ browser/API forms (Conduit), plus the upload and CSRF edges.
 
 **Not for:** file uploads ([Multipart & File Upload](multipart-and-file-upload.md)) or API-only payloads ([Argument Binding](argument-binding.md)).
 
-**Audience:** Node and browser application developers · **Prerequisites:** Guides [Argument Binding](argument-binding.md), [Request Validation](request-validation.md), and [Views & Content Negotiation](views-and-content-negotiation.md) · **Reference app:** [apps/12-ndigo-petclinic](https://github.com/ndigo/ndigo/tree/main/apps/12-ndigo-petclinic), [apps/10-ndigo-conduit-web](https://github.com/ndigo/ndigo/tree/main/apps/10-ndigo-conduit-web)
+**Audience:** Node and browser application developers · **Prerequisites:** Guides [Argument Binding](argument-binding.md), [Request Validation](request-validation.md), and [Views & Content Negotiation](views-and-content-negotiation.md) · **Reference app (monorepo only):** [apps/12-ndigo-petclinic](https://github.com/ndigo/ndigo/tree/main/apps/12-ndigo-petclinic), [apps/10-ndigo-conduit-web](https://github.com/ndigo/ndigo/tree/main/apps/10-ndigo-conduit-web)
 
 ## What you'll learn
 

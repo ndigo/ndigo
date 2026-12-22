@@ -8,7 +8,7 @@ When the server needs to push updates to a browser — live notifications, chat 
 
 `@socketMapping` declares handlers, `SocketSession` defines the contract, and the session registry manages rooms and broadcast.
 
-**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/13-ndigo-chat](https://github.com/ndigo/ndigo/tree/main/apps/13-ndigo-chat)
+**Audience:** Node and browser application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/13-ndigo-chat](https://github.com/ndigo/ndigo/tree/main/apps/13-ndigo-chat)
 
 ## What you'll learn
 

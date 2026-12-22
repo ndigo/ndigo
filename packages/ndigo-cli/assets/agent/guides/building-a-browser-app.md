@@ -6,7 +6,7 @@ resolution — with a browser runtime in place of the HTTP server: hash routing,
 in-page dispatch, and web-component rendering. The createWebApplication preset
 wires that runtime in one call.
 
-Reference applications: [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views)
+Reference applications (monorepo only): [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views)
 (views and resolver chains) and [apps/19-ndigo-hn](https://github.com/ndigo/ndigo/tree/main/apps/19-ndigo-hn)
 (routing, services, offline cache, deep links).
 
@@ -14,7 +14,7 @@ Reference applications: [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tre
 
 **Not for:** server apps ([Building a Node API](building-a-node-api.md)). For islands or micro frontends, see [Signals & Islands](signals-and-islands.md) and [Micro Frontends](micro-frontends.md).
 
-**Audience:** Browser application developers · **Prerequisites:** Workspace bootstrapped; [Building a Node API](building-a-node-api.md) concepts recommended · **Reference app:** [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views), [apps/19-ndigo-hn](https://github.com/ndigo/ndigo/tree/main/apps/19-ndigo-hn)
+**Audience:** Browser application developers · **Prerequisites:** Workspace bootstrapped; [Building a Node API](building-a-node-api.md) concepts recommended · **Reference app (monorepo only):** [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views), [apps/19-ndigo-hn](https://github.com/ndigo/ndigo/tree/main/apps/19-ndigo-hn)
 
 ## What you'll learn
 

@@ -18,7 +18,7 @@ names are still unfamiliar.
 
 **Not for:** API lookup; use the reference. For a first app, start with [Building a Node API](building-a-node-api.md) or [Building a Browser App](building-a-browser-app.md).
 
-**Audience:** New Ndigo developers · **Prerequisites:** Workspace bootstrapped (`pnpm install`) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) (browser companion: [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views))
+**Audience:** New Ndigo developers · **Prerequisites:** Workspace bootstrapped (`pnpm install`) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) (browser companion: [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views))
 
 ## What you'll learn
 

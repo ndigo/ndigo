@@ -9,7 +9,7 @@ to those checks and how to wire them into an app.
 
 **Not for:** CI/CD pipeline design; use your platform's tooling for that.
 
-**Audience:** Application developers and framework contributors · **Prerequisites:** Workspace bootstrapped; [Building a Node API](building-a-node-api.md) or [Building a Browser App](building-a-browser-app.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Application developers and framework contributors · **Prerequisites:** Workspace bootstrapped; [Building a Node API](building-a-node-api.md) or [Building a Browser App](building-a-browser-app.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

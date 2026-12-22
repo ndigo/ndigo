@@ -8,7 +8,7 @@ When an app is running in production, operators need to answer: is it healthy? w
 
 Everything lives behind `ManagementAutoConfiguration`; the endpoints are open by default.
 
-**Audience:** Node application developers and operators · **Prerequisites:** [Building a Node API](building-a-node-api.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Node application developers and operators · **Prerequisites:** [Building a Node API](building-a-node-api.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

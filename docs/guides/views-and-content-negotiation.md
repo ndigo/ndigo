@@ -14,7 +14,7 @@ technologies.
 
 **Not for:** where output lands ([View Targeting](view-targeting.md)) or view-engine internals ([Custom View Engines](custom-view-engines.md)).
 
-**Audience:** Node and browser application developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Building a Browser App](building-a-browser-app.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views), [apps/12-ndigo-petclinic](https://github.com/ndigo/ndigo/tree/main/apps/12-ndigo-petclinic)
+**Audience:** Node and browser application developers · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Building a Browser App](building-a-browser-app.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views), [apps/12-ndigo-petclinic](https://github.com/ndigo/ndigo/tree/main/apps/12-ndigo-petclinic)
 
 ## What you'll learn
 

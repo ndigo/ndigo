@@ -15,7 +15,7 @@ pnpm add @ndigo/redis @ndigo/orm-drizzle @ndigo/cache @ndigo/socket
 
 **Not for:** in-memory defaults (they work out of the box) or database schema design ([ORM & Migrations](orm-and-migrations.md)).
 
-**Audience:** Node application developers and operators · **Prerequisites:** Guides [Caching](caching.md) and [Authentication & Sessions](authentication-and-sessions.md) · **Reference app:** [apps/16-ndigo-redis-fanout](https://github.com/ndigo/ndigo/tree/main/apps/16-ndigo-redis-fanout), [apps/18-ndigo-auth-playground](https://github.com/ndigo/ndigo/tree/main/apps/18-ndigo-auth-playground)
+**Audience:** Node application developers and operators · **Prerequisites:** Guides [Caching](caching.md) and [Authentication & Sessions](authentication-and-sessions.md) · **Reference app (monorepo only):** [apps/16-ndigo-redis-fanout](https://github.com/ndigo/ndigo/tree/main/apps/16-ndigo-redis-fanout), [apps/18-ndigo-auth-playground](https://github.com/ndigo/ndigo/tree/main/apps/18-ndigo-auth-playground)
 
 ## What you'll learn
 

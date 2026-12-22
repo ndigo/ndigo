@@ -8,7 +8,7 @@ When one part of the UI changes, other parts need to update without a full re-re
 
 `@ndigo/signals` re-exports `@preact/signals-core` with a decorator API and stream bridges.
 
-**Audience:** Browser application developers · **Prerequisites:** [Building a Browser App](building-a-browser-app.md) · **Reference app:** [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island), [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views)
+**Audience:** Browser application developers · **Prerequisites:** [Building a Browser App](building-a-browser-app.md) · **Reference app (monorepo only):** [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island), [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views)
 
 ## What you'll learn
 

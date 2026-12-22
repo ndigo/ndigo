@@ -12,7 +12,7 @@ component libraries must prove, and how to test it.
 
 **Not for:** replacing a manual accessibility audit or design review.
 
-**Audience:** Browser application developers · **Prerequisites:** Guides [Building a Browser App](building-a-browser-app.md) and [UI Components & Integration](component-integration.md) · **Reference app:** [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island), [apps/12-ndigo-petclinic](https://github.com/ndigo/ndigo/tree/main/apps/12-ndigo-petclinic)
+**Audience:** Browser application developers · **Prerequisites:** Guides [Building a Browser App](building-a-browser-app.md) and [UI Components & Integration](component-integration.md) · **Reference app (monorepo only):** [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island), [apps/12-ndigo-petclinic](https://github.com/ndigo/ndigo/tree/main/apps/12-ndigo-petclinic)
 
 ## What you'll learn
 

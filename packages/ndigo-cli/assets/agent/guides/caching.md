@@ -8,7 +8,7 @@ Some work is expensive and repeatable: a database query, a remote API call, a de
 
 `@ndigo/cache` provides the store, the `@cached` decorator, and `memoize`.
 
-**Audience:** Node and browser application developers · **Prerequisites:** Workspace bootstrapped; [Persistence & Shared Stores](persistence-and-shared-stores.md) for shared Redis · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views)
+**Audience:** Node and browser application developers · **Prerequisites:** Workspace bootstrapped; [Persistence & Shared Stores](persistence-and-shared-stores.md) for shared Redis · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/08-ndigo-views](https://github.com/ndigo/ndigo/tree/main/apps/08-ndigo-views)
 
 ## What you'll learn
 

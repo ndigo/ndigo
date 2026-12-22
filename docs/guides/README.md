@@ -278,7 +278,7 @@ contracts belong in the next paragraph.
 **Use for:** concrete tasks this guide helps with.
 **Not for:** the cases it does not cover, with links to the alternative.
 
-**Audience:** Node / browser / both · **Prerequisites:** guide or setup · **Reference app:** `apps/NN-ndigo-slug`
+**Audience:** Node / browser / both · **Prerequisites:** guide or setup · **Reference app (monorepo only):** `apps/NN-ndigo-slug`
 
 ## What you'll learn
 
@@ -302,10 +302,12 @@ Rules:
   no package, decorator, or "How X works in Ndigo" opener.
 - Every guide has a `**Use for:**` and a `**Not for:**` line before
   `**Audience:**`.
-- `**Audience:**`, `**Prerequisites:**`, and `**Reference app:**` (or
-  `**Reference package:**`) are required.
-- Use `**Reference app:**` or `**Reference package:**`; every backticked
-  `apps/…` / `packages/…` path must exist.
+- `**Audience:**`, `**Prerequisites:**`, and `**Reference app (monorepo only):**`
+  (or `**Reference package:**`) are required.
+- Use `**Reference app (monorepo only):**` or `**Reference package:**`; every backticked
+  `apps/…` / `packages/…` path must exist. Reference apps live in the ndigo
+  repository, not in an installed consumer workspace, so app pointers carry the
+  marker; packages ship with the product and need none.
 - TypeScript fences must parse. Fragments are wrapped in a class/function for
   the check, so method and decorator snippets are allowed; `…` is treated as a
   placeholder.

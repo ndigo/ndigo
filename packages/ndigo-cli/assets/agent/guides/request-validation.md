@@ -8,7 +8,7 @@ Never trust the request. Validation runs after binding, checking that the data m
 
 The validation pipeline: an extractor resolves and converts a value, then a Zod schema runs over it. Failures surface as a 422 problem document with structured issues.
 
-**Audience:** Node and browser application developers · **Prerequisites:** [Argument Binding](argument-binding.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/12-ndigo-petclinic](https://github.com/ndigo/ndigo/tree/main/apps/12-ndigo-petclinic)
+**Audience:** Node and browser application developers · **Prerequisites:** [Argument Binding](argument-binding.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api), [apps/12-ndigo-petclinic](https://github.com/ndigo/ndigo/tree/main/apps/12-ndigo-petclinic)
 
 ## What you'll learn
 

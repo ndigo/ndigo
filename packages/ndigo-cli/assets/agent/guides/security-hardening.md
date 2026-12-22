@@ -13,7 +13,7 @@ configuration and wiring.
 
 **Not for:** authentication logic ([Authentication & Sessions](authentication-and-sessions.md)) or TLS termination ([Deployment & Production](deployment-and-production-readiness.md)).
 
-**Audience:** Node application developers and operators · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Authentication & Sessions](authentication-and-sessions.md) · **Reference app:** [apps/09-ndigo-httpbin](https://github.com/ndigo/ndigo/tree/main/apps/09-ndigo-httpbin), [apps/18-ndigo-auth-playground](https://github.com/ndigo/ndigo/tree/main/apps/18-ndigo-auth-playground)
+**Audience:** Node application developers and operators · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md) and [Authentication & Sessions](authentication-and-sessions.md) · **Reference app (monorepo only):** [apps/09-ndigo-httpbin](https://github.com/ndigo/ndigo/tree/main/apps/09-ndigo-httpbin), [apps/18-ndigo-auth-playground](https://github.com/ndigo/ndigo/tree/main/apps/18-ndigo-auth-playground)
 
 ## What you'll learn
 

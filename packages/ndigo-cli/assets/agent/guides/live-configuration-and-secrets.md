@@ -8,7 +8,7 @@ Some settings must change while the app is running, and some values must never s
 
 This guide covers three surfaces: `@refreshScope`, `{cipher:...}` secrets, and remote JSON config with ETag polling.
 
-**Audience:** Node application developers and operators · **Prerequisites:** [Environment & Configuration](environment-configuration.md) · **Reference app:** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
+**Audience:** Node application developers and operators · **Prerequisites:** [Environment & Configuration](environment-configuration.md) · **Reference app (monorepo only):** [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
 ## What you'll learn
 

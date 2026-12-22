@@ -8,7 +8,7 @@ You shouldn't have to describe the same endpoint twice — once for REST, once f
 
 One schema, many surfaces: `@parameters` and `validatedBy` are the only declarations you write.
 
-**Audience:** Node · browser · **Prerequisites:** Guides [Routing & Route Conditions](routing-and-route-conditions.md), [Argument Binding](argument-binding.md), [Request Validation](request-validation.md), [OpenAPI & API Docs](openapi-and-api-docs.md), [UI Components & Integration](component-integration.md), [The Ndigo CLI](ndigo-cli.md) · **Reference app:** [apps/20-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-agent-lab) (Node)
+**Audience:** Node · browser · **Prerequisites:** Guides [Routing & Route Conditions](routing-and-route-conditions.md), [Argument Binding](argument-binding.md), [Request Validation](request-validation.md), [OpenAPI & API Docs](openapi-and-api-docs.md), [UI Components & Integration](component-integration.md), [The Ndigo CLI](ndigo-cli.md) · **Reference app (monorepo only):** [apps/20-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-agent-lab) (Node)
 
 ## What you'll learn
 

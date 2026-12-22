@@ -8,7 +8,7 @@ You want an LLM to call your application's own functions — look up an order, c
 
 The loop is provider-neutral: `@ndigo/ai` separates the agent from the adapter, and `@ndigo/ai-sdk` is the only package that imports the Vercel AI SDK.
 
-**Audience:** Node · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md), [Typed Service Clients & SSE](typed-service-clients-and-sse.md), [Telemetry](telemetry.md), [The Ndigo CLI](ndigo-cli.md) · **Reference app:** [apps/20-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-agent-lab)
+**Audience:** Node · **Prerequisites:** Guides [Building a Node API](building-a-node-api.md), [Typed Service Clients & SSE](typed-service-clients-and-sse.md), [Telemetry](telemetry.md), [The Ndigo CLI](ndigo-cli.md) · **Reference app (monorepo only):** [apps/20-ndigo-agent-lab](https://github.com/ndigo/ndigo/tree/main/apps/20-ndigo-agent-lab)
 
 ## What you'll learn
 

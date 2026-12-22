@@ -81,6 +81,23 @@ The contract is i18next-shaped but backend-agnostic — an ICU
 Lookup falls back in order: message source → content source → parent
 context → the key itself.
 
+### Packages to declare
+
+Each capability is a separate package. Declare what you import even when
+another package already pulls it in transitively (`@ndigo/content` arrives
+through `@ndigo/context`, for example):
+
+| Package                  | Declare it when you use                                                                                      |
+| :----------------------- | :----------------------------------------------------------------------------------------------------------- |
+| `@ndigo/content`         | `MessageSource` / `ContentSource` types, `DictionaryMessageSource`, `normalizeLocale`, `parseAcceptLanguage` |
+| `@ndigo/content-i18next` | the i18next adapter (`I18nextMessageSource`)                                                                 |
+| `@ndigo/context`         | `ApplicationContext`, `@configuration`, `@entry`                                                             |
+| `@ndigo/dispatcher`      | `AcceptHeaderLanguageResolver`, `AbstractLanguageResolver`                                                   |
+| `@ndigo/platform-node`   | `NodeAutoConfiguration`, `getNodeRequest` (server cookies)                                                   |
+| `@ndigo/platform-web`    | `CookieLanguageResolver`, `changeLocale` / `currentLocale` (browser)                                         |
+| `@ndigo/view-ejs`        | the `t` / `format*` template helpers                                                                         |
+| `@ndigo/core`            | `DateTimeFormatter`, `RelativeTimeFormatter`, … outside templates                                            |
+
 ### Lazy loading
 
 Pass an i18next backend for on-demand resources; `preload` ahead of time:
@@ -121,6 +138,57 @@ Theme negotiation uses the same shape: the `theme` cookie rides the route as
 `requestedTheme`, the dispatcher writes `theme`, and the shell emits
 `data-theme`. See [UI Components & Integration § Theme selection](component-integration.md#theme-selection).
 
+### Cookie first on the server
+
+`NodeAutoConfiguration` registers only `AcceptHeaderLanguageResolver`. The
+`CookieLanguageResolver` the client section describes lives in
+`@ndigo/platform-web` and reads `document.cookie`; on the server the `lang`
+cookie is on the parsed Node request, so a cookie-first resolver is a few lines:
+
+```ts
+import { AbstractLanguageResolver, AcceptHeaderLanguageResolver } from '@ndigo/dispatcher';
+import { normalizeLocale } from '@ndigo/content';
+import { getNodeRequest } from '@ndigo/platform-node';
+import type { Route } from '@ndigo/router';
+
+class CookieThenHeaderLanguageResolver extends AbstractLanguageResolver {
+    readonly #header = new AcceptHeaderLanguageResolver(this.defaultLanguage);
+
+    resolveLanguage(route: Route): string {
+        const cookie = normalizeLocale(getNodeRequest(route)?.cookies['lang']);
+        return cookie ?? this.#header.resolveLanguage(route);
+    }
+}
+```
+
+Register it as the `languageResolver` entry (app configurations are processed
+after `NodeAutoConfiguration`, so this replaces the default):
+
+```ts
+import { configuration, entry } from '@ndigo/context';
+
+@configuration
+export class LocaleConfiguration {
+    @entry()
+    languageResolver() {
+        return new CookieThenHeaderLanguageResolver('en-US');
+    }
+}
+```
+
+### Handler-rendered HTML: resolve the language yourself
+
+The dispatcher writes `LANGUAGE_ATTRIBUTE` during rendering, **after** the
+handler returns. A handler that writes its own HTML cannot read the negotiated
+language from the route; resolve it with the same resolver (or read the
+header/cookie it would):
+
+```ts
+const language = new AcceptHeaderLanguageResolver('en-US').resolveLanguage(route);
+```
+
+Views, templates, and islands render later and do see the attribute.
+
 ## 4. Templates: `t` and formatters
 
 Every EJS render receives helpers bound to the request's language —
@@ -145,6 +213,26 @@ negotiated language, falling back to `en-US`.
 | `formatRelativeTime(value, unit, options?)` | `Intl.RelativeTimeFormat`   |
 | `formatList(values, options?)`              | `Intl.ListFormat`           |
 | `locale`                                    | the request language        |
+
+### Formatting outside templates
+
+The EJS helpers wrap formatters from `@ndigo/core`. In a handler-rendered page,
+construct them with the request language and an explicit time zone:
+
+```ts
+import { DateTimeFormatter, RelativeTimeFormatter } from '@ndigo/core';
+
+const language = 'fr-CA';
+const formatDate = new DateTimeFormatter({ locale: language, timeZone: 'UTC', dateStyle: 'long' });
+const formatAgo = new RelativeTimeFormatter({ locale: language, numeric: 'auto' });
+
+const today = formatDate.format(new Date());
+const updated = formatAgo.format(-2, 'day');
+```
+
+`createFormattingService({ locale, timeZone })` bundles all four formatters
+(date, number, relative time, list) behind one factory when you need more than
+one.
 
 ### The SSR parity rule
 

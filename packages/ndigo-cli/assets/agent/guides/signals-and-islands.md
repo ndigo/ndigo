@@ -100,6 +100,8 @@ class SignalsCounter extends AbstractWebComponent {
   outside the field accessors.
 - When the class defines `destroy`/`dispose`, activation wraps them to
   dispose the effects and drop the signal maps.
+- Stage-3 decorators are not browser syntax: a bundled browser entry needs a
+  lowering step ([Building a Browser App § Lowering decorators](building-a-browser-app.md#5-lowering-decorators)).
 
 The runnable demo is [apps/03-ndigo-todo-web](https://github.com/ndigo/ndigo/tree/main/apps/03-ndigo-todo-web)'s `signals-counter-view.ts`.
 
@@ -177,6 +179,10 @@ left as inert markup — restores the locale and `.model`, and replaces the
 server markup, after which `connectedCallback`/`render` run. The demo app is
 [apps/07-ndigo-island](https://github.com/ndigo/ndigo/tree/main/apps/07-ndigo-island) (EJS shell + hydrated island + SSE).
 
+Declare `@ndigo/view-webcomponent` in the app (`pnpm add @ndigo/view-webcomponent`):
+browser apps get it transitively through `@ndigo/platform-web`, but a Node app
+does not install that platform, and a transitive dependency is not a contract.
+
 If you write your own hydration instead of `hydrateIslands`, import the marker
 helpers from `@ndigo/view/islands` (a browser-safe subpath) rather than the
 package root.
@@ -184,6 +190,62 @@ package root.
 Shell-level attributes are not part of the marker: `lang` and `data-theme` ride
 the server-rendered `<html>`, and hydration trusts them. The island does not
 re-resolve locale or theme, so the first paint matches the server.
+
+### Islands inside a page
+
+The sections above render the island as the whole route result. To embed one in
+an existing EJS page, render it from the template: EJS compiles in async mode,
+so the helper can be awaited.
+
+```html
+<!-- views/shell.ejs -->
+<%- await renderIslandHtml() %>
+```
+
+The controller passes the helper in the model, and the helper captures the
+marker by rendering `IslandView` into a minimal `ViewTarget`:
+
+```ts
+import { ModelAndView, routeValue, parameters, getMapping } from '@ndigo/dispatcher';
+import { IslandView } from '@ndigo/view';
+import type { Route } from '@ndigo/router';
+
+async function renderIslandMarkup(island: IslandView, model: TodoModel, route: Route): Promise<string> {
+    let html = '';
+    await island.render(model, route, {
+        prepare() {},
+        commit(output) {
+            html = output as string;
+        },
+        clear() {},
+    });
+    return html;
+}
+
+class PageController {
+    #modelStore!: TodoModelStore;
+
+    @getMapping('/')
+    @parameters({ route: routeValue() })
+    index(route: Route) {
+        const model = this.#modelStore.get();
+        const island = new IslandView('todo-app');
+        return new ModelAndView('shell', { renderIslandHtml: () => renderIslandMarkup(island, model, route) });
+    }
+}
+```
+
+The helper is a function, not a pre-rendered string, so the island markup is produced when the template renders — inside the dispatcher's render phase.
+
+### When the locale attribute exists
+
+`IslandView` reads the locale from `route.attributes[LANGUAGE_ATTRIBUTE]`, and
+the dispatcher writes that attribute at the start of its render phase, after
+the handler returns. Anything the dispatcher renders (the EJS page, the helper
+above invoked from it, a view returned by the handler) therefore sees the
+negotiated language; an island rendered eagerly _inside_ the handler gets
+`data-ndigo-locale=""`. Render lazily from the template, or resolve the request
+language yourself before rendering the island.
 
 ### Reactive islands: SSE → signal → render
 

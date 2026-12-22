@@ -78,6 +78,24 @@ The dispatcher consults, in order: `ModelAndView.viewTarget`, a route
 `VIEW_TARGET`. Use `likeViewTarget(value)` to validate a runtime-supplied
 candidate — it checks the `prepare`/`commit`/`clear` shape, not a class.
 
+### Capturing output as a string
+
+`StringViewTarget` accumulates committed text, so a fragment view can render
+to a string without a DOM:
+
+```ts
+import { IslandView, StringViewTarget } from '@ndigo/view';
+import { PathRoute } from '@ndigo/router';
+
+const target = new StringViewTarget();
+await new IslandView('todo-app').render({ items: [] }, new PathRoute('/'), target);
+
+console.log(target.value); // '<todo-app data-ndigo-island …></todo-app>'
+```
+
+Non-string output throws: use a DOM or HTTP target for element-producing
+views.
+
 ### Performance
 
 Candidate aggregation is cached per (view name, language) — the `Promise.all` over delegate resolvers runs once per name, not per request. Only the media type selection reads the current request.
@@ -105,7 +123,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 
 - **View contracts** — `View`, `AbstractView`, `ProducerView` (a render produces `{ status, headers, body }`)
 - **Serializing views** — `AbstractSerializingView` family: `JSONView`, `CSVView`, `TextView`, `OctetStreamView`
-- **View targets** — `ViewTarget` abstraction for fragment rendering (DOM, HTTP response)
+- **View targets** — `ViewTarget` abstraction for fragment rendering (DOM, HTTP response, `StringViewTarget` string capture)
 - **View targeting** — `ViewTargeter` contract, ordered `ViewTargeterComposite`, `FixedViewTargeter`, `likeViewTarget`
 - **Resolution** — `ContentNegotiationManager` + strategies, `ContentNegotiationViewResolver`, path-based resolvers with per-name caching, `IslandViewResolver`/`IslandView`
 - **Island first paint** — `IslandView` accepts trusted `shadowHtml` (author/design-system markup, never user input) rendered as a Declarative Shadow DOM `<template shadowrootmode="open">`, so the first paint shows real content before any script runs

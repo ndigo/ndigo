@@ -39,6 +39,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ViewTarget` *(type)* — Destination that receives rendered view output.
 - `EventBridgeViewTarget` *(type)* — View target that forwards surface events back into the application layer.
 - `likeViewTarget` — Tests whether a value behaves like a ViewTarget.
+- `StringViewTarget` — A ViewTarget that accumulates rendered string output.
 - `ViewTargetingContext` *(type)* — Everything a ViewTargeter may inspect to choose a destination.
 - `ViewTargeter` *(type)* — Chooses the destination for one render pass.
 - `ViewTargeterComposite` — Ordered targeter chain: the first non-`null` target wins and later targeters are not consulted.

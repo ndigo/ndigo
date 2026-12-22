@@ -24,7 +24,7 @@ import { ResponseViewTargeter } from './response-view-targeter.js';
 import { HTTPServer } from './http-server.js';
 import { readIntEnv } from './read-int-env.js';
 import { NodeSocketSessionRegistry, resolveSocketRegistryOptions } from './node-socket-session-registry.js';
-import { CONVERSION_SERVICE, HTTP_SERVER, SOCKET_SESSION_REGISTRY } from './context-tokens.js';
+import { CONVERSION_SERVICE, HTTP_SERVER, LANGUAGE_RESOLVER, SOCKET_SESSION_REGISTRY } from './context-tokens.js';
 import { NodeAutoConfigurationBase } from './_node-auto-configuration-base.js';
 import { configuredPort } from './_configured-port.js';
 
@@ -76,9 +76,12 @@ export class NodeAutoConfiguration extends NodeAutoConfigurationBase {
     /**
      * Resolves the request language from the `Accept-Language` header.
      *
+     * Registered under {@link LANGUAGE_RESOLVER} so application code can
+     * reuse the same negotiation the dispatcher runs.
+     *
      * @returns The accept-header language resolver.
      */
-    @entry()
+    @entry(LANGUAGE_RESOLVER)
     languageResolver() {
         return new AcceptHeaderLanguageResolver('en-US');
     }

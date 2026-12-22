@@ -11,6 +11,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 - `MockHTTP` — A socket-free mock MVC client for testing Ndigo server-side applications.
 - `MockHTTPRequestBuilder` — Fluent builder for a single mock HTTP request.
+- `MockResult` *(type)* — A dispatched mock request with a fluent response.
 - `CookieJar` — A name→value cookie store fed by response `Set-Cookie` headers.
 - `MockRequest` *(type)* — A mock HTTP request to be dispatched through the application's pipeline.
 - `PreparedRoute` *(type)* — A route with its request context populated, ready for dispatch.
@@ -25,6 +26,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `BootNodeAppHooksOptions` *(type)* — Options for bootNodeAppWithHooks: the synchronous boot options plus the platform's `beforeStart` seam.
 - `BootNodeAppOptions` *(type)* — Options for bootNodeApp.
 - `NdigoTestApp` *(type)* — A booted application ready for MockHTTP dispatch.
+- `SocketTestClient` — A WebSocket client for integration tests: connects with headers/cookies, exposes inbound frames as an async iterator, and resolves a close promise.
+- `startNodeServer` — Starts the application's managed HTTP server on the port the context configured.
+- `SocketCloseInfo` *(type)* — What the peer sent on close.
+- `SocketTestClientInit` *(type)* — Handshake options for SocketTestClient.connect.
+- `TestServer` *(type)* — A started test server bound to an ephemeral port.
 - `bootWebApp` — Boot a browser application from configuration/controller classes, wiring the browser dispatcher and a MemoryViewTarget. Requires a DOM (jsdom).
 - `MockWebClient` — Socket-free mock MVC client for browser applications. Dispatches routes through the real `BrowserDispatcher` and captures the rendered view.
 - `BrowserTestApp` *(type)* — A browser application booted for in-process dispatch.

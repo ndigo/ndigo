@@ -193,6 +193,8 @@ describe('app generator', () => {
             lint: 'oxlint',
             start: 'tsx src/index.ts',
             inspect: 'tsx src/inspect.ts',
+            typecheck: 'pnpm typecheck:tests && tsc -p tsconfig.json --noEmit',
+            'typecheck:tests': 'tsc -p tsconfig.test.json',
             test: 'vitest run',
         });
         expect(Object.keys(manifest.dependencies)).toEqual(
@@ -220,6 +222,8 @@ describe('app generator', () => {
         expect(manifest.files).toEqual(['dist']);
         expect(manifest.scripts.dev).toBe('vite');
         expect(manifest.scripts.test).toBe('vite build && vitest run');
+        expect(manifest.scripts.typecheck).toBe('pnpm typecheck:tests && tsc -p tsconfig.json --noEmit');
+        expect(manifest.scripts['typecheck:tests']).toBe('tsc -p tsconfig.test.json');
         expect(Object.keys(manifest.dependencies)).toEqual(
             expect.arrayContaining([
                 '@ndigo/context',

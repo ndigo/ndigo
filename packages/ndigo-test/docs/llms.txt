@@ -11,6 +11,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 - `MockHTTP` — A socket-free mock MVC client for testing Ndigo server-side applications.
 - `MockHTTPRequestBuilder` — Fluent builder for a single mock HTTP request.
+- `MockResult` *(type)* — A dispatched mock request with a fluent response.
 - `CookieJar` — A name→value cookie store fed by response `Set-Cookie` headers.
 - `MockRequest` *(type)* — A mock HTTP request to be dispatched through the application's pipeline.
 - `PreparedRoute` *(type)* — A route with its request context populated, ready for dispatch.

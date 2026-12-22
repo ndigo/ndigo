@@ -7,6 +7,9 @@ import { getLogger } from '@ndigo/log';
 
 const logger = getLogger('ndigo-platform-node:node-http-server-adapter');
 
+/** Race sentinel: the session closed before the generator produced its next value. */
+const CLOSED = Symbol('socket-closed');
+
 /**
  * Reads a socket handler's `@authenticated`/`@authorized` metadata — the
  * same contract `AuthRouteGuard` enforces on HTTP requests, read through
@@ -38,8 +41,13 @@ export function socketAuthRequirements(target: { instance: object; method: strin
 }
 
 /**
- * Drain a socket handler's async generator: each yielded value is sent;
- * the loop ends when the connection closes (the inbound reader completes).
+ * Drain a socket handler's async generator: each yielded value is sent; the
+ * loop ends when the generator completes or the connection closes.
+ *
+ * A push-only handler (one that awaits its own source instead of reading
+ * `session.messages`) is stopped on disconnect too: every pull races the
+ * session's close signal, and the generator is unwound (`return()`) when it
+ * fires, so its `finally` blocks run instead of the pump pulling forever.
  *
  * @param gen - The handler's async-iterable result.
  * @param session - The session to send/poll.
@@ -48,15 +56,37 @@ export async function pumpFunction(
     gen: AsyncGenerator<unknown>,
     session: {
         messages: AsyncIterable<unknown>;
+        closed: AsyncIterable<number>;
+        isClosed: boolean;
         send(data: unknown): void;
         close(code?: number, reason?: string): void;
     }
 ): Promise<void> {
     const iterator = gen[Symbol.asyncIterator]();
+    // One close watcher, consumed once and raced against every pull. The
+    // sentinel keeps the race result discriminable from an iterator result.
+    const closed = session.closed[Symbol.asyncIterator]()
+        .next()
+        .then(() => CLOSED);
     try {
-        for await (const value of iterator) {
-            const outbound = value === undefined ? null : value;
-            session.send(outbound);
+        for (;;) {
+            const next = iterator.next();
+            // The pull can outlive the pump (a push-only handler parked on
+            // its source): never leave a later rejection unhandled.
+            next.catch(() => {});
+            // oxlint-disable-next-line no-await-in-loop -- one pull at a time: the generator's order is the contract
+            const outcome = await Promise.race([next, closed]);
+            if (typeof outcome === 'symbol') {
+                // Fire-and-forget: return() is queued behind a pending pull,
+                // so awaiting it could hang on an idle source. The generator's
+                // finally still runs at its next suspension point.
+                void iterator.return(undefined).catch(() => {});
+                return;
+            }
+            if (outcome.done) {
+                return;
+            }
+            session.send(outcome.value === undefined ? null : outcome.value);
         }
     } catch (error) {
         // A stream-time failure leaves the session with a dead consumer:

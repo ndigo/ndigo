@@ -39,8 +39,14 @@ class ChatController {
 
 The handler is an **async generator**: `session.messages` is an async
 iterable of inbound frames, and each yielded value is sent to the peer
-(strings as text frames, everything else JSON). The stream ends when the
-connection closes.
+(strings as text frames, everything else JSON). For a handler that reads
+messages the stream ends when the connection closes. A **push-only** handler
+(one that awaits its own source instead of `session.messages`) is stopped on
+disconnect too: the adapter races the session's close signal against every
+pull and unwinds the generator, so its `finally` blocks run at the next
+suspension point. A source that can stay pending forever should still be
+cancellable (race it with `session.closed`) — JavaScript cannot interrupt a
+pending `await`.
 
 Upgrade-time facts — query, headers, cookies — are bound like HTTP params
 (e.g. `queryValue`, `headerValue`, `cookieValue`), including Zod

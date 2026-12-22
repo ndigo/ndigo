@@ -41,6 +41,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `HTTPExecutionChain` — Ordered interceptor chain for one `HTTP` client: tracks which interceptor capabilities are registered (completion/error/initialization/request/response aware)…
 - `HTTP` — HTTP client with interceptor support and convenience verb helpers.
 - `ResponseError` — Error wrapper that also exposes the `Response` interface.
+- `isTransportError` — Tests whether a value is a transport failure: a ResponseError that never received an HTTP response.
 - `HeaderRecord` *(type)* — Node `IncomingMessage`-style header record (lower-cased name → value or lines).
 - `ResponseHeaderValue` *(type)* — A response header value: one string, or several lines for multi-value headers such as `Set-Cookie`.
 - `ResponseHeaders` *(type)* — Response headers keyed by header name (values are never `undefined`).

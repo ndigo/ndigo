@@ -62,10 +62,10 @@ describe('renderPrometheusText', () => {
 
         expect(rendered).toBe(
             [
-                '# TYPE api.calls.count counter',
-                '# HELP api.calls.count Inbound API calls',
-                'api.calls.count{method="GET"} 3',
-                'api.calls.count{method="POST"} 1',
+                '# TYPE api_calls_count counter',
+                '# HELP api_calls_count Inbound API calls',
+                'api_calls_count{method="GET"} 3',
+                'api_calls_count{method="POST"} 1',
                 '',
             ].join('\n')
         );
@@ -74,7 +74,7 @@ describe('renderPrometheusText', () => {
     it('renders gauge snapshots as gauge blocks and omits HELP without a description', () => {
         const rendered = renderPrometheusText([gaugeSnapshot()]);
 
-        expect(rendered).toBe(['# TYPE db.pool.size gauge', 'db.pool.size{name="write"} 5', ''].join('\n'));
+        expect(rendered).toBe(['# TYPE db_pool_size gauge', 'db_pool_size{name="write"} 5', ''].join('\n'));
     });
 
     it('projects histograms to a unit-suffixed _count counter and _sum gauge per point', () => {
@@ -82,11 +82,11 @@ describe('renderPrometheusText', () => {
 
         expect(rendered).toBe(
             [
-                '# TYPE http.server.request.duration_seconds_count counter',
-                '# HELP http.server.request.duration_seconds_count The duration of the server request.',
-                'http.server.request.duration_seconds_count{http.request.method="GET",http.response.status_code=200} 4',
-                '# TYPE http.server.request.duration_seconds_sum gauge',
-                'http.server.request.duration_seconds_sum{http.request.method="GET",http.response.status_code=200} 0.342',
+                '# TYPE http_server_request_duration_seconds_count counter',
+                '# HELP http_server_request_duration_seconds_count The duration of the server request.',
+                'http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code=200} 4',
+                '# TYPE http_server_request_duration_seconds_sum gauge',
+                'http_server_request_duration_seconds_sum{http_request_method="GET",http_response_status_code=200} 0.342',
                 '',
             ].join('\n')
         );
@@ -105,10 +105,10 @@ describe('renderPrometheusText', () => {
 
         const rendered = renderPrometheusText([snapshot]);
 
-        expect(rendered).toContain('http.server.request.duration_seconds_count{} 2');
-        expect(rendered).toContain('# TYPE http.server.request.duration_seconds_sum gauge');
+        expect(rendered).toContain('http_server_request_duration_seconds_count{} 2');
+        expect(rendered).toContain('# TYPE http_server_request_duration_seconds_sum gauge');
         expect(
-            rendered.split('\n').filter((line) => line.startsWith('http.server.request.duration_seconds_sum{'))
+            rendered.split('\n').filter((line) => line.startsWith('http_server_request_duration_seconds_sum{'))
         ).toEqual([]);
     });
 
@@ -117,9 +117,9 @@ describe('renderPrometheusText', () => {
             unitSuffixes: false,
         });
 
-        expect(rendered).toContain('# TYPE http.server.request.duration_count counter');
-        expect(rendered).toContain('# TYPE http.server.request.duration_sum gauge');
-        expect(rendered).toContain('# TYPE db.pool.size gauge');
+        expect(rendered).toContain('# TYPE http_server_request_duration_count counter');
+        expect(rendered).toContain('# TYPE http_server_request_duration_sum gauge');
+        expect(rendered).toContain('# TYPE db_pool_size gauge');
     });
 
     it('applies a unit suffix once when the declared name already ends with it', () => {
@@ -138,7 +138,7 @@ describe('renderPrometheusText', () => {
 
         const rendered = renderPrometheusText([snapshot]);
 
-        expect(rendered).toContain('# TYPE http.server.request.duration_seconds_count counter');
+        expect(rendered).toContain('# TYPE http_server_request_duration_seconds_count counter');
         expect(rendered).not.toContain('_seconds_seconds');
     });
 
@@ -158,7 +158,7 @@ describe('renderPrometheusText', () => {
 
     it('sorts attributes and escapes grammar-sensitive values', () => {
         const snapshot: MetricSnapshot = {
-            name: 'x.count',
+            name: 'x_count',
             description: 'n',
             unit: '',
             type: 'sum',
@@ -172,25 +172,25 @@ describe('renderPrometheusText', () => {
 
         const rendered = renderPrometheusText([snapshot]);
 
-        expect(rendered).toContain('x.count{a="va\\"l\\\\ue\\nx",flag=true,z="last"} 1');
+        expect(rendered).toContain('x_count{a="va\\"l\\\\ue\\nx",flag=true,z="last"} 1');
     });
 
     it('sanitizes names invalid in the exposition grammar', () => {
-        expect(sanitizePrometheusName('my-metric.count')).toBe('my_metric.count');
+        expect(sanitizePrometheusName('my-metric.count')).toBe('my_metric_count');
         expect(sanitizePrometheusName('9lives')).toBe('_9lives');
-        expect(sanitizePrometheusName('ok.name')).toBe('ok.name');
+        expect(sanitizePrometheusName('ok.name')).toBe('ok_name');
     });
 
     it('keeps the first snapshot when two names sanitize identically (REV-004)', () => {
-        // Dots are valid exposition-name characters; a *hyphen* is not —
-        // `api.calls-failed` sanitizes onto `api.calls_failed`.
+        // Neither dots nor hyphens are exposition-name characters: both
+        // `api.calls-failed` and `api_calls_failed` sanitize onto `api_calls_failed`.
         const rendered = renderPrometheusText([
             { ...counterSnapshot(), name: 'api.calls-failed' },
-            { ...counterSnapshot(), name: 'api.calls_failed' }, // same observed name after sanitization
+            { ...counterSnapshot(), name: 'api_calls_failed' }, // same observed name after sanitization
         ]);
 
-        expect(rendered).toContain('# TYPE api.calls_failed counter');
-        expect(rendered).toContain('api.calls_failed{method="GET"} 3');
+        expect(rendered).toContain('# TYPE api_calls_failed counter');
+        expect(rendered).toContain('api_calls_failed{method="GET"} 3');
         expect(rendered.split('# TYPE ').length - 1).toBe(1); // one block, not two
     });
 
@@ -200,7 +200,7 @@ describe('renderPrometheusText', () => {
             { ...histogramSnapshot(), name: 'req.duration_s' }, // collides on the _count/_sum pair
         ]);
 
-        expect(rendered).toContain('# TYPE req.duration_s_seconds_count counter');
+        expect(rendered).toContain('# TYPE req_duration_s_seconds_count counter');
         expect(rendered.split('# TYPE ').length - 1).toBe(2); // count + sum of the first snapshot only
     });
 });

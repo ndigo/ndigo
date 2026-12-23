@@ -126,33 +126,37 @@ const params = QueryString.parse('a=1&a=2&b=3'); // { a: ['1','2'], b: '3' }
 
 ## 6. Errors: `ResponseError`
 
-A failed call throws `ResponseError`, which is both an `Error` and a
-`Response` — `status`, `headers`, and the body readers (`json()`, `text()`)
-are always available. Two very different failures share the type:
+Failures **resolve**, they do not throw: `request()` and the verb helpers
+return a `Response` that may be a `ResponseError` value (both an `Error` and a
+`Response`). Only an interceptor whose `postError` hook throws can make the
+call reject. Check the result:
 
-- **The server answered** with a non-2xx status: `error.status` is the real
-  status, and `error.transport` is `false`.
+- **The server answered** with a non-2xx status: either a plain `Response`
+  (`!response.ok`), or — when the error interceptors are installed
+  (`NotOKHTTPInterceptor`, `ResponseClassHTTPInterceptor`,
+  `ErrorNormalizationHTTPInterceptor`) — a `ResponseError` whose `status` is
+  real and `transport` is `false`.
 - **No response at all** (dead host, refused connection, DNS failure):
-  `error.transport` is `true`. `error.status` is a placeholder `418` /
+  `ResponseError` with `transport === true`. `status` is a placeholder `418` /
   `I'm a teapot` and must not be classified as a server answer. The
-  underlying failure is on `error.cause`.
+  underlying failure is on `cause`.
 
 ```ts
 import { isTransportError, ResponseError } from '@ndigo/http';
 
-try {
-    await client.get('/health');
-} catch (error) {
-    if (isTransportError(error)) {
-        // unreachable: report 'unavailable', not 'degraded'
-    } else if (error instanceof ResponseError) {
-        // the server answered: error.status is real
-    }
+const response = await client.get('/health');
+if (isTransportError(response)) {
+    // unreachable: report 'unavailable', not 'degraded'
+} else if (response instanceof ResponseError) {
+    // the server answered: response.status is real
+} else if (!response.ok) {
+    // a plain non-2xx response (no error interceptor installed)
 }
 ```
 
 `isTransportError(value)` narrows to the transport case without reading the
-placeholder status.
+placeholder status. Layers that wrap the client (a service client) may reject
+instead of resolving.
 
 ## See also
 

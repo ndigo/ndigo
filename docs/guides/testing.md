@@ -49,10 +49,12 @@ describe('Todo API', () => {
 entries (`app.context.getValue(...)`), or pass `@configuration` classes that
 register them.
 
-`bootNodeApp(sources, { processors })` registers entry processors before
-refresh, the test-side equivalent of `ApplicationBuilder.processors(...)`. That
-is how a suite wires `@ndigo/advice` rules, since a declared annotation on an
-unadvised instance is inert.
+`bootNodeApp(sources, { processors, properties })` covers both test seams.
+`processors` registers entry processors before refresh, the test-side equivalent
+of `ApplicationBuilder.processors(...)` — that is how a suite wires
+`@ndigo/advice` rules, since a declared annotation on an unadvised instance is
+inert. `properties` adds dotted or nested keys to the environment before
+refresh, the seam for "this test turns the flag on" (or pins a port):
 
 `bootNodeApp` is synchronous and skips the platform's `beforeStart` hook. When
 a suite needs the production boot steps in one call, `bootNodeAppWithHooks`
@@ -76,6 +78,7 @@ import { CachedMethodInterceptor, cachedSpec } from '@ndigo/cache';
 
 const app = bootNodeApp([TodoConfiguration], {
     processors: [interception([{ when: hasAnnotation(cachedSpec), use: new CachedMethodInterceptor() }])],
+    properties: { 'feature.checkout': true, server: { port: 0 } },
 });
 ```
 

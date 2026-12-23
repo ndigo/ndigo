@@ -2,7 +2,7 @@
  * Runtime proxy generator for declarative service clients.
  */
 import { SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
-import { HTTP, HTTPInit, HTTP_CLIENT } from '@ndigo/http';
+import { HTTP, HTTPInit, HTTP_CLIENT, ResponseError } from '@ndigo/http';
 import {
     getServiceCalls,
     getServiceConfig,
@@ -13,6 +13,7 @@ import {
 import { IllegalStateError } from '@ndigo/core';
 import { ServerSentEventParser } from './server-sent-events';
 import { ServerSentEvent } from '@ndigo/core';
+import { ServiceClientError } from './service-client-error';
 
 /** Header carrying the service name for correlation/tracing. */
 export const SERVICE_NAME_HEADER = 'X-Ndigo-Service';
@@ -276,6 +277,22 @@ export function serviceClient<T extends abstract new (...args: never) => object>
                 };
 
                 return resolvedHttp.request(url, init).then(async (response): Promise<unknown> => {
+                    // Transport failures resolve as a ResponseError *value* (the
+                    // HTTP client never throws them): classify before the body
+                    // read, or a dead upstream reads as a schema failure.
+                    if (response instanceof ResponseError && response.transport) {
+                        throw new ServiceClientError(config.name, 'transport', `is unreachable: ${response.message}`, {
+                            cause: response.cause ?? response,
+                        });
+                    }
+                    if (!response.ok) {
+                        throw new ServiceClientError(
+                            config.name,
+                            'status',
+                            `answered ${response.status} ${response.statusText}`,
+                            { status: response.status }
+                        );
+                    }
                     if (call.responseSchema) {
                         const data: unknown = await response.json().catch(() => undefined);
                         const result = call.responseSchema.safeParse(data);
@@ -283,8 +300,13 @@ export function serviceClient<T extends abstract new (...args: never) => object>
                             const message = result.error?.issues
                                 ?.map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`)
                                 .join(', ');
-                            throw new IllegalStateError(
-                                `Service '${config.name}' response validation failed: ${message}`
+                            throw new ServiceClientError(
+                                config.name,
+                                'schema',
+                                `response validation failed: ${message}`,
+                                {
+                                    cause: result.error,
+                                }
                             );
                         }
                         return result.data;

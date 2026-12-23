@@ -53,7 +53,7 @@
     "packages/ndigo-cli/assets/agent/guides/performance-and-scaling.md": "548cbaa71767558b74f95a691090106fd8924de439cea17c89e3245b65952ccf",
     "packages/ndigo-cli/assets/agent/guides/persistence-and-shared-stores.md": "6adc986f0d47f47a67488d8f14d262cc8161c467ff44dbeab29bc645bc095ea6",
     "packages/ndigo-cli/assets/agent/guides/quality-guardrails.md": "7e2ec7547e8a05047a5bd062d1e8467d0b107477ebe0981679778008fe756e84",
-    "packages/ndigo-cli/assets/agent/guides/rate-limiting.md": "f3fcd47433c865a076c7e2df2a71e6d1d78e1d80341e2cfc0bb3ab84cbb6c624",
+    "packages/ndigo-cli/assets/agent/guides/rate-limiting.md": "5cb2f617bcc57bf14cdcc5efe0e0f357c90debd82e6876a7c6598f393aaf78ec",
     "packages/ndigo-cli/assets/agent/guides/request-validation.md": "a11ada92a43e086242074e8035759c6db08c611cdba7b1a35993bb7a91353d13",
     "packages/ndigo-cli/assets/agent/guides/routing-and-route-conditions.md": "5cea8c3f9a8bb4b8c9b12dbd10f2845e2aaa39c0ea3d4443f72be5de3ca24afc",
     "packages/ndigo-cli/assets/agent/guides/scheduling.md": "fdd1cfcc77094fc87c2efcf20f85615ae5c35674149a482f9e93fa14096694a5",

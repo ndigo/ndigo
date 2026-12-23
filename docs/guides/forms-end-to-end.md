@@ -102,6 +102,35 @@ blank `errors` object means a fresh form. The same model serves create and edit
 - **Do not throw for user input.** A validation failure is a re-render, not a
   500; only infrastructure failures use the error chain ([Errors & Problem Details](errors-and-problem-details.md)).
 
+### Reading the form safely
+
+- **Absent values are `null`, not `undefined`.** The named-value extractors
+  (`cookieValue`, `queryValue`, `pathVariable`, `headerValue`, …) default
+  `defaultValue` to `null`. A `=== undefined` guard silently skips; check
+  `== null`, pass `{ defaultValue: '' }`, or `{ required: true }` to reject
+  the request instead.
+- **Form-only fields trip strict schemas.** The browser sends `csrf_token` (and
+  maybe a submit button's name), so a `.strict()` schema rejects the raw body;
+  it also sees strings where the API type wants arrays or numbers
+  (`tags: 'a,b'`). Build the candidate explicitly:
+
+    ```ts
+    const candidate = {
+        title: String(body.title ?? ''),
+        tags: String(body.tags ?? '')
+            .split(',')
+            .filter(Boolean),
+    };
+    const parsed = createIncidentSchema.safeParse(candidate); // csrf_token never reaches it
+    ```
+
+- **The CSRF cookie is `Secure` by default.** Browsers treat
+  `http://localhost` as trustworthy and accept it there, so the default works
+  for local dev; any other plain-HTTP origin drops the cookie and the token
+  check fails closed. For those, pass
+  `cookieOptions: 'SameSite=Lax; Path=/'` with an unprefixed `cookieName`.
+  (The localhost behavior is browser-defined, not covered by a test here.)
+
 ## 4. The browser flow
 
 A browser app posts JSON (or FACE `FormData`) to the API and maps the error

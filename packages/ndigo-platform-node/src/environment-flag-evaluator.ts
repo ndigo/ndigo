@@ -73,6 +73,17 @@ export class EnvironmentFlagEvaluator extends AsApplicationContextAware(Null) im
     }
 
     /**
+     * Evaluates a boolean flag (the common case): the result widens to
+     * `boolean`, so a literal default does not poison comparisons.
+     *
+     * @param flag - The flag key.
+     * @param defaultValue - The value returned when the flag is absent or fails.
+     * @param ctx - Optional evaluation context.
+     * @returns The boolean evaluation.
+     */
+    evaluate(flag: string, defaultValue?: boolean, ctx?: FlagEvaluationContext): Promise<FlagEvaluation<boolean>>;
+
+    /**
      * Evaluates `flag` against the current environment state. Never
      * throws: an absent provider environment or a failing read resolves
      * as `ERROR`/`DEFAULT` with the supplied default.
@@ -82,6 +93,12 @@ export class EnvironmentFlagEvaluator extends AsApplicationContextAware(Null) im
      * @param ctx - Optional evaluation context.
      * @returns The evaluation result.
      */
+    evaluate<T extends FlagValue>(
+        flag: string,
+        defaultValue: T,
+        ctx?: FlagEvaluationContext
+    ): Promise<FlagEvaluation<T>>;
+
     async evaluate<T extends FlagValue>(
         flag: string,
         defaultValue: T,

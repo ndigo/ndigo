@@ -4,7 +4,7 @@
  * TYPE_MISMATCH/PARSE_ERROR + default, never-throw on a throwing reader,
  * namespace resolution, and default-value typing.
  */
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, expectTypeOf } from 'vitest';
 import { PropertyFlagProvider, stableBucket } from '../src/property-flag-provider';
 
 const reader = (values: Record<string, unknown>) => ({
@@ -30,6 +30,30 @@ describe('PropertyFlagProvider', () => {
         });
         expect(namespaced.keyFor('pay')).toBe('app.flags.pay');
         expect((await namespaced.evaluate('pay', false)).value).toBe(true);
+    });
+
+    test('kebab-case flag keys resolve through the quoted keypath escape', async () => {
+        // The keypath grammar rejects '-', so a real environment only answers
+        // the quoted form; the provider retries with it.
+        const seen: string[] = [];
+        const provider = new PropertyFlagProvider({
+            getProperty: (key) => {
+                seen.push(key);
+                return key === 'feature["incident-digest"]' ? true : undefined;
+            },
+        });
+
+        expect((await provider.evaluate('incident-digest', false)).value).toBe(true);
+        expect(seen).toContain('feature.incident-digest');
+        expect(seen).toContain('feature["incident-digest"]');
+    });
+
+    test('a boolean default widens, so the result compares with true', async () => {
+        const provider = new PropertyFlagProvider(reader({ 'feature.pay': true }));
+        const evaluation = await provider.evaluate('pay', false);
+
+        expectTypeOf(evaluation.value).toEqualTypeOf<boolean>();
+        expect(evaluation.value === true).toBe(true);
     });
 
     test('invalid namespaces fail loud at construction', () => {

@@ -140,6 +140,31 @@ export interface FlagEvaluator {
      * @param ctx - Optional targeting context.
      * @returns The evaluation; never rejects.
      */
+    /**
+     * Evaluates a boolean flag (the common case).
+     *
+     * Boolean defaults widen to `boolean` instead of a literal, so
+     * `(await evaluate('flag', false)).value === true` typechecks without an
+     * explicit type argument.
+     *
+     * @param flag - The flag key (see {@link validateFlagKey} grammar).
+     * @param defaultValue - The value returned when the flag is missing,
+     *   disabled, or the provider errors.
+     * @param ctx - Optional targeting context.
+     * @returns The boolean evaluation; never rejects.
+     */
+    evaluate(flag: string, defaultValue?: boolean, ctx?: FlagEvaluationContext): Promise<FlagEvaluation<boolean>>;
+
+    /**
+     * Evaluates `flag` to the type of `defaultValue`.
+     *
+     * @param flag - The flag key (see {@link validateFlagKey} grammar).
+     * @param defaultValue - The value returned when the flag is missing,
+     *   disabled, or the provider errors — the type parameter for the
+     *   evaluation.
+     * @param ctx - Optional targeting context.
+     * @returns The evaluation; never rejects.
+     */
     evaluate<T extends FlagValue>(
         flag: string,
         defaultValue: T,

@@ -101,7 +101,7 @@ console.log((await limiter.consume('client-1', policy)).allowed); // false
 ## 5. Pitfalls
 
 - **Per-process by default.** Two app instances each allow the full limit; use the Redis driver when the budget must be shared.
-- **The key is the client address.** Behind a proxy, configure `trustedProxies` or every request shares the proxy's address ([Deployment & Production Readiness](deployment-and-production-readiness.md)).
+- **The budget key is route + client.** The interceptor keys each budget by the matched mapping pattern (or path) and the client address, so two routes never share one budget, and a parameterized route (`/orders/:id`) shares one across its ids. Behind a proxy, configure `trustedProxies` or every request shares the proxy's address ([Deployment & Production Readiness](deployment-and-production-readiness.md)).
 - **Limits are not identity.** A rate limit slows an attacker; session validation and `@authorized` stop them.
 - **Retry-After is milliseconds-derived.** The header is the seconds until the window resets, rounded for HTTP.
 

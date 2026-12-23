@@ -267,6 +267,23 @@ pipeline, or nowhere. Components receive a logger through `LoggerAware` /
 `AsLoggerAware` (injected by `ApplicationContextAwareProcessor`) or via
 `applicationContext.getLogger(name)`.
 
+## Argument-derived attributes
+
+`@counted` attributes may be a function of the call instead of a static map,
+and `@traced` accepts the same shape for span attributes:
+
+```ts
+class IncidentService {
+    @counted({ name: 'incident.writes', attributes: ({ args }) => ({ 'incident.kind': String(args[0]) }) })
+    @traced({ name: 'incident.write', attributes: ({ args }) => ({ 'incident.kind': String(args[0]) }) })
+    write(kind: string): Promise<void> {}
+}
+```
+
+The `@counted` counter records **invocations**, not successes: it increments
+before the method runs, so a failed call still counts (and `args` is what the
+caller passed). Use the span's error status for failure attribution.
+
 ## Package surfaces
 
 - `@ndigo/log` — loggers, severity mappings (dependency-light leaf)

@@ -22,7 +22,7 @@ When a request is slow or failing in production, you need to see where it went a
 
 Configure once **at boot** — the OpenTelemetry API registers global
 providers once per process, so the first call wins and later calls are
-ignored with a loud warning (``):
+ignored with a loud error log:
 
 ```ts
 import { configureTelemetry, HTTPServerInstrumentation } from '@ndigo/telemetry-node';
@@ -209,6 +209,25 @@ leaf package that must not depend on `@ndigo/context`); prefer the injected
 API in application components so logging follows the context's configuration
 and can be overridden in tests.
 
+## Naming your own attributes
+
+Framework-instrumented spans use OpenTelemetry semantic-convention names
+(`http.request.method`, `gen_ai.tool.name`) and Ndigo's `ndigo.*` namespace.
+Application-owned spans should namespace their attributes with the app or
+domain name, and leave semconv names to framework spans:
+
+```ts
+@traced({
+    name: 'incident.write',
+    attributes: ({ args }) => ({ 'incident.id': String(args[0]), 'incident.kind': String(args[1]) }),
+})
+```
+
+- Use dotted lowercase keys (`relay.incident.id`, `relay.copilot.model_calls`).
+- Never redefine a semconv key with application meaning.
+- Keep high-cardinality values (ids, emails) on spans, not on metric
+  attributes — a metric's label set is a series budget.
+
 ## 5. Browser
 
 `configureBrowserTelemetry` (from `@ndigo/telemetry-web`) is the browser
@@ -309,11 +328,15 @@ caller passed). Use the span's error status for failure attribution.
 
 ## Package surfaces
 
-- `@ndigo/log` — loggers, severity mappings (dependency-light leaf)
-- `@ndigo/telemetry` — `currentTraceContext`, metrics, tracing decorators,
-  framework instrumentations; re-exports the logging surface from `@ndigo/log`
-- `@ndigo/telemetry-node` — `configureTelemetry`, node instrumentations
-- `@ndigo/telemetry-web` — `configureBrowserTelemetry`
+| Package                 | Surface                                                                                                                                                                                                                                                                                                                                                                                  |
+| :---------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ndigo/log`            | loggers, severity mappings (dependency-light leaf)                                                                                                                                                                                                                                                                                                                                       |
+| `@ndigo/telemetry`      | `currentTraceContext`, metrics, `@traced`/`@counted`, and the framework instrumentations: `ContextInstrumentation`, `DispatcherInstrumentation`, `HTTPClientInstrumentation`, `CacheInstrumentation`, `LocksInstrumentation`, `RateLimitInstrumentation`, `ResilienceInstrumentation`, `StompInstrumentation`, `HostInstrumentation`; re-exports the logging surface from `@ndigo/log`   |
+| `@ndigo/telemetry-node` | `configureTelemetry` and the Node platform instrumentations: `HTTPServerInstrumentation`, `WebSocketServerInstrumentation`, `BootInstrumentation`, `ClusterInstrumentation`, `DrizzleInstrumentation`, `RedisInstrumentation`, `AuthServerInstrumentation`, `ServerSentEventViewInstrumentation`, `HTTPResponseViewTargetInstrumentation` (plus a re-export of `ContextInstrumentation`) |
+| `@ndigo/telemetry-web`  | `configureBrowserTelemetry`, `RouterInstrumentation`, `AuthClientInstrumentation`, `WebSocketClientInstrumentation`                                                                                                                                                                                                                                                                      |
+
+Import each instrumentation from the package in its row: `DispatcherInstrumentation`
+is a `@ndigo/telemetry` export, not a `@ndigo/telemetry-node` one.
 
 ## See also
 

@@ -12,8 +12,10 @@ import { RateLimitRouteHandlerInterceptor, RATE_LIMIT_KEY, rateLimit } from '../
 import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE, type NodeRequest } from '../src/node-request';
 
 /** A route whose request carries `remoteAddress` (the key source). */
-function routeFrom(address?: string): Route {
+function routeFrom(address?: string, path = '/', pattern?: string): Route {
     return {
+        path,
+        ...(pattern === undefined ? {} : { pattern }),
         attributes: {
             [NODE_REQUEST_ATTRIBUTE]: { remoteAddress: address } as NodeRequest,
         },
@@ -92,6 +94,30 @@ describe('@rateLimit decorator + RateLimitRouteHandlerInterceptor', () => {
         expect((await interceptor.preHandle(routeFrom('10.0.0.1'), handler)) as { statusCode: number }).toMatchObject({
             statusCode: 429,
         });
+    });
+
+    test('two routes with equal windows have independent budgets', async () => {
+        const interceptor = new RateLimitRouteHandlerInterceptor(new FixedWindowRateLimiter());
+        const handler = limitedHandler('login', { limit: 1, windowMs: 60_000 });
+
+        expect(await interceptor.preHandle(routeFrom('10.0.0.1', '/status'), handler)).toBe(true);
+        // The same client on another route is not blocked by /status's budget.
+        expect(await interceptor.preHandle(routeFrom('10.0.0.1', '/auth/login'), handler)).toBe(true);
+        expect(
+            (await interceptor.preHandle(routeFrom('10.0.0.1', '/status'), handler)) as { statusCode: number }
+        ).toMatchObject({ statusCode: 429 });
+    });
+
+    test('the matched pattern, not the concrete path, identifies the budget', async () => {
+        const interceptor = new RateLimitRouteHandlerInterceptor(new FixedWindowRateLimiter());
+        const handler = limitedHandler('login', { limit: 1, windowMs: 60_000 });
+
+        expect(await interceptor.preHandle(routeFrom('10.0.0.1', '/orders/1', '/orders/:id'), handler)).toBe(true);
+        expect(
+            (await interceptor.preHandle(routeFrom('10.0.0.1', '/orders/2', '/orders/:id'), handler)) as {
+                statusCode: number;
+            }
+        ).toMatchObject({ statusCode: 429 });
     });
 
     test('method policy overrides a class-wide policy', async () => {

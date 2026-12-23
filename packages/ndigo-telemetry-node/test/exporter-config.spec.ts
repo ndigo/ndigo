@@ -22,6 +22,12 @@ describe('resolveExporter', () => {
         expect(resolveExporter('none', 'metric')).toEqual({ kind: 'none' });
     });
 
+    test("'memory' captures the signal in memory", () => {
+        expect(resolveExporter('memory', 'trace')).toEqual({ kind: 'memory' });
+        expect(resolveExporter('memory', 'metric')).toEqual({ kind: 'memory' });
+        expect(resolveExporter('memory', 'log')).toEqual({ kind: 'memory' });
+    });
+
     test("'prometheus' selects the pull reader for the metric signal", () => {
         expect(resolveExporter('prometheus', 'metric')).toEqual({ kind: 'prometheus' });
     });

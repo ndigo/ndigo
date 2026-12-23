@@ -4,6 +4,7 @@
  */
 import { SeverityNumber } from '@opentelemetry/api-logs';
 import { NodeSDK } from '@opentelemetry/sdk-node';
+import { ExportResultCode, type ExportResult } from '@opentelemetry/core';
 import {
     AlwaysOffSampler,
     AlwaysOnSampler,
@@ -12,12 +13,22 @@ import {
     SimpleSpanProcessor,
     TraceIdRatioBasedSampler,
 } from '@opentelemetry/sdk-trace-base';
-import type { Sampler, SpanProcessor } from '@opentelemetry/sdk-trace-base';
+import type { ReadableSpan, Sampler, SpanExporter, SpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http';
-import { ConsoleMetricExporter, MetricReader, PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
-import { BatchLogRecordProcessor, ConsoleLogRecordExporter, SimpleLogRecordProcessor } from '@opentelemetry/sdk-logs';
+import {
+    ConsoleMetricExporter,
+    MetricReader,
+    PeriodicExportingMetricReader,
+    type ResourceMetrics,
+} from '@opentelemetry/sdk-metrics';
+import {
+    BatchLogRecordProcessor,
+    ConsoleLogRecordExporter,
+    InMemoryLogRecordExporter,
+    SimpleLogRecordProcessor,
+} from '@opentelemetry/sdk-logs';
 import { Instrumentation } from '@opentelemetry/instrumentation';
 import { LoggerFactory, registerMetricSnapshotProvider } from '@ndigo/telemetry';
 import { SeverityFilterLogRecordProcessor } from './severity-filter-log-record-processor';
@@ -64,7 +75,8 @@ export type ExporterSpec =
     | { url?: string; headers?: Record<string, string>; console?: true }
     | 'console'
     | 'none'
-    | 'prometheus';
+    | 'prometheus'
+    | 'memory';
 
 /**
  * Node telemetry configuration: the exporter chosen per signal (traces,
@@ -106,7 +118,8 @@ export type ResolvedExporter =
     | { kind: 'console' }
     | { kind: 'none' }
     | { kind: 'otlp'; url?: string; headers?: Record<string, string> }
-    | { kind: 'prometheus' };
+    | { kind: 'prometheus' }
+    | { kind: 'memory' };
 
 /**
  * Resolves a per-signal exporter spec. Pure — no providers
@@ -130,6 +143,9 @@ export function resolveExporter(spec: ExporterSpec | undefined, signal: 'trace' 
     }
     if (spec === 'none') {
         return { kind: 'none' };
+    }
+    if (spec === 'memory') {
+        return { kind: 'memory' };
     }
     if (spec === 'prometheus') {
         if (signal !== 'metric') {
@@ -156,9 +172,11 @@ function logRecordProcessorFor(
     const base =
         resolved.kind === 'console'
             ? new SimpleLogRecordProcessor({ exporter: new ConsoleLogRecordExporter() })
-            : new BatchLogRecordProcessor({
-                  exporter: new OTLPLogExporter({ url: resolved.url, headers: resolved.headers }),
-              });
+            : resolved.kind === 'memory'
+              ? new SimpleLogRecordProcessor({ exporter: testLogExporter })
+              : new BatchLogRecordProcessor({
+                    exporter: new OTLPLogExporter({ url: resolved.url, headers: resolved.headers }),
+                });
 
     return minimumSeverity === undefined ? base : new SeverityFilterLogRecordProcessor(base, minimumSeverity);
 }
@@ -182,7 +200,112 @@ function resolveSampler(spec: SamplerSpec | undefined): Sampler {
     return spec;
 }
 
+/**
+ * Span exporter that keeps finished spans in memory (the SDK no longer ships
+ * one). Read them with {@link TelemetryTestExports}.
+ */
+class InMemorySpanExporter implements SpanExporter {
+    readonly #spans: ReadableSpan[] = [];
+
+    export(spans: ReadableSpan[], resultCallback: (result: ExportResult) => void): void {
+        this.#spans.push(...spans);
+        resultCallback({ code: ExportResultCode.SUCCESS });
+    }
+
+    getFinishedSpans(): ReadableSpan[] {
+        return [...this.#spans];
+    }
+
+    reset(): void {
+        this.#spans.length = 0;
+    }
+
+    async shutdown(): Promise<void> {
+        // Nothing to release.
+    }
+
+    async forceFlush(): Promise<void> {
+        // In-memory delivery is immediate.
+    }
+}
+
+/**
+ * Metric reader that collects the SDK's metrics on demand. Call `read()` for
+ * the current `ResourceMetrics` (no periodic push, no exporter).
+ */
+class InMemoryMetricReader extends MetricReader {
+    protected async onShutdown(): Promise<void> {
+        // Nothing to release.
+    }
+
+    protected async onForceFlush(): Promise<void> {
+        // Collection is on demand (`read`).
+    }
+
+    /**
+     * Collects the current metrics.
+     *
+     * @returns The SDK's aggregated resource metrics.
+     */
+    async read(): Promise<ResourceMetrics> {
+        const { resourceMetrics } = await this.collect();
+        return resourceMetrics;
+    }
+}
+
+/**
+ * The in-memory captures of a `'memory'` exporter configuration, returned by
+ * {@link configureTelemetryForTests} (or {@link getTelemetryTestExports}).
+ *
+ * @example
+ * ```ts
+ * const telemetry = await configureTelemetryForTests();
+ * // ... drive the app ...
+ * console.log(telemetry.spanExporter.getFinishedSpans().length);
+ * ```
+ */
+export interface TelemetryTestExports {
+    /** Finished spans, in export order. */
+    readonly spanExporter: InMemorySpanExporter;
+    /** On-demand metric collection. */
+    readonly metricReader: InMemoryMetricReader;
+    /** Exported log records. */
+    readonly logExporter: InMemoryLogRecordExporter;
+    /**
+     * Flushes the batched signals (spans, logs) and shuts the SDK down.
+     * Read metrics with `metricReader.read()` before flushing.
+     */
+    flush(): Promise<void>;
+}
+
+const testSpanExporter = new InMemorySpanExporter();
+let testMetricReader = new InMemoryMetricReader();
+const testLogExporter = new InMemoryLogRecordExporter();
+
+/**
+ * The in-memory captures, when the current configuration uses the `'memory'`
+ * exporter. Global by necessity: the OTel providers it captures are
+ * process-global too.
+ *
+ * @returns The captures, or `null` when no memory exporter is configured.
+ */
+export function getTelemetryTestExports(): TelemetryTestExports | null {
+    return configuredWithMemory
+        ? {
+              spanExporter: testSpanExporter,
+              metricReader: testMetricReader,
+              logExporter: testLogExporter,
+              flush: async () => {
+                  await activeSdk?.shutdown();
+              },
+          }
+        : null;
+}
+
 let configured = false;
+let configuredWithMemory = false;
+/** The started SDK, for the reset seam. */
+let activeSdk: NodeSDK | null = null;
 
 /**
  * Configures the global OpenTelemetry providers for one process.
@@ -220,6 +343,7 @@ export function configureTelemetry(config: TelemetryConfig) {
         return;
     }
     configured = true;
+    configuredWithMemory = trace.kind === 'memory' || metric.kind === 'memory' || log.kind === 'memory';
 
     // Traces: console/none pass explicit span processors (none = empty list,
     // so the SDK registers nothing); otlp goes through NodeSDK's own
@@ -240,6 +364,10 @@ export function configureTelemetry(config: TelemetryConfig) {
     if (metric.kind === 'prometheus') {
         prometheusReader = new PrometheusMetricReader();
         metricReaders = [prometheusReader];
+    } else if (metric.kind === 'memory') {
+        // A reader binds to one MeterProvider, so every configuration gets a fresh one.
+        testMetricReader = new InMemoryMetricReader();
+        metricReaders = [testMetricReader];
     } else if (metric.kind !== 'none') {
         metricReaders = [
             new PeriodicExportingMetricReader({
@@ -263,7 +391,10 @@ export function configureTelemetry(config: TelemetryConfig) {
         sampler,
         ...(trace.kind === 'otlp'
             ? { traceExporter: new OTLPTraceExporter({ url: trace.url, headers: trace.headers }) }
-            : { spanProcessors: traceSpanProcessors as SpanProcessor[] }),
+            : trace.kind === 'memory'
+              ? // The SDK's normal exporter path (batch processor): flush before reading.
+                { traceExporter: testSpanExporter }
+              : { spanProcessors: traceSpanProcessors as SpanProcessor[] }),
         // OTel SDK 2.x: plural option — the singular `metricReader` is
         // deprecated in favor of `metricReaders` (Otel 2.x sweep, 2026-09-15).
         metricReaders,
@@ -272,6 +403,7 @@ export function configureTelemetry(config: TelemetryConfig) {
     });
 
     sdk.start();
+    activeSdk = sdk;
 
     // The pull reader joins the process's metric snapshot stack — the newest
     // registration outranks earlier ones, and `@ndigo/management`'s
@@ -291,4 +423,63 @@ export function configureTelemetry(config: TelemetryConfig) {
     }
 
     return sdk;
+}
+
+/**
+ * Tears down the SDK started by this module and clears the once-per-process
+ * latch so a suite can configure telemetry again.
+ *
+ * OTel providers are process-global: use this only in a suite that owns its
+ * process (Vitest isolates by file by default), not in shared runtime code.
+ * The SDK shutdown unregisters what it can; a provider another subsystem
+ * already captured keeps working.
+ */
+export async function resetTelemetryForTests(): Promise<void> {
+    const sdk = activeSdk;
+    activeSdk = null;
+    configured = false;
+    configuredWithMemory = false;
+    testSpanExporter.reset();
+    testLogExporter.reset();
+    if (sdk !== null) {
+        await sdk.shutdown();
+    }
+}
+
+/**
+ * Configures telemetry with in-memory captures for a test suite: spans,
+ * metrics, and log records are kept in memory instead of exported.
+ *
+ * Resets any previous configuration first (see
+ * {@link resetTelemetryForTests}). Any other `TelemetryConfig` field
+ * (sampler, instrumentations) can be passed to override the memory defaults.
+ *
+ * @param config - Optional overrides for the memory defaults.
+ * @returns The in-memory captures.
+ *
+ * @example
+ * ```ts
+ * const telemetry = await configureTelemetryForTests({ instrumentations: [new BootInstrumentation()] });
+ * // ... drive the app ...
+ * telemetry.spanExporter.getFinishedSpans();
+ * await telemetry.metricReader.read();
+ * await resetTelemetryForTests();
+ * ```
+ */
+export async function configureTelemetryForTests(config: TelemetryConfig = {}): Promise<TelemetryTestExports> {
+    await resetTelemetryForTests();
+    configureTelemetry({
+        traceExporter: 'memory',
+        metricExporter: 'memory',
+        logExporter: 'memory',
+        ...config,
+    });
+    return {
+        spanExporter: testSpanExporter,
+        metricReader: testMetricReader,
+        logExporter: testLogExporter,
+        flush: async () => {
+            await activeSdk?.shutdown();
+        },
+    };
 }

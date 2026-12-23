@@ -7,8 +7,10 @@
  *   gauge per point (the exposition format has no histogram type; count+sum
  *   is the stable projection Grafana/alerting consume — mean = sum / count);
  * - OTel instrument names are emitted via {@link sanitizePrometheusName}
- *   (invalid characters become `_` — the exposition grammar is
- *   `[a-zA-Z_:][a-zA-Z0-9_:.]*`);
+ *   and attribute keys via {@link sanitizePrometheusLabelName} (invalid
+ *   characters become `_` — the exposition grammar is
+ *   `[a-zA-Z_:][a-zA-Z0-9_:]*` for metric names and
+ *   `[a-zA-Z_][a-zA-Z0-9_]*` for label names, neither of which allows dots);
  * - exposition names carry the unit suffix Prometheus conventions derive
  *   from the snapshot unit (`s` → `_seconds`, `By` → `_bytes`; see
  *   {@link prometheusUnitSuffix}) unless {@link PrometheusTextOptions.unitSuffixes}
@@ -27,24 +29,43 @@
 import type { AttributeValue } from '@opentelemetry/api';
 import { MetricSnapshot } from './metric-snapshot';
 
-const invalidNameCharacter = /[^a-zA-Z0-9_:.]/g;
+const invalidMetricNameCharacter = /[^a-zA-Z0-9_:]/g;
+const invalidLabelNameCharacter = /[^a-zA-Z0-9_]/g;
 
 /**
- * Sanitizes an OTel instrument name to the Prometheus name grammar
- * `[a-zA-Z_:][a-zA-Z0-9_:.]*`: every invalid character becomes `_`, and a
- * leading digit gains an `_` prefix (a name may not start with a digit).
+ * Sanitizes an OTel instrument name to the Prometheus metric-name grammar
+ * `[a-zA-Z_:][a-zA-Z0-9_:]*`: every invalid character (dots included) becomes
+ * `_`, and a leading digit gains an `_` prefix.
  *
- * @param name - The instrument or attribute name.
- * @returns The Prometheus-safe name.
+ * @param name - The instrument name.
+ * @returns The Prometheus-safe metric name.
  *
  * @example
  * ```ts
- * sanitizePrometheusName();
+ * sanitizePrometheusName('http.server.request.duration'); // 'http_server_request_duration'
  * ```
  */
 export function sanitizePrometheusName(name: string): string {
-    const sanitized = name.replace(invalidNameCharacter, '_');
-    return sanitized.length > 0 && !/[a-zA-Z_:]/.test(sanitized[0]) ? `_${sanitized}` : sanitized;
+    const sanitized = name.replace(invalidMetricNameCharacter, '_');
+    return sanitized.length > 0 && !/^[a-zA-Z_:]/u.test(sanitized) ? `_${sanitized}` : sanitized;
+}
+
+/**
+ * Sanitizes an attribute key to the Prometheus label-name grammar
+ * `[a-zA-Z_][a-zA-Z0-9_]*` (no dots, no colons): every invalid character
+ * becomes `_`, and a leading digit gains an `_` prefix.
+ *
+ * @param name - The attribute key.
+ * @returns The Prometheus-safe label name.
+ *
+ * @example
+ * ```ts
+ * sanitizePrometheusLabelName('http.request.method'); // 'http_request_method'
+ * ```
+ */
+export function sanitizePrometheusLabelName(name: string): string {
+    const sanitized = name.replace(invalidLabelNameCharacter, '_');
+    return sanitized.length > 0 && !/^[a-zA-Z_]/u.test(sanitized) ? `_${sanitized}` : sanitized;
 }
 
 /**
@@ -147,8 +168,8 @@ function scalarLiteral(value: AttributeValue): string | undefined {
 /**
  * Renders the attribute set as `{k="v",...}` in sorted key order. Only
  * scalar values render; empty sets render as `{}`. Keys pass through
- * {@link sanitizePrometheusName} — an attribute key outside the exposition
- * grammar would otherwise produce a malformed document — and a
+ * {@link sanitizePrometheusLabelName} — an attribute key outside the
+ * exposition grammar would otherwise produce a malformed document — and a
  * sanitized collision within one set keeps the first key.
  *
  * @param attributes - The point's attribute set.
@@ -163,7 +184,7 @@ export function renderPrometheusAttributes(attributes: Readonly<Record<string, A
     const parts: string[] = [];
     const seen = new Set<string>();
     for (const key of Object.keys(attributes as object).sort() as string[]) {
-        const name = sanitizePrometheusName(key);
+        const name = sanitizePrometheusLabelName(key);
         if (seen.has(name)) continue;
         seen.add(name);
         const literal = scalarLiteral(attributes[key]);

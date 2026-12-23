@@ -9,9 +9,12 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Public exports
 
-- `getTraced` — Retrieves the span name declared for a traced method.
+- `getTraced` — Retrieves the span declaration for a traced method.
 - `hasTraced` — Whether a method carries a `@traced` declaration.
 - `traced` — Declares that a method runs inside an OpenTelemetry span.
+- `TracedSpanAttributes` *(type)* — Attributes for a traced span: a static map or a function of the call.
+- `TracedSpanConfig` *(type)* — A `@traced` declaration: the span name and/or attributes derived per call.
+- `TracedSpanSpec` *(type)* — What `@traced` records: a bare span name or a config object.
 - `tracedSpan` — `@traced` annotation key: the OpenTelemetry span name recorded for a method. Pass it to `hasAnnotation(...)` to select traced methods.
 - `getTracedTracer` — The tracer every `@traced` method reports to.
 - `TracedMethodInterceptor` — Opens a span around every `@traced` call.
@@ -24,6 +27,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `hasCounted` — Whether a method carries a `@counted` declaration.
 - `CountedOptions` *(type)* — Options for the `counted` decorator.
 - `counted` — Declares that a method increments a counter on every call.
+- `CountedAttributes` *(type)* — Attributes for a counted method: a static map or a function of the call.
 - `CounterRateSnapshot` *(type)* — Represents a snapshot of a counter's rate per second for a specific feature.
 - `CounterRateAlert` *(type)* — Represents an alert triggered when a counter's rate per second exceeds a defined threshold.
 - `CounterRateResolverInit` *(type)* — Options for configuring the `CounterRateResolver`.

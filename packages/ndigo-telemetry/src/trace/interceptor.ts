@@ -10,7 +10,27 @@ import '@tsmetadata/polyfill';
 import { methodAnnotation, type MethodAnnotationKey } from '@ndigo/core';
 import { AdviceOrder, type MethodInterceptor, type MethodInvocation } from '@ndigo/advice';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
-import type { Tracer } from '@opentelemetry/api';
+import type { AttributeValue, Tracer } from '@opentelemetry/api';
+
+/**
+ * Attributes for a traced span: a static map or a function of the call.
+ */
+export type TracedSpanAttributes =
+    | Record<string, AttributeValue>
+    | ((invocation: MethodInvocation) => Record<string, AttributeValue>);
+
+/**
+ * A `@traced` declaration: the span name and/or attributes derived per call.
+ */
+export interface TracedSpanConfig {
+    /** The span name; the method name when omitted. */
+    name?: string;
+    /** Static attributes, or a function deriving them from the invocation. */
+    attributes?: TracedSpanAttributes;
+}
+
+/** What `@traced` records: a bare span name or a config object. */
+export type TracedSpanSpec = string | TracedSpanConfig;
 
 /**
  * `@traced` annotation key: the OpenTelemetry span name recorded for a
@@ -21,7 +41,7 @@ import type { Tracer } from '@opentelemetry/api';
  * rules.add({ when: hasAnnotation(tracedSpan), use: new TracedMethodInterceptor() });
  * ```
  */
-export const tracedSpan: MethodAnnotationKey<string> = methodAnnotation<string>('telemetry:traced');
+export const tracedSpan: MethodAnnotationKey<TracedSpanSpec> = methodAnnotation<TracedSpanSpec>('telemetry:traced');
 
 let tracedTracer: Tracer | undefined;
 
@@ -93,9 +113,19 @@ export class TracedMethodInterceptor implements MethodInterceptor {
      * @returns The call result.
      */
     invoke(invocation: MethodInvocation, next: () => unknown): unknown {
-        const spanName = invocation.annotation(tracedSpan) ?? String(invocation.methodName);
+        const spec = invocation.annotation(tracedSpan);
+        const spanName = typeof spec === 'string' ? spec : (spec?.name ?? String(invocation.methodName));
+        const attributes =
+            typeof spec === 'object' && spec !== null
+                ? typeof spec.attributes === 'function'
+                    ? spec.attributes(invocation)
+                    : spec.attributes
+                : undefined;
 
         return getTracedTracer().startActiveSpan(spanName, (span) => {
+            if (attributes !== undefined) {
+                span.setAttributes(attributes);
+            }
             try {
                 const result = next();
 

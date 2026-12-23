@@ -16,6 +16,11 @@ import { FEATURE_METRIC_AGGREGATOR } from './context-tokens';
 import type { FeatureMetricAggregator } from './feature-metric-aggregator';
 
 /**
+ * Attributes for a counted method: a static map or a function of the call.
+ */
+export type CountedAttributes = LogAttributes | ((invocation: MethodInvocation) => LogAttributes);
+
+/**
  * The declaration recorded for a method decorated with `@counted`: the
  * counter name, attributes, and optional feature aggregation.
  *
@@ -27,8 +32,8 @@ import type { FeatureMetricAggregator } from './feature-metric-aggregator';
 export interface CountedMethodConfig {
     /** The counter name (defaults to `<method>.count`). */
     name: string;
-    /** Attributes associated with the counter. */
-    attributes?: LogAttributes;
+    /** Attributes associated with the counter: static, or derived per call. */
+    attributes?: CountedAttributes;
     /** Optional aggregator for feature-scoped counters. */
     featureAggregator?: FeatureMetricAggregator;
     /** The attribute key holding the feature (defaults to 'feature'). */
@@ -159,11 +164,15 @@ export class CountedMethodInterceptor implements MethodInterceptor {
             return next();
         }
 
-        counters(config.name, config.attributes);
+        // Attributes may derive from the call (incident id, outcome inputs).
+        const attributes = typeof config.attributes === 'function' ? config.attributes(invocation) : config.attributes;
+        // NOTE: the counter counts INVOCATIONS (recorded before the method
+        // runs), not successes: a failed call still increments.
+        counters(config.name, attributes);
 
         const aggregator = resolveAggregator(invocation, config);
         if (aggregator !== undefined) {
-            const feature = config.attributes?.[config.featureKey ?? 'feature'];
+            const feature = attributes?.[config.featureKey ?? 'feature'];
             if (typeof feature === 'string') {
                 aggregator.incrementCounter(feature, config.name);
             }

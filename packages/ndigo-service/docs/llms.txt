@@ -48,6 +48,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `fillPathTemplate` — Fills `:name` path-template slots from argument values in order.
 - `resolveCallBody` — Builds the body for a call: the first object (non-`Request`/`Response`) argument becomes JSON; otherwise no body is sent.
 - `SERVICE_NAME_HEADER` — Header carrying the service name for correlation/tracing.
+- `ServiceClientError` — A failed service-client call, classified.
+- `ServiceClientFailure` *(type)* — Which layer failed a service call: the connection, the server's status, or the response payload.
 - `parseServerSentEvents` — Parses an async chunk stream into Server-Sent Events.
 - `ServerSentEventParser` — Incremental parser for `text/event-stream` content.
 - `ServerSentEvent` *(type)*

@@ -129,8 +129,12 @@ Notes:
 
 ## 4. Policy, auth, and telemetry
 
-- **Read-only by default.** Pass `readOnly: true` unless the application
-  deliberately exposes mutations; the policy applies to both list and call.
+- **Read-only by default.** The generated stdio entry passes `readOnly: true`:
+  mutating tools are omitted from `tools/list` **and** rejected on call. Pass
+  `readOnly: false` only when the application deliberately exposes mutations.
+  `ndigo verify`'s `route-parity` check follows the same rule: every read-only
+  `@toolMapping` must be listed, mutating tools are expected to be hidden (the
+  report says how many).
 - **Per-call policy.** `authorize(call)` decides each call — returning `false`
   refuses it as an `isError` tool result, never a protocol failure — and
   `confirm(call)` returns the sentence a person must confirm. MCP has no
@@ -145,8 +149,11 @@ Notes:
   calling one of those raises `MCPToolDeniedError` with the surface reason
   instead of the unknown-tool error.
 - **Consequential tools.** `@toolMapping({ consequential: true })` projects
-  `destructiveHint` and pairs with `confirm`; `readOnly` and `consequential`
-  together are rejected. The full hint mapping across hosts is in
+  `destructiveHint` and pairs with `confirm`; `consequential: false` is the
+  neutral declaration for a non-destructive mutation (an append), and
+  `idempotent: true` projects `idempotentHint` for a call that is safe to
+  repeat. `readOnly` and `consequential` together are rejected. The full hint
+  mapping across hosts is in
   [The Agent Operate Contract](agent-operate-contract.md#3-one-declaration-mapped-hints).
 - **Secret results.** `@toolMapping({ secret: ['field.path'] })` replaces the
   declared result fields with the shared `<redacted>` sentinel before the

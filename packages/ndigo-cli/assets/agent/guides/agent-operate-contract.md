@@ -59,6 +59,7 @@ it.
 | :--------------------- | :-------------- | :---------------- | :----------- | :------------------------------------------ |
 | `readOnlyHint`         | `readOnly`      | `readOnlyHint`    | pass-through | `readOnly` omits and rejects mutating tools |
 | `consequentialHint`    | `consequential` | `destructiveHint` | pass-through | `confirm` asks a person; host may confirm   |
+| `idempotentHint`       | `idempotent`    | `idempotentHint`  | pass-through | safe to repeat; hosts may retry             |
 | `untrustedContentHint` | — (app-level)   | —                 | pass-through | host sanitization and presentation          |
 | `debugging`            | —               | —                 | pass-through | developer-only hosts                        |
 | `exposedTo`            | —               | —                 | `exposedTo`  | browser host scopes origins                 |

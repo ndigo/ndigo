@@ -39,9 +39,16 @@ export interface ToolMappingMetadata {
     /**
      * Mark the tool as significant or hard to reverse. Projected to MCP
      * `destructiveHint` and to the neutral `consequentialHint`; hosts that
-     * support confirmations should ask a person first.
+     * support confirmations should ask a person first. Declare
+     * `consequential: false` for a mutation that is safe to repeat or easy to
+     * undo (an append), so it is not advertised as destructive.
      */
     readonly consequential?: boolean;
+    /**
+     * Mark the tool as safe to call repeatedly with the same arguments.
+     * Projected to MCP `idempotentHint`; omitted when undeclared.
+     */
+    readonly idempotent?: boolean;
     /**
      * Dot-separated result field paths that are replaced with the shared
      * `<redacted>` sentinel before the result reaches the transport (for

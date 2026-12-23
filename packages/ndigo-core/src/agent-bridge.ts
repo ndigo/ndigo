@@ -25,6 +25,8 @@ export interface AgentToolAnnotations {
     readonly untrustedContentHint?: boolean;
     /** The action is significant or hard to reverse. */
     readonly consequentialHint?: boolean;
+    /** Repeating the call with the same arguments is safe. */
+    readonly idempotentHint?: boolean;
     /** The tool exists for developer tooling only. */
     readonly debugging?: boolean;
 }

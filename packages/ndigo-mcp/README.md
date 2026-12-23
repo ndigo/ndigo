@@ -173,11 +173,20 @@ markup the application owns (never user input or whatever arrives in tool
 results); untrusted content should go through the A2UI surface or a
 schema-validated view where the engine controls the render.
 
-### Resources and telemetry
+### Resources, prompts, and telemetry
 
 `createMcpServer(registry, { inspect })` exposes the inspect manifest as
-`ndigo://manifest`, `ndigo://routes`, and `ndigo://config` resources. Each tool
-call emits one `execute_tool <name>` span with `gen_ai.tool.name`,
+`ndigo://manifest`, `ndigo://routes`, and `ndigo://config` resources, plus the
+`ui://` MCP Apps resources registered through `uiResources`. **Application-defined
+resources are not supported** — `MCPServerInit` has no `resources` option, so an
+app cannot register its own resource URIs. **Prompts are not supported either**:
+`prompts/list` always returns `[]`.
+
+Tool annotations project from `@toolMapping`: `readOnly` → `readOnlyHint`,
+`consequential` → `destructiveHint` (declare `consequential: false` for a
+non-destructive mutation such as an append), and `idempotent` → `idempotentHint`.
+
+Each tool call emits one `execute_tool <name>` span with `gen_ai.tool.name`,
 `gen_ai.tool.call.id`, and `gen_ai.tool.call.source` (the transport: `stdio`
 from `startStdioServer`, `http` from `MCPHTTPEndpoint`) attributes; outbound
 HTTP spans nest under it.

@@ -38,6 +38,11 @@ const READ_FROM_CONFIG: Record<string, string> = {
         'packages/ndigo-management/src/management-properties.ts — readManagementSettings: the deep-merged `management` source subtree read at refresh',
     'management.health':
         'packages/ndigo-management/src/management-properties.ts — readManagementSettings: the deep-merged `management` source subtree read at refresh',
+    'logging.type': 'packages/ndigo-context/src/_context-logging.ts — refresh reads logging.type into LoggerFactory',
+    'logging.threshold':
+        'packages/ndigo-context/src/_context-logging.ts — refresh reads logging.threshold into LoggerFactory',
+    'logging.contextAware':
+        'packages/ndigo-context/src/_context-logging.ts — refresh reads logging.contextAware into LoggerFactory',
 };
 
 /**

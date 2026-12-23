@@ -14,7 +14,7 @@ contexts. This guide is the host/feature path.
 
 **Not for:** in-page islands ([Signals & Islands](signals-and-islands.md)); use islands for presentation units, not full contexts.
 
-**Audience:** Browser application developers · **Prerequisites:** Guides [Building a Browser App](building-a-browser-app.md), [Routing & Route Conditions](routing-and-route-conditions.md), and [Signals & Islands](signals-and-islands.md) · **Reference app (monorepo only):** [apps/06-ndigo-host-demo](https://github.com/ndigo/ndigo/tree/main/apps/06-ndigo-host-demo), [apps/03-ndigo-todo-web](https://github.com/ndigo/ndigo/tree/main/apps/03-ndigo-todo-web)
+**Audience:** Browser and Node application developers · **Prerequisites:** Guides [Building a Browser App](building-a-browser-app.md), [Building a Node API](building-a-node-api.md) for the server section, [Routing & Route Conditions](routing-and-route-conditions.md), and [Signals & Islands](signals-and-islands.md) · **Reference app (monorepo only):** [apps/06-ndigo-host-demo](https://github.com/ndigo/ndigo/tree/main/apps/06-ndigo-host-demo), [apps/03-ndigo-todo-web](https://github.com/ndigo/ndigo/tree/main/apps/03-ndigo-todo-web)
 
 ## What you'll learn
 
@@ -175,7 +175,50 @@ layering options and the boundary.
   feature. Keep the boundary at data contracts (context values, serialized
   model), not shared imports.
 
-## 7. Pitfalls
+## 7. Hosted features on the server
+
+The same context composition runs on Node; the difference is that a request must be forwarded into the child context, and the child must be a context type that processes `@configuration` classes.
+
+Declare `@ndigo/host` in the app (`"@ndigo/host": "~0.0.1"`). A non-browser app that does not use `HostManager` can compose `FeatureContextMountManager` (`@ndigo/context`) and `PartitionRouter` (`@ndigo/router`) directly.
+
+```ts
+import { MetadataConfigApplicationContext } from '@ndigo/context';
+import { FeatureContextMountManager } from '@ndigo/context';
+import { PartitionRouter } from '@ndigo/router';
+
+const shell = app.context; // the MetadataConfigApplicationContext the app boots
+const mounts = new FeatureContextMountManager(shell);
+
+mounts.registerFeature({
+    name: 'ops',
+    // `mount()` creates the context but NEVER refreshes it: the factory
+    // returns an ACTIVE context (a GenericApplicationContext cannot process
+    // @configuration classes).
+    createContext: (parent) => {
+        const child = new MetadataConfigApplicationContext('ops');
+        child.setParent(parent);
+        child.register(OpsConfiguration);
+        child.refresh();
+        return child;
+    },
+});
+
+const { context: ops } = mounts.mount('ops');
+
+// Forward the request into the child. navigate() accepts a Route and keeps
+// its method and attributes (the Node request/response live there).
+const partitions = new PartitionRouter();
+partitions.mount('/ops', (route) => ops.getValue(DISPATCHER).dispatch(route));
+partitions.navigate(route);
+```
+
+Wiring rules that are not obvious:
+
+- **The parent chain is inherited.** The child resolves everything it does not register itself from the shell: view resolvers, argument resolvers, error resolvers. A hosted feature renders through the shell's view chain.
+- **The child needs its own `HANDLER_MAPPING` and `DISPATCHER`.** The shell's mapping was initialized before the child existed, so it never sees the child's controllers; register the mapping in the child (a `@configuration` that contributes it) and dispatch child routes through the child's dispatcher.
+- **The child is its own refresh boundary.** Mounting does not refresh the shell (and must not); unmount with `mounts.unmount('ops', 'close')` on shutdown so feature resources are released.
+
+## 8. Pitfalls
 
 - **A feature is not a module.** It has its own context and lifecycle; do not
   reach into another feature's context.

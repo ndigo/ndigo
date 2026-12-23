@@ -33,9 +33,10 @@ params, method, and attributes:
 import { PathRoute } from '@ndigo/router';
 
 const route = new PathRoute('/products/42;color=red?filter=active');
-route.path; // '/products/42;color=red'
+route.path; // 'products/42' — segment names only: no leading slash, matrix params, or query
+route.raw; // '/products/42;color=red?filter=active' — the original request target
 route.resolveParams('/products/:id'); // { id: '42' }
-route.data; // parsed query/matrix data
+route.data; // { filter: 'active' } — the query; matrix params live on each segment
 ```
 
 The same contract is produced by the Node HTTP adapter and the browser router.

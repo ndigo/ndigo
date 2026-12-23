@@ -25,6 +25,24 @@ describe('PartitionRouter', () => {
         expect(route.toString()).toBe('/active');
     });
 
+    test('forwards a Route with its method, query, and attributes preserved', () => {
+        const callback = vi.fn();
+        const router = new PartitionRouter();
+        router.mount('/ops', callback);
+
+        const incoming = new PathRoute('/ops/incidents?page=2');
+        incoming.method = 'POST';
+        incoming.attributes['nodeRequest'] = { headers: {} };
+
+        expect(router.navigate(incoming)).toBe(true);
+
+        const forwarded = callback.mock.calls[0]?.[0] as PathRoute;
+        expect(forwarded.path).toBe('incidents');
+        expect(forwarded.method).toBe('POST');
+        expect(forwarded.dataString).toBe('page=2');
+        expect(forwarded.attributes['nodeRequest']).toEqual({ headers: {} });
+    });
+
     test('it should pass root feature path when navigating to feature prefix', () => {
         const todoCallback = vi.fn();
         const router = new PartitionRouter();

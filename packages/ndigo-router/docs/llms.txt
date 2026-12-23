@@ -40,6 +40,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `FeatureRouteCallback` *(type)* — A callback function type that is invoked when a feature route is matched.
 - `FeatureRouteMount` *(type)* — Represents a mounted feature route, associating a callback with a URL prefix.
 - `PartitionRouter` — A concrete router implementation that extends `AbstractRouter` to manage and navigate through partitioned routes. It supports mounting feature-specific routes…
+- `clonePathRoute` — Clones a route onto a new path, keeping its transport context: method, query string, params, and attributes (the Node request/response live there).
 - `PathRouteSegment` — Represents a single segment of a `PathRoute`, including its name, matrix parameters, and raw string value. It implements `RouteSegment` and `Serializable`.
 - `PathRoute` — Represents a concrete route based on a URL path, parsing segments, matrix parameters, and query strings. It implements `Route` and `Serializable`.
 - `RouterMiddleware` *(type)* — A function signature for a router middleware, which can optionally prevent further processing.

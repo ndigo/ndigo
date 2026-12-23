@@ -258,13 +258,15 @@ The store and relay behaviors above are covered by
 
 - `jobHandlerRegistry` scans on refresh; `jobRunner.start` arms the poll
   loop; `stop` stops claiming while in-flight executions continue;
-  `close` drains — the container closes both entries on context close
-  (register them as container values, or leave them to
-  `NodeAutoConfiguration`).
+  `destroy` drains them and closes the runner (the container calls it on
+  context close). Register them as container values, or leave them to
+  `NodeAutoConfiguration`.
 - Drivers close only clients they own; borrowed clients stay open. Stop and
   drain the runner (and relay) before closing their stores.
-- Graceful shutdown order: stop accepting requests → `JOB_RUNNER.close` →
-  `OUTBOX_RELAY.close` → close drivers/stores → close the context.
+- Graceful shutdown order: stop accepting requests → `JOB_RUNNER.destroy()` →
+  `OUTBOX_RELAY.close()` → close drivers/stores → close the context.
+  `destroy()` stops claiming and drains in-flight executions; `stop()` stops
+  claiming without waiting, and `drain()` waits without stopping new claims.
 
 ## 6. What is deliberately not here
 

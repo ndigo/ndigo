@@ -116,6 +116,26 @@ env 'notifications.webhookUrl=https://example.test/hook' node dist/main.js
 In code, prefer `builder.properties({ 'notifications.webhookUrl': url })`, a
 config file (`{ "notifications": { "webhookUrl": url } }`), or a test override.
 
+### Nested keys are shadowed with their top-level ancestor
+
+Precedence applies per **top-level key**, and lookup then descends into the
+winning value. A higher source that defines any part of a top-level object
+hides the whole subtree from lower sources:
+
+```ts
+const environment = new StandardEnvironment();
+environment.getPropertySources().addFirst('boot', { server: { port: 0 } });
+environment.getPropertySources().addLast('application', { server: { multipart: { maxFiles: 3 } } });
+
+environment.getProperty('server.port'); // 0        (from 'boot')
+environment.getProperty('server.multipart.maxFiles'); // undefined!
+```
+
+`server` resolves to `boot`'s object, which has no `multipart`; the
+`application` source's `server` object is never consulted. If you split one
+subtree across sources, merge it into one source (or set the nested key on the
+higher source) instead.
+
 ### Raw env reads — `getEnv` and `isDevMode`
 
 Read `process.env` through the two accessors, never directly. Both live in

@@ -129,8 +129,12 @@ Notes:
 
 ## 4. Policy, auth, and telemetry
 
-- **Read-only by default.** Pass `readOnly: true` unless the application
-  deliberately exposes mutations; the policy applies to both list and call.
+- **Read-only by default.** The generated stdio entry passes `readOnly: true`:
+  mutating tools are omitted from `tools/list` **and** rejected on call. Pass
+  `readOnly: false` only when the application deliberately exposes mutations.
+  `ndigo verify`'s `route-parity` check follows the same rule: every read-only
+  `@toolMapping` must be listed, mutating tools are expected to be hidden (the
+  report says how many).
 - **Per-call policy.** `authorize(call)` decides each call — returning `false`
   refuses it as an `isError` tool result, never a protocol failure — and
   `confirm(call)` returns the sentence a person must confirm. MCP has no

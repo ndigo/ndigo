@@ -32,6 +32,8 @@ interface FixtureOptions {
     readonly noReadOnlyTool?: boolean;
     /** Publish a read-only no-input tool after one that takes input. */
     readonly readOnlySecond?: boolean;
+    /** Add a mutating (not read-only) tool to the manifest, hidden from tools/list. */
+    readonly mutatingTool?: boolean;
     /** Make the openapi script throw a schema-projection stack. */
     readonly openapiError?: boolean;
 }
@@ -47,6 +49,7 @@ const FIXTURE_MANIFEST = {
             pattern: '/orders/:id',
             httpMethods: ['GET'],
             tool: 'lookup_order',
+            toolReadOnly: true,
             handler: { class: 'OrdersController', method: 'lookup' },
         },
     ],
@@ -74,21 +77,34 @@ function createApp(options: FixtureOptions = {}): string {
         join(dir, 'package.json'),
         `${JSON.stringify({ name: 'verify-fixture', private: true, type: 'module', scripts }, null, 2)}\n`
     );
+    const manifestMappings = [
+        ...FIXTURE_MANIFEST.mappings,
+        ...(options.readOnlySecond === true
+            ? [
+                  {
+                      pattern: '/orders',
+                      httpMethods: ['GET'],
+                      tool: 'list_orders',
+                      toolReadOnly: true,
+                      handler: { class: 'OrdersController', method: 'list' },
+                  },
+              ]
+            : []),
+        ...(options.mutatingTool === true
+            ? [
+                  {
+                      pattern: '/notes',
+                      httpMethods: ['POST'],
+                      tool: 'append_note',
+                      handler: { class: 'NotesController', method: 'append' },
+                  },
+              ]
+            : []),
+    ];
     const manifest =
-        options.readOnlySecond === true
-            ? {
-                  ...FIXTURE_MANIFEST,
-                  mappings: [
-                      ...FIXTURE_MANIFEST.mappings,
-                      {
-                          pattern: '/orders',
-                          httpMethods: ['GET'],
-                          tool: 'list_orders',
-                          handler: { class: 'OrdersController', method: 'list' },
-                      },
-                  ],
-              }
-            : FIXTURE_MANIFEST;
+        manifestMappings.length === FIXTURE_MANIFEST.mappings.length
+            ? FIXTURE_MANIFEST
+            : { ...FIXTURE_MANIFEST, mappings: manifestMappings };
     writeFileSync(join(dir, 'inspect.mjs'), `process.stdout.write(${JSON.stringify(JSON.stringify(manifest))});\n`);
     const openapi =
         options.readOnlySecond === true
@@ -262,6 +278,17 @@ describe('ndigo verify', () => {
         expect(result.code).toBe(1);
         expect(result.out).toContain("tool 'lookup_order' is missing from tools/list");
         expect(result.out).toContain("tool 'other_tool' has no @toolMapping in the manifest");
+    });
+
+    it('tolerates a mutating tool hidden by the read-only default', async () => {
+        const dir = createApp({ mutatingTool: true, openapi: false });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(0);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'route-parity:*')).toMatchObject({
+            status: 'pass',
+            message: expect.stringContaining('1 mutating tool(s) hidden by the read-only default'),
+        });
     });
 
     it('fails the MCP check when a named capability declares it but the script is absent', async () => {

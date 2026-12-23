@@ -196,7 +196,9 @@ export class PropertyFlagProvider implements FlagEvaluator {
         return 'PropertyFlagProvider';
     }
 
-    /** Backend identifier. */
+    /**
+     * Backend identifier.
+     */
     readonly kind = 'property';
     #getProperty: FlagPropertyReader['getProperty'];
     #namespace: string;
@@ -232,6 +234,17 @@ export class PropertyFlagProvider implements FlagEvaluator {
     }
 
     /**
+     * Evaluates a boolean flag (the common case): the result widens to
+     * `boolean`, so a literal default does not poison comparisons.
+     *
+     * @param flag - The flag name to evaluate.
+     * @param defaultValue - The value returned when the flag is absent or fails.
+     * @param ctx - Optional evaluation context supplying the targeting key.
+     * @returns The boolean evaluation.
+     */
+    evaluate(flag: string, defaultValue?: boolean, ctx?: FlagEvaluationContext): Promise<FlagEvaluation<boolean>>;
+
+    /**
      * Evaluates the flag against the current property state. Never
      * throws: a throwing reader resolves as `ERROR` + `${defaultValue}`.
      *
@@ -240,6 +253,12 @@ export class PropertyFlagProvider implements FlagEvaluator {
      * @param ctx - Optional evaluation context supplying the targeting key.
      * @returns The evaluated value plus the reason and any rollout metadata.
      */
+    evaluate<T extends FlagValue>(
+        flag: string,
+        defaultValue: T,
+        ctx?: FlagEvaluationContext
+    ): Promise<FlagEvaluation<T>>;
+
     async evaluate<T extends FlagValue>(
         flag: string,
         defaultValue: T,
@@ -251,6 +270,14 @@ export class PropertyFlagProvider implements FlagEvaluator {
         let value: unknown;
         try {
             value = this.#getProperty(key);
+            if (value === undefined) {
+                // The keypath grammar rejects `-`: retry with quoted segments
+                // so kebab-case flag keys resolve like any other.
+                const quoted = quoteKeypathSegments(key);
+                if (quoted !== key) {
+                    value = this.#getProperty(quoted);
+                }
+            }
         } catch (error) {
             return {
                 value: defaultValue,
@@ -317,4 +344,31 @@ export class PropertyFlagProvider implements FlagEvaluator {
         }
         return { value: stableBucket(flag, targetingKey) < rollout, reason: 'SPLIT' };
     }
+}
+
+/**
+ * Keypath identifier segment (the `KeypathConverter` grammar).
+ */
+const keypathSegmentPattern = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+/**
+ * Rewrites a dotted property key so non-identifier segments use the keypath
+ * grammar's quoted escape: `feature.incident-digest` →
+ * `feature["incident-digest"]`.
+ *
+ * Flag keys allow `-` (and `:`), which the keypath grammar rejects, so a
+ * direct `getProperty` misses a value the environment actually holds for a
+ * kebab-case flag.
+ *
+ * @param key - The dotted key.
+ * @returns The quoted form, or the input when every segment is an identifier.
+ */
+function quoteKeypathSegments(key: string): string {
+    const [head, ...rest] = key.split('.');
+    if (head === undefined || !keypathSegmentPattern.test(head)) {
+        return key;
+    }
+    return (
+        head + rest.map((segment) => (keypathSegmentPattern.test(segment) ? `.${segment}` : `["${segment}"]`)).join('')
+    );
 }

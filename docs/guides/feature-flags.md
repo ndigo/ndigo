@@ -43,6 +43,11 @@ visible immediately. Flag `name` resolves `feature.<name>`; in
 }
 ```
 
+Kebab-case flag names resolve too: the keypath grammar rejects `-`, so the
+provider retries with the quoted escape (`feature["incident-digest"]`) when the
+direct lookup misses. `@whenFeature('incident-digest')` therefore reads
+`"feature": { "incident-digest": false }`.
+
 ## Gating a route
 
 ```ts

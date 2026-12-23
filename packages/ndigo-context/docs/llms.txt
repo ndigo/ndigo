@@ -168,5 +168,16 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `EntryRegistryProcessor`
 - `likeEntryRegistryProcessor`
 - `Registry`
+- `AsyncDestroyable` *(type)*
+- `Destroyable` *(type)*
+- `Initializable` *(type)*
+- `Lifecycle` *(type)*
+- `ManagedLifecycle` *(type)*
+- `Phased` *(type)*
+- `likeDestroyable`
+- `likeInitializable`
+- `likeLifecycle`
+- `likeManagedLifecycle`
+- `likePhased`
 - `getEnv`
 - `isDevMode`

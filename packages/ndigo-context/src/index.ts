@@ -40,4 +40,9 @@ export * from './secret-scheme-registry';
 export { ContextToken, isContextToken } from '@ndigo/factory';
 export { getScope, hasScope, RefreshScope, refreshScope } from '@ndigo/factory';
 export { EntryRegistryProcessor, likeEntryRegistryProcessor, Registry } from '@ndigo/factory';
+// The lifecycle vocabulary an application entry implements. It lives in
+// @ndigo/factory, which apps do not depend on directly; the context is where
+// apps meet it (refresh and close drive these contracts).
+export type { AsyncDestroyable, Destroyable, Initializable, Lifecycle, ManagedLifecycle, Phased } from '@ndigo/factory';
+export { likeDestroyable, likeInitializable, likeLifecycle, likeManagedLifecycle, likePhased } from '@ndigo/factory';
 export { getEnv, isDevMode } from '@ndigo/util';

@@ -47,6 +47,8 @@ describe('ManagementAutoConfiguration — platform interceptor chain (#1223)', (
             async preHandle() {
                 return denialOf(401);
             },
+            async postHandle() {},
+            async completeHandle() {},
         });
 
         adapter = new NodeHTTPServerAdapter(dispatcher);

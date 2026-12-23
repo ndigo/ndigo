@@ -185,7 +185,12 @@ export class MCPToolRegistry {
                       handlerMethod: withArgumentResolvers(tool.handlerMethod, resolvers),
                   }));
         if (options.authorize === undefined) {
-            for (const tool of tools) assertPolicyGated(tool);
+            for (const tool of tools) {
+                // Only tools this registry can actually expose are policy
+                // relevant: a read-only registry never admits a mutating tool.
+                if (options.readOnly === true && !tool.readOnly) continue;
+                assertPolicyGated(tool);
+            }
         }
         return new MCPToolRegistry(tools, options);
     }
@@ -212,6 +217,19 @@ export class MCPToolRegistry {
     async call(name: string, args: Record<string, unknown> = {}, context: ToolCallContext = {}): Promise<unknown> {
         const tool = (await this.#visibleTools()).find((candidate) => candidate.descriptor.name === name);
         if (tool === undefined) {
+            // A tool this registry holds but does not expose is a policy
+            // outcome, not a typo: report it distinctly from an unknown name.
+            const known = this.#tools.find((candidate) => candidate.descriptor.name === name);
+            if (known !== undefined) {
+                throw new MCPToolDeniedError(name, {
+                    reason:
+                        this.#readOnly && !known.readOnly
+                            ? 'the registry is read-only'
+                            : known.feature !== undefined
+                              ? `feature '${known.feature}' is disabled`
+                              : 'hidden by policy',
+                });
+            }
             throw new IllegalStateError(`unknown or unavailable MCP tool '${name}'`);
         }
         if (

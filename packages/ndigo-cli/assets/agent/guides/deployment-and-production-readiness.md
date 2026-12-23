@@ -126,6 +126,31 @@ a second signal, a throwing close, or a teardown past `timeoutMs` (default 10s)
 force-exits non-zero. Set the platform's termination grace period above your
 drain time. A clustered supervisor waits for children and reaps stragglers.
 
+### The two shutdown budgets
+
+Two independent timers bound that teardown, configured in different places:
+
+| Budget          | Where it comes from                                                                              | Default | Covers                                                                               |
+| :-------------- | :----------------------------------------------------------------------------------------------- | :------ | :----------------------------------------------------------------------------------- |
+| Server drain    | `HTTPRequestLimits.shutdownTimeoutMs` (the `HTTPServer` adapter limits)                          | 10 s    | how long `HTTPServer.close()` waits for in-flight requests before destroying sockets |
+| Signal deadline | `gracefulShutdown({ timeoutMs })` — or `createNodeApplication(..., { shutdown: { timeoutMs } })` | 10 s    | the whole signal-driven teardown; force-exits the process when it elapses            |
+
+Keep the server drain **at or below** the signal deadline, or the process
+force-exits before the server finishes draining. The server limit is not
+reachable from `createNodeApplication` init today: configure it where the
+`HTTPServer` entry is constructed (`new HTTPServer(null, { limits })`), or
+accept the default.
+
+Programmatic `NodeApplication.close()` (and `await using`) has **no deadline**:
+it awaits the server drain, the extra resources, then the synchronous context
+close. Race it with a timer yourself when a hung resource must not hang the
+caller.
+
+`context.close()` does not await async entry teardown (a `destroy()` that
+returns a promise). Register the draining resource with
+`gracefulShutdown({ resources })` or close it explicitly before
+`context.close()`.
+
 ## 5. Health, metrics, and traces
 
 Expose the management surface deliberately ([Management Endpoints](management-endpoints.md)):

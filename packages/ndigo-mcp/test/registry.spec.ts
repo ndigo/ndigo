@@ -55,7 +55,30 @@ describe('MCPToolRegistry', () => {
         );
 
         expect((await registry.listTools()).map((tool) => tool.name)).toEqual(['get_order']);
-        await expect(registry.call('delete_order', { id: '1' })).rejects.toThrow(/unknown or unavailable/u);
+        // A hidden tool is a policy outcome, reported distinctly from a typo.
+        await expect(registry.call('delete_order', { id: '1' })).rejects.toThrow(MCPToolDeniedError);
+        await expect(registry.call('delete_order', { id: '1' })).rejects.toThrow(/registry is read-only/u);
+        await expect(registry.call('missing', { id: '1' })).rejects.toThrow(/unknown or unavailable/u);
+    });
+
+    it('a read-only registry needs no policy for auth-decorated tools it hides', () => {
+        class Controller {
+            @authenticated
+            @toolMapping({ name: 'delete_order' })
+            deleteOrder(): unknown {
+                return null;
+            }
+        }
+        const source = table([
+            {
+                mapping: mapping('/orders/:id', 'DELETE'),
+                handlerMethod: handlerMethod(new Controller(), 'deleteOrder', []),
+            },
+        ]);
+
+        expect(() => MCPToolRegistry.from(source)).toThrow(/route guards/);
+        // Read-only mode never admits the mutating tool, so it is not policy-relevant.
+        expect(() => MCPToolRegistry.from(source, { readOnly: true })).not.toThrow();
     });
 
     it('hides feature-gated tools unless the evaluator enables them', async () => {
@@ -72,7 +95,7 @@ describe('MCPToolRegistry', () => {
 
         const closed = MCPToolRegistry.from(source);
         expect(await closed.listTools()).toEqual([]);
-        await expect(closed.call('export_orders')).rejects.toThrow(/unknown or unavailable/u);
+        await expect(closed.call('export_orders')).rejects.toThrow(/feature 'orders\.export' is disabled/u);
 
         const off = MCPToolRegistry.from(source, { isFeatureEnabled: () => false });
         expect(await off.listTools()).toEqual([]);

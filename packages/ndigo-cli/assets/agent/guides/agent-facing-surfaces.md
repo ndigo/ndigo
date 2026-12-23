@@ -137,6 +137,13 @@ Notes:
   confirmation round-trip, so a confirmed call is refused with
   `Needs a person: …` unless an `authorize` policy accepts it. Both run after
   the visibility policy and before argument binding.
+- **Stdio vs shared surfaces.** Over stdio the host is the local operator, so a
+  policy can trust the launch (`authorize: () => true`). A registry shared with
+  a copilot or another untrusted host should admit only read-only tools
+  (`authorize: ({ tool }) => tool.annotations?.readOnlyHint === true`). A
+  read-only registry needs no policy for the mutating tools it hides, and
+  calling one of those raises `MCPToolDeniedError` with the surface reason
+  instead of the unknown-tool error.
 - **Consequential tools.** `@toolMapping({ consequential: true })` projects
   `destructiveHint` and pairs with `confirm`; `readOnly` and `consequential`
   together are rejected. The full hint mapping across hosts is in

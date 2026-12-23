@@ -48,13 +48,13 @@ function isSocketHandler(handlerMethod: RouteHandlerMethod): boolean {
 }
 
 /**
- * The projected MCP tool name, when the handler declares `@toolMapping`.
+ * The projected MCP tool facts, when the handler declares `@toolMapping`.
  * Uses the same default-name rule as the MCP projector.
  */
-function toolOf(handlerMethod: RouteHandlerMethod): string | undefined {
+function toolOf(handlerMethod: RouteHandlerMethod): { name: string; readOnly: boolean } | undefined {
     const metadata = getToolMapping(handlerMethod.handler, handlerMethod.method);
     if (metadata === undefined) return undefined;
-    return metadata.name ?? defaultToolName(handlerMethod.method);
+    return { name: metadata.name ?? defaultToolName(handlerMethod.method), readOnly: metadata.readOnly === true };
 }
 
 /**
@@ -74,7 +74,11 @@ function mappingsFor(info: RouteMappingInfo, handlerMethod: RouteHandlerMethod):
         const row: InspectMapping = { pattern, handler };
         if (method !== undefined) row.httpMethods = [method];
         if (socket) row.socket = true;
-        if (tool !== undefined) row.tool = tool;
+        if (tool !== undefined) {
+            row.tool = tool.name;
+            // Omitted for mutating tools, like `socket`: absence means false.
+            if (tool.readOnly) row.toolReadOnly = true;
+        }
         if (parameters.length > 0) row.parameters = parameters;
         return row;
     });

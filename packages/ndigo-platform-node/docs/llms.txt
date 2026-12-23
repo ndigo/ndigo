@@ -145,6 +145,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `CookieOptions` *(type)* — Options for buildCookie.
 - `buildCookie` — Builds a `Set-Cookie` value: `name=value` plus the attributes in CookieOptions, `; `-joined (RFC 6265 §4.1).
 - `CSRF_COOKIE` — The cookie name holding the CSRF token.
+- `CSRF_TOKEN_ATTRIBUTE` — Route attribute carrying the token the interceptor resolved for this request (read from the cookie, or freshly minted). Read it with csrfToken.
+- `csrfToken` — Reads the CSRF token the interceptor resolved for this request.
 - `CSRFRouteHandlerInterceptorInit` *(type)* — Options for the CSRF interceptor.
 - `CSRFRouteHandlerInterceptor` — A RouteHandlerInterceptor enforcing double-submit-cookie CSRF.
 - `SESSION_COOKIE` — The session cookie name for opaque server sessions.

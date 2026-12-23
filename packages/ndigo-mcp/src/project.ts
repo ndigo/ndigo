@@ -202,6 +202,7 @@ export function projectTools(source: MappingSource): RegisteredTool[] {
                     annotations: {
                         readOnlyHint: readOnly,
                         ...(metadata.consequential === undefined ? {} : { destructiveHint: metadata.consequential }),
+                        ...(metadata.idempotent === undefined ? {} : { idempotentHint: metadata.idempotent }),
                     },
                     ...(metadata.ui === undefined ? {} : { _meta: { ui: { resourceUri: metadata.ui } } }),
                 },

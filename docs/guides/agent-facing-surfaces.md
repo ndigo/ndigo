@@ -138,8 +138,11 @@ Notes:
   `Needs a person: …` unless an `authorize` policy accepts it. Both run after
   the visibility policy and before argument binding.
 - **Consequential tools.** `@toolMapping({ consequential: true })` projects
-  `destructiveHint` and pairs with `confirm`; `readOnly` and `consequential`
-  together are rejected. The full hint mapping across hosts is in
+  `destructiveHint` and pairs with `confirm`; `consequential: false` is the
+  neutral declaration for a non-destructive mutation (an append), and
+  `idempotent: true` projects `idempotentHint` for a call that is safe to
+  repeat. `readOnly` and `consequential` together are rejected. The full hint
+  mapping across hosts is in
   [The Agent Operate Contract](agent-operate-contract.md#3-one-declaration-mapped-hints).
 - **Secret results.** `@toolMapping({ secret: ['field.path'] })` replaces the
   declared result fields with the shared `<redacted>` sentinel before the

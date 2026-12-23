@@ -16,6 +16,7 @@ import {
     queryCall,
     serviceClient,
     getServiceCalls,
+    ServiceClientError,
 } from '../src';
 
 const AccountSchema = z.object({
@@ -145,6 +146,30 @@ describe('serviceClient', () => {
         const client = serviceClient(AccountsAPI, http) as unknown as AccountsAPI;
 
         await expect(client.getProfile(1)).rejects.toThrow('response validation failed');
+    });
+
+    test('classifies transport, server-status, and schema failures apart', async () => {
+        const client = serviceClient(AccountsAPI, http) as unknown as AccountsAPI;
+
+        // A dead host: the HTTP client resolves a ResponseError value.
+        fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
+        const transport = await client.getProfile(1).catch((error: unknown) => error);
+        expect(transport).toBeInstanceOf(ServiceClientError);
+        expect((transport as ServiceClientError).failure).toBe('transport');
+        expect((transport as ServiceClientError).status).toBeUndefined();
+
+        // The server answered 500 with a body that would match the schema.
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: 1, name: 'Alice' }), { status: 500 }));
+        const status = await client.getProfile(1).catch((error: unknown) => error);
+        expect(status).toBeInstanceOf(ServiceClientError);
+        expect((status as ServiceClientError).failure).toBe('status');
+        expect((status as ServiceClientError).status).toBe(500);
+
+        // The server answered 200 with a malformed payload.
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: 'nope', name: 42 }), { status: 200 }));
+        const schema = await client.getProfile(1).catch((error: unknown) => error);
+        expect(schema).toBeInstanceOf(ServiceClientError);
+        expect((schema as ServiceClientError).failure).toBe('schema');
     });
 
     test('returns the raw Response when no responseSchema is declared', async () => {
@@ -321,6 +346,31 @@ describe('serviceClient stream calls', () => {
         const client = serviceClient(TickerAPI, http) as unknown as TickerAPI;
 
         await expect(collect(client.ticks())).rejects.toThrow('stream request failed');
+    });
+
+    test('cancels the upstream body when the consumer stops early', async () => {
+        let cancelled = false;
+        const encoder = new TextEncoder();
+        const body = new ReadableStream<Uint8Array>({
+            start(controller) {
+                controller.enqueue(encoder.encode('event: tick\ndata: {"n":1}\n\n'));
+                controller.enqueue(encoder.encode('event: tick\ndata: {"n":2}\n\n'));
+                // Never closes: the consumer decides when to stop.
+            },
+            cancel() {
+                cancelled = true;
+            },
+        });
+        fetchMock.mockResolvedValue(
+            new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+        );
+        const client = serviceClient(TickerAPI, http) as unknown as TickerAPI;
+
+        const iterator = (client.ticks() as AsyncIterable<unknown>)[Symbol.asyncIterator]();
+        await iterator.next();
+        await iterator.return?.(undefined);
+
+        expect(cancelled).toBe(true);
     });
 
     test('ends the streamCall span with ERROR when the stream request fails', async () => {

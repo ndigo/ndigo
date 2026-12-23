@@ -50,6 +50,25 @@ optional timeout, and default headers. The client proxy resolves the call
 metadata, fills the URL, delegates to the HTTP client, and returns the validated
 body. A method with no `responseSchema` returns the raw `Response`.
 
+### Runtime base URL
+
+`baseUrl` is fixed at decoration time. To resolve the host at runtime
+(configuration, environment, a test server), declare an empty base URL and let
+the HTTP client resolve the path against `baseURL`:
+
+```ts
+@service('accounts', { baseUrl: '' })
+class AccountsAPI {
+    @getCall('/accounts/:id', { responseSchema: Account })
+    getById(id: number): Promise<Account> {
+        return undefined as never;
+    }
+}
+
+const http = new HTTP([], { baseURL: process.env.ACCOUNTS_URL ?? 'https://api.example.com' });
+const accounts = serviceClient(AccountsAPI, http); // serviceClient takes no registry
+```
+
 ## 2. Calls and arguments
 
 | Decorator     | Method                                                              |
@@ -73,8 +92,10 @@ createAccount(input: CreateAccount): Promise<Account> {
 
 `fillPathTemplate` and `resolveCallBody` are exported if you need the same
 rules outside the proxy. Without a response schema the caller owns parsing and
-error handling; with one, a validation failure rejects the call with an
-`IllegalStateError` that names the failing path.
+error handling; with one, the proxy classifies failures as
+`ServiceClientError` (still an `IllegalStateError`): `failure: 'transport'`
+for an unreachable host, `'status'` (with the HTTP `status`) when the server
+answers non-2xx, and `'schema'` when the payload fails the declared schema.
 
 ## 3. Streaming with SSE
 
@@ -96,7 +117,9 @@ for await (const event of serviceClient(TickerAPI, new HTTP()).ticks()) {
 ```
 
 With `responseSchema`, each event's `data` payload is validated and the typed
-value is yielded instead of the raw event:
+value is yielded instead of the raw event. The schema target is the
+**JSON-parsed `event.data`** (a plain string when the payload is not JSON), not
+the raw `data:` line:
 
 ```ts
 const Tick = z.object({ n: z.number() });
@@ -108,8 +131,11 @@ ticks(): AsyncIterable<z.infer<typeof Tick>> {
 ```
 
 The stream ends when the server closes it; a network failure rejects the
-iteration. There is no automatic reconnect or replay — implement resume logic in
-the consumer or use the socket client ([WebSockets](websockets.md)) when you need it.
+iteration. Disposing the iterator early (`break` out of `for await`, or
+`iterator.return()`) cancels the upstream response body, so the connection does
+not stay open. There is no automatic reconnect or replay — implement resume
+logic in the consumer or use the socket client ([WebSockets](websockets.md))
+when you need it.
 
 ## 4. Parsing an event stream directly
 

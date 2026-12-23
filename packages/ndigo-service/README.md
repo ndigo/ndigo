@@ -109,10 +109,10 @@ for await (const event of parseServerSentEvents(chunks())) {
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The installed package ships `docs/llms.txt` (the export index) and `lib/`
+(compiled ESM plus declarations). Primary exports:
 
-- **Clients** — `serviceClient`, `service`, the call decorators (`getCall`, `postCall`, `putCall`, `deleteCall`, `patchCall`, `queryCall`), `fillPathTemplate`, `resolveCallBody`, `SERVICE_NAME_HEADER`, `getServiceConfig` / `getServiceCalls`
+- **Clients** — `serviceClient`, `service`, the call decorators (`getCall`, `postCall`, `putCall`, `deleteCall`, `patchCall`, `queryCall`), `fillPathTemplate`, `resolveCallBody`, `SERVICE_NAME_HEADER`, `getServiceConfig` / `getServiceCalls`, `ServiceClientError`
 - **Streams** — `parseServerSentEvents`, `ServerSentEventParser`, `ServerSentEvent`
 - **Interceptors** — `MappedServiceInterceptor`, `ServiceExecutionChain`, the `like*ServiceInterceptor` guards
 - **Registry, telemetry, correlation** — `MapServiceRegistry`, `EventEmitterTelemetryHooks`, `CryptoRequestIdCorrelation`

@@ -58,6 +58,18 @@ create(form: Record<string, unknown> | null) {
   map; the template resolves each message key through the request locale.
 - **Redirect on success** (PRG) with a `ResponseEntity` 302 and `Location`.
 
+### Why a form error is a 200
+
+`ModelAndView` carries a view name and a model, not a status, so the dispatcher renders it with the default `200`. And a `ResponseEntity` with a status ≥ 400 is rendered by `ResponseEntityView` as `application/problem+json` (`@ndigo/platform-node`), never as an HTML page. A semantic `422` therefore cannot reach the browser as the re-rendered form.
+
+Three options, in order of preference:
+
+- **200 re-render** (this guide's flow): same URL, submitted values kept, field errors shown. Browsers and history treat it as a normal page.
+- **A custom view carrying the status**: a `ProducerView` whose `renderTo` returns `{ status: 422, headers: { 'Content-Type': 'text/html' }, body }`, returned through `ModelAndView`, when the status really matters to the client.
+- **A partial (FACE/htmx) response**: a fragment response can carry `422`; the client swaps it on the error status.
+
+The JSON API keeps the 422 problem document: it has no form to re-render.
+
 ## 2. The form view model
 
 Keep the view model small and stable:

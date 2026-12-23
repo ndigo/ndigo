@@ -56,6 +56,25 @@ Wildcards are greedy and must be the last segment. Trailing-slash spelling is
 normalized (`/foo` and `/foo/` share one radix node), so choose one spelling for
 your own links and expect both to resolve.
 
+Two mapping-path rules follow from the same normalization:
+
+- `@requestMapping('')` is rejected when the module is imported
+  (`@routeMapping("") is not allowed. Use @routeMapping("/") for the root route.`);
+  use `'/'` for the root.
+- A class-level `'/'` plus a method-level `'/'` concatenates to `'//'`, which
+  works because empty segments are dropped in the radix tree. Both of these
+  serve the root:
+
+```ts
+@requestMapping('/')
+class StatusController {
+    @getMapping('/')
+    status() {
+        return { status: 'ok' };
+    }
+}
+```
+
 Query and matrix data are parsed into `route.data`; use `queryValue` /
 `matrixValue` ([Argument Binding](argument-binding.md)) rather than reading it by hand in a handler.
 

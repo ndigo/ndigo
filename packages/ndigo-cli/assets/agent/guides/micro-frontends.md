@@ -232,6 +232,11 @@ Wiring rules that are not obvious:
   different shape fails at mount, not at import.
 - **Do not duplicate the shell in each feature.** Shared singletons belong in
   the shell registry; features resolve them.
+- **Hosted feature routes are not in `ndigo inspect` or OpenAPI.** A feature
+  context mounts after the shell refreshes, so the shell's manifest lists only
+  the partition routes (`/ops`, `/ops/{*rest}`). Inspect a context that has the
+  feature mounted (`inspectApplication({ context })` in the app's inspect
+  script after mounting, or the child context itself) to list its routes.
 
 ## See also
 

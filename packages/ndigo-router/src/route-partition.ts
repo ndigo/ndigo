@@ -12,6 +12,18 @@ const normalizePath = (path: string): string => {
 };
 
 /**
+ * The path component of a request target: query and fragment removed, so
+ * partition matching is not defeated by `?x=1`.
+ */
+const pathOnly = (path: string): string => path.split(/[?#]/)[0] ?? path;
+
+/** Splits a request target into its path and its `?query`/`#fragment` tail. */
+const splitTarget = (path: string): [path: string, tail: string] => {
+    const index = path.search(/[?#]/);
+    return index === -1 ? [path, ''] : [path.slice(0, index), path.slice(index)];
+};
+
+/**
  * Normalize a route partition prefix.
  *
  * @param prefix - The partition prefix to normalize.
@@ -27,7 +39,7 @@ export const normalizePartitionPrefix = (prefix: string): string => normalizePat
  * @returns Whether `path` belongs to `prefix`.
  */
 export const matchesPartitionPath = (path: string, prefix: string): boolean => {
-    const normalizedPath = normalizePath(path);
+    const normalizedPath = normalizePath(pathOnly(path));
     const normalizedPrefix = normalizePartitionPrefix(prefix);
 
     if (normalizedPrefix === '/') {
@@ -45,20 +57,21 @@ export const matchesPartitionPath = (path: string, prefix: string): boolean => {
  * @returns The feature-local route (always rooted with `/`).
  */
 export const stripPartitionPrefix = (path: string, prefix: string): string => {
-    const normalizedPath = normalizePath(path);
+    const [target, tail] = splitTarget(path);
+    const normalizedPath = normalizePath(target);
     const normalizedPrefix = normalizePartitionPrefix(prefix);
 
     if (normalizedPrefix === '/') {
-        return normalizedPath;
+        return `${normalizedPath}${tail}`;
     }
 
     if (!matchesPartitionPath(normalizedPath, normalizedPrefix)) {
-        return normalizedPath;
+        return `${normalizedPath}${tail}`;
     }
 
     const stripped = normalizedPath.slice(normalizedPrefix.length);
 
-    return stripped.length ? stripped : '/';
+    return `${stripped.length ? stripped : '/'}${tail}`;
 };
 
 /**

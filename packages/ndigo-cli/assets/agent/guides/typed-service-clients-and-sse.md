@@ -50,6 +50,25 @@ optional timeout, and default headers. The client proxy resolves the call
 metadata, fills the URL, delegates to the HTTP client, and returns the validated
 body. A method with no `responseSchema` returns the raw `Response`.
 
+### Runtime base URL
+
+`baseUrl` is fixed at decoration time. To resolve the host at runtime
+(configuration, environment, a test server), declare an empty base URL and let
+the HTTP client resolve the path against `baseURL`:
+
+```ts
+@service('accounts', { baseUrl: '' })
+class AccountsAPI {
+    @getCall('/accounts/:id', { responseSchema: Account })
+    getById(id: number): Promise<Account> {
+        return undefined as never;
+    }
+}
+
+const http = new HTTP([], { baseURL: process.env.ACCOUNTS_URL ?? 'https://api.example.com' });
+const accounts = serviceClient(AccountsAPI, http); // serviceClient takes no registry
+```
+
 ## 2. Calls and arguments
 
 | Decorator     | Method                                                              |
@@ -96,7 +115,9 @@ for await (const event of serviceClient(TickerAPI, new HTTP()).ticks()) {
 ```
 
 With `responseSchema`, each event's `data` payload is validated and the typed
-value is yielded instead of the raw event:
+value is yielded instead of the raw event. The schema target is the
+**JSON-parsed `event.data`** (a plain string when the payload is not JSON), not
+the raw `data:` line:
 
 ```ts
 const Tick = z.object({ n: z.number() });

@@ -122,6 +122,23 @@ describe('interception() container integration', () => {
         );
     });
 
+    it('does not call a standalone-advised entry unadvised', () => {
+        // No rule in this registry matches the entry, but the entry already
+        // carries standalone advice: no warning, and it is left untouched.
+        const processor = interception([]);
+        const standalone = interceptMethods(new OrderService(), rulesFor(audit([])));
+
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            const result = afterInitializationOf(processor)('orders', standalone);
+
+            expect(result).toBe(standalone);
+            expect(warn).not.toHaveBeenCalled();
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
     it('passes standalone-advised instances through with a warning', () => {
         const standaloneLog: string[] = [];
         const processor = interception(rulesFor(audit([])));

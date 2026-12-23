@@ -8,6 +8,32 @@ import { ProblemTypes, ResponseStatus, ResponseStatuses } from '@ndigo/http';
 import { problemEntity } from './problem-details';
 
 /**
+ * A thrown value that carries a renderable problem status, whatever its
+ * disposition. Unlike `likeClientProblem`, a server-classified error (an
+ * upstream 503) qualifies too.
+ */
+function likeProblemCarrier(value: unknown): value is {
+    problemStatus: { code: number; text?: string };
+    problemType?: string | null;
+    message: string;
+} {
+    if (value === null || typeof value !== 'object') {
+        return false;
+    }
+    const candidate = value as {
+        problemStatus?: { code?: unknown; text?: unknown } | null;
+        problemType?: unknown;
+        message?: unknown;
+    };
+    return (
+        candidate.problemStatus !== null &&
+        typeof candidate.problemStatus === 'object' &&
+        typeof candidate.problemStatus.code === 'number' &&
+        typeof candidate.message === 'string'
+    );
+}
+
+/**
  * A {@link AbstractRouteErrorResolver} that always resolves — the final link in the
  * Node error chain. Renders a client-classified error at its own status;
  * everything else becomes a 500 problem document.
@@ -60,6 +86,24 @@ export class NodeLastResortErrorResolver extends AbstractRouteErrorResolver {
                 ...(error.problemStatus.text === undefined ? {} : { title: error.problemStatus.text }),
                 status: error.problemStatus.code,
                 detail: error.message,
+                instance: route.path,
+            });
+            // The source type is wider than this consumer's contract; the assertion is confined to this boundary.
+            return entity as unknown as ModelAndView;
+        }
+
+        // A server-classified error that still carries a problem status
+        // renders that status (an upstream 503 is the server's fault, not a
+        // reason to collapse to 500). The detail is omitted on this path: a
+        // server-side message can leak internals, unlike a client problem.
+        if (likeProblemCarrier(error)) {
+            const status =
+                ResponseStatus.for(error.problemStatus.code) ??
+                new ResponseStatus(error.problemStatus.code, error.problemStatus.text ?? 'Error');
+            const entity = problemEntity(status, {
+                type: typeof error.problemType === 'string' ? error.problemType : ProblemTypes.internalError,
+                ...(error.problemStatus.text === undefined ? {} : { title: error.problemStatus.text }),
+                status: error.problemStatus.code,
                 instance: route.path,
             });
             // The source type is wider than this consumer's contract; the assertion is confined to this boundary.

@@ -35,6 +35,19 @@ describe('ResponseEntity', () => {
         ]);
     });
 
+    test('seeOther and redirect carry Location', () => {
+        const prg = ResponseEntity.seeOther('/incidents/7/live');
+        expect(prg.status.code).toBe(303);
+        expect(prg.headers).toEqual({ Location: '/incidents/7/live' });
+
+        const temporary = ResponseEntity.redirect('/login', ResponseStatuses.TEMPORARY_REDIRECT);
+        expect(temporary.status.code).toBe(307);
+        expect(temporary.headers['Location']).toBe('/login');
+
+        // 302 is the default.
+        expect(ResponseEntity.redirect('/home').status.code).toBe(302);
+    });
+
     test('every static accepts response headers', () => {
         const entities = [
             ResponseEntity.ok('ok', headers),

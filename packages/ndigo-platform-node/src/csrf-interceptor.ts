@@ -33,6 +33,38 @@ export const CSRF_COOKIE = '__Host-ndigo-csrf';
 /** Mutating HTTP methods that require CSRF validation. */
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'DELETE', 'PATCH', 'QUERY']);
 
+/** Whether `path` is one of the prefixes or below one (segment-aware). */
+const coversPath = (path: string, prefixes: readonly string[]): boolean =>
+    prefixes.some((prefix) => path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`));
+
+/**
+ * Route attribute carrying the token the interceptor resolved for this
+ * request (read from the cookie, or freshly minted). Read it with
+ * {@link csrfToken}.
+ */
+export const CSRF_TOKEN_ATTRIBUTE = 'csrfToken';
+
+/**
+ * Reads the CSRF token the interceptor resolved for this request.
+ *
+ * Safe requests mint the cookie when absent, so a form handler can render the
+ * token on first visit without re-implementing the cookie attributes:
+ *
+ * ```ts
+ * @getMapping('/incidents/new')
+ * form(route: Route) {
+ *     return new ModelAndView('incident-form', { csrfToken: csrfToken(route) });
+ * }
+ * ```
+ *
+ * @param route - The current route.
+ * @returns The token, or `undefined` when the interceptor did not cover it.
+ */
+export function csrfToken(route: Route): string | undefined {
+    const value = route.attributes?.[CSRF_TOKEN_ATTRIBUTE];
+    return typeof value === 'string' ? value : undefined;
+}
+
 /** Header used to echo the token back (a constant from the \@ndigo/http vocabulary). */
 const CSRF_HEADER = String(HTTPHeaders.X_CSRF_TOKEN);
 
@@ -59,6 +91,16 @@ export interface CSRFRouteHandlerInterceptorInit {
     cookieOptions?: string;
     /** Token length in bytes (default 32; must be an integer in 16–1024). */
     tokenBytes?: number;
+    /**
+     * Path prefixes this interceptor covers; omitted covers every route. Use
+     * it when only some handlers need CSRF (a browser form next to a JSON
+     * API): the interceptor then neither mints nor validates elsewhere.
+     */
+    paths?: readonly string[];
+    /**
+     * Path prefixes to leave alone. Wins over {@link paths}.
+     */
+    excludePaths?: readonly string[];
 }
 
 /**
@@ -109,6 +151,8 @@ export class CSRFRouteHandlerInterceptor implements RouteHandlerInterceptor {
     #headerName: string;
     #cookieOptions: string;
     #tokenBytes: number;
+    #paths: readonly string[] | undefined;
+    #excludePaths: readonly string[];
 
     /**
      * Creates the CSRF interceptor.
@@ -123,6 +167,8 @@ export class CSRFRouteHandlerInterceptor implements RouteHandlerInterceptor {
         // listener, a cookie without it would be transmitted in clear.
         this.#cookieOptions = init.cookieOptions ?? 'SameSite=Lax; Secure; Path=/';
         this.#tokenBytes = init.tokenBytes ?? 32;
+        this.#paths = init.paths;
+        this.#excludePaths = init.excludePaths ?? [];
         if (!Number.isInteger(this.#tokenBytes) || this.#tokenBytes < 16 || this.#tokenBytes > 1024) {
             throw new RangeError(
                 `CSRFRouteHandlerInterceptor tokenBytes must be an integer between 16 and 1024, received ${String(this.#tokenBytes)}`
@@ -148,11 +194,17 @@ export class CSRFRouteHandlerInterceptor implements RouteHandlerInterceptor {
      * @returns `false` (with a 403 written) when the token is missing/mismatched.
      */
     preHandle(route: Route): boolean {
+        if (!this.#appliesTo(route.path)) {
+            return true;
+        }
         const request = getNodeRequest(route);
 
         // The token lives in the session cookie. If absent, mint one and issue it.
         const cookie = request?.cookies?.[this.#cookieName];
         const token = cookie || this.#issueToken(route, request);
+        if (route.attributes) {
+            route.attributes[CSRF_TOKEN_ATTRIBUTE] = token;
+        }
 
         const method = route.method;
         if (!method || !MUTATING_METHODS.has(method)) {
@@ -181,6 +233,17 @@ export class CSRFRouteHandlerInterceptor implements RouteHandlerInterceptor {
 
         this.#reject(route, 'Invalid CSRF token');
         return false;
+    }
+
+    /**
+     * Whether this interceptor covers the path (`excludePaths` wins over
+     * `paths`; no `paths` covers everything).
+     */
+    #appliesTo(path: string): boolean {
+        if (coversPath(path, this.#excludePaths)) {
+            return false;
+        }
+        return this.#paths === undefined || coversPath(path, this.#paths);
     }
 
     /**

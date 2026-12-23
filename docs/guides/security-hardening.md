@@ -108,6 +108,24 @@ Every `POST`/`PUT`/`DELETE`/`PATCH`/`QUERY` then needs `X-CSRF-Token` (or the
 `csrf_token` body field) matching the `__Host-ndigo-csrf` cookie, compared in
 constant time. Safe requests mint the cookie when absent.
 
+Scope it when only some routes need CSRF (a browser form next to a JSON API):
+`paths` limits both minting and validation, and `excludePaths` wins over it.
+
+```ts
+mapping.interceptors.push(new CSRFRouteHandlerInterceptor({ paths: ['/incidents/new'] }));
+```
+
+The handler reads the token the interceptor resolved (minted on first visit,
+otherwise the cookie's value) with `csrfToken(route)` — no second mint, no
+copying the private cookie attributes:
+
+```ts
+@getMapping('/incidents/new')
+form(route: Route) {
+    return new ModelAndView('incident-form', { csrfToken: csrfToken(route) });
+}
+```
+
 The `__Host-` prefix is the protection: browsers accept it only with `Secure`,
 `Path=/`, and no `Domain`, so a sibling subdomain cannot overwrite it. Keep
 those attributes; a non-prefixed cookie name or a `Domain` attribute gives up

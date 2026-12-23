@@ -5,6 +5,7 @@ import { Exception } from '@opentelemetry/api';
 import { Logger, LogAttributes } from './logger.js';
 import { OpenTelemetryLogger } from './open-telemetry-logger.js';
 import { ConsoleLogger } from './console-logger.js';
+import { MemoryLogger } from './memory-logger.js';
 import { SeverityNumber } from '@opentelemetry/api-logs';
 import { ContextAwareLogger } from './context-aware-logger.js';
 
@@ -12,6 +13,7 @@ import { ContextAwareLogger } from './context-aware-logger.js';
  * Defines the available types of loggers that can be created by the `LoggerFactory`.
  * - `'open-telemetry'`: Uses OpenTelemetry for logging.
  * - `'console'`: Logs directly to the console.
+ * - `'memory'`: Captures entries in-process for tests (`getCapturedLogEntries`).
  * - `'none'`: A no-operation logger that discards all log messages.
  *
  * @example
@@ -19,7 +21,7 @@ import { ContextAwareLogger } from './context-aware-logger.js';
  * type _Alias = LoggerType;
  * ```
  */
-export type LoggerType = 'open-telemetry' | 'console' | 'none';
+export type LoggerType = 'open-telemetry' | 'console' | 'memory' | 'none';
 
 class NoopLogger implements Logger {
     /**
@@ -104,6 +106,8 @@ function buildLogger(name: string): Logger {
         logger = new OpenTelemetryLogger(name, settings.threshold);
     } else if (settings.type === 'console') {
         logger = new ConsoleLogger(name, settings.threshold);
+    } else if (settings.type === 'memory') {
+        logger = new MemoryLogger(name, settings.threshold);
     } else {
         logger = new NoopLogger();
     }

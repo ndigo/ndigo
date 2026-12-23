@@ -59,6 +59,34 @@ export class ResponseEntity<T = unknown> {
     }
 
     /**
+     * Creates a `303 See Other` redirect — the post/redirect/get answer after
+     * a successful form post (the browser follows with a `GET`).
+     *
+     * @param location - The URL to send the client to.
+     * @param headers - Additional response headers.
+     * @returns The redirect response.
+     */
+    static seeOther(location: string, headers: ResponseHeaders = {}): ResponseEntity<void> {
+        return new ResponseEntity(undefined, ResponseStatuses.SEE_OTHER, { Location: location, ...headers });
+    }
+
+    /**
+     * Creates a redirect with an explicit status (default `302 Found`).
+     *
+     * @param location - The URL to send the client to.
+     * @param status - The redirect status (e.g. `ResponseStatuses.TEMPORARY_REDIRECT`).
+     * @param headers - Additional response headers.
+     * @returns The redirect response.
+     */
+    static redirect(
+        location: string,
+        status: ResponseStatus = ResponseStatuses.FOUND,
+        headers: ResponseHeaders = {}
+    ): ResponseEntity<void> {
+        return new ResponseEntity(undefined, status, { Location: location, ...headers });
+    }
+
+    /**
      * Creates a `200 OK` response.
      *
      * @param body - The response body.

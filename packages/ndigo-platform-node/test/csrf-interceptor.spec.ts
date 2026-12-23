@@ -3,13 +3,14 @@
 // @vitest-environment node
 import { describe, test, expect } from 'vitest';
 import { Route } from '@ndigo/router';
-import { CSRFRouteHandlerInterceptor } from '../src/csrf-interceptor';
+import { CSRFRouteHandlerInterceptor, csrfToken } from '../src/csrf-interceptor';
 import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE, NodeRequest } from '../src/node-request';
 
 function makeRoute(
     method: string | undefined,
     request: Partial<NodeRequest>,
-    headers: Record<string, string> = {}
+    headers: Record<string, string> = {},
+    path = '/test'
 ): Route {
     const nodeRequest: NodeRequest = {
         headers,
@@ -25,7 +26,7 @@ function makeRoute(
         headers: {},
     };
     return {
-        path: '/test',
+        path,
         method,
         attributes: {
             [NODE_REQUEST_ATTRIBUTE]: nodeRequest,
@@ -35,6 +36,56 @@ function makeRoute(
 }
 
 describe('CSRFRouteHandlerInterceptor', () => {
+    test('paths scope minting and validation to the covered routes', () => {
+        const interceptor = new CSRFRouteHandlerInterceptor({ paths: ['/incidents/new'] });
+
+        // Uncovered path: a tokenless mutation passes untouched.
+        expect(interceptor.preHandle(makeRoute('POST', {}, {}, '/api/incidents'))).toBe(true);
+
+        // Covered path: the same tokenless mutation is rejected.
+        expect(interceptor.preHandle(makeRoute('POST', {}, {}, '/incidents/new'))).toBe(false);
+    });
+
+    test('excludePaths wins over paths', () => {
+        const interceptor = new CSRFRouteHandlerInterceptor({
+            paths: ['/incidents'],
+            excludePaths: ['/incidents/api'],
+        });
+
+        expect(interceptor.preHandle(makeRoute('POST', {}, {}, '/incidents/api/sync'))).toBe(true);
+        expect(interceptor.preHandle(makeRoute('POST', {}, {}, '/incidents/new'))).toBe(false);
+    });
+
+    test('csrfToken exposes the minted token to the handler', () => {
+        const headers: Record<string, string> = {};
+        const response = {
+            headersSent: false,
+            setHeader: (name: string, value: string) => {
+                headers[name] = value;
+            },
+            writeHead: () => undefined,
+            end: () => undefined,
+        };
+        const route = makeRoute('GET', {});
+        (route.attributes as Record<string, unknown>)[NODE_RESPONSE_ATTRIBUTE] = response;
+        const interceptor = new CSRFRouteHandlerInterceptor();
+
+        expect(interceptor.preHandle(route)).toBe(true);
+        const token = csrfToken(route);
+        expect(token).toBeDefined();
+        // The rendered token IS the cookie value: no second mint, no duplicated attributes.
+        expect(headers['Set-Cookie']).toBe(`__Host-ndigo-csrf=${token ?? ''}; SameSite=Lax; Secure; Path=/`);
+
+        // A later request with the cookie reuses it.
+        const next = makeRoute(
+            'POST',
+            { cookies: { '__Host-ndigo-csrf': token ?? '' } },
+            { 'x-csrf-token': token ?? '' }
+        );
+        expect(interceptor.preHandle(next)).toBe(true);
+        expect(csrfToken(next)).toBe(token);
+    });
+
     test('issues a cookie on a safe GET with no existing token', () => {
         const headers: Record<string, string> = {};
         const interceptor = new CSRFRouteHandlerInterceptor();

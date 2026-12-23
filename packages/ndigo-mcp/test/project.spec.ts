@@ -94,6 +94,24 @@ describe('projectTools', () => {
         expect(tools[0]?.descriptor.annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
     });
 
+    it('projects a neutral mutation and idempotence', () => {
+        class OrdersController {
+            @toolMapping({ name: 'append_note', consequential: false, idempotent: true })
+            append(): unknown {
+                return { ok: true };
+            }
+        }
+
+        const tools = projectTools(
+            table([{ mapping: mapping('/notes'), handlerMethod: handlerMethod(new OrdersController(), 'append', []) }])
+        );
+        expect(tools[0]?.descriptor.annotations).toEqual({
+            readOnlyHint: false,
+            destructiveHint: false,
+            idempotentHint: true,
+        });
+    });
+
     it('derives a snake_case name and a route description by default', () => {
         class OrdersController {
             @toolMapping()

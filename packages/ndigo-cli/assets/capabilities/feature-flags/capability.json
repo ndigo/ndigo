@@ -1,0 +1,53 @@
+{
+  "id": "feature-flags",
+  "kind": "capability",
+  "summary": "Gate a route with @whenFeature and prove both states: 404 while the flag is off, 200 once feature.<name> is on.",
+  "packages": ["@ndigo/flags"],
+  "guide": "feature-flags",
+  "entry": ["PropertyFlagProvider", "whenFeature"],
+  "status": "verified",
+  "variables": [
+    {
+      "name": "application",
+      "description": "Factory exported by the app's composition root; it accepts { port } and returns the started application."
+    },
+    {
+      "name": "applicationFile",
+      "description": "Module path relative to `src/` (without extension) that exports the application factory."
+    }
+  ],
+  "ops": [
+    {
+      "op": "addDependency",
+      "packages": ["@ndigo/flags"]
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/flag-demo-controller.ts.tmpl",
+      "path": "src/flags/flag-demo-controller.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/flags-configuration.ts.tmpl",
+      "path": "src/flags/flags-configuration.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/flags-verify.ts.tmpl",
+      "path": "src/flags/flags-verify.ts"
+    },
+    {
+      "op": "editJson",
+      "path": "src/assemblies.json",
+      "pointer": "/configurations/featureFlags",
+      "value": "./flags/flags-configuration.js"
+    },
+    {
+      "op": "editJson",
+      "path": "package.json",
+      "pointer": "/scripts/feature-flags:verify",
+      "value": "tsx src/flags/flags-verify.ts"
+    }
+  ],
+  "checks": ["app-boot", "typecheck", "script:feature-flags:verify"]
+}

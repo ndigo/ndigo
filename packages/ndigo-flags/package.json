@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/flags",
   "version": "0.0.1",
-  "description": "Feature flags for Ndigo — the FlagEvaluator SPI (typed, async, never-throw), the property-backed local provider, and the @whenFeature gate metadata",
+  "description": "Feature flags for Ndigo \u2014 the FlagEvaluator SPI (typed, async, never-throw), the property-backed local provider, and the @whenFeature gate metadata",
   "type": "module",
   "keywords": [
     "ndigo",
@@ -37,5 +37,14 @@
     "@ndigo/util": "~0.0.1",
     "@tsmetadata/polyfill": "catalog:"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "ndigo": {
+    "capabilities": [
+      "feature-flags"
+    ],
+    "surfaces": [
+      "feature-gate",
+      "property-provider"
+    ]
+  }
 }

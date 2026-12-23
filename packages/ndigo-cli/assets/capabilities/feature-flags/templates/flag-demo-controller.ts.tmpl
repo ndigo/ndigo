@@ -1,0 +1,21 @@
+/**
+ * A route behind a feature flag: `@whenFeature('demo')` reads `feature.demo`
+ * from the environment at request time. Off (or absent) answers the
+ * documented `404`, on serves the handler.
+ */
+import '@tsmetadata/polyfill';
+import { getMapping, requestMapping } from '@ndigo/dispatcher';
+import { whenFeature } from '@ndigo/flags';
+
+/** The gated demo route. */
+@requestMapping('/flags')
+export class FlagDemoController {
+    /**
+     * @returns The payload served only while the flag is on.
+     */
+    @getMapping('/demo')
+    @whenFeature('demo')
+    demo() {
+        return { enabled: true };
+    }
+}

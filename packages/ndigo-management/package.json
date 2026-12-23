@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/management",
   "version": "0.0.1",
-  "description": "Ndigo management endpoints — health, metrics, info, loggers, env, and configprops (actuator-style)",
+  "description": "Ndigo management endpoints \u2014 health, metrics, info, loggers, env, and configprops (actuator-style)",
   "type": "module",
   "files": [
     "api",
@@ -46,5 +46,18 @@
     "@ndigo/util": "~0.0.1",
     "zod": "catalog:"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "ndigo": {
+    "capabilities": [
+      "management"
+    ],
+    "surfaces": [
+      "health",
+      "metrics",
+      "info",
+      "loggers",
+      "env",
+      "configprops"
+    ]
+  }
 }

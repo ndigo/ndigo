@@ -1,0 +1,20 @@
+/**
+ * Registers the capability's health indicator during application boot.
+ *
+ * The registry entry exists only after the management auto-configuration
+ * refreshes, so this runs as a `beforeStart` hook and guards the optional
+ * entry (an app can boot without the management surface).
+ */
+import type { ApplicationContext } from '@ndigo/context';
+import { HEALTH_REGISTRY } from '@ndigo/management';
+
+/** @param context - The refreshed application context. */
+export function registerVerifyIndicator(context: ApplicationContext): void {
+    if (!context.hasValue(HEALTH_REGISTRY)) {
+        return;
+    }
+    context.getValue(HEALTH_REGISTRY).register({
+        name: 'verify',
+        check: () => ({ status: 'UP' }),
+    });
+}

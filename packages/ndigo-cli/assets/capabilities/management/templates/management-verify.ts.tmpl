@@ -1,0 +1,32 @@
+/**
+ * Behavioral smoke for the management capability: boot the app's composition
+ * root (the capability is mounted through `assemblies.json`), then prove the
+ * management surface over real HTTP — /health UP with the registered
+ * indicator, /metrics serving the Prometheus text document.
+ */
+import assert from 'node:assert/strict';
+import { {{application}} } from '../{{applicationFile}}.js';
+
+interface HealthDocument {
+    status?: string;
+    components?: Record<string, { status?: string }>;
+}
+
+const app = await {{application}}({ port: 0 });
+const base = `http://127.0.0.1:${app.port}`;
+
+try {
+    const health = await fetch(`${base}/health`);
+    assert.equal(health.status, 200, '/health must answer 200 when the aggregate is UP');
+    const document = (await health.json()) as HealthDocument;
+    assert.equal(document.status, 'UP', 'the aggregate must be UP');
+    assert.equal(document.components?.['verify']?.status, 'UP', 'the capability indicator must be registered');
+
+    const metrics = await fetch(`${base}/metrics`);
+    assert.equal(metrics.status, 200, '/metrics must serve');
+    assert.match(metrics.headers.get('content-type') ?? '', /text\/plain/u, 'the exposition is Prometheus text');
+
+    process.stdout.write('management:verify: ok\n');
+} finally {
+    await app.close();
+}

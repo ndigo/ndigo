@@ -7,6 +7,10 @@ Version-matched export index for the installed package. Read `README.md`
 for usage; the workspace guide index ships with `@ndigo/cli` as
 `assets/agent/docs-index.md`.
 
+## Capabilities
+
+- `management` — Mount the management surface (health, metrics, info, loggers, env, configprops) and prove /health reports UP with a registered indicator. Packages: `@ndigo/management`. Guide: `management-endpoints`.
+
 ## Public exports
 
 - `HealthRegistry` — Collects HealthIndicator results into a single aggregate status.

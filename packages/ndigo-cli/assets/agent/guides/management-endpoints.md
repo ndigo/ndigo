@@ -93,6 +93,11 @@ meter reader on top — neither needs the other to boot.
   reader no longer hides them. With neither a source nor the
   auto-configuration present, the endpoint answers
   `{ "error": "No metric source wired" }`.
+- **Nothing recorded yet.** With the auto-configuration present but no metric
+  values, the text exposition has an **empty body** (`200`,
+  `text/plain; version=0.0.4` — a valid but unreadable scrape) and the JSON
+  projection is `{ "metrics": {} }`. The first counter or registered source
+  fills it.
 - **A repeated name merges across sources.** The newest registration
   outranks earlier ones, and the fallback sits underneath all of them. One
   declaration survives: every distinct attribute series keeps its point, an
@@ -140,6 +145,35 @@ checkout.orders{} 7
 - **Components** — `/health/<name>` serves one registered component as a
   one-component aggregate (`{ status, components, timestamp }`); unknown
   names answer `404`. A configured group shadows a same-named component.
+
+### Custom health indicators
+
+Register an indicator on the `healthRegistry` entry. It exists only after
+`ManagementAutoConfiguration` refreshes, so register from a `beforeStart`
+hook (or any post-refresh code) and guard the optional entry with
+`context.hasValue`:
+
+```ts
+import { HEALTH_REGISTRY } from '@ndigo/management';
+
+const app = await createNodeApplication([NodeAutoConfiguration, ManagementAutoConfiguration], {
+    beforeStart: (context) => {
+        if (!context.hasValue(HEALTH_REGISTRY)) return; // management not wired
+        context.getValue(HEALTH_REGISTRY).register({
+            name: 'database',
+            check: async () => {
+                const reachable = await probeDatabase(); // your own probe
+                return reachable ? { status: 'UP' } : { status: 'DOWN', detail: 'database unreachable' };
+            },
+        });
+    },
+});
+```
+
+`check()` may return `{ status: 'UP' | 'DOWN', detail? }` or throw (a throw
+counts as `DOWN`). Keep details coarse and stable: `/health` is often less
+protected than the rest of the app, and the aggregate status rules apply
+(`DOWN` → `503`).
 
 ## 4. `/info` — deployment metadata
 

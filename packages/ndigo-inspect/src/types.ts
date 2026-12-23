@@ -97,6 +97,8 @@ export interface InspectMapping {
     socket?: boolean;
     /** The MCP tool name, when the handler declares `@toolMapping`. */
     tool?: string;
+    /** `true` when the tool is read-only (`@toolMapping({ readOnly: true })`); omitted otherwise (only present with `tool`). */
+    toolReadOnly?: boolean;
     /** The resolved handler class + method. */
     handler: InspectHandler;
     /** The handler method's parameters and their binding sources, when declared. */

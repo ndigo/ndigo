@@ -17,6 +17,9 @@ const context = await createNodeContext([NodeAutoConfiguration, {{configuration}
     beforeStart: prepareApplication,
 });
 const registry = MCPToolRegistry.from(context.getValue(DISPATCHER), {
+    // Read-only by default: mutating tools stay off this surface.
+    // Pass `readOnly: false` when the host is trusted to call them
+    // (route-parity then expects them in tools/list too).
     readOnly: true,
     argumentResolvers: context.getValue(ARGUMENT_RESOLVERS),
 });

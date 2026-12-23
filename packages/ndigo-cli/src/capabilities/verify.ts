@@ -265,18 +265,24 @@ async function runParityCheck(target: string | undefined, context: RunContext): 
         return { status: 'fail', message: error instanceof Error ? error.message : String(error) };
     }
 
-    const mapped = new Map<string, { pattern: string; methods: readonly string[] }>();
+    const mapped = new Map<string, { pattern: string; methods: readonly string[]; readOnly: boolean }>();
     for (const row of manifest.mappings) {
         if (typeof row.tool === 'string') {
             mapped.set(row.tool, {
                 pattern: row.pattern,
                 methods: (row.httpMethods ?? []).map((method) => method.toLowerCase()),
+                readOnly: row.toolReadOnly === true,
             });
         }
     }
     const problems: string[] = [];
-    for (const tool of mapped.keys()) {
-        if (!tools.includes(tool)) problems.push(`tool '${tool}' is missing from tools/list`);
+    const hidden: string[] = [];
+    for (const [tool, info] of mapped) {
+        if (tools.includes(tool)) continue;
+        // The generated stdio server is read-only by default: only read-only
+        // tools are required to be listed; a mutating tool is expected absent.
+        if (info.readOnly) problems.push(`tool '${tool}' is missing from tools/list`);
+        else hidden.push(tool);
     }
     for (const tool of tools) {
         if (!mapped.has(tool)) problems.push(`tool '${tool}' has no @toolMapping in the manifest`);
@@ -298,7 +304,8 @@ async function runParityCheck(target: string | undefined, context: RunContext): 
         note = ' — no "openapi" script; tool ↔ mapping parity only';
     }
     if (problems.length > 0) return { status: 'fail', message: problems.join('; ') };
-    return { status: 'pass', message: `${mapped.size} tools match the manifest and OpenAPI${note}` };
+    const hiddenNote = hidden.length > 0 ? `; ${hidden.length} mutating tool(s) hidden by the read-only default` : '';
+    return { status: 'pass', message: `${mapped.size} tools match the manifest and OpenAPI${note}${hiddenNote}` };
 }
 
 async function runScriptCheck(id: string, context: RunContext, strict = false): Promise<CheckOutcome> {
@@ -313,6 +320,7 @@ interface InspectSubset {
         readonly pattern: string;
         readonly httpMethods?: readonly string[];
         readonly tool?: string;
+        readonly toolReadOnly?: boolean;
     }[];
 }
 

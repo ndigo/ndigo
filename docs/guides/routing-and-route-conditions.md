@@ -91,6 +91,24 @@ the method value is appended. `@getMapping` and friends are method-only; a
 class-level verb mapping is a configuration error. `@requestMapping` accepts any
 method (including the [RFC 10008](https://www.rfc-editor.org/rfc/rfc10008.html) `QUERY` method).
 
+An empty string is rejected at import time with a `FrameworkError` — use `'/'`
+for the root route (`@routeMapping("") is not allowed. Use @routeMapping("/") for the root route.`).
+Combining a class-level `'/'` with a method-level `'/'` produces `'//'`, which
+still resolves to the root route because the radix mapping canonicalizes empty
+segments:
+
+```ts
+import { getMapping, requestMapping } from '@ndigo/dispatcher';
+
+@requestMapping('/')
+class RootController {
+    @getMapping('/')
+    index() {
+        return { ok: true };
+    }
+}
+```
+
 ## 4. Conditions
 
 Conditions narrow a mapping beyond the path. They are declared on the mapping

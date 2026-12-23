@@ -42,6 +42,11 @@ export interface ResponseSink {
     /** Whether the response head has been written. */
     readonly headersSent: boolean;
     /**
+     * The response status, mirroring `ServerResponse.statusCode`: readable
+     * after `writeHead`, and writable before it.
+     */
+    statusCode: number;
+    /**
      * Record a single header (lower-cased key), merging with prior sets.
      *
      * @param name - The header name (stored lower-cased).
@@ -112,6 +117,14 @@ export function createMemoryResponse(): { response: MemoryResponse; sink: Respon
     const sink: ResponseSink = {
         get headersSent(): boolean {
             return headersSent;
+        },
+
+        get statusCode(): number {
+            return response.status;
+        },
+
+        set statusCode(value: number) {
+            response.status = value;
         },
 
         setHeader(name: string, value: string | string[]): void {

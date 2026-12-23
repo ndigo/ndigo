@@ -231,6 +231,23 @@ The entry is imported through the module cache: a second boot in the same test
 file reuses the first one's module instance (and listeners). Call
 `vi.resetModules()` before each boot when tests need a fresh entry.
 
+### Capturing logs
+
+The logger factory has a `memory` backend for tests: entries are captured with
+their fields instead of written to the console, so no `console.info` spy is
+needed.
+
+```ts
+import { LoggerFactory, getLogger, getCapturedLogEntries, clearCapturedLogEntries } from '@ndigo/log';
+
+LoggerFactory.setType('memory');
+getLogger('checkout').info('order placed', { orderId: 'ord_123' });
+
+getCapturedLogEntries()[0]?.attributes; // { orderId: 'ord_123' }
+clearCapturedLogEntries();
+LoggerFactory.setType('console'); // restore between tests
+```
+
 ## 4. Timing helpers
 
 `delay(ms)` is a shared promise-based helper for specs that await real or fake

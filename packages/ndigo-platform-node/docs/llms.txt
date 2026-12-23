@@ -162,6 +162,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ClientAddressFlagContextResolver` — The client-address resolver: targeting key = the `NodeRequest`'s `remoteAddress` — the trusted-proxy-resolved client IP, the same key the rate limiter uses. An…
 - `SessionPrincipalFlagContextResolver` — The platform default (`FLAG_CONTEXT_RESOLVER`): the **session principal** when one is present, otherwise ClientAddressFlagContextResolver.
 - `RATE_LIMIT_KEY` — Metadata key for `@rateLimit` — class-level under `RATE_LIMIT_KEY`, method-level under `${RATE_LIMIT_KEY}:<methodName>` (method wins).
+- `rateLimitSpec` — The `@rateLimit` handle: the decorator writes it, the interceptor reads it.
 - `rateLimit` — Declares a rate-limit policy for a class or method (passive metadata — enforcement is RateLimitRouteHandlerInterceptor, default-on in the node platform mapping…
 - `RateLimitRouteHandlerInterceptor` — Enforces `@rateLimit` policies: a fixed-window budget per client key, denied as **429 + `Retry-After`** problem documents.
 - `TrustedProxySet` — A validated trusted-proxy allowlist: IP literals and CIDR prefixes (IPv4/IPv6), with a membership predicate. Implements `Matchable<string>` from `@ndigo/core`…
@@ -180,3 +181,13 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `renderSwaggerUiPage` — Renders the Swagger UI page for the given title.
 - `renderSwaggerUiInitScript` — Renders the Swagger UI bootstrap as a served asset.
 - `SwaggerUIController` — The UI controller. Registered without decorator metadata by "openapi-docs-auto-configuration".OpenAPIDocsAutoConfiguration (per-instance paths).
+- `AsRateLimiterAware`
+- `FixedWindowRateLimiter`
+- `RATE_LIMITER`
+- `likeRateLimiter`
+- `likeRateLimiterAware`
+- `validateRateLimitPolicy`
+- `RateLimitPolicy` *(type)*
+- `RateLimitResult` *(type)*
+- `RateLimiter` *(type)*
+- `RateLimiterAware` *(type)*

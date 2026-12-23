@@ -9,8 +9,8 @@
     "packages/ndigo-auth-server/docs/llms.txt": "79679998893a1f3029003ea39452e20a0ca063b39ec9689f2d2a4efcfb2eb4be",
     "packages/ndigo-boot/docs/llms.txt": "d25f88262025f1ff8b188856f14e067369a7382b9727118804459f0b223939c3",
     "packages/ndigo-cache/docs/llms.txt": "e2702553fd1f678334daeb90cef40e06374656b840b4840f9269dff9ad722c26",
-    "packages/ndigo-cli/assets/agent/docs-index.md": "4f2a26e7e988e4a2ca10f56b170e1539fa0a11784fde15c74262b64a56f518ef",
-    "packages/ndigo-cli/assets/agent/guides.json": "27ce056da7482e9e61e2e2096e7b8719c8a6c6fdcff3e571c3fc6c301ca9c574",
+    "packages/ndigo-cli/assets/agent/docs-index.md": "1af81cc697e2ab8fb7add9c408ec58696c82bc1d068541ffa4e45df14fbf67fa",
+    "packages/ndigo-cli/assets/agent/guides.json": "f6f29365d20fe9c1d73b89e3088e74d4ccbe7be9a9fc34c825d223cbc92f2ade",
     "packages/ndigo-cli/assets/agent/guides/accessibility.md": "a7b362473329d48dbc69172416604af063071ed04e6a1594e3854aed9764c94f",
     "packages/ndigo-cli/assets/agent/guides/agent-facing-surfaces.md": "b061312d6464d7fac6a84af09eeab175bba60f0192b8667872400ed5598e84a9",
     "packages/ndigo-cli/assets/agent/guides/agent-getting-started.md": "17ae945eae7589c7fbc2d1fe0b0cb87d6d2093d6b5b37f217eab626c558cb6e6",
@@ -44,7 +44,7 @@
     "packages/ndigo-cli/assets/agent/guides/live-configuration-and-secrets.md": "ef376d6e6c427bb3206345b063e8272c3314478774b9fee012a6da1fd465de9d",
     "packages/ndigo-cli/assets/agent/guides/management-endpoints.md": "260bc048fa42f81dda0a272106b4c8d26c60e5f622620daa1fccaf85d8b26a65",
     "packages/ndigo-cli/assets/agent/guides/method-interception-and-resilience.md": "6d842ecbe1cda3245a957948e2e939456fddff587a802d7fb2eb2f76e8d9e816",
-    "packages/ndigo-cli/assets/agent/guides/micro-frontends.md": "d6ad1aea0e519a78d3e5bfa6405626ff5220facf2e6753c0e423cb727bc7ac16",
+    "packages/ndigo-cli/assets/agent/guides/micro-frontends.md": "d46a980a6e3b3e5d160fc6ff051de887331dbc4256c89fe1db6174282b1f5272",
     "packages/ndigo-cli/assets/agent/guides/multipart-and-file-upload.md": "6886020b7fd046ea8176be612b89181b73f9d7109492c9c2a1e6343bf33131c6",
     "packages/ndigo-cli/assets/agent/guides/ndigo-cli.md": "8a0d4b8ffcf5fdfdd4967af0732edbc6b00c46975868030d4a202584fc634f74",
     "packages/ndigo-cli/assets/agent/guides/openapi-and-api-docs.md": "fc5b4013638cfed0cd337d576ce9443c6e7280a67a8598470deb250fcc7766bb",
@@ -53,8 +53,9 @@
     "packages/ndigo-cli/assets/agent/guides/performance-and-scaling.md": "548cbaa71767558b74f95a691090106fd8924de439cea17c89e3245b65952ccf",
     "packages/ndigo-cli/assets/agent/guides/persistence-and-shared-stores.md": "6adc986f0d47f47a67488d8f14d262cc8161c467ff44dbeab29bc645bc095ea6",
     "packages/ndigo-cli/assets/agent/guides/quality-guardrails.md": "7e2ec7547e8a05047a5bd062d1e8467d0b107477ebe0981679778008fe756e84",
+    "packages/ndigo-cli/assets/agent/guides/rate-limiting.md": "f3fcd47433c865a076c7e2df2a71e6d1d78e1d80341e2cfc0bb3ab84cbb6c624",
     "packages/ndigo-cli/assets/agent/guides/request-validation.md": "a11ada92a43e086242074e8035759c6db08c611cdba7b1a35993bb7a91353d13",
-    "packages/ndigo-cli/assets/agent/guides/routing-and-route-conditions.md": "17c4425405d78928ccd93069f1cfc994b19e94447d32575100d2aa2bfd7e2489",
+    "packages/ndigo-cli/assets/agent/guides/routing-and-route-conditions.md": "5cea8c3f9a8bb4b8c9b12dbd10f2845e2aaa39c0ea3d4443f72be5de3ca24afc",
     "packages/ndigo-cli/assets/agent/guides/scheduling.md": "fdd1cfcc77094fc87c2efcf20f85615ae5c35674149a482f9e93fa14096694a5",
     "packages/ndigo-cli/assets/agent/guides/security-hardening.md": "0c6795c79c2137af8ae375bd79879a79343a88ecd12296fd2bc18447869fc0bf",
     "packages/ndigo-cli/assets/agent/guides/signals-and-islands.md": "6467d096fb2adbdcc01012e19abeae2c47fdf9c9913af06f6aba9748dd046d06",
@@ -108,7 +109,7 @@
     "packages/ndigo-orm/docs/llms.txt": "e0f7015d75a035b06de941b8c1bdfc45c64b94de1458534e391ce5c7ef0d3ca9",
     "packages/ndigo-orm/skills/ndigo-persistence/SKILL.md": "9041f87074d30accd566020e8f62d728eabbdb4610bdceb82cb01e72d82ced71",
     "packages/ndigo-oxlint-plugin/docs/llms.txt": "37526da39dca08d3300901d6439713d7c7219648bfbfa1cefba5e8b0c47d1a5b",
-    "packages/ndigo-platform-node/docs/llms.txt": "0d8830c0b2dbfb2b13167c4b1495b260771a765130c1cc444406cbf12717f88a",
+    "packages/ndigo-platform-node/docs/llms.txt": "107901bf3f933e45a9e9fbfab5ac00b1514ce9b7bc319c9f608287545dee3a49",
     "packages/ndigo-platform-web/docs/llms.txt": "a7c17ea1a7e402d7e3c02190cca5227fbe2a877b2da47799bd306362edcf0927",
     "packages/ndigo-rate-limit/docs/llms.txt": "b12379c4c6b2ed5188cb9100d3a554f5b65bce02e7c2ab36c7c012b7e350cb18",
     "packages/ndigo-redis/docs/llms.txt": "a9fea64de81ec36374967a7828d0219132873be53b2050df353d9d0284d7248f",
@@ -129,6 +130,6 @@
     "packages/ndigo-view-webcomponent/docs/llms.txt": "dd7a06d0a893c4c2570f1a1bf330497eb282368e293984a92dcb6c1613cbfdb2",
     "packages/ndigo-view/docs/llms.txt": "a6eea196f24266f1f0d893b1ad317a90d0471dd97e555ad1a00f1f12be4e2c59",
     "packages/ndigo-view/skills/ndigo-views/SKILL.md": "415f2306981c423ea390f73b354b7a93ff985349cd0d5c78ea1732a11c1d3594",
-    "tools/agent-content/docs-index.md": "4f2a26e7e988e4a2ca10f56b170e1539fa0a11784fde15c74262b64a56f518ef"
+    "tools/agent-content/docs-index.md": "1af81cc697e2ab8fb7add9c408ec58696c82bc1d068541ffa4e45df14fbf67fa"
   }
 }

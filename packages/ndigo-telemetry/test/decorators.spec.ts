@@ -115,4 +115,47 @@ describe('telemetry decorators (TC39)', () => {
 
         expect(metrics?.counters.get('service.invocations')).toBe(2);
     });
+
+    it('derives counted attributes per call', () => {
+        const featureAggregator = new FeatureMetricAggregator();
+
+        class DynamicService {
+            @counted({
+                attributes: ({ args }) => ({ feature: String(args[0]) }),
+                featureAggregator,
+                name: 'service.invocations',
+            })
+            invoke(feature: string): string {
+                return feature;
+            }
+        }
+
+        const instance = interceptMethods(new DynamicService(), [
+            { when: hasAnnotation(countedCounter), use: new CountedMethodInterceptor() },
+        ]);
+
+        instance.invoke('todo');
+        instance.invoke('todo');
+        instance.invoke('chat');
+
+        expect(featureAggregator.getFeatureMetrics('todo')?.counters.get('service.invocations')).toBe(2);
+        expect(featureAggregator.getFeatureMetrics('chat')?.counters.get('service.invocations')).toBe(1);
+    });
+
+    it('keeps a traced config object with its attributes callback', () => {
+        class AttributedService {
+            @traced({ name: 'orders.find', attributes: ({ args }) => ({ 'order.id': String(args[0]) }) })
+            find(id: number): number {
+                return id;
+            }
+        }
+
+        const spec = getTraced(new AttributedService(), 'find');
+        if (typeof spec !== 'object' || spec === null || typeof spec.attributes !== 'function') {
+            throw new Error('expected a traced config object');
+        }
+
+        expect(spec.name).toBe('orders.find');
+        expect(spec.attributes({ args: [7] } as never)).toEqual({ 'order.id': '7' });
+    });
 });

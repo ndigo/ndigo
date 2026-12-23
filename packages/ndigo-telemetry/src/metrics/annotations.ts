@@ -7,7 +7,7 @@
 import '@tsmetadata/polyfill';
 import type { LogAttributes } from '@ndigo/log';
 import type { FeatureMetricAggregator } from './feature-metric-aggregator';
-import { countedCounter, type CountedMethodConfig } from './interceptor';
+import { countedCounter, type CountedAttributes, type CountedMethodConfig } from './interceptor';
 
 export type { CountedMethodConfig } from './interceptor';
 export { CountedMethodInterceptor, countedCounter } from './interceptor';
@@ -59,9 +59,10 @@ export function hasCounted(target: object, propertyKey: string | symbol): boolea
  */
 export interface CountedOptions {
     /**
-     * Optional attributes to associate with the counter.
+     * Optional attributes to associate with the counter: a static map, or a
+     * function deriving them from the call.
      */
-    attributes?: LogAttributes;
+    attributes?: CountedAttributes;
     /**
      * An optional feature metric aggregator to increment a feature-specific counter.
      */

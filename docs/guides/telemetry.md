@@ -65,10 +65,33 @@ Each signal (`traceExporter` / `metricExporter` / `logExporter`) accepts:
 | `undefined` or `'console'` or `{ console: true }` | console exporter — the safe dev default; a missing url can no longer silently phone the default collector                                                   |
 | `'none'`                                          | the signal's export path is disabled                                                                                                                        |
 | `'prometheus'`                                    | **metric signal only**: registers the pull reader instead of the periodic push exporter; the management `/metrics` endpoint merges it into the metric plane |
+| `'memory'`                                        | in-memory capture for tests; read it from `configureTelemetryForTests()`                                                                                    |
 | `{ url, headers? }`                               | OTLP/HTTP; headers (e.g. bearer auth) are forwarded and never logged                                                                                        |
 
 OTLP urls are validated at configuration time — typos fail loud instead of
 failing at export time.
+
+### Capturing spans and metrics in tests
+
+`configureTelemetryForTests` boots the same SDK with in-memory captures instead
+of exporters:
+
+```ts
+import { configureTelemetryForTests, resetTelemetryForTests } from '@ndigo/telemetry-node';
+
+const telemetry = await configureTelemetryForTests();
+// ... drive the app ...
+await telemetry.metricReader.read(); // metrics: pull on demand
+await telemetry.flush(); // spans/logs: flush the batch
+telemetry.spanExporter.getFinishedSpans();
+await resetTelemetryForTests(); // clears the once-per-process latch
+```
+
+- OTel providers are process-global: configure once per test file (Vitest
+  isolates by file) and reset in `afterEach`/`afterAll`.
+- Read metrics **before** `flush()` — flushing shuts the SDK down.
+- `@ndigo/telemetry-node` re-exports `MeterProvider`, `MetricReader`, and
+  `AggregationTemporality`, so a suite needs no extra OTel package.
 
 ### The metrics pull view — Prometheus and `/metrics`
 
@@ -285,6 +308,23 @@ context can direct its (and its beans') output to the console, the OTel
 pipeline, or nowhere. Components receive a logger through `LoggerAware` /
 `AsLoggerAware` (injected by `ApplicationContextAwareProcessor`) or via
 `applicationContext.getLogger(name)`.
+
+## Argument-derived attributes
+
+`@counted` attributes may be a function of the call instead of a static map,
+and `@traced` accepts the same shape for span attributes:
+
+```ts
+class IncidentService {
+    @counted({ name: 'incident.writes', attributes: ({ args }) => ({ 'incident.kind': String(args[0]) }) })
+    @traced({ name: 'incident.write', attributes: ({ args }) => ({ 'incident.kind': String(args[0]) }) })
+    write(kind: string): Promise<void> {}
+}
+```
+
+The `@counted` counter records **invocations**, not successes: it increments
+before the method runs, so a failed call still counts (and `args` is what the
+caller passed). Use the span's error status for failure attribution.
 
 ## Package surfaces
 

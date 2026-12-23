@@ -18,12 +18,17 @@
  */
 export {
     configureTelemetry,
+    configureTelemetryForTests,
+    getTelemetryTestExports,
+    resetTelemetryForTests,
     resolveExporter,
     type TelemetryConfig,
+    type TelemetryTestExports,
     type SamplerSpec,
     type ExporterSpec,
     type ResolvedExporter,
 } from './node-config';
+export { AggregationTemporality, MeterProvider, MetricReader } from '@opentelemetry/sdk-metrics';
 export { AuthServerInstrumentation } from './instrumentation/auth-server/auth-server';
 export { BootInstrumentation } from './instrumentation/boot/boot';
 export { ClusterInstrumentation } from './instrumentation/cluster/cluster';

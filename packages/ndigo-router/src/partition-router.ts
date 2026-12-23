@@ -137,10 +137,19 @@ export class PartitionRouter extends AbstractRouter {
     /**
      * Navigates the router to the specified path.
      * It attempts to match the path against all mounted feature routes and invokes the corresponding callback.
-     * @param path - The path to navigate to.
+     *
+     * Pass a `Route` instead of a path string to carry the request context
+     * (method, query, attributes such as the Node request/response) into the
+     * child: only the path is rewritten, everything else is cloned.
+     *
+     * @param target - The path to navigate to, or the route to forward.
      * @returns `true` if a mounted route handled the navigation, `false` otherwise.
      */
-    navigate(path: string): boolean {
+    navigate(target: string): boolean;
+    navigate(target: Route): boolean;
+    navigate(target: string | Route): boolean {
+        const incoming = typeof target === 'string' ? undefined : target;
+        const path = incoming === undefined ? (target as string) : incoming.path;
         const normalizedPath = path.startsWith('/') ? path : `/${path}`;
         this.#route = normalizedPath;
 
@@ -161,7 +170,33 @@ export class PartitionRouter extends AbstractRouter {
             return false;
         }
 
-        best.callback(new PathRoute(stripPartitionPrefix(normalizedPath, best.prefix)));
+        const stripped = stripPartitionPrefix(normalizedPath, best.prefix);
+        best.callback(incoming === undefined ? new PathRoute(stripped) : clonePathRoute(incoming, stripped));
         return true;
     }
+}
+
+/**
+ * Clones a route onto a new path, keeping its transport context: method,
+ * query string, params, and attributes (the Node request/response live there).
+ *
+ * @param route - The incoming route.
+ * @param path - The rewritten path (the partition prefix stripped).
+ * @returns A route with the new path and the original context.
+ *
+ * @example
+ * ```ts
+ * const child = clonePathRoute(route, '/incidents/42');
+ * child.method; // same as route.method
+ * ```
+ */
+export function clonePathRoute(route: Route, path: string): PathRoute {
+    // Preserve the original query encoding: PathRoute re-parses it.
+    const queryIndex = route.raw.indexOf('?');
+    const query = queryIndex === -1 ? '' : route.raw.slice(queryIndex);
+    const clone = new PathRoute(path.includes('?') ? path : `${path}${query}`);
+    clone.method = route.method;
+    clone.params = route.params;
+    Object.assign(clone.attributes, route.attributes);
+    return clone;
 }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ndigo.dev/schema/application.schema.json",
   "title": "Ndigo application configuration",
-  "description": "Editor schema for the Ndigo config-file convention: ./config/application.json and ./config/application-{profile}.json (TOON variants decode to the same JSON model). PERMISSIVE BY DESIGN — application keys are unconstrained (additionalProperties: true); this schema documents only the framework namespaces and never rejects an unknown key. Profile files are structurally identical to the base file.",
+  "description": "Editor schema for the Ndigo config-file convention: ./config/application.json and ./config/application-{profile}.json (TOON variants decode to the same JSON model). PERMISSIVE BY DESIGN \u2014 application keys are unconstrained (additionalProperties: true); this schema documents only the framework namespaces and never rejects an unknown key. Profile files are structurally identical to the base file.",
   "type": "object",
   "additionalProperties": true,
   "properties": {
@@ -10,7 +10,9 @@
       "title": "HTTP server",
       "description": "Application-defined HTTP server settings: an application's own @configurationProperties('server') class binds these keys (the bundled example binds name/port); the framework itself reads none of them. Extra keys are preserved as config values.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/configValue" },
+      "additionalProperties": {
+        "$ref": "#/$defs/configValue"
+      },
       "properties": {
         "name": {
           "type": "string",
@@ -28,43 +30,53 @@
           "type": "string",
           "x-ndigo-read-from-config": false,
           "default": "127.0.0.1",
-          "description": "Host/interface to bind to — NOT read from config: platform-node HTTPServer takes it as a programmatic `{ host }` option (default 127.0.0.1); no reader consumes a `server.host` property."
+          "description": "Host/interface to bind to \u2014 NOT read from config: platform-node HTTPServer takes it as a programmatic `{ host }` option (default 127.0.0.1); no reader consumes a `server.host` property."
         }
       }
     },
     "profiles": {
       "title": "Profiles",
       "x-ndigo-read-from-config": false,
-      "description": "Profile activation — NOT read from config files. `_configureProfiles` runs before config files load and reads only the builder `.profiles()`, the env `NDIGO_PROFILES_*`, and the CLI `--profiles.*`. A `profiles.*` key in a config file is inert; these keys document the CLI/env channel only. Extra keys are preserved as config values.",
+      "description": "Profile activation \u2014 NOT read from config files. `_configureProfiles` runs before config files load and reads only the builder `.profiles()`, the env `NDIGO_PROFILES_*`, and the CLI `--profiles.*`. A `profiles.*` key in a config file is inert; these keys document the CLI/env channel only. Extra keys are preserved as config values.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/configValue" },
+      "additionalProperties": {
+        "$ref": "#/$defs/configValue"
+      },
       "properties": {
         "active": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "description": "Profiles to activate. Highest-precedence activation channel is the CLI (--profiles.active=prod) over env NDIGO_PROFILES_ACTIVE; the last source wins."
         },
         "default": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "description": "Fallback profiles consulted only when nothing is explicitly active (--profiles.default / NDIGO_PROFILES_DEFAULT)."
         },
         "group": {
           "type": "object",
           "additionalProperties": {
             "type": "array",
-            "items": { "type": "string" }
+            "items": {
+              "type": "string"
+            }
           },
-          "description": "Profile group names expanded to their member profiles (--profiles.group.<name> / NDIGO_PROFILES_GROUPS, 'name=m1,m2;other=…')."
+          "description": "Profile group names expanded to their member profiles (--profiles.group.<name> / NDIGO_PROFILES_GROUPS, 'name=m1,m2;other=\u2026')."
         }
       }
     },
     "telemetry": {
       "title": "Telemetry",
       "x-ndigo-read-from-config": false,
-      "description": "OpenTelemetry knobs — NOT read from config files. This is the TelemetryConfig object passed to configureTelemetry() (@ndigo/telemetry-node); real apps build it from env (e.g. OTEL_EXPORTER_OTLP_ENDPOINT) in code. Extra keys are preserved as config values.",
+      "description": "OpenTelemetry knobs \u2014 NOT read from config files. This is the TelemetryConfig object passed to configureTelemetry() (@ndigo/telemetry-node); real apps build it from env (e.g. OTEL_EXPORTER_OTLP_ENDPOINT) in code. Extra keys are preserved as config values.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/configValue" },
+      "additionalProperties": {
+        "$ref": "#/$defs/configValue"
+      },
       "properties": {
         "sampler": {
           "description": "Root-span sampling: 'always' (default, 100%), 'off', or { ratio: number } in [0, 1]. Ratios outside the range or NaN fail loud at configuration time. Child spans inherit the root decision.",
@@ -76,11 +88,11 @@
           "description": "Trace export. undefined/'console'/{ console: true } selects the console exporter (dev default); 'none' disables the signal; { url, headers? } selects OTLP/HTTP. OTLP urls are validated at configuration time."
         },
         "metricExporter": {
-          "description": "Metric export — same exporter spec as traceExporter, plus the metric-only 'prometheus' literal: registers the pull reader behind the management /metrics endpoint instead of the periodic push reader.",
+          "description": "Metric export \u2014 same exporter spec as traceExporter, plus the metric-only 'prometheus' literal: registers the pull reader behind the management /metrics endpoint instead of the periodic push reader.",
           "$ref": "#/$defs/exporterSpec"
         },
         "logExporter": {
-          "description": "Log export — same exporter spec as traceExporter. Configuring anything but 'none' also routes LoggerFactory through the OpenTelemetry logger.",
+          "description": "Log export \u2014 same exporter spec as traceExporter. Configuring anything but 'none' also routes LoggerFactory through the OpenTelemetry logger.",
           "$ref": "#/$defs/exporterSpec"
         }
       }
@@ -89,13 +101,17 @@
       "title": "Feature flags",
       "description": "Feature-flag values READ from config files by @ndigo/flags' PropertyFlagProvider: each flag `name` resolves the property `feature.<name>` through the environment's resolved sources (an @whenFeature route gate evaluates it per request). A truthy value or the literal 'true' enables; 'false', 0, '' and null disable; absent means the caller's default applies. Extra keys are preserved as flag values.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/configValue" }
+      "additionalProperties": {
+        "$ref": "#/$defs/configValue"
+      }
     },
     "management": {
       "title": "Management endpoints",
-      "description": "Management endpoint settings — the endpoints.* and health.* keys ARE read from config files by @ndigo/management's readManagementSettings: only /health and /metrics are served unless management.endpoints.exposure.include lists more (info, loggers, env, configprops are opt-in). redactHealthErrors and buildInfoPath are ManagementAutoConfiguration(options) constructor arguments, documented here for editor completion only. Extra keys are preserved as config values.",
+      "description": "Management endpoint settings \u2014 the endpoints.* and health.* keys ARE read from config files by @ndigo/management's readManagementSettings: only /health and /metrics are served unless management.endpoints.exposure.include lists more (info, loggers, env, configprops are opt-in). redactHealthErrors and buildInfoPath are ManagementAutoConfiguration(options) constructor arguments, documented here for editor completion only. Extra keys are preserved as config values.",
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/configValue" },
+      "additionalProperties": {
+        "$ref": "#/$defs/configValue"
+      },
       "properties": {
         "endpoints": {
           "type": "object",
@@ -105,13 +121,17 @@
               "properties": {
                 "include": {
                   "type": "array",
-                  "items": { "type": "string" },
+                  "items": {
+                    "type": "string"
+                  },
                   "default": ["health", "metrics"],
                   "description": "Management endpoint ids to serve: health, metrics, info, loggers, env, configprops; '*' serves all. Values missing from the set are ignored."
                 },
                 "exclude": {
                   "type": "array",
-                  "items": { "type": "string" },
+                  "items": {
+                    "type": "string"
+                  },
                   "description": "Management endpoint ids withheld; wins over include."
                 }
               }
@@ -139,7 +159,9 @@
                 "properties": {
                   "include": {
                     "type": "array",
-                    "items": { "type": "string" },
+                    "items": {
+                      "type": "string"
+                    },
                     "description": "Wildcard patterns matched against the registered HealthIndicator names: '*' selects every indicator, 'db*' a prefix, exact names still match. Matches keep registration order; a group matching nothing answers 404."
                   }
                 }
@@ -151,12 +173,41 @@
           "type": "boolean",
           "x-ndigo-read-from-config": false,
           "default": true,
-          "description": "Whether thrown health-indicator errors are redacted on /health (default true): the status stays DOWN and the component name is preserved, but the exception text is replaced so indicator internals never reach the wire. NOT read from config — a ManagementAutoConfiguration(options) constructor argument."
+          "description": "Whether thrown health-indicator errors are redacted on /health (default true): the status stays DOWN and the component name is preserved, but the exception text is replaced so indicator internals never reach the wire. NOT read from config \u2014 a ManagementAutoConfiguration(options) constructor argument."
         },
         "buildInfoPath": {
-          "anyOf": [{ "type": "string" }, { "const": false }],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": false
+            }
+          ],
           "x-ndigo-read-from-config": false,
-          "description": "Path to the optional build-info.json document served by /info, resolved against the working directory (default 'build-info.json'); false disables the built-in build contributor. NOT read from config — a ManagementAutoConfiguration(options) constructor argument."
+          "description": "Path to the optional build-info.json document served by /info, resolved against the working directory (default 'build-info.json'); false disables the built-in build contributor. NOT read from config \u2014 a ManagementAutoConfiguration(options) constructor argument."
+        }
+      }
+    },
+    "logging": {
+      "title": "Logging",
+      "description": "Logger backend applied at context refresh (GenericApplicationContext reads logging.type, logging.threshold, logging.contextAware).",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/configValue"
+      },
+      "properties": {
+        "type": {
+          "description": "Logger backend.",
+          "enum": ["console", "open-telemetry", "memory", "none"]
+        },
+        "threshold": {
+          "$ref": "#/$defs/configValue",
+          "description": "Minimum severity routed to the backend: a SeverityNumber or a level name such as 'info'."
+        },
+        "contextAware": {
+          "type": "boolean",
+          "description": "Attach the active OpenTelemetry context (trace id) to entries."
         }
       }
     }
@@ -164,11 +215,23 @@
   "$defs": {
     "configValue": {
       "title": "Config value",
-      "description": "Any JSON value. A `{cipher:…}` secret is the STRING form matching $defs.secretMarker — e.g. \"{cipher:v1:<base64 ciphertext>}\" — interpreted by the secret resolver at lookup time (with NDIGO_SECRET_KEY wired), NOT an ordinary object value. The ciphertext lives in the file, the key in a separate channel; with no decryptor wired, the marker passes through as raw text.",
+      "description": "Any JSON value. A `{cipher:\u2026}` secret is the STRING form matching $defs.secretMarker \u2014 e.g. \"{cipher:v1:<base64 ciphertext>}\" \u2014 interpreted by the secret resolver at lookup time (with NDIGO_SECRET_KEY wired), NOT an ordinary object value. The ciphertext lives in the file, the key in a separate channel; with no decryptor wired, the marker passes through as raw text.",
       "anyOf": [
-        { "type": ["string", "number", "boolean", "null"] },
-        { "type": "array", "items": { "$ref": "#/$defs/configValue" } },
-        { "type": "object", "additionalProperties": { "$ref": "#/$defs/configValue" } }
+        {
+          "type": ["string", "number", "boolean", "null"]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/configValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/configValue"
+          }
+        }
       ]
     },
     "secretMarker": {
@@ -181,7 +244,10 @@
       "title": "Sampler spec",
       "description": "Trace sampling configuration (SamplerSpec): a preset or a ratio object.",
       "anyOf": [
-        { "type": "string", "enum": ["always", "off"] },
+        {
+          "type": "string",
+          "enum": ["always", "off"]
+        },
         {
           "type": "object",
           "required": ["ratio"],
@@ -200,7 +266,10 @@
       "title": "Exporter spec",
       "description": "Per-signal exporter configuration (ExporterSpec).",
       "anyOf": [
-        { "type": "string", "enum": ["console", "none", "prometheus"] },
+        {
+          "type": "string",
+          "enum": ["console", "none", "prometheus"]
+        },
         {
           "type": "object",
           "properties": {
@@ -211,7 +280,9 @@
             },
             "headers": {
               "type": "object",
-              "additionalProperties": { "type": "string" },
+              "additionalProperties": {
+                "type": "string"
+              },
               "description": "Headers forwarded on export (e.g. bearer auth); never logged."
             },
             "console": {

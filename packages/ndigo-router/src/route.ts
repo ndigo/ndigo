@@ -47,7 +47,11 @@ export interface Route<TParams extends Record<string, string> = Record<string, s
     method?: HTTPMethod;
     /** The parsed route parameters. */
     params: TParams | null;
-    /** The route path. */
+    /**
+     * The route path: segment names joined by `/`, normalized without a
+     * leading slash (`new PathRoute('/status.json').path` is `'status.json'`).
+     * {@link Route.raw} keeps the original request target.
+     */
     path: string;
     /** The matched mapping pattern, when a handler mapping resolved this route. */
     pattern?: string;

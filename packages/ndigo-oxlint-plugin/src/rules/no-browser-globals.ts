@@ -24,6 +24,15 @@ const DEFAULT_GLOBALS: readonly string[] = [
     'screen',
 ];
 
+/**
+ * Per-global correction for the diagnostic: a listed name Node also provides
+ * gets an accurate reason naming its Node source instead of "does not exist on
+ * the server".
+ */
+const SERVER_REASONS: Readonly<Record<string, string>> = {
+    performance: `Node provides it globally too; import it from 'node:perf_hooks' when you need the typed source`,
+};
+
 /** Options accepted by {@link noBrowserGlobals}. */
 interface NoBrowserGlobalsOptions {
     /** Additional global names to check, e.g. `['matchMedia', 'ResizeObserver']`. */
@@ -223,7 +232,7 @@ export const noBrowserGlobals = {
             recommended: false,
         },
         messages: {
-            browserGlobal: `'{{name}}' is a browser global and does not exist on the server — guard with \`typeof {{name}} !== 'undefined'\` or move the code to a browser-only package. ${ruleUrl('no-browser-globals')}`,
+            browserGlobal: `'{{name}}' is a browser global and {{reason}} — guard with \`typeof {{name}} !== 'undefined'\` or move the code to a browser-only package. ${ruleUrl('no-browser-globals')}`,
         },
         schema: [
             {
@@ -262,7 +271,7 @@ export const noBrowserGlobals = {
                 context.report({
                     node,
                     messageId: 'browserGlobal',
-                    data: { name: node.name },
+                    data: { name: node.name, reason: SERVER_REASONS[node.name] ?? 'does not exist on the server' },
                 });
             },
         };

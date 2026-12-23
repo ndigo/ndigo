@@ -100,13 +100,15 @@ ruleTester.run('no-browser-globals', noBrowserGlobals, {
         {
             code: 'window.location.reload();',
             filename: '/app/src/init.ts',
-            errors: [{ messageId: 'browserGlobal', data: { name: 'window' } }],
+            errors: [{ messageId: 'browserGlobal', data: { name: 'window', reason: 'does not exist on the server' } }],
         },
         // Direct document access
         {
             code: 'const el = document.getElementById("app");',
             filename: '/app/src/dom-util.ts',
-            errors: [{ messageId: 'browserGlobal', data: { name: 'document' } }],
+            errors: [
+                { messageId: 'browserGlobal', data: { name: 'document', reason: 'does not exist on the server' } },
+            ],
         },
         // Multiple browser globals
         {
@@ -117,34 +119,57 @@ ruleTester.run('no-browser-globals', noBrowserGlobals, {
             `,
             filename: '/app/src/responsive.ts',
             errors: [
-                { messageId: 'browserGlobal', data: { name: 'window' } },
-                { messageId: 'browserGlobal', data: { name: 'navigator' } },
+                { messageId: 'browserGlobal', data: { name: 'window', reason: 'does not exist on the server' } },
+                { messageId: 'browserGlobal', data: { name: 'navigator', reason: 'does not exist on the server' } },
             ],
         },
         // history.pushState
         {
             code: 'history.pushState(null, "", "/new-path");',
             filename: '/app/src/view.ts',
-            errors: [{ messageId: 'browserGlobal', data: { name: 'history' } }],
+            errors: [{ messageId: 'browserGlobal', data: { name: 'history', reason: 'does not exist on the server' } }],
         },
         // location (not shadowed)
         {
             code: 'const current = location.href;',
             filename: '/app/src/matcher.ts',
-            errors: [{ messageId: 'browserGlobal', data: { name: 'location' } }],
+            errors: [
+                { messageId: 'browserGlobal', data: { name: 'location', reason: 'does not exist on the server' } },
+            ],
         },
         // localStorage access
         {
             code: 'localStorage.setItem("key", "value");',
             filename: '/app/src/storage.ts',
-            errors: [{ messageId: 'browserGlobal', data: { name: 'localStorage' } }],
+            errors: [
+                { messageId: 'browserGlobal', data: { name: 'localStorage', reason: 'does not exist on the server' } },
+            ],
+        },
+        // Node provides `performance` globally: the message names node:perf_hooks
+        {
+            code: 'const started = performance.now();',
+            filename: '/app/src/timing.ts',
+            errors: [
+                {
+                    messageId: 'browserGlobal',
+                    data: {
+                        name: 'performance',
+                        reason: "Node provides it globally too; import it from 'node:perf_hooks' when you need the typed source",
+                    },
+                },
+            ],
         },
         // A configured global is reported alongside the defaults
         {
             code: `new ResizeObserver(() => {});`,
             filename: '/app/src/observer.ts',
             options: [{ extraGlobals: ['ResizeObserver'] }],
-            errors: [{ messageId: 'browserGlobal', data: { name: 'ResizeObserver' } }],
+            errors: [
+                {
+                    messageId: 'browserGlobal',
+                    data: { name: 'ResizeObserver', reason: 'does not exist on the server' },
+                },
+            ],
         },
         // A guard for one global does not protect another
         {
@@ -154,7 +179,9 @@ ruleTester.run('no-browser-globals', noBrowserGlobals, {
                 }
             `,
             filename: '/app/src/title.ts',
-            errors: [{ messageId: 'browserGlobal', data: { name: 'document' } }],
+            errors: [
+                { messageId: 'browserGlobal', data: { name: 'document', reason: 'does not exist on the server' } },
+            ],
         },
     ],
 });

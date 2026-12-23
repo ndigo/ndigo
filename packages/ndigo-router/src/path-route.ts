@@ -209,7 +209,11 @@ export class PathRoute implements Route<Record<string, string>>, Serializable, M
     method?: HTTPMethod;
     /** The parsed route parameters. */
     params!: Record<string, string> | null;
-    /** The route path. */
+    /**
+     * The route path: segment names joined by `/`, without a leading slash
+     * (`new PathRoute('/status.json').path` is `'status.json'`); `raw` keeps
+     * the original target.
+     */
     readonly path!: string;
     /** The raw route text. */
     readonly raw!: string;

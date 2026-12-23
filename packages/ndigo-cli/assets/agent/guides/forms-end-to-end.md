@@ -42,7 +42,7 @@ create(form: Record<string, unknown> | null) {
         });
     }
     const owner = this.#clinic.createOwner(parsed.data);
-    return redirectTo(`/owners/${owner.id}`);
+    return ResponseEntity.seeOther(`/owners/${owner.id}`);
 }
 ```
 
@@ -56,7 +56,8 @@ create(form: Record<string, unknown> | null) {
   the right API answer and the wrong browser answer.
 - **Re-render the same view** with the submitted values and a field → message
   map; the template resolves each message key through the request locale.
-- **Redirect on success** (PRG) with a `ResponseEntity` 302 and `Location`.
+- **Redirect on success** (PRG) with `ResponseEntity.seeOther(location)` (`303`
+    - `Location`; use `redirect(location, status)` for another redirect status).
 
 ## 2. The form view model
 

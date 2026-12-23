@@ -167,6 +167,10 @@
         {
           "slug": "security-hardening",
           "title": "Security Hardening"
+        },
+        {
+          "slug": "rate-limiting",
+          "title": "Rate Limiting"
         }
       ]
     },

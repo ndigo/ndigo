@@ -34,7 +34,8 @@
  */
 import { configuration, entry, AsApplicationContextAware, type ApplicationContext } from '@ndigo/context';
 import { Null } from '@ndigo/core';
-import { type RouteHandlerInterceptor, RadixMetadataHandlerMapping } from '@ndigo/dispatcher';
+import { type RouteHandlerInterceptor, type RouteHandlerMethod, RadixMetadataHandlerMapping } from '@ndigo/dispatcher';
+import type { Route } from '@ndigo/router';
 import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
 import {
     FeatureMetricAggregator,
@@ -267,13 +268,13 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
      */
     @entry()
     handlerMappings(): RadixMetadataHandlerMapping[] {
-        const mapping = new RadixMetadataHandlerMapping();
+        const paths = Object.freeze(
+            MANAGEMENT_ENDPOINT_IDS.map((id) => endpointPath(id)).filter((path): path is string => path !== undefined)
+        );
+        const mapping = new ManagementHandlerMapping(paths);
         mapping.interceptors.unshift(new SecurityHeadersRouteHandlerInterceptor());
         if (this.#accessGuard) {
-            const paths = MANAGEMENT_ENDPOINT_IDS.map((id) => endpointPath(id)).filter(
-                (path): path is string => path !== undefined
-            );
-            mapping.interceptors.push(scopedToManagementPaths(this.#accessGuard, Object.freeze(paths)));
+            mapping.interceptors.push(scopedToManagementPaths(this.#accessGuard, paths));
         }
         return [mapping];
     }
@@ -350,30 +351,68 @@ export interface ManagementAutoConfigurationInit {
  * exposure at refresh, so a disabled endpoint is neither served nor guarded.
  */
 function scopedToManagementPaths(guard: RouteHandlerInterceptor, paths: readonly string[]): RouteHandlerInterceptor {
-    const covers = (path: string): boolean => {
-        for (const prefix of paths) {
-            if (path === prefix || path.startsWith(`${prefix}/`)) return true;
-        }
-        return false;
-    };
     return {
         async preHandle(route, handler) {
-            if (!covers(route.path)) {
+            if (!isManagementPath(route.path, paths)) {
                 return true;
             }
             return guard.preHandle(route, handler);
         },
         async postHandle(route, handler, modelAndView) {
-            if (!covers(route.path)) {
+            if (!isManagementPath(route.path, paths)) {
                 return;
             }
             await guard.postHandle?.(route, handler, modelAndView);
         },
         async completeHandle(route, handler, error) {
-            if (!covers(route.path)) {
+            if (!isManagementPath(route.path, paths)) {
                 return;
             }
             await guard.completeHandle?.(route, handler, error);
         },
     };
+}
+
+/**
+ * Whether a route path is a management endpoint or below one
+ * (`/health`, `/health/liveness`, …).
+ */
+function isManagementPath(path: string, paths: readonly string[]): boolean {
+    for (const prefix of paths) {
+        if (path === prefix || path.startsWith(`${prefix}/`)) return true;
+    }
+    return false;
+}
+
+/**
+ * Handler mapping scoped to the management endpoints.
+ *
+ * The base mapping's `init()` registers every decorated controller, and the
+ * dispatcher resolves mappings in order: an unscoped management mapping
+ * claimed application routes first and served them with only its own
+ * interceptors, bypassing the platform mapping's session restore,
+ * `AuthRouteGuard`, and `@whenFeature` gate (#1223 — the same root cause as
+ * the OpenAPI docs mapping in #1088). Declining non-management paths lets the
+ * next mapping resolve them with the full platform chain.
+ */
+class ManagementHandlerMapping extends RadixMetadataHandlerMapping {
+    readonly #paths: readonly string[];
+
+    /**
+     * @param paths - The management endpoint paths this mapping may claim.
+     */
+    constructor(paths: readonly string[]) {
+        super();
+        this.#paths = paths;
+    }
+
+    /**
+     * Claims only management routes; everything else falls through.
+     *
+     * @param route - The route being resolved.
+     * @returns The handler for a management route, or `null`.
+     */
+    protected override _getHandler(route: Route): RouteHandlerMethod | null {
+        return isManagementPath(route.path, this.#paths) ? super._getHandler(route) : null;
+    }
 }

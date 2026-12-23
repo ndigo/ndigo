@@ -2295,6 +2295,9 @@ importers:
       '@ndigo/platform-node':
         specifier: ~0.0.1
         version: link:../ndigo-platform-node
+      '@ndigo/router':
+        specifier: ~0.0.1
+        version: link:../ndigo-router
       '@ndigo/telemetry':
         specifier: ~0.0.1
         version: link:../ndigo-telemetry

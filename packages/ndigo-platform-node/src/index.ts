@@ -90,3 +90,19 @@ export * from './server-sent-event-view';
 export * from './openapi-docs-auto-configuration';
 export * from './openapi-docs-controller';
 export * from './swagger-ui-controller';
+// The rate-limit vocabulary (types, the in-process limiter, the token, the
+// awareness mixin) lives in `@ndigo/rate-limit`, a dependency apps do not
+// reach under pnpm's strict layout. Re-exported here so an app can type a
+// limiter or write a test double through the platform package it already has.
+export {
+    AsRateLimiterAware,
+    FixedWindowRateLimiter,
+    RATE_LIMITER,
+    likeRateLimiter,
+    likeRateLimiterAware,
+    validateRateLimitPolicy,
+    type RateLimitPolicy,
+    type RateLimitResult,
+    type RateLimiter,
+    type RateLimiterAware,
+} from '@ndigo/rate-limit';

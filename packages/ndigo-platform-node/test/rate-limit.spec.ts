@@ -8,7 +8,12 @@ import { describe, test, expect } from 'vitest';
 import type { ServerResponse } from 'node:http';
 import type { Route } from '@ndigo/router';
 import { FixedWindowRateLimiter } from '@ndigo/rate-limit';
-import { RateLimitRouteHandlerInterceptor, RATE_LIMIT_KEY, rateLimit } from '../src/rate-limit-interceptor';
+import {
+    RateLimitRouteHandlerInterceptor,
+    RATE_LIMIT_KEY,
+    rateLimit,
+    rateLimitSpec,
+} from '../src/rate-limit-interceptor';
 import { NODE_REQUEST_ATTRIBUTE, NODE_RESPONSE_ATTRIBUTE, type NodeRequest } from '../src/node-request';
 
 /** A route whose request carries `remoteAddress` (the key source). */
@@ -51,6 +56,19 @@ function captureResponse() {
 describe('@rateLimit decorator + RateLimitRouteHandlerInterceptor', () => {
     test('decorator validates its policy at decoration time', () => {
         expect(() => rateLimit({ limit: 0, windowMs: 1000 })).toThrow(RangeError);
+    });
+
+    test('rateLimitSpec.define writes the metadata at runtime (configuration-driven policy)', () => {
+        class RuntimeLimited {
+            login(): void {}
+        }
+        const instance = new RuntimeLimited();
+
+        rateLimitSpec.define(RuntimeLimited, { limit: 7, windowMs: 30_000 }, 'login');
+        expect(rateLimitSpec.of(instance, 'login')).toEqual({ limit: 7, windowMs: 30_000 });
+
+        rateLimitSpec.define(RuntimeLimited, { limit: 9, windowMs: 10_000 });
+        expect(rateLimitSpec.of(instance)).toEqual({ limit: 9, windowMs: 10_000 });
     });
 
     test('requests without metadata pass through untouched', async () => {

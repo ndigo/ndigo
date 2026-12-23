@@ -144,6 +144,9 @@ moving the file.
 - [Security Hardening](security-hardening.md) — CORS, CSRF, security
   headers/CSP, rate limiting, trusted proxies, cookie/session flags, and
   management exposure.
+- [Rate Limiting](rate-limiting.md) — `@rateLimit` policies, where the counters
+  live, a configuration-driven limit, and limiter test doubles with the
+  shipped types.
 
 ## Browser and UI
 

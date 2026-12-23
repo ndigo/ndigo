@@ -64,6 +64,15 @@ export function interception(
 
             const plans = planFor(instance, rules, entryName);
             if (plans.length === 0) {
+                // An instance advised standalone (interceptMethods /
+                // createIntercepted) already has advice for its annotations;
+                // this registry's rules simply do not apply to it. Warning
+                // "unadvised" here would be false, and its suggested fix
+                // (dropping the annotation) would silently disable working
+                // advice (retry, circuit breaker).
+                if (isWoven(instance)) {
+                    return instance;
+                }
                 // Declarations nothing claimed would otherwise run unadvised
                 // with no signal at all — name the omission once per class.
                 const warning = unadvisedAnnotationWarning(targetTypeOf(instance), entryName);

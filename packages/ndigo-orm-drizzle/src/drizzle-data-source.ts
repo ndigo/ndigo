@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createClient, Client } from '@libsql/client';
+import type { Destroyable } from '@ndigo/factory';
 import { drizzle as createDrizzle, LibSQLDatabase } from 'drizzle-orm/libsql';
 import { Constructable } from '@ndigo/core';
 import { diffProjections, projectEntities } from './schema-snapshot';
@@ -59,7 +60,7 @@ export interface DrizzleDataSourceInit {
  * console.log(dataSource.initialized); // true
  * ```
  */
-export class DrizzleDataSource {
+export class DrizzleDataSource implements Destroyable {
     /**
      * The `Symbol.toStringTag` value for this instance.
      *
@@ -79,6 +80,7 @@ export class DrizzleDataSource {
     readonly #db: LibSQLDatabase;
     readonly #url: string;
     #initialized = false;
+    #destroyed = false;
     /** Entity classes whose tables this source has provisioned. */
     readonly #provisioned = new Set<Constructable>();
 
@@ -111,6 +113,19 @@ export class DrizzleDataSource {
     /** Whether the schema has been initialized. */
     get initialized(): boolean {
         return this.#initialized;
+    }
+
+    /**
+     * Container teardown: closes the pooled libSQL client (and the file handle
+     * behind a `file:` URL). Idempotent, so a graceful shutdown and a scope
+     * exit can both call it.
+     */
+    async destroy(): Promise<void> {
+        if (this.#destroyed) {
+            return;
+        }
+        this.#destroyed = true;
+        this.#client.close();
     }
 
     /**

@@ -94,8 +94,10 @@ The Node platform registers an ordered chain when the app does not override
    Zod failures → 422.
 2. `MetadataErrorResolver` — `@errorMapping` handlers on the failing handler
    or on a registered `@errorHandler` entry.
-3. `NodeLastResortErrorResolver` — anything left → 500 (or a known framework
-   error → its status).
+3. `NodeLastResortErrorResolver` — anything left: an error carrying a
+   `problemStatus` renders at that status (an upstream 503 keeps its 503,
+   whatever its disposition; the detail is omitted for server-classified
+   problems), and everything else → 500.
 
 The first resolver that returns a `ModelAndView` wins; `null` continues the
 chain. Apps can replace or prepend entries:
@@ -179,8 +181,9 @@ any `>= 400` entity into problem+json, so a protocol-specific envelope must be a
 
 ## 7. Pitfalls
 
-- **Do not leak internals in 500s.** The last-resort resolver deliberately
-  replaces the message; log the error with its trace id instead.
+- **Do not leak internals in 500s.** The last-resort resolver omits the
+  detail for server-classified problems and replaces the message for plain
+  errors; log the error with its trace id instead.
 - **Use `ApplicationError` for domain denials.** A plain `Error` skips the
   serializable shape and the catch-by-base-class seam.
 - **Order resolvers from specific to broad.** A catch-all first hides every

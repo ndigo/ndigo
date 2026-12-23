@@ -1,0 +1,29 @@
+/**
+ * Behavioral smoke for the feature-flags capability: boot the app twice and
+ * prove both states of the gate through real HTTP — 404 while `feature.demo`
+ * is off, 200 with the payload once it is on.
+ */
+import assert from 'node:assert/strict';
+import { {{application}} } from '../{{applicationFile}}.js';
+
+const FLAG = 'feature.demo';
+
+const off = await {{application}}({ port: 0 });
+try {
+    const denied = await fetch(`http://127.0.0.1:${off.port}/flags/demo`);
+    assert.equal(denied.status, 404, 'a disabled feature answers the documented 404');
+} finally {
+    await off.close();
+}
+
+process.env[FLAG] = 'true';
+const on = await {{application}}({ port: 0 });
+try {
+    const served = await fetch(`http://127.0.0.1:${on.port}/flags/demo`);
+    assert.equal(served.status, 200, 'the same route serves once the flag is on');
+    assert.deepEqual(await served.json(), { enabled: true });
+    process.stdout.write('feature-flags:verify: ok\n');
+} finally {
+    await on.close();
+    delete process.env[FLAG];
+}

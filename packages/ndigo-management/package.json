@@ -47,5 +47,18 @@
     "@ndigo/util": "~0.0.1",
     "zod": "catalog:"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "ndigo": {
+    "capabilities": [
+      "management"
+    ],
+    "surfaces": [
+      "health",
+      "metrics",
+      "info",
+      "loggers",
+      "env",
+      "configprops"
+    ]
+  }
 }

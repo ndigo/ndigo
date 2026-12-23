@@ -48,6 +48,17 @@
       "surfaces": []
     },
     {
+      "name": "@ndigo/flags",
+      "description": "Feature flags for Ndigo — the FlagEvaluator SPI (typed, async, never-throw), the property-backed local provider, and the @whenFeature gate metadata",
+      "capabilities": [
+        "feature-flags"
+      ],
+      "surfaces": [
+        "feature-gate",
+        "property-provider"
+      ]
+    },
+    {
       "name": "@ndigo/jobs",
       "description": "Durable job queues, worker execution, and the transactional outbox for Node.js",
       "capabilities": [
@@ -57,6 +68,21 @@
         "job-queue",
         "job-runner",
         "outbox"
+      ]
+    },
+    {
+      "name": "@ndigo/management",
+      "description": "Ndigo management endpoints — health, metrics, info, loggers, env, and configprops (actuator-style)",
+      "capabilities": [
+        "management"
+      ],
+      "surfaces": [
+        "configprops",
+        "env",
+        "health",
+        "info",
+        "loggers",
+        "metrics"
       ]
     },
     {

@@ -87,7 +87,9 @@ describe('shipped catalog', () => {
             'authentication',
             'authorization',
             'background-jobs',
+            'feature-flags',
             'http-api',
+            'management',
             'persistence',
             'scheduled-jobs',
             'shared-cache',
@@ -271,7 +273,7 @@ describe('ndigo capabilities', () => {
         expect(result.code).toBe(0);
         expect(JSON.parse(result.out)).toEqual({
             valid: true,
-            capabilities: 11,
+            capabilities: 13,
             items: expect.any(Number),
             errors: [],
         });

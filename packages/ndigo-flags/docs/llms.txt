@@ -7,6 +7,10 @@ Version-matched export index for the installed package. Read `README.md`
 for usage; the workspace guide index ships with `@ndigo/cli` as
 `assets/agent/docs-index.md`.
 
+## Capabilities
+
+- `feature-flags` — Gate a route with @whenFeature and prove both states: 404 while the flag is off, 200 once feature.<name> is on. Packages: `@ndigo/flags`. Guide: `feature-flags`.
+
 ## Public exports
 
 - `likeFlagEvaluator` — Structural type guard for FlagEvaluator — used where an entry or option is resolved by shape instead of the "context-tokens".FLAG_EVALUATOR token.

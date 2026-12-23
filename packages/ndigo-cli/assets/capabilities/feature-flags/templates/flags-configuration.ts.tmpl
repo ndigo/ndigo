@@ -1,0 +1,16 @@
+/**
+ * Registers the gated demo controller.
+ */
+import '@tsmetadata/polyfill';
+import { configuration, entry } from '@ndigo/context';
+import { FlagDemoController } from './flag-demo-controller.js';
+
+/** The feature-flag assembly contribution. */
+@configuration
+export default class FeatureFlagsConfiguration {
+    /** The gated routes. */
+    @entry()
+    controller(): FlagDemoController {
+        return new FlagDemoController();
+    }
+}

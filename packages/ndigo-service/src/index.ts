@@ -53,5 +53,7 @@ export {
 } from './service-decorators';
 export type { ServiceClientConfig, ServiceCallConfig } from './service-decorators';
 export { serviceClient, fillPathTemplate, resolveCallBody, SERVICE_NAME_HEADER } from './service-client';
+export { ServiceClientError } from './service-client-error';
+export type { ServiceClientFailure } from './service-client-error';
 export { parseServerSentEvents, ServerSentEventParser } from './server-sent-events';
 export type { ServerSentEvent } from '@ndigo/core';

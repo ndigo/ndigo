@@ -110,8 +110,11 @@ ticks(): AsyncIterable<z.infer<typeof Tick>> {
 ```
 
 The stream ends when the server closes it; a network failure rejects the
-iteration. There is no automatic reconnect or replay — implement resume logic in
-the consumer or use the socket client ([WebSockets](websockets.md)) when you need it.
+iteration. Disposing the iterator early (`break` out of `for await`, or
+`iterator.return()`) cancels the upstream response body, so the connection does
+not stay open. There is no automatic reconnect or replay — implement resume
+logic in the consumer or use the socket client ([WebSockets](websockets.md))
+when you need it.
 
 ## 4. Parsing an event stream directly
 

@@ -348,6 +348,31 @@ describe('serviceClient stream calls', () => {
         await expect(collect(client.ticks())).rejects.toThrow('stream request failed');
     });
 
+    test('cancels the upstream body when the consumer stops early', async () => {
+        let cancelled = false;
+        const encoder = new TextEncoder();
+        const body = new ReadableStream<Uint8Array>({
+            start(controller) {
+                controller.enqueue(encoder.encode('event: tick\ndata: {"n":1}\n\n'));
+                controller.enqueue(encoder.encode('event: tick\ndata: {"n":2}\n\n'));
+                // Never closes: the consumer decides when to stop.
+            },
+            cancel() {
+                cancelled = true;
+            },
+        });
+        fetchMock.mockResolvedValue(
+            new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+        );
+        const client = serviceClient(TickerAPI, http) as unknown as TickerAPI;
+
+        const iterator = (client.ticks() as AsyncIterable<unknown>)[Symbol.asyncIterator]();
+        await iterator.next();
+        await iterator.return?.(undefined);
+
+        expect(cancelled).toBe(true);
+    });
+
     test('ends the streamCall span with ERROR when the stream request fails', async () => {
         requireExporter().reset();
         fetchMock.mockResolvedValue(new Response('nope', { status: 500 }));

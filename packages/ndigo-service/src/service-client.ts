@@ -130,12 +130,14 @@ async function* streamCall(
         // at the pending yield and would otherwise park it forever, leaking the
         // body reader and the open OTel span.
         const trailing: ServerSentEvent[] = [];
+        let completed = false;
 
         try {
             for (;;) {
                 // oxlint-disable-next-line no-await-in-loop -- stream consumption is inherently sequential
                 const { done, value } = await reader.read();
                 if (done) {
+                    completed = true;
                     break;
                 }
                 if (value.length > 0) {
@@ -161,18 +163,28 @@ async function* streamCall(
             }
             throw new IllegalStateError(`Service '${config.name}' stream failed: ${(error as Error).message}`);
         } finally {
-            // Flush any event buffered without a trailing newline, then release
-            // the reader so the underlying stream can be reused/cancelled.
+            // Flush any event buffered without a trailing newline, then settle
+            // the reader. A consumer that disposed the generator early must
+            // close the upstream connection: releasing the lock alone leaves
+            // the HTTP body open until the server decides otherwise.
             for (const event of parser.finish()) {
                 trailing.push(event);
+            }
+            if (!completed) {
+                // Early disposal (or a read failure): cancel the body so the
+                // connection closes. Await it so the source sees the cancel
+                // before the generator settles; a pending read settles with it.
+                try {
+                    await reader.cancel();
+                } catch {
+                    // Already errored/closed: nothing left to cancel.
+                }
             }
             try {
                 reader.releaseLock();
             } catch {
-                // A read is still pending: the consumer disposed the generator
-                // mid-flight. Cancel the underlying stream so the connection
-                // settles and the reader lock is released promptly.
-                void reader.cancel();
+                // A read is still pending despite the cancel: leave the lock
+                // to the settling stream rather than masking the original exit.
             }
         }
 

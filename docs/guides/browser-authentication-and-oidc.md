@@ -77,6 +77,12 @@ login; a missing role redirects to forbidden. Call the guard before the router
 commits the navigation, so the protected view never renders for an
 unauthenticated user.
 
+Pass the router's handler (`chain.handler`, a `RouteHandlerMethod`) or the
+`{ handler, method }` shape: the guard unwraps it like the server guard, so both
+class-level and method-level `@authenticated`/`@authorized` declarations resolve.
+A bare controller instance only exposes class-level metadata (method-level
+metadata needs the method name).
+
 ## 3. OIDC without a weaker mode
 
 `OIDCAdapter` requires one trusted verification source at construction:

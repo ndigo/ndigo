@@ -3,7 +3,7 @@
 import { describe, test, expect, beforeEach } from 'vitest';
 import { ClientAuthGuard, extractAuthMetadata } from '../src/client-guard';
 import { AuthClient } from '../src/client';
-import { AuthRegistry, Principal } from '@ndigo/auth-core';
+import { AuthRegistry, Principal, authenticated, authorized } from '@ndigo/auth-core';
 import { AUTH_REQUIRED_KEY, AUTH_ROLES_KEY, AUTH_SCOPES_KEY } from '@ndigo/auth-core';
 
 function createMockPrincipal(id = '1', name = 'Test', roles: string[] = ['user'], scopes: string[] = []) {
@@ -93,6 +93,32 @@ describe('extractAuthMetadata', () => {
         const result = extractAuthMetadata(handler);
 
         expect(result.requiredRoles).toEqual([]);
+    });
+
+    test('unwraps a RouteHandlerMethod-shaped handler and reads its method-level metadata', () => {
+        const metadata = {
+            [AUTH_REQUIRED_KEY]: true,
+            [`${AUTH_ROLES_KEY}:show`]: ['admin'],
+        };
+        const instance = { constructor: { [Symbol.metadata]: metadata } };
+        // Shape of the `RouteHandlerMethod` the router hands out.
+        const methodHandler = { handler: instance, method: 'show' };
+
+        const result = extractAuthMetadata(methodHandler);
+
+        expect(result.requiresAuth).toBe(true);
+        expect(result.requiredRoles).toEqual(['admin']);
+    });
+
+    test('a plain controller instance reads class-level metadata only', () => {
+        const metadata = { [AUTH_REQUIRED_KEY]: true, [`${AUTH_REQUIRED_KEY}:show`]: true };
+        const instance = { constructor: { [Symbol.metadata]: metadata } };
+
+        // Class-level resolves; the method-level key needs a method name.
+        expect(extractAuthMetadata(instance).requiresAuth).toBe(true);
+
+        const methodOnly = { constructor: { [Symbol.metadata]: { [`${AUTH_REQUIRED_KEY}:show`]: true } } };
+        expect(extractAuthMetadata(methodOnly).requiresAuth).toBe(false);
     });
 });
 
@@ -232,6 +258,46 @@ describe('ClientAuthGuard', () => {
             const result = await guard.preNavigate(handlerFn);
 
             expect(result).toBeNull();
+        });
+    });
+
+    describe('preNavigate - RouteHandlerMethod wrapper', () => {
+        class ProfileController {
+            @authenticated
+            show(): string {
+                return 'profile';
+            }
+        }
+
+        class AdminController {
+            @authorized('admin')
+            manage(): string {
+                return 'admin';
+            }
+        }
+
+        test('denies an unauthenticated method-level @authenticated handler', async () => {
+            const result = await guard.preNavigate({ handler: new ProfileController(), method: 'show' });
+            expect(result).toBe('/login');
+        });
+
+        test('allows an authenticated method-level @authenticated handler', async () => {
+            await authenticateClient(createMockPrincipal());
+
+            const result = await guard.preNavigate({ handler: new ProfileController(), method: 'show' });
+            expect(result).toBeNull();
+        });
+
+        test('enforces method-level @authorized roles through the wrapper', async () => {
+            await authenticateClient(createMockPrincipal('1', 'User', ['user']));
+
+            const result = await guard.preNavigate({ handler: new AdminController(), method: 'manage' });
+            expect(result).toBe('/forbidden');
+        });
+
+        test('a plain instance only carries class-level metadata', async () => {
+            // Method-level @authenticated cannot be resolved without a method name.
+            expect(await guard.preNavigate(new ProfileController())).toBeNull();
         });
     });
 

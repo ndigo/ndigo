@@ -52,7 +52,7 @@ resolver.viewResolvers = [staticResolver(new JSONView()), toonViewResolver('repo
 ### Encoding a TOON document from a route
 
 ```ts
-const result = await toonView.renderTo(rows, route); // `text/toon;charset=utf-8`
+const result = await toonView.renderTo(rows, route); // `text/toon;charset=UTF-8`
 ```
 
 Tabular data — uniform arrays of objects — is where TOON pays: one field
@@ -81,7 +81,7 @@ nothing for it; JSON remains what clients with no preference get.
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
 [`src/index.ts`](src/index.ts);
 
-- **`TOONView`** — a serializing view over `text/toon;charset=utf-8`
+- **`TOONView`** — a serializing view over `text/toon;charset=UTF-8`
 - **`toonViewResolver`** — a resolver serving `TOONView` for one logical view name
 - **`encodeToon`** — the synchronous prompt-composition encoder
 

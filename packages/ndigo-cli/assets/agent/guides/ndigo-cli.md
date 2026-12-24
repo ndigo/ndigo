@@ -34,7 +34,7 @@ Built on `@stricli/core` as an embedded library — commands, typed flags, `--he
 | `ndigo typecheck` | `scripts.typecheck`                                                                      | `ndigo typecheck`                                                                                                               |
 | `ndigo verify`    | declared checks + `doctor`; `--full` adds typecheck/test/lint (`--capability`, `--json`) | `ndigo verify --capability agent-surface`                                                                                       |
 | `ndigo clean`     | (CLI-owned: `dist`/`lib`/`.nx`/`coverage`; `--dryRun` previews, `--force` removes)       | `ndigo clean --force`                                                                                                           |
-| `ndigo inspect`   | `scripts.inspect` (the printer)                                                          | `ndigo inspect ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`                               |
+| `ndigo inspect`   | `scripts.inspect` (the printer; always JSON, `--json` accepted)                          | `ndigo inspect ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`                               |
 | `ndigo routes`    | `scripts.inspect`; `--json` emits the route list                                         | `ndigo routes ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --json`                         |
 | `ndigo logs`      | (CLI-owned: tails `logs/app.log`; `--follow`, `--lines`, `--file`)                       | `ndigo logs --follow`                                                                                                           |
 | `ndigo mcp`       | serves the app manifest, diagnostics, and logs over stdio MCP (`--readOnly`, `--live`)   | `ndigo mcp ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --readOnly`                        |
@@ -206,7 +206,9 @@ ok }`; `routes` returns `{ routes }`; `lint`, `typecheck`, and `db status`
 return `{ target, exitCode, stdout, stderr }`; `openapi` emits the document
 itself; `commands` returns the full index; `docs` returns the guide list or one
 guide body with its published URL; `ui catalog` returns the A2UI catalog.
-`serve`, `build`, `test`, `inspect`, and `mcp` deliberately have no `--json`.
+`inspect` always prints the app manifest JSON and accepts `--json` as an
+explicit alias; `serve`, `build`, `test`, and `mcp` deliberately have no
+`--json`.
 
 ## `ndigo dev` and server watch
 

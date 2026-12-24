@@ -241,6 +241,15 @@ describe('--json on application and diagnostics commands', () => {
         expect(document(result)).toEqual({ routes: MANIFEST.routes });
     });
 
+    it('accepts --json on inspect (which always prints the manifest JSON)', async () => {
+        const plain = await runCli(['inspect', appDir]);
+        const withFlag = await runCli(['inspect', '--json', appDir]);
+
+        expect(withFlag.code).toBe(0);
+        expect(document(withFlag)).toEqual(MANIFEST);
+        expect(withFlag.out).toBe(plain.out);
+    });
+
     it('captures lint and typecheck output', async () => {
         const lint = await runCli(['lint', '--json', appDir]);
         expect(document(lint)).toEqual({

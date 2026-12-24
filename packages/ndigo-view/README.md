@@ -39,6 +39,14 @@ resolver.viewResolvers = [
 ];
 ```
 
+The path-extension strategy falls back to the `Accept` header when the path has
+no mapped extension, and reports the parsed `Accept` ranges (client priority
+order, `q=0` last) so an accepted-but-unservable type (`Accept: application/xml`
+against JSON/CSV) makes the resolver throw `NotAcceptableError` (HTTP 406). With
+no path extension **and** no `Accept` header the resolver serves the first
+candidate, so register the default representation first. A `q=0`-only `Accept`
+header is an explicit rejection and answers 406.
+
 ## Usage
 
 ### Rendering a view directly

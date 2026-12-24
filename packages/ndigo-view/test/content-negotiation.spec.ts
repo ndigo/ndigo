@@ -153,6 +153,36 @@ describe('PathExtensionContentNegotiationStrategy', () => {
         const result = strategy.resolveMediaTypes({ uri: '/data.json' });
         expect(result).toEqual([MediaTypes.APPLICATION_JSON]);
     });
+
+    it('returns the parsed Accept ranges when the path has no mapped extension', () => {
+        const mediaTypes = new Map<string, MediaType>([['json', MediaTypes.APPLICATION_JSON]]);
+        const strategy = new PathExtensionContentNegotiationStrategy(mediaTypes);
+
+        const result = strategy.resolveMediaTypes({
+            uri: '/reports/release',
+            mediaTypeHint: 'application/xml, text/html;q=0.5',
+        });
+        // Unregistered types survive, in client priority order, so the resolver can 406.
+        expect(result.map((mediaType) => mediaType.baseType)).toEqual(['application/xml', 'text/html']);
+    });
+
+    it('an unknown path extension falls back to the Accept hint', () => {
+        const strategy = new PathExtensionContentNegotiationStrategy(new Map([['json', MediaTypes.APPLICATION_JSON]]));
+
+        expect(strategy.resolveMediaTypes({ uri: '/reports/release.xml', mediaTypeHint: 'application/json' })).toEqual([
+            MediaTypes.APPLICATION_JSON,
+        ]);
+    });
+
+    it('keeps q=0 ranges (last) so a header that rejects everything is distinguishable from none', () => {
+        const strategy = new PathExtensionContentNegotiationStrategy(new Map([['json', MediaTypes.APPLICATION_JSON]]));
+
+        const result = strategy.resolveMediaTypes({ uri: '/reports/release', mediaTypeHint: 'text/csv;q=0' });
+
+        expect(result).toHaveLength(1);
+        expect(result[0]?.baseType).toBe('text/csv');
+        expect(result[0]?.qualityFactor).toBe(0);
+    });
 });
 
 describe('AbstractMappingContentNegotiationStrategy', () => {

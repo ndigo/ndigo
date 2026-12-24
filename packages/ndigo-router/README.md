@@ -49,7 +49,9 @@ registry.navigate('/todo/active'); // activates 'todo' and routes '/active'
 `route.data` mixes matrix parameters (path segments) with query parameters, so
 re-serializing it as a query string moves matrix entries into the query.
 `routeURL` and `routeQueryString` read the original request target instead,
-keeping matrix parameters in place and preserving the original encoding:
+keeping matrix parameters in place and preserving the original encoding
+(`route.data` is `null` when the target carried no query string:
+`new PathRoute('/signin').data === null`):
 
 ```ts
 import { PathRoute, routeQueryString, routeURL } from '@ndigo/router';

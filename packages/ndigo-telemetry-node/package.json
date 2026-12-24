@@ -39,6 +39,7 @@
     "@ndigo/view": "~0.0.1",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/api-logs": "catalog:",
+    "@opentelemetry/core": "catalog:",
     "@opentelemetry/exporter-logs-otlp-http": "catalog:",
     "@opentelemetry/exporter-metrics-otlp-http": "catalog:",
     "@opentelemetry/exporter-trace-otlp-http": "catalog:",
@@ -67,7 +68,6 @@
     "@ndigo/redis": "~0.0.1",
     "@ndigo/test": "~0.0.1",
     "@opentelemetry/context-async-hooks": "catalog:",
-    "@opentelemetry/core": "catalog:",
     "@types/ws": "catalog:"
   },
   "files": [

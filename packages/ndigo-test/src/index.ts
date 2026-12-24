@@ -29,6 +29,8 @@ export { SocketTestClient, startNodeServer } from './socket-test-client';
 export type { SocketCloseInfo, SocketTestClientInit, TestServer } from './socket-test-client';
 export { bootWebApp, MockWebClient } from './browser-mock-client';
 export type { BrowserTestApp } from './browser-mock-client';
+export { bootWebApplication } from './web-application';
+export type { BootWebApplicationOptions, WebApplicationTestApp } from './web-application';
 export { bootBrowserEntry } from './browser-entry';
 export type { BrowserEntryOptions, BrowserEntryPage } from './browser-entry';
 export { MemoryViewTarget } from './memory-view-target';

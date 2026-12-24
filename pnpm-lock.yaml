@@ -1788,6 +1788,9 @@ importers:
       '@ndigo/platform-web':
         specifier: ~0.0.1
         version: link:../ndigo-platform-web
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

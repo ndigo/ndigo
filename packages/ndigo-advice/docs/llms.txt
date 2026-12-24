@@ -9,6 +9,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Public exports
 
+- `ArgumentSummaryOptions` *(type)* — Options for summarizeArguments.
+- `defaultRedactedKeys` — The default redaction grammar: credential-bearing key names, tested case-insensitively as a substring of every own property key.
+- `summarizeArguments` — Summarizes a method-argument list into a JSON-safe array: one entry per argument, in call order, safe for `JSON.stringify` and safe to keep in an audit record.
 - `ruleOrder` — The order a rule's advice executes in: the rule's own `order` when set, otherwise the interceptor's, otherwise DEFAULT_ADVICE_ORDER.
 - `sortRules` — Stable sort of rules by effective order; equal orders keep registration order, so a registry's insertion sequence is the tie-breaker.
 - `invokeChain` — Runs one call through the compiled advice chain.

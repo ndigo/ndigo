@@ -17,6 +17,7 @@ Remote calls fail, and retries are the easy part. The hard part is applying them
 - Advise container entries and hand-built objects the same way.
 - Reach the application context from an interceptor at call time.
 - Read the request principal from a Node interceptor.
+- Summarize arguments safely for an audit record.
 - Order independently authored rules predictably.
 - Apply retry, backoff, and circuit breaking.
 
@@ -313,6 +314,47 @@ closed: a mutation without its audit row is invisible, right for compliance
 requirements — or be caught and logged: the audit is best-effort and the
 endpoint survives an audit outage. Choose per deployment and state the
 choice where the interceptor is declared.
+
+### Argument summaries
+
+An audit row wants _what was called with what_ — never the raw arguments,
+which routinely carry credentials. `summarizeArguments` is the one shipped
+function an interceptor calls to get a safe summary: property keys matching
+the redaction grammar (`password`, `secret`, `token`, `authorization`,
+`credential`, `api[-_]?key`, `cookie`; pass your own `RegExp`) are replaced
+before their value is ever read, long strings truncate (500 chars by
+default), cycles become `'[circular]'`, `Error`s become `{ name, message }`,
+and non-JSON values (`Date`, `Map`, `Set`, functions, symbols) become tags
+instead of throwing.
+
+```ts
+import { currentPrincipal } from '@ndigo/platform-node';
+import { summarizeArguments, type MethodInterceptor, type MethodInvocation } from '@ndigo/advice';
+
+class AuditingMethodInterceptor implements MethodInterceptor {
+    invoke(invocation: MethodInvocation, next: () => unknown): unknown {
+        audit.record({
+            action: invocation.annotation(audited)?.action ?? 'unknown',
+            actor: currentPrincipal()?.id ?? 'anonymous',
+            arguments: summarizeArguments(invocation.args),
+        });
+        return next();
+    }
+}
+```
+
+The redaction is key-based, so a bare string argument is not redacted —
+redact whole arguments at the call site when one can be a credential.
+
+### Naming audit actions
+
+Audit action names use the dotted lowercase `<resource>.<verb>` grammar —
+`incident.create`, `roles.replace` — one resource, one verb, no source
+prefix. Spans add theirs in front (`relay.incident.create` is the span for
+the `incident.create` action), and metric keys follow the same dotted
+lowercase rule ([Telemetry](telemetry.md)). Match the verb to the intent of
+the call (`create`/`update`/`replace`/`delete`/…), not to the handler's
+method name, so records from different surfaces read the same.
 
 ## 8. Resilience policies (`@ndigo/resilience`)
 

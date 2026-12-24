@@ -21,7 +21,7 @@ export interface ArgumentSummaryOptions {
      * Property keys whose value is replaced with `'[redacted]'`. Tested
      * case-insensitively against every own property key, substring-style, so
      * `accessToken` matches. Defaults to the shipped secret grammar
-     * ({@link DEFAULT_REDACTED_KEYS}).
+     * ({@link defaultRedactedKeys}).
      */
     redactedKeys?: RegExp;
     /** Per-string value cap in characters; truncated strings end with `…`. */
@@ -34,7 +34,7 @@ export interface ArgumentSummaryOptions {
  * The default redaction grammar: credential-bearing key names, tested
  * case-insensitively as a substring of every own property key.
  */
-export const DEFAULT_REDACTED_KEYS: RegExp =
+export const defaultRedactedKeys: RegExp =
     /(password|passwd|secret|token|authorization|credential|api[-_]?key|cookie)/i;
 
 /** Options resolved once per call. */
@@ -94,7 +94,7 @@ const DEFAULT_MAX_DEPTH = 4;
  */
 export function summarizeArguments(values: readonly unknown[], options: ArgumentSummaryOptions = {}): unknown[] {
     const context: SummaryContext = {
-        redacted: options.redactedKeys ?? DEFAULT_REDACTED_KEYS,
+        redacted: options.redactedKeys ?? defaultRedactedKeys,
         maxLength: options.maxLength ?? DEFAULT_MAX_LENGTH,
         maxDepth: options.maxDepth ?? DEFAULT_MAX_DEPTH,
     };

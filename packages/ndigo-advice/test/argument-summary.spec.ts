@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from 'vitest';
 
-import { summarizeArguments, DEFAULT_REDACTED_KEYS } from '../src/argument-summary';
+import { summarizeArguments, defaultRedactedKeys } from '../src/argument-summary';
 
 describe('summarizeArguments', () => {
     test('passes JSON-safe primitives through and tags the rest', () => {
@@ -61,7 +61,7 @@ describe('summarizeArguments', () => {
         }) as [Record<string, unknown>];
         expect(value['password']).toBe('p');
         expect(value['tenant']).toBe('[redacted]');
-        expect(DEFAULT_REDACTED_KEYS.test('password')).toBe(true);
+        expect(defaultRedactedKeys.test('password')).toBe(true);
     });
 
     test('truncates long strings at the cap', () => {
@@ -96,7 +96,7 @@ describe('summarizeArguments', () => {
             readonly id = 'o-1';
             readonly #internal = 'hidden';
             place(): string {
-                return this.id;
+                return `${this.id}:${this.#internal}`;
             }
         }
         const [value] = summarizeArguments([new Order()]) as [Record<string, unknown>];

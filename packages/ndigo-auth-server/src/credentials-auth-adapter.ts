@@ -119,7 +119,7 @@ export class InvalidCredentialsError extends ApplicationError {
  * @example
  * ```ts
  * import { CredentialsAuthAdapter, InMemorySessionStore, InMemoryUserStore } from '@ndigo/auth-server';
- * import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+ * import { ScryptPasswordEncoder } from '@ndigo/auth-core/scrypt';
  *
  * const passwordEncoder = new ScryptPasswordEncoder({ ln: 10 });
  * const userStore = new InMemoryUserStore([

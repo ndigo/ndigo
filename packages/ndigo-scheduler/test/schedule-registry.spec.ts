@@ -3,7 +3,7 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { GenericApplicationContext } from '@ndigo/context';
 import { scheduled } from '../src/scheduled';
-import { ScheduleRegistry } from '../src/schedule-registry';
+import { ScheduleRegistry, scheduledTaskName } from '../src/schedule-registry';
 import { IntervalSchedule } from '../src/schedule';
 import { TaskScheduler } from '../src/task-scheduler';
 
@@ -88,7 +88,7 @@ describe('@ndigo/scheduler ScheduleRegistry', () => {
         }
 
         expect(purge.schedule.kind).toBe('cron');
-        await purge.run();
+        await purge.run(T0);
         expect(home.runs).toBe(1);
 
         const beat = registry.tasks.find((task) => task.name === 'housekeeping.beat');
@@ -141,5 +141,87 @@ describe('@ndigo/scheduler ScheduleRegistry', () => {
         registry.scan(context, scheduler);
 
         expect(() => registry.scan(context, scheduler)).toThrow(/already been initialized/);
+    });
+
+    test('the task name helper matches the registered names', () => {
+        context.setValue('housekeeping', new Housekeeping());
+        registry.scan(context, scheduler);
+
+        expect(scheduledTaskName('housekeeping', 'purge')).toBe('housekeeping.purge');
+        expect(registry.tasks.map((task) => task.name)).toEqual([
+            scheduledTaskName('housekeeping', 'purge'),
+            scheduledTaskName('housekeeping', 'beat'),
+        ]);
+        expect(scheduler.getStats(scheduledTaskName('housekeeping', 'purge'))?.runs).toBe(0);
+    });
+
+    test('passes the tick instant to the scheduled method', async () => {
+        const observed: Date[] = [];
+        class InstantTasks {
+            @scheduled({ fixedRate: '1m' })
+            record(at: Date) {
+                observed.push(at);
+            }
+        }
+
+        context.setValue('instantTasks', new InstantTasks());
+        registry.scan(context, scheduler);
+        // The scheduler is clocked at T0; the first fire is one interval later.
+        const tickAt = new Date(T0.getTime() + 61_000);
+        await scheduler.tick(tickAt);
+
+        expect(observed).toEqual([tickAt]);
+    });
+
+    test('autoStart defaults to true and can be disabled per registry', () => {
+        expect(new ScheduleRegistry().isAutoStartup).toBe(true);
+        expect(new ScheduleRegistry({ autoStart: false }).isAutoStartup).toBe(false);
+        expect(new ScheduleRegistry({ autoStart: true }).isAutoStartup).toBe(true);
+    });
+
+    test('isAutoStartup reads scheduler.autoStart from the bound context when no option is given', () => {
+        const bind = (value: unknown) => {
+            const registry = new ScheduleRegistry();
+            registry.setApplicationContext({
+                environment: {
+                    getProperty: (key: string) => (key === 'scheduler.autoStart' ? value : undefined),
+                },
+            } as unknown as GenericApplicationContext);
+            return registry.isAutoStartup;
+        };
+
+        expect(bind(undefined)).toBe(true);
+        expect(bind(true)).toBe(true);
+        expect(bind(false)).toBe(false);
+        expect(bind('false')).toBe(false);
+        expect(bind('true')).toBe(true);
+        // An explicit constructor option wins over the environment property.
+        const explicit = new ScheduleRegistry({ autoStart: true });
+        explicit.setApplicationContext({
+            environment: { getProperty: () => false },
+        } as unknown as GenericApplicationContext);
+        expect(explicit.isAutoStartup).toBe(true);
+    });
+
+    test('a non-auto-start registry is not started by a refresh-driven lifecycle', async () => {
+        const { MetadataConfigApplicationContext } = await import('@ndigo/context');
+        const lifecycleContext = new MetadataConfigApplicationContext('no-autostart');
+        lifecycleContext.setValue('housekeeping', new Housekeeping());
+
+        class SchedulerConfiguration {
+            readonly registry = new ScheduleRegistry({ autoStart: false });
+        }
+        const config = new SchedulerConfiguration();
+        lifecycleContext.setValue('scheduleRegistry', config.registry);
+        lifecycleContext.refresh();
+
+        expect(config.registry.isRunning).toBe(false);
+        expect(scheduler.taskNames()).toEqual([]);
+
+        // Driving it manually still works.
+        config.registry.scan(lifecycleContext as unknown as GenericApplicationContext, scheduler);
+        expect(scheduler.taskNames()).toHaveLength(2);
+        config.registry.close();
+        lifecycleContext.close();
     });
 });

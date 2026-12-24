@@ -229,6 +229,30 @@ describe('createNodeContext', () => {
         expect(context.isActive).toBe(false);
     });
 
+    test('scheduler.autoStart: false keeps the schedule registry from starting on refresh', async () => {
+        const context = await createNodeContext([EmptyConfiguration], {
+            port: 0,
+            properties: { 'scheduler.autoStart': false },
+        });
+
+        try {
+            // The entry exists, but the lifecycle did not auto-start it.
+            expect(context.getValue<{ isRunning: boolean }>('scheduleRegistry').isRunning).toBe(false);
+        } finally {
+            context.close();
+        }
+    });
+
+    test('the schedule registry auto-starts on refresh by default', async () => {
+        const context = await createNodeContext([EmptyConfiguration], { port: 0 });
+
+        try {
+            expect(context.getValue<{ isRunning: boolean }>('scheduleRegistry').isRunning).toBe(true);
+        } finally {
+            context.close();
+        }
+    });
+
     test('a beforeStart failure closes the context and rethrows', async () => {
         await expect(
             createNodeContext([EmptyConfiguration], {

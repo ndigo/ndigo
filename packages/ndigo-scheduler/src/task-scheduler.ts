@@ -204,7 +204,8 @@ export class TaskScheduler implements AsyncDestroyable {
      *
      * Overlapping runs are skipped (single-flight): the task's next fire is
      * slid forward. Runs started by this tick are awaited before it returns,
-     * so tests are deterministic; run failures never propagate.
+     * so tests are deterministic; run failures never propagate. Each task's
+     * `run` receives `now` (the tick instant) as its argument.
      *
      * @param now - The time to advance to; defaults to the injected clock.
      * @returns How many runs started.

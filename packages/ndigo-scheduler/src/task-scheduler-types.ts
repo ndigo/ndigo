@@ -51,8 +51,11 @@ export interface ScheduledTaskDefinition {
     readonly lockTTLMs?: number;
     /**
      * Executes the task once.
+     *
+     * @param at - The tick instant: the `now` passed to `TaskScheduler.tick`,
+     *   or the due time the wall-clock timer fired for.
      */
-    run(): void | Promise<void>;
+    run(at: Date): void | Promise<void>;
 }
 
 /**

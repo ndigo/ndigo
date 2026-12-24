@@ -12,6 +12,45 @@ import { ScheduledTaskDefinition, TaskScheduler, likeTaskScheduler } from './tas
 import { instrumentTask } from './telemetry';
 
 /**
+ * The name a scanned `@scheduled` method registers under: `<entryName>.<methodName>`.
+ * `TaskScheduler.taskNames()`, `getStats(name)`, and the scheduler spans use it,
+ * so a test can address a task without guessing the string.
+ *
+ * @param entryName - The application-context entry name that owns the method.
+ * @param methodName - The decorated method name.
+ * @returns The registered task name.
+ *
+ * @example
+ * scheduledTaskName('maintenance', 'purge'); // 'maintenance.purge'
+ */
+export function scheduledTaskName(entryName: string, methodName: string): string {
+    return `${entryName}.${methodName}`;
+}
+
+/**
+ * Options for constructing a {@link ScheduleRegistry}.
+ *
+ * @example
+ * ```ts
+ * const init: ScheduleRegistryInit = { autoStart: false };
+ * ```
+ */
+export interface ScheduleRegistryInit {
+    /**
+     * Whether the lifecycle refresh auto-starts the scheduler and scans the
+     * context (`ManagedLifecycle.isAutoStartup`).
+     *
+     * When omitted, the registry reads the `scheduler.autoStart` environment
+     * property from the application context (a boolean, or `'true'`/`'false'`
+     * from config files or the environment); absent means `true`. Set `false`
+     * in a context that must not run background tasks (a stdio MCP server, a
+     * test) and drive it manually with `scan(context, scheduler)` or `start()`.
+     * An explicit option wins over the property.
+     */
+    readonly autoStart?: boolean;
+}
+
+/**
  * Narrows metadata values to normalized schedule specs. The value was
  * validated and written by `@scheduled` at decoration time; this guard is
  * the boundary check before reading its fields.
@@ -80,6 +119,14 @@ export class ScheduleRegistry implements AsyncDestroyable {
     #applicationContext: ApplicationContext | null = null;
     #scheduler: TaskScheduler | null = null;
     #tasks: ScheduledTaskDefinition[] = [];
+    readonly #autoStart: boolean | undefined;
+
+    /**
+     * @param init - Registry options (`autoStart`, default from `scheduler.autoStart`).
+     */
+    constructor(init: ScheduleRegistryInit = {}) {
+        this.#autoStart = init.autoStart;
+    }
 
     /**
      * Whether the lifecycle has started the scheduler runtime.
@@ -92,9 +139,23 @@ export class ScheduleRegistry implements AsyncDestroyable {
     readonly phase = 0;
 
     /**
-     * Auto-start on refresh (factory `ManagedLifecycle` contract).
+     * Auto-start on refresh (factory `ManagedLifecycle` contract): the
+     * constructor option when given, otherwise the `scheduler.autoStart`
+     * environment property of the application context, defaulting to `true`.
      */
-    readonly isAutoStartup = true;
+    get isAutoStartup(): boolean {
+        if (this.#autoStart !== undefined) {
+            return this.#autoStart;
+        }
+        const raw = this.#applicationContext?.environment?.getProperty('scheduler.autoStart');
+        if (typeof raw === 'boolean') {
+            return raw;
+        }
+        if (typeof raw === 'string') {
+            return raw.toLowerCase() !== 'false';
+        }
+        return true;
+    }
 
     /**
      * Whether this registry has been destroyed.
@@ -273,21 +334,24 @@ export class ScheduleRegistry implements AsyncDestroyable {
                 continue;
             }
             const method = owner[methodName];
+            const taskName = scheduledTaskName(name, methodName);
             if (typeof method !== 'function') {
                 throw new FrameworkError(
-                    `ScheduleRegistry: '${name}.${methodName}' is marked @scheduled but is not a callable method`
+                    `ScheduleRegistry: '${taskName}' is marked @scheduled but is not a callable method`
                 );
             }
 
             const definition: ScheduledTaskDefinition = {
-                name: `${name}.${methodName}`,
+                name: taskName,
                 schedule: scheduleFromSpec(raw),
                 maxRunTimeMs: raw.maxRunTimeMs,
                 lockKey: raw.lockKey,
                 lockWaitMs: raw.lockWaitMs,
                 lockWaitStepMs: raw.lockWaitStepMs,
                 lockTTLMs: raw.lockTTLMs,
-                run: () => (method as Function).call(owner),
+                // The fire instant (the `tick(now)` argument, or the timer's due time)
+                // is passed as the method's first argument for deterministic tasks.
+                run: (at: Date) => (method as Function).call(owner, at),
             };
             scheduler.register(instrumentTask(definition));
             this.#tasks.push(definition);

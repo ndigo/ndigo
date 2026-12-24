@@ -3,6 +3,12 @@
  * script, perform the initialize handshake, read `tools/list`, and optionally
  * call read-only tools with empty arguments.
  *
+ * The script runs in the application directory with the invoking environment
+ * (`appScriptCommand`), so the application boots normally — including its
+ * configured database and boot migrations. `ndigo verify` does not isolate the
+ * data directory; point the app at an ephemeral database via its own
+ * environment/configuration when needed.
+ *
  * Deliberately hand-rolled JSON-RPC over newline-delimited stdio: verify must
  * work against the app's own script without importing the app's dependencies
  * or linking the SDK into the probe.

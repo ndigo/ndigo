@@ -22,22 +22,22 @@ Built on `@stricli/core` as an embedded library — commands, typed flags, `--he
 
 ### Application lifecycle
 
-| Command           | Runs the app's…                                                                          | Example                                                                                                                         |
-| :---------------- | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-| `ndigo serve`     | `scripts.start` under the supervisor                                                     | `ndigo serve ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --port 3000 --cluster 4`         |
-| `ndigo dev`       | `scripts.dev` (vite) or `scripts.start`                                                  | `ndigo dev ./[apps/15-ndigo-resilience-lab](https://github.com/ndigo/ndigo/tree/main/apps/15-ndigo-resilience-lab) --port 3200` |
-| `ndigo build`     | `scripts.build` (one-shot)                                                               | `ndigo build ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`                                 |
-| `ndigo test`      | `scripts.test`                                                                           | `ndigo test`                                                                                                                    |
-| `ndigo lint`      | `scripts.lint`                                                                           | `ndigo lint`                                                                                                                    |
-| `ndigo lint init` | writes `.oxlintrc.json` with the recommended Ndigo rules + `lint` script + devDeps       | `ndigo lint init ./apps/my-app [--kind node                                                                                     | browser] [--force] [--json]` |
-| `ndigo format`    | `scripts.format`                                                                         | `ndigo format`                                                                                                                  |
-| `ndigo typecheck` | `scripts.typecheck`                                                                      | `ndigo typecheck`                                                                                                               |
-| `ndigo verify`    | declared checks + `doctor`; `--full` adds typecheck/test/lint (`--capability`, `--json`) | `ndigo verify --capability agent-surface`                                                                                       |
-| `ndigo clean`     | (CLI-owned: `dist`/`lib`/`.nx`/`coverage`; `--dryRun` previews, `--force` removes)       | `ndigo clean --force`                                                                                                           |
-| `ndigo inspect`   | `scripts.inspect` (the printer; always JSON, `--json` accepted)                          | `ndigo inspect ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`                               |
-| `ndigo routes`    | `scripts.inspect`; `--json` emits the route list                                         | `ndigo routes ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --json`                         |
-| `ndigo logs`      | (CLI-owned: tails `logs/app.log`; `--follow`, `--lines`, `--file`)                       | `ndigo logs --follow`                                                                                                           |
-| `ndigo mcp`       | serves the app manifest, diagnostics, and logs over stdio MCP (`--readOnly`, `--live`)   | `ndigo mcp ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --readOnly`                        |
+| Command           | Runs the app's…                                                                                                                                                       | Example                                                                                                                         |
+| :---------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| `ndigo serve`     | `scripts.start` under the supervisor                                                                                                                                  | `ndigo serve ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --port 3000 --cluster 4`         |
+| `ndigo dev`       | `scripts.dev` (vite) or `scripts.start`                                                                                                                               | `ndigo dev ./[apps/15-ndigo-resilience-lab](https://github.com/ndigo/ndigo/tree/main/apps/15-ndigo-resilience-lab) --port 3200` |
+| `ndigo build`     | `scripts.build` (one-shot)                                                                                                                                            | `ndigo build ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`                                 |
+| `ndigo test`      | `scripts.test`                                                                                                                                                        | `ndigo test`                                                                                                                    |
+| `ndigo lint`      | `scripts.lint`                                                                                                                                                        | `ndigo lint`                                                                                                                    |
+| `ndigo lint init` | writes `.oxlintrc.json` with the recommended Ndigo rules + `lint` script + devDeps                                                                                    | `ndigo lint init ./apps/my-app [--kind node                                                                                     | browser] [--force] [--json]` |
+| `ndigo format`    | `scripts.format`                                                                                                                                                      | `ndigo format`                                                                                                                  |
+| `ndigo typecheck` | `scripts.typecheck`                                                                                                                                                   | `ndigo typecheck`                                                                                                               |
+| `ndigo verify`    | declared checks + `doctor`; `--full` adds typecheck/test/lint (`--capability`, `--json`); boots the app (its `inspect`/`mcp` scripts) against its configured database | `ndigo verify --capability agent-surface`                                                                                       |
+| `ndigo clean`     | (CLI-owned: `dist`/`lib`/`.nx`/`coverage`; `--dryRun` previews, `--force` removes)                                                                                    | `ndigo clean --force`                                                                                                           |
+| `ndigo inspect`   | `scripts.inspect` (the printer; always JSON, `--json` accepted)                                                                                                       | `ndigo inspect ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`                               |
+| `ndigo routes`    | `scripts.inspect`; `--json` emits the route list                                                                                                                      | `ndigo routes ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --json`                         |
+| `ndigo logs`      | (CLI-owned: tails `logs/app.log`; `--follow`, `--lines`, `--file`)                                                                                                    | `ndigo logs --follow`                                                                                                           |
+| `ndigo mcp`       | serves the app manifest, diagnostics, and logs over stdio MCP (`--readOnly`, `--live`)                                                                                | `ndigo mcp ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --readOnly`                        |
 
 ### Scaffolding
 
@@ -209,6 +209,26 @@ guide body with its published URL; `ui catalog` returns the A2UI catalog.
 `inspect` always prints the app manifest JSON and accepts `--json` as an
 explicit alias; `serve`, `build`, `test`, and `mcp` deliberately have no
 `--json`.
+
+### `ndigo verify` and the application's data
+
+`ndigo verify` executes the application's own scripts — `inspect` for
+`app-boot` and `route-parity`, `mcp` for the `mcp-stdio` checks, and each
+capability's verify script — **in the application directory with the invoking
+environment**. The application boots its normal composition, so it connects to
+its configured database and runs its boot migrations (`migrateOnBoot` and
+similar `beforeStart` work). A verify run therefore creates or migrates the
+configured database, including an app's default `data/` file.
+
+To keep a verify run off durable data, point the app at an ephemeral database
+through its own environment variable or configuration before running it, e.g.:
+
+```bash
+RELAY_DB_URL=:memory: ndigo verify --capability agent-surface
+```
+
+`ndigo inspect` and `ndigo routes` run the same `inspect` script and have the
+same side effects.
 
 ## `ndigo dev` and server watch
 

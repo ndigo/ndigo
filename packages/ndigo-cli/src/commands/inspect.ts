@@ -5,13 +5,14 @@
  * the wiring.
  */
 import { buildCommand } from '@stricli/core';
+import { jsonFlag } from './_output.js';
 import { resolveAppDir, runAppOnce } from '../helpers/app-scripts.js';
 
 /**
  * The application-manifest inspection command.
  */
 export const inspectCommand = buildCommand({
-    async func(_flags: {}, dir: string) {
+    async func(_flags: { json?: boolean }, dir: string) {
         const resolved = resolveAppDir(dir);
         process.exitCode = await runAppOnce(
             resolved,
@@ -20,7 +21,9 @@ export const inspectCommand = buildCommand({
         );
     },
     parameters: {
-        flags: {},
+        // The manifest is always printed as JSON; --json is accepted for
+        // symmetry with `ndigo routes --json` / `ndigo commands --json`.
+        flags: { json: jsonFlag },
         positional: {
             kind: 'tuple',
             parameters: [
@@ -39,6 +42,7 @@ export const inspectCommand = buildCommand({
             "Runs the app's scripts.inspect — the introspection entry " +
             'that builds the manifest without listening. The wiring lives in ' +
             'the app (choose its controllers/config classes); @ndigo/inspect owns ' +
-            'the introspection.',
+            'the introspection. The output is always the manifest JSON; --json is ' +
+            'accepted as an explicit alias.',
     },
 });

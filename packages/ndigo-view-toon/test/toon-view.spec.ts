@@ -36,9 +36,8 @@ const UNIFORM_ROWS = [
 ];
 
 describe('TOONView', () => {
-    it('declares the text/toon media type with the utf-8 charset', () => {
-        expect(new TOONView().mediaType?.toString()).toContain('text/toon');
-        expect(new TOONView().mediaType?.toString()).toContain('charset=UTF-8');
+    it('declares the text/toon media type with the UTF-8 charset', () => {
+        expect(new TOONView().mediaType?.toString()).toBe('text/toon;charset=UTF-8');
     });
 
     it('round-trips uniform tabular rows through the reference decoder', async () => {

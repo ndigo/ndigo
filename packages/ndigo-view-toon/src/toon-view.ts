@@ -15,7 +15,7 @@ import { encodeToon } from './toon-encode';
 import type { TOONEncodeInit } from './toon-encode';
 
 /**
- * Serializes a model as `text/toon;charset=utf-8` — the provisional media
+ * Serializes a model as `text/toon;charset=UTF-8` — the provisional media
  * type's text/* default charset, matching spec §17.
  *
  * @example

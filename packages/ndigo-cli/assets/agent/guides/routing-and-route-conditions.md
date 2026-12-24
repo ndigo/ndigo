@@ -115,6 +115,10 @@ the method value is appended. `@getMapping` and friends are method-only; a
 class-level verb mapping is a configuration error. `@requestMapping` accepts any
 method (including the [RFC 10008](https://www.rfc-editor.org/rfc/rfc10008.html) `QUERY` method).
 
+Route decorators do not stack: a method carries one mapping, so
+`@getMapping('/a') @getMapping('/b')` on one method keeps only `/b`. Declare one
+method per route.
+
 ## 4. Conditions
 
 Conditions narrow a mapping beyond the path. They are declared on the mapping

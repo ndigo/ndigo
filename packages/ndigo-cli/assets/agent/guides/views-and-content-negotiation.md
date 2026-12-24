@@ -223,6 +223,8 @@ class ReportController {
 **Route decorators do not stack.** A method carries one route mapping: stacked
 decorators (`@getMapping('/a') @getMapping('/b')` on one method) keep only the
 last one. Declare one method per route.
+`PatternsRouteCondition.fileExtensions` does not make the dispatcher resolve
+`/report.csv` to a `/report` mapping.
 
 ## 5. The resolver chain
 
@@ -454,6 +456,10 @@ covers browser vs server precedence, `themeAttributes`, and
 - **A redirecting chain leaves the default target empty.** That is correct — the
   output went elsewhere. Assert the region (or the explicit target), not the
   fallback.
+- **Path extensions need their own route.** Register `/report.csv` (or a matching pattern)
+  — the extension negotiation picks the representation only after routing.
+- **Route decorators do not stack.** `@getMapping('/a') @getMapping('/b')` on one method
+  keeps only `/b`; one method per route.
 
 ## See also
 

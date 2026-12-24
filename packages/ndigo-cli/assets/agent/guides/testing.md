@@ -205,6 +205,32 @@ render a result that carries an explicit `ModelAndView.viewTarget`
 per dispatch, so a redirected render can never surface as the previous
 result.
 
+### Testing a `createWebApplication` app
+
+When the test should exercise the real preset (DOM root, hash router, real
+rendering instead of a capture target), use `bootWebApplication`. It boots
+`createWebApplication` against a jsdom document, optionally replacing `fetch`,
+and restores the page on `destroy()`:
+
+```ts
+// @vitest-environment jsdom
+import { bootWebApplication } from '@ndigo/test';
+import '../src/app-view'; // side effect: @tagMapping registers the custom element
+
+const harness = await bootWebApplication([AppConfiguration], {
+    fetch: async (url) => new Response(JSON.stringify({ ok: true })),
+    init: { initialPath: '/app' }, // any createWebApplication option
+});
+
+await harness.router.navigate('/app/items/42');
+expect(harness.container.innerHTML).toContain('item 42');
+
+harness.destroy(); // restores fetch and the previous markup/hash
+```
+
+Import the view modules before booting: the preset's first navigation creates the
+view element by tag name, and an unregistered tag stays unupgraded.
+
 ### Hand-rolled browser entries
 
 Plain entry scripts (`web/*.ts`) are not controllers, so `MockWebClient` does

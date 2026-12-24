@@ -124,6 +124,33 @@ app.close();
 `messages()` is the async-iterable form of `nextMessage()`; `headers` carries
 any other handshake header (an explicit `cookie` header wins over `cookies`).
 
+### Testing a `createWebApplication` app
+
+`bootWebApplication` boots the browser preset against a jsdom document: the
+real hash router, dispatcher, and DOM view target, with an optional `fetch`
+stub and full page restoration on `destroy()`:
+
+```ts
+// @vitest-environment jsdom
+import { bootWebApplication } from '@ndigo/test';
+import '../src/app-view'; // @tagMapping registers the custom element before boot
+
+const harness = await bootWebApplication([AppConfiguration], {
+    fetch: async () => new Response(JSON.stringify({ ok: true })),
+    init: { initialPath: '/app' }, // any createWebApplication option
+});
+
+expect(harness.router.route).toBe('/app');
+expect(harness.container).toBe(document.getElementById('app'));
+
+harness.destroy(); // destroys the app, restores fetch, markup, and hash
+```
+
+`harness` exposes the real `app`, `context`, `dispatcher`, `router`,
+`viewTarget`, and `container`. Import view modules before booting: the first
+navigation creates the view element by tag name, and an unregistered tag stays
+unupgraded.
+
 ### Hand-rolled browser entries
 
 `bootBrowserEntry` is the jsdom lane for plain entry scripts (`web/*.ts`) that
@@ -188,6 +215,7 @@ Complete generated reference (all exports): run `pnpm doc:api`.
 - **`startNodeServer(app)`** — starts the managed HTTP server; returns `{ origin, port, server, close() }`.
 - **`SocketTestClient.connect(url, init?)`** — WebSocket test client whose handshake carries `headers`/`cookies`; `send()`, `nextMessage()`, `messages()`, `close()`, `closed`.
 - **`bootBrowserEntry(options)`** — installs server-rendered markup and optional `fetch`/`EventSource` stubs, runs a hand-rolled browser entry, and returns the page with an idempotent `close()`.
+- **`bootWebApplication(sources, options?)`** — boots the real `createWebApplication` preset in jsdom (`markup`, `fetch`, `init`); returns the app, its `container`, and an idempotent `destroy()` that restores the page.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).
 
 ## Development

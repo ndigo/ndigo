@@ -131,6 +131,14 @@ Views are web components: `@tagMapping('app-view')` registers the
 element, and the resolver chain maps a view name (the tag name) to it, so
 a controller can return `new ModelAndView('app-view', model)`.
 
+**Import the view modules before the first navigation.** `@tagMapping` runs
+when its module is evaluated, and the preset dispatches its first route as soon
+as `createWebApplication` resolves. A view name whose tag is not registered yet
+resolves to an unupgraded element: the model assignment is an expando and the
+component never renders. Importing the view modules at the top of the entry module
+(or passing `autoNavigate: false` and navigating after they load) guarantees the
+ordering.
+
 Route interceptors (`RouterInterceptor`: `preHandle` / `postHandle` /
 `afterCompletion` — the same contract as server-side router
 interceptors) ride the `interceptors` option; late registration goes
@@ -160,6 +168,10 @@ runtime is wired (tokens set) and before the first dispatch — the place
 for post-boot setup; `autoNavigate: false` plus `app.router.navigate(path)`
 gives programmatic navigation; `app.destroy` is the teardown (it is
 idempotent, and the router stops listening immediately).
+
+The preset's router callback returns the dispatcher's promise, so
+`await app.router.navigate(path)` resolves **after** the handler ran and
+the view rendered — an assertion right after the await sees the DOM.
 
 ## 4. Theme bootstrap
 

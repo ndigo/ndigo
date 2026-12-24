@@ -238,3 +238,163 @@ describe('DrizzleRepository JSON array predicates', () => {
         expect(page.totalPages).toBe(1);
     });
 });
+
+@entity('archived_incidents')
+class ArchivedIncident {
+    @generatedColumn()
+    @primaryColumn()
+    id: number | undefined;
+
+    @column()
+    status: string;
+
+    @column({ name: 'archived_at', type: 'datetime', nullable: true })
+    archivedAt: Date | null;
+
+    @column({ name: 'tag_list', type: 'json' })
+    tags: unknown[];
+
+    constructor(status: string, archivedAt: Date | null = null, tags: unknown[] = []) {
+        this.status = status;
+        this.archivedAt = archivedAt;
+        this.tags = tags;
+    }
+}
+
+async function createArchivedRepository(): Promise<{
+    repository: DrizzleRepository<ArchivedIncident, number>;
+    dataSource: DrizzleDataSource;
+}> {
+    const dataSource = new DrizzleDataSource({ url: ':memory:' });
+    await dataSource.init([ArchivedIncident]);
+    const repository = new DrizzleRepository(ArchivedIncident, new DrizzleEntityManager(dataSource));
+    await repository.save(new ArchivedIncident('open', null, ['x']));
+    await repository.save(new ArchivedIncident('triaged', null));
+    await repository.save(new ArchivedIncident('open', new Date('2026-01-15T00:00:00.000Z')));
+    await repository.save(new ArchivedIncident('closed', new Date('2026-02-15T00:00:00.000Z')));
+    return { repository, dataSource };
+}
+
+describe('DrizzleRepository scalar predicates', () => {
+    test('filters IS NULL in SQL before ordering, slicing, and totals', async () => {
+        const { repository, dataSource } = await createArchivedRepository();
+        const execute = vi.spyOn(dataSource.client, 'execute');
+
+        const page = await repository.findPage({
+            page: 1,
+            size: 1,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'isNull' }],
+        });
+
+        expect(page.content.map((incident) => incident.status)).toEqual(['open']);
+        expect(page.totalElements).toBe(2);
+        expect(page.totalPages).toBe(2);
+        const pageQuery = execute.mock.calls[0];
+        expect(pageQuery?.[0]).toContain('WHERE "archived_at" IS NULL');
+        expect(pageQuery?.[1]).toEqual([]);
+
+        const second = await repository.findPage({
+            page: 2,
+            size: 1,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'isNull' }],
+        });
+        expect(second.content.map((incident) => incident.status)).toEqual(['triaged']);
+        expect(second.totalElements).toBe(2);
+    });
+
+    test('supports eq, ne, isNotNull, in, and notIn with parameterized SQL', async () => {
+        const { repository, dataSource } = await createArchivedRepository();
+        const execute = vi.spyOn(dataSource.client, 'execute');
+
+        const open = await repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [
+                { property: 'status', operator: 'eq', value: 'open' },
+                { property: 'archivedAt', operator: 'isNotNull' },
+            ],
+        });
+        expect(open.content.map((incident) => incident.status)).toEqual(['open']);
+        expect(open.totalElements).toBe(1);
+        expect(execute.mock.calls[0]?.[0]).toContain('"status" = ? AND "archived_at" IS NOT NULL');
+        expect(execute.mock.calls[0]?.[1]).toEqual(['open']);
+
+        const notClosed = await repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'status', operator: 'ne', value: 'closed' }],
+        });
+        expect(notClosed.content.map((incident) => incident.status)).toEqual(['open', 'triaged', 'open']);
+
+        const included = await repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'status', operator: 'in', value: ['triaged', 'closed'] }],
+        });
+        expect(included.content.map((incident) => incident.status)).toEqual(['triaged', 'closed']);
+
+        const excluded = await repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'status', operator: 'notIn', value: ['triaged', 'closed'] }],
+        });
+        expect(excluded.content.map((incident) => incident.status)).toEqual(['open', 'open']);
+    });
+
+    test('eq/ne with null render IS NULL/IS NOT NULL and a date string matches a stored Date', async () => {
+        const { repository } = await createArchivedRepository();
+
+        const eqNull = await repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'eq', value: null }],
+        });
+        expect(eqNull.totalElements).toBe(2);
+
+        const neNull = await repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'ne', value: null }],
+        });
+        expect(neNull.totalElements).toBe(2);
+
+        const dated = await repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'eq', value: '2026-01-15T00:00:00.000Z' }],
+        });
+        expect(dated.content.map((incident) => incident.status)).toEqual(['open']);
+        expect(dated.content[0]?.archivedAt).toBeInstanceOf(Date);
+    });
+
+    test('mixes JSON and scalar predicates and rejects scalar operators on json columns', async () => {
+        const { repository } = await createArchivedRepository();
+
+        const page = await repository.findPage({
+            page: 1,
+            size: 10,
+            where: [
+                { property: 'tags', operator: 'jsonArrayContains', value: 'x' },
+                { property: 'archivedAt', operator: 'isNull' },
+            ],
+        });
+        expect(page.content.map((incident) => incident.status)).toEqual(['open']);
+
+        await expect(
+            repository.findPage({
+                page: 1,
+                size: 1,
+                where: [{ property: 'tags', operator: 'isNull' }],
+            })
+        ).rejects.toThrow('is a json column — use the "jsonArrayContains" operator');
+    });
+});

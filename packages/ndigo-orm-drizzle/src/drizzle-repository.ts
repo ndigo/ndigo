@@ -133,8 +133,9 @@ export class DrizzleRepository<T extends object, ID> implements AsyncRepository<
 
     /**
      * Retrieves one page of entities; filtering, ordering, slicing, and totals
-     * happen in SQL. `where` predicates target declared `json` columns and
-     * apply before pagination, so matches beyond the first page are returned.
+     * happen in SQL. `where` predicates target declared columns (JSON operators
+     * on `json` columns, scalar operators on any other column) and apply before
+     * pagination, so matches beyond the first page are returned.
      *
      * @param request - The page index (1-based), size, optional predicates, and optional sort orders.
      * @returns The requested page with totals over matching rows.

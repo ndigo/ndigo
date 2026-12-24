@@ -6,7 +6,7 @@ Remote calls fail, and retries are the easy part. The hard part is applying them
 
 **Not for:** business logic or request handling; keep policy separate from behavior.
 
-`@ndigo/advice` provides the annotation and rule engine; `@ndigo/resilience` adds retry and circuit-breaker advice.
+`@ndigo/advice` provides the annotation factories, the rule engine, and weaving; `@ndigo/resilience` adds retry and circuit-breaker advice.
 
 **Audience:** Node application developers · **Prerequisites:** [Building a Node API](building-a-node-api.md) · **Reference app (monorepo only):** [apps/15-ndigo-resilience-lab](https://github.com/ndigo/ndigo/tree/main/apps/15-ndigo-resilience-lab), [apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)
 
@@ -15,15 +15,18 @@ Remote calls fail, and retries are the easy part. The hard part is applying them
 - Declare an annotation and read it back.
 - Select methods with a matcher instead of inside the interceptor.
 - Advise container entries and hand-built objects the same way.
+- Reach the application context from an interceptor at call time.
 - Order independently authored rules predictably.
 - Apply retry, backoff, and circuit breaking.
 
 ## 1. Quickstart
 
-An annotation declares; it never replaces or wraps the method:
+An annotation declares; it never replaces or wraps the method. The declaration
+factories are re-exported by `@ndigo/advice` (the storage primitives live in
+`@ndigo/core`, which re-exports them too):
 
 ```ts
-import { methodAnnotation } from '@ndigo/core';
+import { methodAnnotation } from '@ndigo/advice';
 
 export const audited = methodAnnotation<{ action: string }>('orders:audited');
 
@@ -118,7 +121,45 @@ interface MethodInterceptorRule {
   call**, with no type-level signal (annotations are invisible to the type
   system). Prefer advising Promise-returning methods.
 
-## 3. Weaving strategies
+## 3. Reaching the application context from advice
+
+A `MethodInvocation` carries the call itself — `target`, `args`, and the
+descriptor — and nothing about the environment. A container-managed instance
+is `ApplicationContextAware`: the context processor injects the owning
+`ApplicationContext` onto the instance when it is created, so advice reads it
+off the target **at call time**:
+
+```ts
+import { type ApplicationContext } from '@ndigo/context';
+import { hasAnnotation, type MethodInterceptor, type MethodInvocation } from '@ndigo/advice';
+
+class AuditingMethodInterceptor implements MethodInterceptor {
+    invoke(invocation: MethodInvocation, next: () => unknown): unknown {
+        const spec = invocation.annotation(audited);
+        // `target` is the real instance; container-managed entries carry the
+        // owning context on it. Standalone weaving (`interceptMethods`) does
+        // not inject one — degrade instead of throwing.
+        const context = (invocation.target as { applicationContext?: ApplicationContext }).applicationContext;
+        const audit = context?.getInstance<AuditSink>('auditSink');
+        audit?.record(spec?.action ?? 'unknown', invocation.methodName);
+        return next();
+    }
+}
+```
+
+Two properties of this idiom matter:
+
+- **Resolve at call time, not at rule registration.** `interception(rules)`
+  runs before the context exists — a rule can only close over the registry.
+  The context is reachable exactly when the method runs, through the target
+  the invocation already carries. The shipped `CountedMethodInterceptor`
+  resolves its feature aggregator through the same seam.
+- **Standalone weaving has no container.** `interceptMethods(new Service(),
+  rules)` does not inject `applicationContext`, so guard the lookup and let
+  the interceptor degrade — skip the record, fall back to a default sink, or
+  take the dependency through the rule factory instead.
+
+## 4. Weaving strategies
 
 Shadow weaving is the default for objects: each advised method gets a
 non-enumerable own property on the instance that runs the chain and then calls
@@ -154,7 +195,7 @@ function source) is unaffected by advice.
 An annotated method that no rule claims is a silent omission, so the container
 processor warns **once per class**, naming the methods and the fix.
 
-## 4. Registration paths
+## 5. Registration paths
 
 | Path                       | When                                                | API                                                                                                                                          |
 | -------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -189,7 +230,7 @@ const api = interceptMethods(serviceClient(IslandPushAPI, new HTTP()), [
 ]);
 ```
 
-## 5. Ordering
+## 6. Ordering
 
 Lower numbers run closer to the caller. `AdviceOrder` names the bands so
 independently authored rules interleave predictably instead of guessing
@@ -215,7 +256,7 @@ numbers: `TracedMethodInterceptor` and `CountedMethodInterceptor` sit in `Observ
 `TransactionalMethodInterceptor` in `Transaction`, and `CachedMethodInterceptor` in
 `Application`.
 
-## 6. Resilience policies (`@ndigo/resilience`)
+## 7. Resilience policies (`@ndigo/resilience`)
 
 ```ts
 import { retry, circuitBreaker, RetryMethodInterceptor, CircuitBreakerMethodInterceptor } from '@ndigo/resilience';
@@ -307,7 +348,7 @@ runtime. To vary policy per environment, resolve the numbers when the module
 loads (from environment properties into constants) or register different
 advised classes per profile; a running interceptor cannot be reconfigured.
 
-## 7. Advice that used to wrap
+## 8. Advice that used to wrap
 
 `@cached`, `@traced`, `@counted`, and `@transactional` used to replace the
 method they decorated. They now declare, and an interceptor runs them:
@@ -323,7 +364,7 @@ A plain `new Service()` with any of them is inert. That is the point: the
 declaration and the runtime are separable, so a unit test can construct the
 class without a container and a production bootstrap can advise it. The rule
 each one needs is a two-liner — `{ when: hasAnnotation(tracedSpan), use: new
-TracedMethodInterceptor() }` and so on; §5 lists the bands they occupy.
+TracedMethodInterceptor() }` and so on; §6 lists the bands they occupy.
 
 `@transactional` is the one whose semantics change beyond registration: a
 transactional method that calls another transactional method **joins** the open
@@ -331,7 +372,7 @@ boundary. Both transaction managers reject an already-active transaction, so
 nesting would have thrown where the caller expected a working composite
 operation.
 
-## 8. What advice is not
+## 9. What advice is not
 
 | Not provided                                                 | Reason                                                                     |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
@@ -342,7 +383,9 @@ operation.
 
 ## See also
 
-- Declaration: `@ndigo/core` (`methodAnnotation`, `classAnnotation`, `fieldAnnotation`, `dualAnnotation`, `annotationOf`)
+- Declaration: the factories are re-exported by `@ndigo/advice`; the storage
+  primitives and the full handle API live in `@ndigo/core`
+  (`methodAnnotation`, `classAnnotation`, `fieldAnnotation`, `dualAnnotation`, `annotationOf`)
 - Execution: `@ndigo/advice`
 - Resilience: `@ndigo/resilience`
 - The model in full: [Annotation, advice, and member transformers](../architecture/annotation-and-transformer-model.md)

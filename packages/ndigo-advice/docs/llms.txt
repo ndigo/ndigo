@@ -17,6 +17,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AnnotationKey` *(type)*
 - `ClassAnnotationKey` *(type)*
 - `MethodAnnotationKey` *(type)*
+- `annotationOf`
+- `classAnnotation`
+- `dualAnnotation`
+- `fieldAnnotation`
+- `methodAnnotation`
 - `MethodDescriptor` *(type)* — Static description of one managed method, shared by all of its calls.
 - `MethodInvocation` *(type)* — One managed call: the MethodDescriptor plus the receiver and the arguments for this invocation.
 - `MethodInterceptor` *(type)* — A unit of cross-cutting policy: it runs around a matched call.

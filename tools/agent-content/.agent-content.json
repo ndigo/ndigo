@@ -1,6 +1,6 @@
 {
   "files": {
-    "packages/ndigo-advice/docs/llms.txt": "c9113df41834f2b9a7935c8876fe1afca4e804d27ffcabb5fa2d6f46740c5c08",
+    "packages/ndigo-advice/docs/llms.txt": "22dc03db86af304ef8d9a87eb7b969deb9bc7831b1441f8d16b3ff1b43c166c7",
     "packages/ndigo-ai-sdk/docs/llms.txt": "c4807b183aaced54fcd1572a6e64a52de9951676b052664b0afd99ebded122d9",
     "packages/ndigo-ai/docs/llms.txt": "ee82bdc542a08cc7524814a881841ea3db411c53d4f8649a77f4c1aa313ebb3f",
     "packages/ndigo-ai/skills/ndigo-model/SKILL.md": "429c3023fdf884ae8f20ed094846677439ae496be15f0a5e897c3e2dfeaaaed8",
@@ -43,7 +43,7 @@
     "packages/ndigo-cli/assets/agent/guides/jobs-and-outbox.md": "5bb475ec9f8829d130ec0c7240a3fb8f7fd6d9990335ce15d33b5b868f700477",
     "packages/ndigo-cli/assets/agent/guides/live-configuration-and-secrets.md": "ef376d6e6c427bb3206345b063e8272c3314478774b9fee012a6da1fd465de9d",
     "packages/ndigo-cli/assets/agent/guides/management-endpoints.md": "260bc048fa42f81dda0a272106b4c8d26c60e5f622620daa1fccaf85d8b26a65",
-    "packages/ndigo-cli/assets/agent/guides/method-interception-and-resilience.md": "6d842ecbe1cda3245a957948e2e939456fddff587a802d7fb2eb2f76e8d9e816",
+    "packages/ndigo-cli/assets/agent/guides/method-interception-and-resilience.md": "f4ae1150b3b33304ab6d10a15f9dd30930ae52c031e55200250db498f2632e8b",
     "packages/ndigo-cli/assets/agent/guides/micro-frontends.md": "d46a980a6e3b3e5d160fc6ff051de887331dbc4256c89fe1db6174282b1f5272",
     "packages/ndigo-cli/assets/agent/guides/multipart-and-file-upload.md": "6886020b7fd046ea8176be612b89181b73f9d7109492c9c2a1e6343bf33131c6",
     "packages/ndigo-cli/assets/agent/guides/ndigo-cli.md": "57652a3ecb2706c21bda4866ff192e0df0c6f8eeae353becf3bbc3c1ba5ee08c",

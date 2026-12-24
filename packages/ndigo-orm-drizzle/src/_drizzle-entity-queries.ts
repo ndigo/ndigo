@@ -84,9 +84,35 @@ export class DrizzleEntityQueries {
     }
 
     /**
+     * Executes a raw parameterized SQL statement and maps each row onto the entity class
+     * (column names decode through the same mapper every read uses: dates to `Date`, json columns parsed).
+     *
+     * This is the escape hatch for queries the predicate model cannot express
+     * (custom joins, aggregates). It returns the mapped rows only — no totals, ordering, or limit
+     * wrapping; use `findPage` for paged reads with `totalElements`/`totalPages`.
+     *
+     * @param entityClass - The entity class each row maps to.
+     * @param sql - The SQL text (positional `?` placeholders).
+     * @param params - Bind parameters, in placeholder order.
+     * @returns The mapped entities.
+     */
+    async query<T extends object>(
+        entityClass: Constructable<T>,
+        sql: string,
+        params: readonly unknown[] = []
+    ): Promise<T[]> {
+        if (!isEntity(entityClass)) {
+            throw new FrameworkError(`Class '${entityClass.name}' is not decorated with @entity.`);
+        }
+        const result = await this.#client.execute(sql, params as InValue[]);
+        return (result.rows as Record<string, unknown>[]).map((row) => mapRowToEntity(entityClass, row));
+    }
+
+    /**
      * Retrieves one page of entities with SQL-side filtering, ordering, and
      * slicing. Sort and predicate properties must name declared entity fields
-     * (JSON operators need `json` columns, scalar operators non-`json` ones), validated before any SQL runs;
+     * (JSON operators need `json` columns, scalar operators — including `contains`/`like` — non-`json` ones),
+     * validated before any SQL runs;
      * column and direction fragments are allowlisted and quoted, so the
      * request can never inject SQL. Predicates apply before ORDER BY/LIMIT and
      * the COUNT query, so totals and matches cover the whole table.

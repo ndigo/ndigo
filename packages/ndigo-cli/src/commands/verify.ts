@@ -65,7 +65,17 @@ export const verifyCommand = buildCommand({
             ],
         },
     },
-    docs: { brief: 'Run capability checks and the app verification lanes' },
+    docs: {
+        brief: 'Run capability checks and the app verification lanes',
+        fullDescription:
+            'Runs the declared checks of the selected capability (or every catalog check) plus doctor; ' +
+            '--full adds the app typecheck, test, and lint lanes. ' +
+            "The runtime checks execute the application's own scripts (inspect, mcp, and the capability verify " +
+            'scripts) in the application directory with the invoking environment, so the application boots ' +
+            'normally: it connects to its configured database and runs its boot migrations. ' +
+            'Point the application at an ephemeral database through its own environment variable or configuration ' +
+            'when a verify run must leave durable data (including the default data/ directory) untouched.',
+    },
 });
 
 function printReport(report: VerifyReport): void {

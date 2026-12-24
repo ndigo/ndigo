@@ -90,6 +90,22 @@ export class DrizzleEntityManager {
     }
 
     /**
+     * Executes a raw parameterized SQL statement and maps each row onto the entity class.
+     *
+     * @param entityClass - The entity class each row maps to.
+     * @param sql - The SQL text (positional `?` placeholders).
+     * @param params - Bind parameters, in placeholder order.
+     * @returns The mapped entities.
+     */
+    async query<T extends object>(
+        entityClass: Constructable<T>,
+        sql: string,
+        params: readonly unknown[] = []
+    ): Promise<T[]> {
+        return this.#queries.query(entityClass, sql, params);
+    }
+
+    /**
      * Retrieves one page of entities with SQL-side filtering, ordering, and
      * slicing. Sort properties must name declared entity fields and predicates
      * must target `json` columns (validated before any SQL runs); column and

@@ -116,6 +116,16 @@ ndigo openapi              # the generated OpenAPI document
 ndigo mcp --readOnly       # the manifest, routes, and catalog over MCP
 ```
 
+`ndigo verify` runs the application's own scripts (`inspect`, `mcp`, and each
+capability's verify script) in the application directory with the invoking
+environment: the application boots normally, connects to its configured
+database, and runs its boot migrations. A verify run can therefore create or
+migrate an app's default database file — point the app at an ephemeral database
+through its own environment variable or configuration when that matters (for
+example `RELAY_DB_URL=:memory: ndigo verify --capability agent-surface`).
+`ndigo inspect` and `ndigo routes` run the same `inspect` script and share the
+behavior.
+
 The same authoring loop exists over MCP, so an agent that never shells out
 can drive it: `plan_capability`, `apply_capability` (omitted under
 `--readOnly`), and `run_verify` return the documents the CLI verbs return —

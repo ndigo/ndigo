@@ -72,9 +72,20 @@ describe('@ndigo/scheduler resolveScheduledSpec', () => {
         });
     });
 
+    test('keeps a lock resolver as lockKeyResolver', () => {
+        const lock = () => 'gate-from-config';
+        expect(resolveScheduledSpec({ cron: '* * * * * *', lock })).toEqual({
+            cron: '* * * * * *',
+            lockKeyResolver: lock,
+        });
+    });
+
     test('rejects malformed lock fields at decoration time', () => {
         expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: '' })).toThrow(/invalid lock name/);
         expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 'bad name' })).toThrow(/invalid lock name/);
+        expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 42 as unknown as string })).toThrow(
+            /invalid lock name/
+        );
         expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', lockWait: 'soon' })).toThrow(/lockWait/);
         expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', lockTTL: 0 })).toThrow(/lockTTL/);
         expect(() => resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', lockWaitStep: -5 })).toThrow(

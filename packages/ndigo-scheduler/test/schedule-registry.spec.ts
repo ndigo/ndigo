@@ -1,7 +1,7 @@
 /**
  */
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { GenericApplicationContext } from '@ndigo/context';
+import { GenericApplicationContext, type ConfigurableEnvironment } from '@ndigo/context';
 import { scheduled } from '../src/scheduled';
 import { ScheduleRegistry } from '../src/schedule-registry';
 import { IntervalSchedule } from '../src/schedule';
@@ -141,5 +141,57 @@ describe('@ndigo/scheduler ScheduleRegistry', () => {
         registry.scan(context, scheduler);
 
         expect(() => registry.scan(context, scheduler)).toThrow(/already been initialized/);
+    });
+
+    test('a lock resolver reads the lock name from the application context at scan time', () => {
+        (context.environment as ConfigurableEnvironment).getPropertySources().addFirst('test', {
+            'maintenance.lock': 'maintenance:archive',
+        });
+
+        class Maintenance {
+            @scheduled({
+                fixedRate: '1m',
+                lock: (ctx) => String(ctx.environment.getProperty('maintenance.lock') ?? 'maintenance'),
+            })
+            archive(): void {
+                /* no-op */
+            }
+        }
+
+        context.setValue('maintenance', new Maintenance());
+        registry.scan(context, scheduler);
+
+        expect(registry.tasks[0]?.lockKey).toBe('maintenance:archive');
+    });
+
+    test('a lock resolver returning an invalid name fails loud at scan time', () => {
+        class BadLock {
+            @scheduled({ fixedRate: '1m', lock: () => 'not a valid name' })
+            run(): void {
+                /* no-op */
+            }
+        }
+
+        context.setValue('badLock', new BadLock());
+        expect(() => registry.scan(context, scheduler)).toThrow(/lock resolver returned an invalid lock name/);
+    });
+
+    test('a throwing lock resolver is wrapped with the task name', () => {
+        class BrokenLock {
+            @scheduled({
+                fixedRate: '1m',
+                lock: () => {
+                    throw new Error('no lock configured');
+                },
+            })
+            run(): void {
+                /* no-op */
+            }
+        }
+
+        context.setValue('brokenLock', new BrokenLock());
+        expect(() => registry.scan(context, scheduler)).toThrow(
+            /task 'brokenLock.run' lock resolver failed — no lock configured/
+        );
     });
 });

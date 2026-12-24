@@ -141,8 +141,8 @@ for the sandbox to render.
 TOON (Token-Oriented Object Notation) is a line-oriented encoding of the JSON
 data model, tuned for LLM prompts.
 
-| View      | Media type | Notes                                |
-| :-------- | :----------- | :----------------------------------- |
+| View       | Media type  | Notes                                                                       |
+| :--------- | :---------- | :-------------------------------------------------------------------------- |
 | `TOONView` | `text/toon` | Tabular/agent payloads as TOON (from `@ndigo/view-toon`, not `@ndigo/view`) |
 
 `TOONView` serializes a model as `text/toon;charset=UTF-8`, and `encodeToon`

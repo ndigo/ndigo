@@ -22,6 +22,7 @@
  * console.log(strategy); // 'shadow'
  * ```
  */
+export * from './argument-summary.js';
 export * from './chain.js';
 export * from './diagnostics.js';
 export * from './interceptor.js';

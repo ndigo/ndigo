@@ -65,13 +65,15 @@ export interface BrowserEntryOptions {
 
 /**
  * Executes a hand-rolled browser entry against server-rendered markup in
- * jsdom, restoring the markup and globals afterwards even when the entry
- * throws. This is the runtime lane for plain entry scripts (`web/*.ts`) that
- * are not Ndigo controllers: a crash at import time fails the test.
+ * jsdom, restoring the markup, globals (`fetch`/`EventSource`), and
+ * `location.hash` afterwards even when the entry throws. This is the runtime
+ * lane for plain entry scripts (`web/*.ts`) that are not Ndigo controllers: a
+ * crash at import time fails the test.
  *
  * The entry is imported through the module cache, so booting the same entry
  * twice in one test file runs the module only once; call `vi.resetModules()`
- * between boots that need a fresh entry.
+ * between boots that need a fresh entry (`@tagMapping` treats a same-named
+ * re-registration as a module re-evaluation, not a conflict).
  *
  * Requires a DOM: run the test under `// @vitest-environment jsdom`.
  *
@@ -100,6 +102,7 @@ export async function bootBrowserEntry(options: BrowserEntryOptions): Promise<Br
     }
     const globals = globalThis as ReplaceableGlobals;
     const previousMarkup = { head: document.head.innerHTML, body: document.body.innerHTML };
+    const previousHash = window.location.hash;
     const previousFetch = globals.fetch;
     const hadFetch = 'fetch' in globalThis;
     const hadEventSource = 'EventSource' in globalThis;
@@ -129,6 +132,9 @@ export async function bootBrowserEntry(options: BrowserEntryOptions): Promise<Br
         }
         document.head.innerHTML = previousMarkup.head;
         document.body.innerHTML = previousMarkup.body;
+        if (window.location.hash !== previousHash) {
+            window.location.hash = previousHash;
+        }
     };
 
     try {

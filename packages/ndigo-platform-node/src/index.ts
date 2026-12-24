@@ -35,6 +35,7 @@ export * from './aes-gcm-cipher';
 export * from './context-tokens';
 export * from './node-environment';
 export * from './node-request';
+export * from './request-scope';
 export * from './multipart-file';
 export * from './multipart-limits-config';
 export * from './parse-multipart';

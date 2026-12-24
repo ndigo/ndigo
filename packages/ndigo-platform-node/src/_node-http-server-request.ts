@@ -28,6 +28,7 @@ import { parseMultipart } from './parse-multipart.js';
 import type { MultipartLimits } from './parse-multipart.js';
 import type { MultipartContext } from './multipart-file.js';
 import { writeProblem } from './problem-details.js';
+import { runWithRequestScope } from './request-scope.js';
 import { finalizeInterceptorDenial } from './finalize-denial.js';
 import { THEME_COOKIE_NAME } from './node-http-server-adapter-options.js';
 import {
@@ -212,7 +213,11 @@ export class NodeHTTPRequestPipeline {
             // for unmatched routes, so interceptor-only concerns (CORS
             // preflight short-circuiting) can finalize the request. Dispatch
             // always; denial finalizes immediately.
-            await this.#host.dispatcher.dispatch(route);
+            //
+            // The dispatch runs inside the request scope, so code with no
+            // plumbing — woven advice, services, renderers — can read the
+            // dispatching request (and its session principal) ambiently.
+            await runWithRequestScope(route, () => this.#host.dispatcher.dispatch(route));
             // An interceptor denial (auth guard, CSRF, CORS preflight, …)
             // leaves no rendered view — finalize a deterministic response so
             // the request never stays open.

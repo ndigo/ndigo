@@ -199,8 +199,11 @@ export class PathRoute implements Route<Record<string, string>>, Serializable, M
     /** Number of path segments, fixed at construction. */
     readonly #length: number;
 
-    /** The query/matrix data. */
-    readonly data!: JSONObject;
+    /**
+     * The query data parsed from the request target, or `null` when the route
+     * carried no query string (`new PathRoute('/signin').data === null`).
+     */
+    readonly data!: JSONObject | null;
     /** The raw query string. */
     readonly dataString?: string;
     /** The unique route id. */

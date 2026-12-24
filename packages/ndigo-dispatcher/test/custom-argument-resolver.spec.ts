@@ -21,7 +21,7 @@ class CustomQueryArgumentResolver implements HandlerMethodArgumentResolver {
     }
 
     resolveArgument(parameter: MethodParameter, route: Route): string {
-        return `custom:${route.data[parameter.name]}`;
+        return `custom:${route.data?.[parameter.name]}`;
     }
 }
 

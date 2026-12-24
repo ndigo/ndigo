@@ -1,7 +1,7 @@
 import { describe, test, beforeEach, afterEach, expect } from 'vitest';
 import { AbstractDispatcher } from '../src/dispatcher';
 import argumemtResolverContext from './assets/argument-resolver-context';
-import { Route } from '@ndigo/router';
+import { Route, PathRoute } from '@ndigo/router';
 import {
     AbstractNamedValueMethodArgumentResolver,
     AttributeValueMethodArgumentResolver,
@@ -50,6 +50,28 @@ describe('ArgumentResolver', () => {
             const query = { name: 'John', page: '2' };
             const route = { data: query, attributes: {} } as unknown as Route;
             expect(resolver.resolveArgument(new MethodParameter(MethodParameterType.QUERY, ''), route, {})).toBe(query);
+        });
+
+        test('a route with no query string resolves a named value to its default instead of throwing', () => {
+            // PathRoute leaves `data` null when the target has no `?query`.
+            const route = new PathRoute('/signin');
+            expect(route.data).toBeNull();
+
+            expect(
+                resolver.resolveArgument(new MethodParameter(MethodParameterType.QUERY, 'returnTo'), route, {})
+            ).toBeNull();
+            expect(
+                resolver.resolveArgument(
+                    new MethodParameter(MethodParameterType.QUERY, 'returnTo', false, '/'),
+                    route,
+                    {}
+                )
+            ).toBe('/');
+        });
+
+        test('a route with no query string binds an empty bag for queryValue()', () => {
+            const route = new PathRoute('/signin');
+            expect(resolver.resolveArgument(new MethodParameter(MethodParameterType.QUERY, ''), route, {})).toEqual({});
         });
     });
 

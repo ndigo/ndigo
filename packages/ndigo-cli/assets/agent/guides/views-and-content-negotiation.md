@@ -147,6 +147,37 @@ platform configures a `ContentNegotiationManager` and a
   preference order wins over resolver registration order.
 - **Fixed strategy** — a configured default for clients that send nothing.
 
+**Path extensions need their own route.** The radix handler mapping resolves the exact
+request path, and the extension strategy reads the extension from it — so `/report.csv`
+is negotiated only when `/report.csv` itself is mapped (or a pattern matching it
+is). A `/report` mapping alone answers `/report` only; `/report.csv` is a 404.
+Map one method per extension, each returning the same logical view name:
+
+```ts
+@requestMapping('/reports')
+class ReportController {
+    @getMapping('/release')
+    release(): ModelAndView {
+        return new ModelAndView('report', { rows });
+    }
+
+    @getMapping('/release.json')
+    releaseJson(): ModelAndView {
+        return new ModelAndView('report', { rows });
+    }
+
+    @getMapping('/release.csv')
+    releaseCsv(): ModelAndView {
+        return new ModelAndView('report', { rows });
+    }
+}
+```
+
+**Route decorators do not stack.** A method carries one route mapping: stacked decorators
+(`@getMapping('/a') @getMapping('/b')` on one method) keep only the last one. Declare
+one method per route. `PatternsRouteCondition.fileExtensions` does not make the
+dispatcher resolve `/report.csv` to a `/report` mapping.
+
 ```ts
 import {
     ContentNegotiationManager,
@@ -406,6 +437,10 @@ covers browser vs server precedence, `themeAttributes`, and
 - **A redirecting chain leaves the default target empty.** That is correct — the
   output went elsewhere. Assert the region (or the explicit target), not the
   fallback.
+- **Path extensions need their own route.** Register `/report.csv` (or a matching pattern)
+  — the extension negotiation picks the representation only after routing.
+- **Route decorators do not stack.** `@getMapping('/a') @getMapping('/b')` on one method
+  keeps only `/b`; one method per route.
 
 ## See also
 

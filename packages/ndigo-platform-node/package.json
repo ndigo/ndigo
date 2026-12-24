@@ -37,6 +37,7 @@
     "node": ">=26.0.0"
   },
   "devDependencies": {
+    "@ndigo/advice": "~0.0.1",
     "@types/busboy": "^1.5.5",
     "@types/ws": "catalog:"
   },

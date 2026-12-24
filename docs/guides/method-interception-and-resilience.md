@@ -16,6 +16,7 @@ Remote calls fail, and retries are the easy part. The hard part is applying them
 - Select methods with a matcher instead of inside the interceptor.
 - Advise container entries and hand-built objects the same way.
 - Reach the application context from an interceptor at call time.
+- Read the request principal from a Node interceptor.
 - Order independently authored rules predictably.
 - Apply retry, backoff, and circuit breaking.
 
@@ -159,6 +160,33 @@ Two properties of this idiom matter:
   the interceptor degrade — skip the record, fall back to a default sink, or
   take the dependency through the rule factory instead.
 
+### The request principal (Node platform)
+
+Advice that records _who_ acted cannot take the principal from the
+descriptor — it is request state. On the Node platform the HTTP request
+pipeline wraps every dispatch in a request scope, so a woven interceptor
+reads it ambiently:
+
+```ts
+import { currentPrincipal } from '@ndigo/platform-node';
+
+class AuditingMethodInterceptor implements MethodInterceptor {
+    invoke(invocation: MethodInvocation, next: () => unknown): unknown {
+        const actor = currentPrincipal()?.id ?? 'anonymous';
+        audit.record(actor, invocation.annotation(audited)?.action ?? 'unknown');
+        return next();
+    }
+}
+```
+
+`currentPrincipal()` reads the session bag the session/identity interceptors
+fill before dispatch (`request.session['principal']`), so it resolves only
+when such an interceptor runs in the pipeline; token-only guards that never
+fill the bag yield `null`, as does an anonymous caller — nothing is
+fabricated. Outside dispatch (startup, timers, standalone weaving) every
+accessor reads empty; the same scope exposes `currentRoute()` and
+`currentNodeRequest()`.
+
 ## 4. Weaving strategies
 
 Shadow weaving is the default for objects: each advised method gets a
@@ -256,7 +284,37 @@ numbers: `TracedMethodInterceptor` and `CountedMethodInterceptor` sit in `Observ
 `TransactionalMethodInterceptor` in `Transaction`, and `CachedMethodInterceptor` in
 `Application`.
 
-## 7. Resilience policies (`@ndigo/resilience`)
+## 7. Persistent side effects in advice
+
+An audit row, an outbox entry: advice that writes durable state chooses its
+band and its failure policy deliberately, because both decide what a failure
+means.
+
+**Where it sits.** The bands run caller-out, so Application-band advice (the
+default) executes _inside_ a `@transactional` method's transaction boundary:
+
+| Posture                                                | Band                       | Effect                                                                                                                                                                       |
+| ------------------------------------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Audit commits **with** the mutation                    | `Application` (default)    | The row joins the method's transaction: it commits when the mutation commits, rolls back when the attempt fails — no orphan rows and no duplicate rows across retry attempts |
+| Audit records **every attempt**, even rolled-back ones | a band above `Transaction` | The row survives a rollback; retries produce one row per attempt                                                                                                             |
+
+Pick the first for "who changed what" audits; the second when the attempts
+themselves are the record (denied calls, failed mutations). No named band
+sits between `Transaction` and `Application` — pass an explicit number (e.g.
+`250`) when the audit must wrap the transaction boundary.
+
+**Await the write.** A durable audit is awaited before the interceptor
+returns: an un-awaited write has no ordering guarantee against the response,
+may outlive the request, and cannot fail the call. Fire-and-forget belongs
+to lossy telemetry, not to records someone will rely on.
+
+**Decide the failure policy.** A sink failure can fail the call — fail
+closed: a mutation without its audit row is invisible, right for compliance
+requirements — or be caught and logged: the audit is best-effort and the
+endpoint survives an audit outage. Choose per deployment and state the
+choice where the interceptor is declared.
+
+## 8. Resilience policies (`@ndigo/resilience`)
 
 ```ts
 import { retry, circuitBreaker, RetryMethodInterceptor, CircuitBreakerMethodInterceptor } from '@ndigo/resilience';
@@ -348,7 +406,7 @@ runtime. To vary policy per environment, resolve the numbers when the module
 loads (from environment properties into constants) or register different
 advised classes per profile; a running interceptor cannot be reconfigured.
 
-## 8. Advice that used to wrap
+## 9. Advice that used to wrap
 
 `@cached`, `@traced`, `@counted`, and `@transactional` used to replace the
 method they decorated. They now declare, and an interceptor runs them:
@@ -372,7 +430,7 @@ boundary. Both transaction managers reject an already-active transaction, so
 nesting would have thrown where the caller expected a working composite
 operation.
 
-## 9. What advice is not
+## 10. What advice is not
 
 | Not provided                                                 | Reason                                                                     |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------- |

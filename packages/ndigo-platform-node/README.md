@@ -197,6 +197,24 @@ The package provides 9 argument resolvers for binding request data to controller
 - `NodeCookieValueMethodArgumentResolver`: Binds cookies from the request
 - `NodeRequestSessionValueMethodArgumentResolver`: Binds request-session data
 
+### Request scope
+
+Every HTTP dispatch runs inside a request scope (`AsyncLocalStorage`), so code
+with no plumbing — woven `MethodInterceptor`s, services, renderers — can read
+the dispatching request ambiently:
+
+```ts
+import { currentPrincipal, currentRoute, currentNodeRequest } from '@ndigo/platform-node';
+```
+
+`currentPrincipal()` reads the session bag the session/identity interceptors
+fill before dispatch (`request.session['principal']`), so it resolves only
+when such an interceptor runs in the pipeline; an anonymous caller, an
+unfilled bag, or anything outside dispatch (startup, timers, standalone
+weaving) reads `null` — nothing is fabricated. Advice-side usage and the
+ordering/failure policy for durable audit writes are in
+[Method Interception & Resilience](../../docs/guides/method-interception-and-resilience.md).
+
 ### NodeEnvironment
 
 A Node.js environment implementation that includes `process.env` as the first property source, extending `StandardEnvironment`.

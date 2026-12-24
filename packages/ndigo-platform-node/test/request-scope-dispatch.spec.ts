@@ -5,6 +5,7 @@
  */
 // @vitest-environment node
 import { describe, test, beforeAll, afterAll, expect } from 'vitest';
+import type { AddressInfo } from 'node:net';
 import { MetadataConfigApplicationContext } from '@ndigo/context';
 import {
     getMapping,
@@ -18,6 +19,7 @@ import { interceptMethods, type MethodInterceptor } from '@ndigo/advice';
 import type { Route } from '@ndigo/router';
 
 import { NodeAutoConfiguration } from '../src/node-auto-configuration';
+import { NodeDispatcher } from '../src/node-dispatcher';
 import { NodeHTTPServerAdapter } from '../src/node-http-server-adapter';
 import { HTTPServer } from '../src/http-server';
 import { currentPrincipal, currentRoute } from '../src/request-scope';
@@ -80,7 +82,7 @@ describe('dispatch runs inside the request scope', () => {
         const mapping = context.getValue<RadixMetadataHandlerMapping>(HANDLER_MAPPING);
         mapping.interceptors.push(new SessionBagStubInterceptor());
 
-        const dispatcher = context.getValue('dispatcher');
+        const dispatcher = context.getValue<NodeDispatcher>('dispatcher');
         const adapter = new NodeHTTPServerAdapter(dispatcher);
         await adapter.listen(0, '127.0.0.1');
         const port = (adapter.server as unknown as { address: () => AddressInfo }).address().port;

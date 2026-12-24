@@ -78,6 +78,10 @@ class StatusController {
 
 Query and matrix data are parsed into `route.data`; use `queryValue` /
 `matrixValue` ([Argument Binding](argument-binding.md)) rather than reading it by hand in a handler.
+`route.data` is `null` when the request target carried no query string
+(`new PathRoute('/signin').data === null`): `queryValue('x')` then resolves to
+the parameter's default (normally `null`) and `queryValue()` to `{}` — never a
+`TypeError`. Read hand access with `route.data?.[name]`.
 
 ## 3. Mapping decorators
 

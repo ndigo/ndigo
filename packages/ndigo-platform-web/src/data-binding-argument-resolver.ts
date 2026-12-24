@@ -55,7 +55,8 @@ export class BrowserDataBindingMethodArgumentResolver extends AbstractDataBindin
     protected getSourceData(source: string, route: Route): Record<string, unknown> | undefined {
         switch (source) {
             case 'query':
-                return route.data;
+                // A route without a query string has no data: bind an empty bag.
+                return route.data ?? {};
             case 'cookie': {
                 const jar: unknown = Cookies.get('');
                 return typeof jar === 'object' && jar !== null ? (jar as Record<string, unknown>) : {};

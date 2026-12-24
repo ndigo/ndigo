@@ -33,19 +33,30 @@ export interface AuthRouteMetadata {
  * ```
  */
 export function extractAuthMetadata(handler: object | undefined): AuthRouteMetadata {
+    // The server AuthRouteGuard reads metadata from `methodHandler.handler`, and the
+    // router hands out a RouteHandlerMethod — unwrap that shape (a wrapped controller
+    // instance plus the method name). Anything else (a plain controller instance, or
+    // a hand-built `{ constructor: metadata, method }` object) is its own target, with
+    // `method` read directly when present.
+    const candidate = handler as { handler?: unknown; method?: unknown } | undefined;
+    const isWrapped =
+        candidate !== undefined &&
+        candidate !== null &&
+        typeof candidate.handler === 'object' &&
+        candidate.handler !== null &&
+        typeof candidate.method === 'string';
+    const target: object | undefined = isWrapped ? (candidate.handler as object) : handler;
+    const rawMethod: unknown = isWrapped ? candidate.method : candidate?.method;
+    const methodName: string | null = typeof rawMethod === 'string' ? rawMethod : null;
+
     // The handles unwrap the instance and walk the hierarchy; a handler with
     // no recorded metadata reads as absent.
-    const methodName: string | null =
-        typeof (handler as { method?: unknown } | undefined)?.method === 'string'
-            ? ((handler as { method?: unknown } | undefined)?.method as string)
-            : null;
-
-    const classRequiresAuth = authenticatedSpec.has(handler);
-    const methodRequiresAuth = methodName !== null && authenticatedSpec.has(handler, methodName);
-    const classRoles = authorizedRoles.of(handler) ?? [];
-    const methodRoles = methodName !== null ? (authorizedRoles.of(handler, methodName) ?? []) : [];
-    const classScopes = authorizedScopesSpec.of(handler) ?? [];
-    const methodScopes = methodName !== null ? (authorizedScopesSpec.of(handler, methodName) ?? []) : [];
+    const classRequiresAuth = authenticatedSpec.has(target);
+    const methodRequiresAuth = methodName !== null && authenticatedSpec.has(target, methodName);
+    const classRoles = authorizedRoles.of(target) ?? [];
+    const methodRoles = methodName !== null ? (authorizedRoles.of(target, methodName) ?? []) : [];
+    const classScopes = authorizedScopesSpec.of(target) ?? [];
+    const methodScopes = methodName !== null ? (authorizedScopesSpec.of(target, methodName) ?? []) : [];
     const requiredRoles = [...classRoles, ...methodRoles];
     const requiredScopes = [...classScopes, ...methodScopes];
 

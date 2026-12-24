@@ -126,7 +126,7 @@ export class OIDCTokenFlow {
         // nonce is recorded too — the refresh grant must return a matching
         // nonce (OIDC Core §12.2), so the check has something to compare.
         if (tokens.refreshToken !== null) {
-            await this.#refresh.set(hashRefreshToken(tokens.refreshToken), {
+            await this.#refresh.set(await hashRefreshToken(tokens.refreshToken), {
                 subject: principal.id,
                 nonce: pending.nonce,
             });
@@ -149,7 +149,7 @@ export class OIDCTokenFlow {
      * @returns The refreshed principal, tokens, and expiry.
      */
     async refresh(token: string): Promise<OIDCResult> {
-        const key = hashRefreshToken(token);
+        const key = await hashRefreshToken(token);
         const existing = this.#refreshInFlight.get(key);
         if (existing !== undefined) {
             return existing;
@@ -162,7 +162,7 @@ export class OIDCTokenFlow {
     }
 
     async #doRefresh(token: string): Promise<OIDCResult> {
-        const binding = await this.#refresh.get(hashRefreshToken(token));
+        const binding = await this.#refresh.get(await hashRefreshToken(token));
         if (binding === null) {
             throw new OIDCError('invalid_token', 'Unknown or already-consumed refresh token');
         }
@@ -229,10 +229,10 @@ export class OIDCTokenFlow {
         // Rotation consumes the presented token; without rotation it stays
         // current (the provider still accepts it).
         if (tokens.refreshToken !== null) {
-            await this.#refresh.delete(hashRefreshToken(token));
+            await this.#refresh.delete(await hashRefreshToken(token));
             // Carry the original nonce forward: dropping it would silently
             // disable the OIDC §12.2 check after the first rotation.
-            await this.#refresh.set(hashRefreshToken(tokens.refreshToken), {
+            await this.#refresh.set(await hashRefreshToken(tokens.refreshToken), {
                 subject: binding.subject,
                 nonce: binding.nonce,
             });

@@ -15,7 +15,7 @@ describe('buildRoute query parity (IN-4)', () => {
 
         const { route } = buildRoute(request, sink);
 
-        expect(route.data['a']).toEqual(['1', '2']);
+        expect(route.data?.['a']).toEqual(['1', '2']);
     });
 
     test('the query map has a null prototype so __proto__ stays an ordinary key (SEC-8)', () => {

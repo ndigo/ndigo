@@ -80,6 +80,14 @@ describe('CompositeRouteCondition', () => {
 
         expect(composite.match(route)).toBeNull();
     });
+
+    test('a route with no query string (data null) matches no query condition and does not throw', () => {
+        const condition = new QueryParamCondition('lang=en');
+        const route = { path: '/foo', data: null, attributes: {} } as unknown as PathRoute;
+
+        expect(() => condition.match(route)).not.toThrow();
+        expect(condition.match(route)).toBeNull();
+    });
 });
 
 describe('AbstractNameValueExpression implements Matchable<Route> (MTC-1)', () => {

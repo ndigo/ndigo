@@ -3,7 +3,6 @@
  * extraction, and principal construction. Underscore-prefixed: do not import
  * across packages.
  */
-import { createHash } from 'node:crypto';
 import { type JWTPayload, base64url } from 'jose';
 import { type Principal, DefaultPrincipal, readRoles, readScopes } from '@ndigo/auth-core';
 import { OIDCError } from './oidc-types';
@@ -75,9 +74,13 @@ export function principalFromPayload(payload: JWTPayload): Principal {
 /**
  * Hashes a refresh token for use as a store key (never store the raw bearer).
  *
+ * Uses Web Crypto (`crypto.subtle.digest`) rather than `node:crypto`, so the
+ * client package stays browser-bundlable.
+ *
  * @param token - The refresh token.
  * @returns The SHA-256 hex digest.
  */
-export function hashRefreshToken(token: string): string {
-    return createHash('sha256').update(token).digest('hex');
+export async function hashRefreshToken(token: string): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }

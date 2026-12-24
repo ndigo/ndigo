@@ -4,6 +4,8 @@
 
 `@ndigo/auth-client` provides client-side authentication state management and OpenID Connect (OIDC) support. It is designed for browser environments and works with adapters registered in `@ndigo/auth-core`.
 
+The package is browser-bundlable as-is: its own hashing uses Web Crypto (`crypto.subtle`), and it re-exports `@ndigo/auth-core`'s browser-safe surface. The Node-only `ScryptPasswordEncoder` (which imports `node:crypto`) is not part of the barrel — import it from `@ndigo/auth-core/scrypt` in server code.
+
 ## Installation
 
 ```bash
@@ -83,6 +85,22 @@ if (redirect) {
 `preNavigate` returns `null` when navigation may proceed, otherwise the
 redirect path. Constructor defaults are `/login` and `/forbidden`;
 `setRedirects(loginRedirect, forbiddenRedirect)` updates them later.
+
+**Handler shape.** `preNavigate(handler)` (and `extractAuthMetadata(handler)`) accept:
+
+- a **`RouteHandlerMethod`-shaped value** — `{ handler: instance, method: 'name' }`, which is what
+  `mapping.getHandler(route)?.handler` returns. It is unwrapped like the server `AuthRouteGuard`:
+  class-level metadata is read from the instance and method-level metadata from `handler` + `method`,
+  so both `@authenticated`/`@authorized` on the class and on the method resolve;
+- a **plain controller instance** (or class/function): class-level metadata resolves; method-level
+  metadata is unreachable without a method name, so wrap the instance as `{ handler: instance, method }`
+  when the decoration is method-level.
+
+```typescript
+// With a handler mapping (router integration):
+const chain = mapping.getHandler(route);
+const redirect = await guard.preNavigate(chain?.handler); // RouteHandlerMethod
+```
 
 ### OIDC Adapter (fail-closed)
 

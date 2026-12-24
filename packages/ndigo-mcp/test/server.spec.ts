@@ -56,7 +56,7 @@ function registry(): MCPToolRegistry {
                 mapping: mapping('/orders/:id'),
                 handlerMethod: handlerMethod(new Controller(), 'getOrder', parameters, (route) => ({
                     id: route.params?.['id'],
-                    verbose: route.data['verbose'] === true,
+                    verbose: route.data?.['verbose'] === true,
                 })),
             },
             {

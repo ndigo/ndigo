@@ -4,6 +4,10 @@
  * Provides `Principal`, `AuthSession`, password encoders, and adapter
  * contracts for authentication flows.
  *
+ * The Node-only scrypt password encoder lives behind the `@ndigo/auth-core/scrypt`
+ * subpath, so this barrel (and packages re-exporting it, like
+ * `@ndigo/auth-client`) stays browser-bundlable without a `node:crypto` shim.
+ *
  * @example
  * ```ts
  * import { DefaultAuthSession, DefaultPrincipal } from '@ndigo/auth-core';
@@ -25,7 +29,6 @@ export * from './adapter';
 export * from './registry';
 export * from './password-encoder';
 export * from './delegating-password-encoder';
-export * from './scrypt-password-encoder';
 export * from './user-store';
 export * from './session-store';
 export * from './jwt-claims';

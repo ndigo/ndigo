@@ -145,7 +145,7 @@ describe('Prometheus unit suffixes (management.endpoints.metrics)', () => {
         });
         try {
             const body = await (await fetch(`${base}/metrics`)).text();
-            expect(body).toContain('# TYPE http.server.request.duration_count counter');
+            expect(body).toContain('# TYPE http_server_request_duration_count counter');
             expect(body).not.toContain('_seconds');
         } finally {
             unregisterMetricSnapshotProvider();

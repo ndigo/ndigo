@@ -90,19 +90,19 @@ describe('ManagementAutoConfiguration endpoints', () => {
         expect(res.headers.get('content-type')).toContain('text/plain; version=0.0.4');
 
         const body = await res.text();
-        expect(body).toContain('# TYPE api.request.count counter');
-        expect(body).toContain('# HELP api.request.count Inbound API requests');
-        expect(body).toContain('api.request.count{method="GET"} 3');
+        expect(body).toContain('# TYPE api_request_count counter');
+        expect(body).toContain('# HELP api_request_count Inbound API requests');
+        expect(body).toContain('api_request_count{method="GET"} 3');
         // Histograms project to the _count counter + _sum gauge pair, with
         // the unit suffix derived from seconds.
-        expect(body).toContain('# TYPE http.server.request.duration_seconds_count counter');
-        expect(body).toContain('http.server.request.duration_seconds_count{method="GET"} 2');
-        expect(body).toContain('# TYPE http.server.request.duration_seconds_sum gauge');
-        expect(body).toContain('http.server.request.duration_seconds_sum{method="GET"} 0.51');
+        expect(body).toContain('# TYPE http_server_request_duration_seconds_count counter');
+        expect(body).toContain('http_server_request_duration_seconds_count{method="GET"} 2');
+        expect(body).toContain('# TYPE http_server_request_duration_seconds_sum gauge');
+        expect(body).toContain('http_server_request_duration_seconds_sum{method="GET"} 0.51');
         // The management auto-configuration's feature aggregator is merged
         // underneath the registered snapshot source, not replaced by it.
-        expect(body).toContain('# TYPE todo.mountCount counter');
-        expect(body).toContain('todo.mountCount{} 1');
+        expect(body).toContain('# TYPE todo_mountCount counter');
+        expect(body).toContain('todo_mountCount{} 1');
     });
 
     test('GET /metrics serves the meter-derived JSON projection on an explicit JSON accept', async () => {
@@ -209,8 +209,8 @@ describe('GET /metrics unit-suffix opt-out', () => {
         const res = await fetch(`${base}/metrics`);
         expect(res.status).toBe(200);
         const body = await res.text();
-        expect(body).toContain('# TYPE http.server.request.duration_count counter');
-        expect(body).toContain('# TYPE http.server.request.duration_sum gauge');
+        expect(body).toContain('# TYPE http_server_request_duration_count counter');
+        expect(body).toContain('# TYPE http_server_request_duration_sum gauge');
         expect(body).not.toContain('_seconds');
     });
 });
@@ -252,12 +252,12 @@ describe('GET /metrics with the aggregator-backed fallback', () => {
         // The aggregator fallback projects feature counters as the
         // exposition document — the endpoint no longer dead-ends when only
         // feature metrics exist (e.g. `counted` without telemetry).
-        expect(body).toContain('# TYPE gate.opens counter');
-        expect(body).toContain('gate.opens{} 2');
+        expect(body).toContain('# TYPE gate_opens counter');
+        expect(body).toContain('gate_opens{} 2');
         // Durations project through the histogram pair (count + sum).
-        expect(body).toContain('# TYPE gate.latencyMs_count counter');
-        expect(body).toContain('gate.latencyMs_count{} 1');
-        expect(body).toContain('# TYPE gate.latencyMs_sum gauge');
+        expect(body).toContain('# TYPE gate_latencyMs_count counter');
+        expect(body).toContain('gate_latencyMs_count{} 1');
+        expect(body).toContain('# TYPE gate_latencyMs_sum gauge');
     });
 
     test('a registered pull reader merges with the fallback instead of hiding it', async () => {
@@ -277,8 +277,8 @@ describe('GET /metrics with the aggregator-backed fallback', () => {
             const res = await fetch(`${base}/metrics`);
             expect(res.status).toBe(200);
             const body = await res.text();
-            expect(body).toContain('# TYPE api.request.count counter');
-            expect(body).toContain('# TYPE gate.opens counter');
+            expect(body).toContain('# TYPE api_request_count counter');
+            expect(body).toContain('# TYPE gate_opens counter');
         } finally {
             unregisterMetricSnapshotProvider(reader);
         }
@@ -286,8 +286,8 @@ describe('GET /metrics with the aggregator-backed fallback', () => {
         // Removing exactly that registration restores the fallback-only plane.
         const restored = await fetch(`${base}/metrics`);
         const restoredBody = await restored.text();
-        expect(restoredBody).not.toContain('api.request.count');
-        expect(restoredBody).toContain('# TYPE gate.opens counter');
+        expect(restoredBody).not.toContain('api_request_count');
+        expect(restoredBody).toContain('# TYPE gate_opens counter');
     });
 
     test('a name collision merges points and keeps the reader metadata', async () => {
@@ -307,10 +307,10 @@ describe('GET /metrics with the aggregator-backed fallback', () => {
             const res = await fetch(`${base}/metrics`);
             const body = await res.text();
             // One declaration, both attribute series, reader metadata.
-            expect(body.match(/# TYPE gate\.opens counter/g)).toHaveLength(1);
-            expect(body).toContain('# HELP gate.opens Reader view');
-            expect(body).toContain('gate.opens{source="reader"} 9');
-            expect(body).toContain('gate.opens{} 2');
+            expect(body.match(/# TYPE gate_opens counter/g)).toHaveLength(1);
+            expect(body).toContain('# HELP gate_opens Reader view');
+            expect(body).toContain('gate_opens{source="reader"} 9');
+            expect(body).toContain('gate_opens{} 2');
 
             const json = await fetch(`${base}/metrics`, { headers: { Accept: 'application/json' } });
             const projected = (await json.json()) as {

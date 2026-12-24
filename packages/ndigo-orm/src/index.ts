@@ -98,8 +98,13 @@ export type { DerivedQuery, DerivedQueryResult } from './derived-query-repositor
 // Pagination & sorting (ORM completion plan, Wave 2)
 export type { Page, PageRequest, SortDirection, SortOrder } from './page';
 export type { JSONScalar } from './json-scalar';
-export type { QueryPredicate, ScalarPredicateOperator } from './query-predicate';
-export { validateQueryPredicates } from './query-predicate';
+export type {
+    CompositePredicateOperator,
+    LeafQueryPredicate,
+    QueryPredicate,
+    ScalarPredicateOperator,
+} from './query-predicate';
+export { containsPattern, escapeLikePattern, validateQueryPredicates } from './query-predicate';
 
 // Context tokens
 export * from './context-tokens';

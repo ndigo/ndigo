@@ -132,6 +132,21 @@ export class DrizzleRepository<T extends object, ID> implements AsyncRepository<
     }
 
     /**
+     * Executes a raw parameterized SQL statement and maps each row onto the entity type.
+     *
+     * The escape hatch for queries the predicate model cannot express (custom joins, aggregates):
+     * no totals, ordering, or limit wrapping is applied, and parameters bind positionally.
+     * Use {@link findPage} for paged reads with `totalElements`/`totalPages`.
+     *
+     * @param sql - The SQL text (positional `?` placeholders).
+     * @param params - Bind parameters, in placeholder order.
+     * @returns The mapped entities.
+     */
+    query(sql: string, params: readonly unknown[] = []): Promise<T[]> {
+        return this.#entityManager.query(this.#entityClass, sql, params);
+    }
+
+    /**
      * Retrieves one page of entities; filtering, ordering, slicing, and totals
      * happen in SQL. `where` predicates target declared columns (JSON operators
      * on `json` columns, scalar operators on any other column) and apply before

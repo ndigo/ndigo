@@ -4,7 +4,7 @@
  * math shared by every backend.
  */
 import { FrameworkError, chainComparisons, compareBy, naturalComparison, type comparison } from '@ndigo/core';
-import { matchesQueryPredicates, type QueryPredicate } from './query-predicate';
+import { collectPredicateProperties, matchesQueryPredicates, type QueryPredicate } from './query-predicate';
 
 /**
  * SortDirection.
@@ -47,8 +47,10 @@ export interface PageRequest {
      * are computed, so a match anywhere in the table is returned even beyond
      * the first page of an unfiltered scan. JSON columns use `jsonArrayContains`;
      * non-JSON columns support scalar operators (`eq`, `ne`, `isNull`,
-     * `isNotNull`, `in`, `notIn`) — e.g. an `isNull` predicate on `archivedAt`
-     * keeps archived rows out of the page in SQL.
+     * `isNotNull`, `in`, `notIn`, `contains`, `like`) — e.g. an `isNull`
+     * predicate on `archivedAt` keeps archived rows out of the page in SQL.
+     * `{ operator: 'or' | 'and', predicates: [...] }` groups nested predicates
+     * (e.g. a text search across several columns).
      */
     where?: QueryPredicate[];
 }
@@ -146,9 +148,9 @@ export function validatePageRequest(
 export function pageFromAll<T>(all: T[], request: PageRequest, allowedProperties: Set<string>): Page<T> {
     validatePageRequest(request, allowedProperties);
 
-    for (const predicate of request.where ?? []) {
-        if (!allowedProperties.has(predicate.property)) {
-            throw new FrameworkError(`PageRequest: unknown predicate property "${predicate.property}"`);
+    for (const property of collectPredicateProperties(request.where ?? [])) {
+        if (!allowedProperties.has(property)) {
+            throw new FrameworkError(`PageRequest: unknown predicate property "${property}"`);
         }
     }
 

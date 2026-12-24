@@ -312,9 +312,10 @@ async function newest(repository: DrizzleRepository<Incident, number>, limit: nu
   endpoint is `findPage` with `page: 1` and the limit as `size`.
 - `where` filters before ordering, slicing, and totals. JSON columns use
   `jsonArrayContains`; every non-JSON column supports scalar operators
-  (`eq`, `ne`, `isNull`, `isNotNull`, `in`, `notIn`), so `{ property:
-  'archivedAt', operator: 'isNull' }` keeps archived rows out of the page in
-  SQL (see below).
+  (`eq`, `ne`, `isNull`, `isNotNull`, `in`, `notIn`, `contains`, `like`), so
+  `{ property: 'archivedAt', operator: 'isNull' }` keeps archived rows out of
+  the page in SQL (see below). Nested `{ operator: 'or' | 'and', predicates:
+  [...] }` groups combine predicates beyond the top-level AND.
 
 Scalar filters with SQL ordering can also use a **derived query**: declare the method
 on a `DrizzleDerivedQueryRepository` subclass and delegate the parsed name.
@@ -359,9 +360,10 @@ Choose by what the read needs:
   finite number, boolean, or `null`); unknown fields, other column families,
   and non-scalar values fail loud before any SQL runs.
 - Scalar columns filter in the same `where` with `eq`, `ne`, `isNull`,
-  `isNotNull`, `in`, and `notIn` (`eq`/`ne` with `null` mean `IS NULL`/
-  `IS NOT NULL`; `in`/`notIn` need a non-empty list of non-null scalars). This
-  is how an optional `archivedAt` column is excluded **in SQL** before paging:
+  `isNotNull`, `in`, `notIn`, `contains`, and `like` (`eq`/`ne` with `null`
+  mean `IS NULL`/`IS NOT NULL`; `in`/`notIn` need a non-empty list of
+  non-null scalars). This is how an optional `archivedAt` column is excluded
+  **in SQL** before paging:
 
 ```ts
 import type { Incident } from './incident';
@@ -378,6 +380,47 @@ async function activeIncidents(repository: DrizzleRepository<Incident, number>) 
         ],
     });
 }
+```
+
+- **Text search**: `contains` matches a literal substring anywhere in the column
+  (`%` and `_` in the operand are escaped); `like` takes an SQL LIKE pattern
+  (`%` any sequence, `_` one character, `\` escapes the next character). Both
+  follow SQLite's default `LIKE`: **case-insensitive for ASCII letters only**,
+  and `NULL` never matches. Combine several columns with an `or` group:
+
+```ts
+async function searchIncidents(repository: DrizzleRepository<Incident, number>, term: string) {
+    return repository.findPage({
+        page: 1,
+        size: 20,
+        sort: [{ property: 'id', direction: 'desc' }],
+        where: [
+            { property: 'archivedAt', operator: 'isNull' },
+            {
+                operator: 'or',
+                predicates: [
+                    { property: 'title', operator: 'contains', value: term },
+                    { property: 'service', operator: 'contains', value: term },
+                    { property: 'owner', operator: 'contains', value: term },
+                    { property: 'tags', operator: 'jsonArrayContains', value: term },
+                ],
+            },
+        ],
+    });
+}
+```
+
+The whole tree is validated before SQL runs (unknown properties, wrong column
+family, unsupported operator, invalid operand), and totals are computed over the
+matching rows.
+
+- **Raw SQL seam**: `repository.query(sql, params)` executes parameterized SQL
+  and maps each row onto the entity class through the same column codecs
+  (dates to `Date`, `json` columns parsed). Use it for things the predicate
+  model cannot express; it returns rows only — no totals or limit wrapping:
+
+```ts
+const rows = await repository.query('SELECT * FROM "incidents" WHERE "owner" = ? ORDER BY "id" LIMIT ?', ['ada', 10]);
 ```
 
 - A derived query with a `null` argument compiles to `IS NULL`:

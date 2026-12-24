@@ -147,6 +147,22 @@ Resolve at call time: rules register before the context exists. Standalone
 weaving injects no context, so guard the lookup. The guide carries the full
 worked example.
 
+### Argument summaries
+
+An audit record wants _what was called with what_, never the raw arguments.
+`summarizeArguments(args)` is the shipped helper: property keys matching the
+shipped redaction grammar (`password`, `secret`, `token`, `authorization`,
+`credential`, `api[-_]?key`, `cookie`; pass your own `RegExp`) are replaced
+with `'[redacted]'` before their value is read, long strings truncate
+(500 chars), cycles, `Error`s (`{ name, message }`), and non-JSON values
+become tags — the result is always safe for `JSON.stringify`.
+
+```ts
+import { summarizeArguments } from '@ndigo/advice';
+
+const arguments_ = summarizeArguments(invocation.args); // JSON-safe, one entry per argument
+```
+
 ### Compiling a plan yourself
 
 `compileInterceptorPlan(targetType, entryName, methodNames, rules)` is the

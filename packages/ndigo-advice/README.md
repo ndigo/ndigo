@@ -24,11 +24,13 @@ Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 
 ## Getting Started
 
-An annotation describes a method; a rule says what runs around it.
+An annotation describes a method; a rule says what runs around it. The
+declaration factories are re-exported here (the storage primitives stay in
+`@ndigo/core`, which re-exports them too), so declaring and advising import
+from one package:
 
 ```ts
-import { methodAnnotation } from '@ndigo/core';
-import { hasAnnotation, interceptMethods, type MethodInterceptor } from '@ndigo/advice';
+import { hasAnnotation, interceptMethods, methodAnnotation, type MethodInterceptor } from '@ndigo/advice';
 
 const audited = methodAnnotation<{ action: string }>('orders:audited');
 
@@ -127,6 +129,24 @@ const service = interceptMethods(new OrderService(), rules);
 const other = createIntercepted(OrderService, rules);
 ```
 
+### Reaching the application context
+
+A `MethodInvocation` carries the call (`target`, `args`, descriptor), not the
+environment. Container-managed entries are `ApplicationContextAware` — the
+owning context is injected onto the instance — so advice resolves services
+from the target at call time:
+
+```ts
+import type { ApplicationContext } from '@ndigo/context';
+
+const context = (invocation.target as { applicationContext?: ApplicationContext }).applicationContext;
+const auditSink = context?.getInstance<AuditSink>('auditSink');
+```
+
+Resolve at call time: rules register before the context exists. Standalone
+weaving injects no context, so guard the lookup. The guide carries the full
+worked example.
+
 ### Compiling a plan yourself
 
 `compileInterceptorPlan(targetType, entryName, methodNames, rules)` is the
@@ -211,7 +231,7 @@ pnpm --filter @ndigo/advice test
 
 ## See Also
 
-- [@ndigo/core](../ndigo-core/README.md) — the annotation primitives (`methodAnnotation`, `classAnnotation`, `fieldAnnotation`, `dualAnnotation`, `annotationOf`)
+- [@ndigo/core](../ndigo-core/README.md) — the annotation primitives this package re-exports (`methodAnnotation`, `classAnnotation`, `fieldAnnotation`, `dualAnnotation`, `annotationOf`)
 - [@ndigo/resilience](../ndigo-resilience/README.md) — retry and circuit breaking built on this runtime
 - [@ndigo/factory](../ndigo-factory/README.md) — the processor contract the container path plugs into
 

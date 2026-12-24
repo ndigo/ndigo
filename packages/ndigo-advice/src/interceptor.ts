@@ -9,9 +9,15 @@ import { annotationOf, type AnnotationKey, type Matchable } from '@ndigo/core';
 
 // `AnnotationKey` appears in this package's public signatures — every
 // `annotation(...)` reader takes one — so it is re-exported for callers that
-// build a descriptor or an invocation by hand. The primitives that *create* a
-// key stay in `@ndigo/core`.
+// build a descriptor or an invocation by hand.
+//
+// The declaration factories ride along (`methodAnnotation`, `classAnnotation`,
+// `fieldAnnotation`, `dualAnnotation`, plus the `annotationOf` reader): a rule
+// author declares and matches from one import site. `@ndigo/core` remains the
+// source of truth — these are re-exports, and the annotation *storage*
+// primitives stay there.
 export type { AnnotationKey, ClassAnnotationKey, MethodAnnotationKey } from '@ndigo/core';
+export { annotationOf, classAnnotation, dualAnnotation, fieldAnnotation, methodAnnotation } from '@ndigo/core';
 
 /**
  * Static description of one managed method, shared by all of its calls.

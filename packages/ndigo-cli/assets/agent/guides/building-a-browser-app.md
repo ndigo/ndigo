@@ -60,6 +60,20 @@ The preset composes, it does not replace:
   reload of `#/item/123` restores that route (`autoNavigate: false`
   skips it and navigation becomes yours to drive).
 
+**The no-hash default.** When the URL carries no hash, the first navigation
+goes to `/` (`currentHashPath()`). An app whose routes start at `/app` should
+pass `initialPath: '/app'` (or set `autoNavigate: false` and navigate itself).
+
+**Hash vs history routing.** The preset hardcodes `HashRouter`, so client paths
+live after the `#` (`#/app`, `#/app/:id`) while the server path stays `/app`.
+`BrowserRouter` (same package) uses the History API for clean `/app/:id` URLs,
+but the preset has no router option: using it means composing the pieces
+yourself (`WebAutoConfiguration` + `BrowserDispatcher` + `DOMElementViewTarget`
+
+- `new BrowserRouter(callback)`) and serving your HTML shell for every app path
+  so a hard reload still resolves. `@ndigo/platform-web`'s README documents the
+  full option table and both routers.
+
 The manual path stays fully supported — it is what the preset replaced:
 
 ```ts

@@ -60,6 +60,50 @@ configureCookieThemeResolver(context, 'theme');
 
 ## Usage
 
+### Browser application preset: `createWebApplication`
+
+`createWebApplication(sources, init?)` builds the context (`WebAutoConfiguration`
+plus your sources over `BrowserEnvironment`), wires the runtime and performs the
+first navigation:
+
+```ts
+import { createWebApplication } from '@ndigo/platform-web';
+
+const app = await createWebApplication([AppConfiguration]);
+// app.context    — the refreshed DI container
+// app.dispatcher — the BrowserDispatcher
+// app.router     — the HashRouter
+// app.viewTarget — the DOMElementViewTarget over the root
+// app.viewTargeters
+// app.destroy()  — tears the router, view target, and context down (idempotent)
+```
+
+Options (`WebApplicationInit`):
+
+| Option           | Default                   | Meaning                                                                |
+| :--------------- | :------------------------ | :--------------------------------------------------------------------- |
+| `name`           | `'ndigo-web-application'` | Context name                                                           |
+| `root`           | `'#app'`                  | Element (or id, with or without `#`) the root view target renders into |
+| `eventMap`       | `{}`                      | DOM event → application event map bridged by the view target           |
+| `interceptors`   | `[]`                      | Router interceptors installed before the first navigation              |
+| `viewTargeters`  | `[]`                      | Ordered view targeters installed before strategy initialization        |
+| `initialPath`    | the hash path, else `'/'` | First navigation path                                                  |
+| `autoNavigate`   | `true`                    | Whether to perform the first navigation at all                         |
+| `beforeNavigate` | —                         | Runs after the runtime is wired and before the first navigation        |
+| `platform`       | `true`                    | Registers `WebAutoConfiguration`                                       |
+| `profiles`       | —                         | Active profiles                                                        |
+| `properties`     | —                         | Extra builder properties                                               |
+
+**The hash path and the no-hash fallback.** The preset drives `HashRouter`, so routes live after `#`
+(`/app` is `#/app`). With no hash in the URL, the first navigation goes to `'/'` — an app whose routes
+start at `/app` should pass `initialPath: '/app'` (or navigate itself with `autoNavigate: false`).
+
+**Hash vs history routing.** `HashRouter` needs no server support: every path is in the fragment.
+`BrowserRouter` (also exported here) uses the History API (`pushState`/`popstate`) for clean `/app/:id`
+paths, but the preset does not offer a router option — using it means composing the pieces yourself:
+`WebAutoConfiguration` + `BrowserDispatcher` + `DOMElementViewTarget` + `new BrowserRouter(callback)`,
+and serving your HTML shell for every app path so a hard reload resolves to the app.
+
 ### End-to-End Conversion Pattern
 
 ```typescript
@@ -166,7 +210,13 @@ class AccountController {
 ## API
 
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+[`src/index.ts`](src/index.ts), notably:
+
+- **Preset** — `createWebApplication`, `WebApplicationInit`, `WebApplication`
+- **Routers** — `HashRouter` (hash paths, the preset's router), `BrowserRouter` (History API)
+- **Runtime** — `WebAutoConfiguration`, `BrowserDispatcher`, `BrowserEnvironment`, `configureBrowserArgumentResolvers`, `configureArgumentValueConverterRegistry`
+- **Cookies & locale** — `Cookies`, `CookieLanguageResolver`, `CookieThemeResolver`, `changeLocale`, `currentLocale`
+- **Browser argument resolvers** — `BrowserCookieValueMethodArgumentResolver`, `BrowserHistoryStateMethodArgumentResolver`, `BrowserSessionStorageMethodArgumentResolver`, `BrowserLocalStorageMethodArgumentResolver`, `BrowserDataBindingMethodArgumentResolver`
 
 ## Development
 

@@ -68,6 +68,13 @@ describe('MatrixValueMethodArgumentResolver (D-7 parity)', () => {
         expect(resolver.resolveArgument(param, route, mapping)).toBe('default');
     });
 
+    test('a route with no query string does not throw when the segment lacks the value', () => {
+        const route = { ...makeRoute({}), data: null } as unknown as Route;
+        const param = new MethodParameter(MethodParameterType.MATRIX, 'color', false, 'default');
+
+        expect(resolver.resolveArgument(param, route, mapping)).toBe('default');
+    });
+
     test('asNumber(matrixValue(...)) converts the raw matrix string (COR-11)', () => {
         // /books;size=42  →  segment.data.size === '42'; convertType converts.
         const route = makeRoute({ size: '42' });

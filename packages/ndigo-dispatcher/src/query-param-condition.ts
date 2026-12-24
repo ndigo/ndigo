@@ -77,7 +77,7 @@ export class QueryParamExpression extends AbstractNameValueExpression<string> {
      */
     matchName(route: Route): boolean {
         for (const name of this.namesToMatch) {
-            if ('data' in route && name in route.data) {
+            if ('data' in route && route.data !== null && name in route.data) {
                 return true;
             }
         }
@@ -96,7 +96,7 @@ export class QueryParamExpression extends AbstractNameValueExpression<string> {
      * @returns `true` when the parameter value matches.
      */
     matchValue(route: Route): boolean {
-        const routeValue = route.data[this.name];
+        const routeValue = route.data?.[this.name];
         return Array.isArray(routeValue) ? routeValue.some((value) => value === this.value) : this.value === routeValue;
     }
 

@@ -74,13 +74,21 @@ export class SchemaComponents {
      * @param schema - The zod schema to convert.
      * @param hint - Deterministic component-name hint for the usage site.
      * @param site - The operation and schema location being generated.
+     * @param io - Which schema side to describe: `'input'` for request-side
+     *   schemas (defaults/coerced/blank values stay optional), `'output'` for
+     *   response schemas.
      * @returns The schema to embed.
      * @throws FrameworkError when zod cannot represent the schema in JSON Schema.
      */
-    embed(schema: z.ZodType<unknown>, hint: string, site: SchemaProjectionSite): OpenAPISchemaObject {
+    embed(
+        schema: z.ZodType<unknown>,
+        hint: string,
+        site: SchemaProjectionSite,
+        io: 'input' | 'output' = 'output'
+    ): OpenAPISchemaObject {
         let converted: OpenAPISchemaObject;
         try {
-            converted = jsonSchemaOf(schema);
+            converted = jsonSchemaOf(schema, io);
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
             throw new FrameworkError(

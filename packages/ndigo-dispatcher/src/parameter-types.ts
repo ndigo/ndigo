@@ -38,6 +38,13 @@ export type ParameterExtractor = {
      *  method-argument name. `fileValue('avatar_url')` sets this so the resolver
      *  reads that part instead of inferring from the argument name. */
     partName?: string;
+    /**
+     * Human-facing label used by validation-failure messages (the 422
+     * `detail`). Set by `validatedQuery(schema, label)` and
+     * `validatedBody(schema, label)` for whole-source bindings, whose
+     * {@link ParameterExtractor.name} is `''`. Resolution never reads it.
+     */
+    label?: string | null;
     /** Optional target constructor for whole-source binding: when set, the
      *  bound result is a real instance of the target (not a plain object).
      *  `dataBinderValue(source, Target)` sets this. */

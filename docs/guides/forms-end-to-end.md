@@ -99,6 +99,12 @@ blank `errors` object means a fresh form. The same model serves create and edit
   when the lookup misses.
 - **Empty-but-present is not missing.** A form always sends its fields; treat
   empty strings as values and let the schema decide requiredness.
+- **Blank GET-form selects submit `''`, not absence.** A `<select>` with a
+  blank "Any" option sends `severity=`, and `parseQueryString` keeps empty
+  values — a schema shared with the JSON route 422s on the blank enum. Wrap
+  it once at the form route with `blankToAbsent(SearchSchema)`
+  ([Request Validation](request-validation.md)); the schema itself stays
+  shared.
 - **Do not throw for user input.** A validation failure is a re-render, not a
   500; only infrastructure failures use the error chain ([Errors & Problem Details](errors-and-problem-details.md)).
 

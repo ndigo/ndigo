@@ -94,7 +94,7 @@ playground and the consumer demo.
 #### 1. Users, sessions, adapter
 
 ```typescript
-import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+import { ScryptPasswordEncoder } from '@ndigo/auth-core/scrypt';
 import { AuthServer, CredentialsAuthAdapter, InMemorySessionStore, InMemoryUserStore } from '@ndigo/auth-server';
 
 const passwordEncoder = new ScryptPasswordEncoder();

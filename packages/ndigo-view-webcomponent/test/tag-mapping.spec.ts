@@ -59,6 +59,22 @@ describe('@tagMapping decorator (TC39)', () => {
             expect(mockDefine).not.toHaveBeenCalled();
         });
 
+        it('is a no-op when a same-named class owns the tag (module re-evaluation after vi.resetModules)', () => {
+            class RelayAppList extends HTMLElement {}
+            mockGet.mockReturnValue(RelayAppList);
+
+            // A second evaluation of the same module produces a new constructor
+            // with the same name; it must not throw, and must not re-define.
+            const reEvaluated = class RelayAppList extends HTMLElement {};
+            expect(() =>
+                tagMapping('relay-app-list')(reEvaluated, {
+                    kind: 'class',
+                    metadata: {},
+                } as unknown as ClassDecoratorContext)
+            ).not.toThrow();
+            expect(mockDefine).not.toHaveBeenCalled();
+        });
+
         it('stores tag name accessible from instance', () => {
             @tagMapping('dashboard-widget')
             class DashboardWidget extends HTMLElement {}

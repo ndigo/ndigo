@@ -37,7 +37,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `bootWebApplication` — Boots an application through the real `createWebApplication` preset in a jsdom document.
 - `BootWebApplicationOptions` *(type)* — Options for bootWebApplication.
 - `WebApplicationTestApp` *(type)* — A `createWebApplication` app booted in jsdom.
-- `bootBrowserEntry` — Executes a hand-rolled browser entry against server-rendered markup in jsdom, restoring the markup and globals afterwards even when the entry throws. This is t…
+- `bootBrowserEntry` — Executes a hand-rolled browser entry against server-rendered markup in jsdom, restoring the markup, globals (`fetch`/`EventSource`), and `location.hash` afterw…
 - `BrowserEntryOptions` *(type)* — Options for bootBrowserEntry.
 - `BrowserEntryPage` *(type)* — A browser page prepared for a hand-rolled entry script.
 - `MemoryViewTarget` — Captures rendered view output instead of mounting it into a DOM container.

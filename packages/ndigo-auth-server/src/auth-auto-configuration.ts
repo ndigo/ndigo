@@ -3,7 +3,7 @@
  */
 import { configuration, entry, AsApplicationContextAware, type ApplicationContext } from '@ndigo/context';
 import { Null } from '@ndigo/core';
-import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+import { ScryptPasswordEncoder } from '@ndigo/auth-core/scrypt';
 import { InMemorySessionStore } from './in-memory-session-store';
 import { InMemoryUserStore } from './in-memory-user-store';
 import { AuthServer } from './server';
@@ -15,7 +15,7 @@ import { AUTH_SERVER, PASSWORD_ENCODER, SESSION_STORE, USER_STORE } from './cont
  * @example
  * ```ts
  * import { AuthAutoConfiguration, AuthServer, InMemorySessionStore, InMemoryUserStore } from '@ndigo/auth-server';
- * import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+ * import { ScryptPasswordEncoder } from '@ndigo/auth-core/scrypt';
  *
  * const config = new AuthAutoConfiguration();
  *

@@ -4,6 +4,8 @@
 
 `@ndigo/auth-client` provides client-side authentication state management and OpenID Connect (OIDC) support. It is designed for browser environments and works with adapters registered in `@ndigo/auth-core`.
 
+The package is browser-bundlable as-is: its own hashing uses Web Crypto (`crypto.subtle`), and it re-exports `@ndigo/auth-core`'s browser-safe surface. The Node-only `ScryptPasswordEncoder` (which imports `node:crypto`) is not part of the barrel — import it from `@ndigo/auth-core/scrypt` in server code.
+
 ## Installation
 
 ```bash

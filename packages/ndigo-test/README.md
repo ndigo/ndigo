@@ -155,7 +155,10 @@ unupgraded.
 
 `bootBrowserEntry` is the jsdom lane for plain entry scripts (`web/*.ts`) that
 are not Ndigo controllers. It installs server-rendered markup, stubs the
-network, runs the entry, and restores the page even when the entry throws:
+network, runs the entry, and restores the page (markup, `fetch`/`EventSource`,
+and `location.hash`) even when the entry throws. Booting the same entry twice
+works with `vi.resetModules()` between boots — `@tagMapping` treats a same-named
+re-registration as a module re-evaluation instead of throwing:
 
 ```ts
 // @vitest-environment jsdom

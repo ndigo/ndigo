@@ -251,7 +251,10 @@ page.close();
 
 An entry that throws at import (a missing role-gated element, for example)
 fails the test; `fetch` defaults to a rejecting stub so unstubbed network calls
-are visible. Pass `eventSource` to double `EventSource`.
+are visible. Pass `eventSource` to double `EventSource`. `page.close()` restores
+the markup, the `fetch`/`EventSource` globals, and `location.hash`; booting the
+same entry twice works with `vi.resetModules()` between boots because
+`@tagMapping` treats a same-named re-registration as a module re-evaluation.
 
 The entry is imported through the module cache: a second boot in the same test
 file reuses the first one's module instance (and listeners). Call

@@ -234,7 +234,8 @@ export class MatrixValueMethodArgumentResolver extends AbstractNamedValueMethodA
             }
         }
         if (isNil(value)) {
-            value = route.data[name];
+            // `route.data` is null when the request carried no query string.
+            value = route.data?.[name];
         }
 
         return value;
@@ -291,8 +292,10 @@ export class QueryValueMethodArgumentResolver extends AbstractNamedValueMethodAr
      */
     protected resolveName(name: string, parameter: MethodParameter, route: Route, mapping: unknown): unknown {
         // No name (`queryValue()`) binds the entire query object — the
-        // `*Value(name)` contract: omit the name → the whole source.
-        return name === '' ? route.data : route.data[name];
+        // `*Value(name)` contract: omit the name → the whole source. A route
+        // without a query string has `data === null`, so the whole bag is `{}`
+        // and a named lookup is undefined (never a TypeError).
+        return name === '' ? (route.data ?? {}) : route.data?.[name];
     }
 
     /**

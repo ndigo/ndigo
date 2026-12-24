@@ -90,7 +90,7 @@ const MIN_KEY_LENGTH = 16;
  *
  * @example
  * ```ts
- * import { ScryptPasswordEncoder } from '@ndigo/auth-core';
+ * import { ScryptPasswordEncoder } from '@ndigo/auth-core/scrypt';
  *
  * const encoder = new ScryptPasswordEncoder({ ln: 10, r: 8, p: 1 });
  * const hash = encoder.encode('correct horse battery staple');

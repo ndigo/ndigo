@@ -37,8 +37,12 @@ export interface Route<TParams extends Record<string, string> = Record<string, s
     extends ArrayLike<RouteSegment>, Serializable {
     [n: number]: RouteSegment;
 
-    /** The query/matrix data. */
-    data: JSONObject;
+    /**
+     * The query data parsed from the request target, or `null` when the route
+     * carried no query string (`PathRoute` leaves it null). Use `route.data?.[name]`
+     * or `queryValue(...)` for query parameters.
+     */
+    data: JSONObject | null;
     /** The raw query string. */
     dataString?: string;
     /** The unique route id. */

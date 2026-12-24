@@ -328,4 +328,46 @@ describe('ClientAuthGuard', () => {
             expect(result).toBe('/access-denied');
         });
     });
+
+    describe('returnTo', () => {
+        const requiredMetadata = { [AUTH_REQUIRED_KEY]: true };
+
+        function guardedHandler() {}
+        setHandlerMetadata(guardedHandler, requiredMetadata);
+
+        test('appends the requested path to the login redirect when enabled', async () => {
+            const returnGuard = new ClientAuthGuard(authClient, '/login', '/forbidden', { returnTo: true });
+
+            const result = await returnGuard.preNavigate(guardedHandler, '/app/incidents?page=2');
+
+            expect(result).toBe('/login?returnTo=%2Fapp%2Fincidents%3Fpage%3D2');
+        });
+
+        test('uses & when the login redirect already has a query and honors returnToParam', async () => {
+            const returnGuard = new ClientAuthGuard(authClient, '/login?from=app', '/forbidden', {
+                returnTo: true,
+                returnToParam: 'next',
+            });
+
+            expect(await returnGuard.preNavigate(guardedHandler, '/app')).toBe('/login?from=app&next=%2Fapp');
+        });
+
+        test('does not append without a requested path or when disabled (the default)', async () => {
+            const plainGuard = new ClientAuthGuard(authClient, '/login', '/forbidden');
+            const returnGuard = new ClientAuthGuard(authClient, '/login', '/forbidden', { returnTo: true });
+
+            expect(await plainGuard.preNavigate(guardedHandler, '/app')).toBe('/login');
+            expect(await returnGuard.preNavigate(guardedHandler)).toBe('/login');
+        });
+
+        test('never appends on the forbidden redirect', async () => {
+            await authenticateClient(createMockPrincipal('1', 'User', ['user']));
+            const metadata = { [AUTH_ROLES_KEY]: ['admin'] };
+            function roleHandler() {}
+            setHandlerMetadata(roleHandler, metadata);
+            const returnGuard = new ClientAuthGuard(authClient, '/login', '/forbidden', { returnTo: true });
+
+            expect(await returnGuard.preNavigate(roleHandler, '/admin/panel')).toBe('/forbidden');
+        });
+    });
 });

@@ -35,13 +35,14 @@ export const LAYER_RANK: Record<string, number> = {
     // 4 — runtime layer
     ai: 4,
     orm: 4,
-    'auth-client': 4,
     'content-i18next': 4,
     context: 4,
     'flags-openfeature': 4,
     resilience: 4,
     router: 4,
     // 5 — runtime composition
+    // auth-client sits here because the guard interceptor depends on router (rank 4)
+    'auth-client': 5,
     'ai-sdk': 5,
     boot: 5,
     cache: 5,

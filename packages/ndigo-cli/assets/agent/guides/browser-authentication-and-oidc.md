@@ -83,6 +83,56 @@ class-level and method-level `@authenticated`/`@authorized` declarations resolve
 A bare controller instance only exposes class-level metadata (method-level
 metadata needs the method name).
 
+### Guarding hash routes
+
+In a `HashRouter` app (the `createWebApplication` preset), `window.location.assign(redirect)`
+is wrong: it asks the server for `/login` instead of navigating to `#/login`.
+Use `createAuthGuardInterceptor`, which checks the guard before the navigation
+commits and redirects through the router afterwards:
+
+```ts
+import { createAuthGuardInterceptor, ClientAuthGuard } from '@ndigo/auth-client';
+import { HANDLER_MAPPING } from '@ndigo/dispatcher';
+
+const app = await createWebApplication([AppConfiguration], {
+    beforeNavigate: ({ context, router }) => {
+        const mapping = context.getValue(HANDLER_MAPPING);
+        router.addInterceptor(
+            createAuthGuardInterceptor({
+                guard: new ClientAuthGuard(auth, '/login', '/forbidden', { returnTo: true }),
+                router,
+                resolveHandler: (route) => mapping.getHandler(route)?.handler,
+            })
+        );
+    },
+});
+```
+
+- `preHandle` resolves the route's handler, asks the guard with the requested
+  path, and aborts the navigation (`false`) when the guard returns a redirect.
+- `afterCompletion` performs the redirect with `router.navigate(...)` and does
+  **not** await it: `HashRouter`/`BrowserRouter` serialize navigations, so
+  awaiting a new navigation inside the current one deadlocks.
+- With `returnTo: true` the login redirect carries `?returnTo=<encoded requested path>`
+  (e.g. `/login?returnTo=%2Fapp%2Fincidents`). The login page reads it with
+  `queryValue('returnTo')` and navigates there after signing in.
+- The same interceptor works with `BrowserRouter`.
+
+If you wire the guard by hand, pass the route's handler and requested path to
+`guard.preNavigate(handler, requestedPath)` and redirect through the router,
+never `window.location.assign`, under hash routing.
+
+### Reacting to auth changes
+
+`AuthClient.onChange(listener)` subscribes to state changes (`authenticate`,
+`validate`, `init`, `refresh`, `logout`) and returns an unsubscribe function:
+
+```ts
+const stop = auth.onChange((state) => {
+    navElement.hidden = !state.isAuthenticated;
+});
+```
+
 ## 3. OIDC without a weaker mode
 
 `OIDCAdapter` requires one trusted verification source at construction:

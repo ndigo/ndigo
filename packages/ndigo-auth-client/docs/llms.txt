@@ -9,10 +9,16 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Public exports
 
+- `AuthStateListener` *(type)* — Receives a snapshot of the authentication state whenever it changes.
 - `AuthClient` — Client-side authentication manager.
 - `AuthRouteMetadata` *(type)* — Metadata for a route's authentication requirements.
 - `extractAuthMetadata` — Extracts authentication metadata from a route's handler.
+- `ClientAuthGuardInit` *(type)* — Options for the login redirect a ClientAuthGuard produces.
 - `ClientAuthGuard` — A client-side guard for the Ndigo router that enforces authentication and authorization requirements declared via the `@authenticated` and `@authorized` decora…
+- `AuthGuardRouter` *(type)* — What the interceptor needs from the router: the deferred redirect.
+- `AuthGuardInterceptorInit` *(type)* — Options for createAuthGuardInterceptor.
+- `requestedPathOf` — The path requested by a route, suitable for a `returnTo` query value: the original request target when it is rooted (`route.raw`), otherwise `/<route.path>`.
+- `createAuthGuardInterceptor` — Wraps a ClientAuthGuard as a RouterInterceptor for `HashRouter`/`BrowserRouter`.
 - `AuthHeaderHTTPInterceptorInit` *(type)* — Configuration for AuthHeaderHTTPInterceptor.
 - `AuthHeaderHTTPInterceptor` — HTTP interceptor that injects an `Authorization: Bearer <token>` header into outgoing requests when a valid session is available.
 - `OIDCErrorCode` *(type)* — Error codes for OIDC failures. The message is safe to expose; the cause (when attached) carries internal detail.

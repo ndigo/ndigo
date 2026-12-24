@@ -6,6 +6,15 @@ import { type AuthenticationState, type AuthResult } from '@ndigo/auth-core';
 import { type AuthAdapter } from '@ndigo/auth-core';
 import { AuthRegistry } from '@ndigo/auth-core';
 import { IllegalStateError } from '@ndigo/core';
+import { getLogger } from '@ndigo/log';
+import { toError } from '@ndigo/util';
+
+const logger = getLogger('ndigo-auth-client:client');
+
+/**
+ * Receives a snapshot of the authentication state whenever it changes.
+ */
+export type AuthStateListener = (state: AuthenticationState) => void;
 
 /**
  * Client-side authentication manager.
@@ -51,6 +60,31 @@ export class AuthClient {
 
     /** Adapters registered on this client, shadowing the global registry. */
     readonly #adapters = new Map<string, AuthAdapter>();
+
+    /** Listeners notified on every state change (registration order). */
+    readonly #listeners = new Set<AuthStateListener>();
+
+    /**
+     * Subscribes to authentication-state changes (`authenticate`, `validate`,
+     * `init`, `refresh`, `logout`). The listener receives a snapshot; a
+     * throwing listener is logged and does not break the auth operation.
+     *
+     * @param listener - The state listener.
+     * @returns An unsubscribe function.
+     *
+     * @example
+     * ```ts
+     * const stop = auth.onChange((state) => console.log(state.isAuthenticated));
+     * await auth.authenticate('oidc', credentials);
+     * stop();
+     * ```
+     */
+    onChange(listener: AuthStateListener): () => void {
+        this.#listeners.add(listener);
+        return () => {
+            this.#listeners.delete(listener);
+        };
+    }
 
     /**
      * Registers an adapter scoped to this client instance.
@@ -137,6 +171,7 @@ export class AuthClient {
         if (principal) {
             this.#state.principal = principal;
             this.#state.isAuthenticated = true;
+            this.#notify();
         } else {
             this.#logout();
         }
@@ -218,6 +253,7 @@ export class AuthClient {
         if (typeof result.refreshToken === 'string' && result.refreshToken.length > 0) {
             this.#refreshToken = result.refreshToken;
         }
+        this.#notify();
     }
 
     #logout(): void {
@@ -228,5 +264,20 @@ export class AuthClient {
             token: null,
             expiresAt: null,
         };
+        this.#notify();
+    }
+
+    /** Delivers a state snapshot to every listener; one failing listener never breaks the rest. */
+    #notify(): void {
+        const snapshot = this.state;
+        // Snapshot: a listener that unsubscribes during notification must not
+        // skip the listeners after it.
+        for (const listener of Array.from(this.#listeners)) {
+            try {
+                listener(snapshot);
+            } catch (error: unknown) {
+                logger.error('auth state listener failed', toError(error));
+            }
+        }
     }
 }

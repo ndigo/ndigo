@@ -27,9 +27,15 @@ export function responseDocsOf(entry: OpenAPIResponseDocs): { description: strin
  * such as nullable, literal and tuple fields valid for that version
  * (`nullable`/`enum`/`items` instead of `type: ['x', 'null']`/`const`/
  * `prefixItems`).
+ *
+ * Request-side schemas convert from the schema's **input** type
+ * (`io: 'input'`): fields the runtime treats as optional — Zod defaults,
+ * coerced values, blank-form absent values — are not listed as `required`,
+ * and extra keys stay permitted (the runtime strips them). Response schemas
+ * keep the **output** type, which describes what a handler returns.
  */
-export function jsonSchemaOf(schema: z.ZodType<unknown>): OpenAPISchemaObject {
-    const converted = toJSONSchema(schema, { target: 'openapi-3.0' }) as OpenAPISchemaObject;
+export function jsonSchemaOf(schema: z.ZodType<unknown>, io: 'input' | 'output' = 'output'): OpenAPISchemaObject {
+    const converted = toJSONSchema(schema, { target: 'openapi-3.0', io }) as OpenAPISchemaObject;
     // Embedded schemas carry no document-level `$schema` header.
     const { ['$schema']: _drop, ...embedded } = converted;
     return embedded;

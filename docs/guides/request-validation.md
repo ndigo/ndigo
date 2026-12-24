@@ -90,6 +90,52 @@ search(search: z.infer<typeof SearchSchema>) {
 }
 ```
 
+The second argument labels the binding, so validation failures name the
+parameter in the 422 `detail` instead of an empty slot:
+
+```ts
+@parameters({ search: validatedQuery(SearchSchema, 'incident-search') })
+```
+
+```json
+{
+    "type": "urn:ndigo:validation-failed",
+    "title": "Validation Failed",
+    "status": 422,
+    "detail": "Failed to convert validated parameter 'incident-search': severity: Invalid option: expected one of \"low\"|\"high\"",
+    "errors": [{ "path": ["severity"], "message": "Invalid option: …", "code": "invalid_value" }]
+}
+```
+
+Without a label the detail reports the bound source (`query` for
+`validatedQuery`, `body` for `validatedBody`); a named extractor keeps its
+own name.
+
+**Blank form values.** A plain `<select name="severity">` with a blank "Any"
+option submits `severity=`, and `parseQueryString` preserves empty values —
+so the shared schema 422s on the blank enum. Wrap the schema once where the
+form route binds it; the schema itself stays shared with JSON routes:
+
+```ts
+import { blankToAbsent, validatedQuery } from '@ndigo/dispatcher';
+
+// HTML form page — GET /incidents/search?severity= (blank "Any" submits '')
+@getMapping('/incidents/search')
+@parameters({ search: validatedQuery(blankToAbsent(SearchSchema), 'incident-search') })
+searchForm(search: z.infer<typeof SearchSchema>) { … }
+
+// JSON route — GET /api/incidents?severity=low (absent keys are already undefined)
+@getMapping('/incidents')
+@parameters({ search: validatedQuery(SearchSchema) })
+searchJson(search: z.infer<typeof SearchSchema>) { … }
+```
+
+`blankToAbsent` preprocesses every `''` — including nested records and blank
+array elements — to `undefined` before the wrapped schema parses, so
+`.optional()` and `.default()` fields behave exactly as they do when the key
+is absent. The OpenAPI document is unaffected: the wrapper projects as the
+wrapped schema.
+
 ## 4. Whole map: `validateParameters(schema, extractors)`
 
 Apply one schema across several extractors.

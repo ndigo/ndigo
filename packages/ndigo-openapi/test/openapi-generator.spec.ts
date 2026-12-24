@@ -9,6 +9,7 @@ import { FrameworkError } from '@ndigo/core';
 import { GenericApplicationContext } from '@ndigo/context';
 import { RadixMetadataHandlerMapping } from '@ndigo/dispatcher';
 import {
+    blankToAbsent,
     cookieValue,
     deleteMapping,
     fileValue,
@@ -24,6 +25,7 @@ import {
     routeMapping,
     validatedBody,
     validatedBy,
+    validatedQuery,
 } from '@ndigo/dispatcher';
 import { z } from 'zod';
 import { apiDocs } from '../src/api-docs';
@@ -303,6 +305,64 @@ describe('OpenAPISpecGenerator', () => {
         expect(schema.properties.count.type).toBe('integer');
     });
 
+    it('projects request-side schemas from the input type (defaults stay optional)', () => {
+        const SearchSchema = z.object({
+            severity: z.enum(['low', 'high']).optional(),
+            page: z.coerce.number().default(1),
+        });
+        @requestMapping('/api')
+        class SearchController {
+            @getMapping('/incidents')
+            @parameters({ search: validatedQuery(SearchSchema) })
+            search(search: z.infer<typeof SearchSchema>) {
+                return search;
+            }
+
+            @getMapping('/incidents-form')
+            @parameters({ search: validatedQuery(blankToAbsent(SearchSchema)) })
+            searchForm(search: z.infer<typeof SearchSchema>) {
+                return search;
+            }
+        }
+        const doc = new OpenAPISpecGenerator().generate([register(new SearchController())]);
+        // Input type: `page` has a default, so neither field is required —
+        // unlike the output type, where defaults parse to always-present.
+        const expected = {
+            type: 'object',
+            properties: {
+                severity: { type: 'string', enum: ['low', 'high'] },
+                page: { default: 1, type: 'number' },
+            },
+        };
+        const plain = doc.paths['/api/incidents'].get as OpenAPIOperation;
+        expect(plain.parameters).toEqual([{ name: 'search', in: 'query', required: false, schema: expected }]);
+        const form = doc.paths['/api/incidents-form'].get as OpenAPIOperation;
+        // The blankToAbsent wrapper is projection-transparent: the preprocess
+        // runs at request time only, the document describes the wrapped schema.
+        expect(form.parameters).toEqual(plain.parameters);
+    });
+
+    it('keeps response schemas on the output type', () => {
+        const StatusSchema = z.object({ status: z.string().default('ok') });
+        @requestMapping('/api')
+        class ReportController {
+            @getMapping('/report')
+            @apiDocs({ responses: { '200': StatusSchema } })
+            report() {
+                return { status: 'ok' };
+            }
+        }
+        const doc = new OpenAPISpecGenerator().generate([register(new ReportController())]);
+        const response = (doc.paths['/api/report'].get as OpenAPIOperation).responses['200'];
+        // Output type: a defaulted response field is always present.
+        expect(response.content?.['application/json']?.schema).toEqual({
+            type: 'object',
+            properties: { status: { default: 'ok', type: 'string' } },
+            required: ['status'],
+            additionalProperties: false,
+        });
+    });
+
     it('emits OpenAPI 3.0 schema keywords for nullable/literal/tuple fields', () => {
         const mapping = register(new APIController());
         const doc = new OpenAPISpecGenerator().generate([mapping]);
@@ -552,7 +612,10 @@ describe('OpenAPISpecGenerator', () => {
     });
 
     it('names the route, handler, and schema site when a request body schema cannot be projected', () => {
-        const TransformSchema = z.object({ label: z.string() }).transform((value) => value);
+        // A bare transform has no input schema to describe — unprojectable in
+        // both io modes. (A pipe over a typed input, `.transform()` included,
+        // projects from its input type on the request side.)
+        const TransformSchema = z.transform((value) => value);
         @requestMapping('/api')
         class BodyTransformController {
             @postMapping('/echo')
@@ -594,7 +657,7 @@ describe('OpenAPISpecGenerator', () => {
     });
 
     it('names query parameters when a bound parameter schema cannot be projected', () => {
-        const FilterTransformSchema = z.string().transform((value) => value.trim());
+        const FilterTransformSchema = z.transform((value) => value);
         @requestMapping('/api')
         class QueryTransformController {
             @getMapping('/search')
@@ -612,7 +675,7 @@ describe('OpenAPISpecGenerator', () => {
     });
 
     it('names multipart parts when a part schema cannot be projected', () => {
-        const PartTransformSchema = z.object({ label: z.string() }).transform((value) => value);
+        const PartTransformSchema = z.transform((value) => value);
         @requestMapping('/api')
         class MultipartTransformController {
             @postMapping('/uploads-transform')

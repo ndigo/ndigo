@@ -291,7 +291,10 @@ export class OpenAPISpecGenerator {
         hint: string,
         site: SchemaProjectionSite
     ): OpenAPISchemaObject {
-        if (parameter.schema !== undefined) return components.embed(parameter.schema, hint, site);
+        // Request-side conversion: parameters, bodies, and multipart parts
+        // describe what a client may send, so the schema's input type governs
+        // (defaults and coerced values are not `required` in the document).
+        if (parameter.schema !== undefined) return components.embed(parameter.schema, hint, site, 'input');
         const schema = typeSchemaOf(parameter);
         if (parameter.defaultValue !== null && schema.default === undefined) {
             schema.default = parameter.defaultValue;

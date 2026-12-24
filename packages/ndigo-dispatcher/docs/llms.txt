@@ -170,12 +170,13 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `storeResolvedParameters` — Register-time hook: store the resolved parameters for a method so `getMethodParameter` / `hasMethodParameter` (and `RouteHandlerMethod`) see them.
 - `getMethodParameter` — Get method parameters
 - `hasMethodParameter` — Check if method has parameters
-- `ValidationIssue` *(type)* — A single failed check from a Zod schema parse.
-- `ZodValidationError` — The `cause` carried by a `ParameterConversionError` thrown from validatedBy. Preserves the flattened human-readable message (in `message`) alongside the machin…
+- `ValidationIssue` *(type)* — A single failed check from a Zod schema parse — one entry of a 422 problem document's `errors[]`.
+- `ZodValidationError` — The `cause` of a validated `ParameterConversionError` — the structured payload behind a 422 validation problem: `detail` from `message`, `errors[]` from `issue…
 - `validatedBy` — Wraps a parameter extractor with a Zod schema for validation and coercion.
 - `validateParameters` — Convenience overlay for validatedBy over a whole `parameters` map.
 - `validatedBody` — Sugar for validating the entire parsed request body against a Zod schema.
 - `validatedQuery` — Sugar for validating the entire query object against a Zod schema.
+- `blankToAbsent` — A schema whose blank form values are absent: every `''` (and blank array element) is preprocessed to `undefined` before the wrapped schema parses.
 - `PathPatternComparator` — Compares two path patterns by specificity so that more specific patterns sort before less specific ones. This ensures deterministic route matching when multipl…
 - `pathPatternComparator` — Singleton instance of `PathPatternComparator` for reuse.
 - `RouteToViewNameTranslator` *(type)* — Translates a route into a view name.

@@ -118,14 +118,22 @@ referenced by pointer, so every pointer in the document resolves.
 ### Schema projection rules
 
 Bound schemas are embedded through Zod's native `toJSONSchema`, so they must
-be **JSON-Schema-representable**:
+be **JSON-Schema-representable**. Request-side schemas (request bodies,
+parameters, multipart parts) convert from the schema's **input** type;
+`@apiDocs({ responses })` schemas convert from the **output** type:
 
-- Keep `.transform()` and `z.custom()` out of documented schemas. Zod cannot
-  project them; generation fails with an error naming the route, handler, and
-  schema site — e.g. `POST /api/echo (APIController.echo) request body schema`
-  — plus Zod's reason (`Transforms cannot be represented in JSON Schema`).
-  When a transform is needed, `.pipe()` it into an explicit `z.object`
-  contract or convert in the handler/service (see
+- Zod `.default()` and coerced fields stay optional on the request side —
+  the client may omit them. The output type keeps them `required`: a handler
+  always returns a defaulted field.
+- A `.transform()` on a request schema projects from its input side. Keep
+  `.transform()` and `z.custom()` out of **response** schemas, and bare
+  `z.transform(...)` (no input schema) out of everything: Zod cannot project
+  their output; generation fails with an error naming the route, handler,
+  and schema site — e.g.
+  `GET /api/report (ReportController.report) response 200 schema` — plus
+  Zod's reason (`Transforms cannot be represented in JSON Schema`). When a
+  transform is needed, `.pipe()` it into an explicit `z.object` contract or
+  convert in the handler/service (see
   [DTO & Conversion](dto-conversion.md)).
 - Declare document-visible bounds with `.min()`, `.max()`, `.length()`, or
   `.regex()` rather than only `.refine()`/`.superRefine()`: refinements are

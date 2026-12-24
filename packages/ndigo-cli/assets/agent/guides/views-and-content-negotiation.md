@@ -94,7 +94,32 @@ candidate. `ProducerView` is the streaming representation — its body is not
 buffered, so it backs SSE endpoints; see [WebSockets](websockets.md) and [Typed Service Clients & SSE](typed-service-clients-and-sse.md).
 
 `CSVView` takes its records from a named model field rather than the whole
-body: `new ModelAndView('report', { rows: data }, { records: 'rows' })`.
+body: `new ModelAndView('report', { rows: data })` with
+`new CSVView({ records: 'rows' })`.
+
+`CSVViewInit`:
+
+| Option      | Default             | Meaning                                                                                                                                          |
+| :---------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`   | first record's keys | Column order for the header and every row. `records: []` with no `columns` renders an empty body; explicit `columns` still render the header row |
+| `records`   | the model itself    | Name of the model attribute holding the record array                                                                                             |
+| `delimiter` | `,`                 | Field delimiter                                                                                                                                  |
+| `format`    | —                   | `(value, column, record) => unknown` cell projection, called per cell before escaping                                                            |
+
+Without `format`, every cell is `String(value ?? '')`: `null`/`undefined` become
+empty cells and a nested object renders as `[object Object]`. Project it:
+
+```ts
+const view = new CSVView({
+    records: 'rows',
+    columns: ['title', 'tags', 'archivedAt'],
+    format: (value, column) => {
+        if (column === 'tags') return (value as string[]).join('|');
+        if (column === 'archivedAt') return value === null ? 'active' : 'archived';
+        return value;
+    },
+});
+```
 
 The A2UI representation is plain JSON over the A2UI 1.0 message array
 (`createSurface`, `updateComponents`, …). Register

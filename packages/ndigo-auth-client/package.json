@@ -1,7 +1,7 @@
 {
   "name": "@ndigo/auth-client",
   "version": "0.0.1",
-  "description": "Client-side authentication for Ndigo — AuthClient, ClientAuthGuard, and OIDC adapter",
+  "description": "Client-side authentication for Ndigo \u2014 AuthClient, ClientAuthGuard, and OIDC adapter",
   "keywords": [
     "ndigo",
     "auth",
@@ -17,6 +17,7 @@
     "node": ">=26.0.0"
   },
   "devDependencies": {
+    "@ndigo/platform-web": "~0.0.1",
     "typescript": "catalog:"
   },
   "scripts": {
@@ -26,10 +27,12 @@
   },
   "dependencies": {
     "@ndigo/auth-core": "~0.0.1",
+    "@ndigo/core": "~0.0.1",
     "@ndigo/http": "~0.0.1",
+    "@ndigo/log": "~0.0.1",
+    "@ndigo/router": "~0.0.1",
     "@ndigo/util": "~0.0.1",
-    "jose": "catalog:",
-    "@ndigo/core": "~0.0.1"
+    "jose": "catalog:"
   },
   "exports": {
     ".": {

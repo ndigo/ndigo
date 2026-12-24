@@ -69,6 +69,27 @@ export function extractAuthMetadata(handler: object | undefined): AuthRouteMetad
 }
 
 /**
+ * Options for the login redirect a {@link ClientAuthGuard} produces.
+ *
+ * @example
+ * ```ts
+ * const init: ClientAuthGuardInit = { returnTo: true };
+ * ```
+ */
+export interface ClientAuthGuardInit {
+    /**
+     * Append the requested route to the login redirect as a query parameter, so
+     * the login page can send the user back after signing in. Default `false`.
+     */
+    readonly returnTo?: boolean;
+    /**
+     * The query-parameter name carrying the requested route when
+     * {@link ClientAuthGuardInit.returnTo} is on. Default `'returnTo'`.
+     */
+    readonly returnToParam?: string;
+}
+
+/**
  * A client-side guard for the Ndigo router that enforces authentication
  * and authorization requirements declared via the `@authenticated` and `@authorized` decorators.
  *
@@ -111,6 +132,8 @@ export class ClientAuthGuard {
     #authClient: AuthClient;
     #loginRedirect: string;
     #forbiddenRedirect: string;
+    readonly #returnTo: boolean;
+    readonly #returnToParam: string;
 
     /**
      * Creates the guard with the given redirects.
@@ -118,20 +141,30 @@ export class ClientAuthGuard {
      * @param authClient - The client-side authentication manager.
      * @param loginRedirect - The route to redirect to if unauthenticated.
      * @param forbiddenRedirect - The route to redirect to if unauthorized.
+     * @param init - Login-redirect options (carry the requested route as `returnTo`).
      */
-    constructor(authClient: AuthClient, loginRedirect: string = '/login', forbiddenRedirect: string = '/forbidden') {
+    constructor(
+        authClient: AuthClient,
+        loginRedirect: string = '/login',
+        forbiddenRedirect: string = '/forbidden',
+        init: ClientAuthGuardInit = {}
+    ) {
         this.#authClient = authClient;
         this.#loginRedirect = loginRedirect;
         this.#forbiddenRedirect = forbiddenRedirect;
+        this.#returnTo = init.returnTo === true;
+        this.#returnToParam = init.returnToParam ?? 'returnTo';
     }
 
     /**
      * Checks authentication and authorization requirements before navigation.
      *
-     * @param handler - The route handler object.
+     * @param handler - The route handler (a `RouteHandlerMethod` or a controller instance).
+     * @param requestedPath - The route being requested (e.g. `route.raw`), appended
+     *   to the login redirect as `?<returnToParam>=` when the guard was created with `returnTo: true`.
      * @returns A redirect path if access is denied, or `null` to allow navigation.
      */
-    async preNavigate(handler: object | undefined): Promise<string | null> {
+    async preNavigate(handler: object | undefined, requestedPath?: string): Promise<string | null> {
         const metadata = extractAuthMetadata(handler);
 
         if (!metadata.requiresAuth && metadata.requiredRoles.length === 0 && metadata.requiredScopes.length === 0) {
@@ -139,7 +172,7 @@ export class ClientAuthGuard {
         }
 
         if (!this.#authClient.isAuthenticated) {
-            return this.#loginRedirect;
+            return this.#loginRedirectWithReturnTo(requestedPath);
         }
 
         const principal = this.#authClient.principal;
@@ -170,5 +203,17 @@ export class ClientAuthGuard {
     setRedirects(loginRedirect: string, forbiddenRedirect: string): void {
         this.#loginRedirect = loginRedirect;
         this.#forbiddenRedirect = forbiddenRedirect;
+    }
+
+    /**
+     * The login redirect, carrying the requested route when the guard is
+     * configured with `returnTo: true` and the caller supplied one.
+     */
+    #loginRedirectWithReturnTo(requestedPath: string | undefined): string {
+        if (!this.#returnTo || requestedPath === undefined || requestedPath.length === 0) {
+            return this.#loginRedirect;
+        }
+        const separator = this.#loginRedirect.includes('?') ? '&' : '?';
+        return `${this.#loginRedirect}${separator}${this.#returnToParam}=${encodeURIComponent(requestedPath)}`;
     }
 }

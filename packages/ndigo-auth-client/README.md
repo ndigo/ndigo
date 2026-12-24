@@ -100,6 +100,44 @@ const chain = mapping.getHandler(route);
 const redirect = await guard.preNavigate(chain?.handler); // RouteHandlerMethod
 ```
 
+**Guarding hash routes.** `window.location.assign(redirect)` above is for
+server-routed paths. In a `HashRouter` app, use `createAuthGuardInterceptor`:
+it aborts the navigation in `preHandle`, then redirects through the router in
+`afterCompletion` (never awaited, so the router's serialized navigation queue
+cannot deadlock):
+
+```typescript
+import { createAuthGuardInterceptor, ClientAuthGuard } from '@ndigo/auth-client';
+import { HANDLER_MAPPING } from '@ndigo/dispatcher';
+
+const app = await createWebApplication([AppConfiguration], {
+    beforeNavigate: ({ context, router }) => {
+        const mapping = context.getValue(HANDLER_MAPPING);
+        router.addInterceptor(
+            createAuthGuardInterceptor({
+                guard: new ClientAuthGuard(auth, '/login', '/forbidden', { returnTo: true }),
+                router,
+                resolveHandler: (route) => mapping.getHandler(route)?.handler,
+            })
+        );
+    },
+});
+```
+
+With `returnTo: true` the login redirect carries `?returnTo=<encoded requested
+path>` (`returnToParam` renames the parameter). The login page reads it with
+`queryValue('returnTo')` and navigates there after signing in.
+
+**Reacting to auth changes.** `auth.onChange(listener)` receives a state
+snapshot whenever the state changes (`authenticate`, `validate`, `init`,
+`refresh`, `logout`) and returns an unsubscribe function:
+
+```typescript
+const stop = auth.onChange((state) => {
+    navElement.hidden = !state.isAuthenticated;
+});
+```
+
 ### OIDC Adapter (fail-closed)
 
 The `OIDCAdapter` requires a trusted token-verification source at construction — there is no claim-only mode. Choose one of:
@@ -183,6 +221,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 [`src/index.ts`](src/index.ts);
 
 - **Classes** — `AuthClient`, `ClientAuthGuard`, `OIDCAdapter`
+- **Guard interceptor** — `createAuthGuardInterceptor`, `requestedPathOf`, `AuthGuardInterceptorInit`, `AuthGuardRouter`
 
 ## Development
 

@@ -1772,6 +1772,12 @@ importers:
       '@ndigo/http':
         specifier: ~0.0.1
         version: link:../ndigo-http
+      '@ndigo/log':
+        specifier: ~0.0.1
+        version: link:../ndigo-log
+      '@ndigo/router':
+        specifier: ~0.0.1
+        version: link:../ndigo-router
       '@ndigo/util':
         specifier: ~0.0.1
         version: link:../ndigo-util
@@ -1779,6 +1785,9 @@ importers:
         specifier: 'catalog:'
         version: 6.3.1
     devDependencies:
+      '@ndigo/platform-web':
+        specifier: ~0.0.1
+        version: link:../ndigo-platform-web
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

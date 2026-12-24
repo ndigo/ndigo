@@ -431,4 +431,63 @@ describe('AuthClient', () => {
             });
         });
     });
+
+    describe('onChange', () => {
+        test('notifies on authenticate, logout, validate, and init', async () => {
+            const seen: Array<{ isAuthenticated: boolean; token: string | null }> = [];
+            const stop = client.onChange((state) =>
+                seen.push({ isAuthenticated: state.isAuthenticated, token: state.token })
+            );
+
+            AuthRegistry.register(
+                createMockAdapter(
+                    'jwt',
+                    { principal: createMockPrincipal('ada'), token: 'tok-1', expiresAt: null },
+                    createMockPrincipal('ada')
+                )
+            );
+
+            await client.authenticate('jwt', {});
+            await client.validate('jwt');
+            await client.logout('jwt');
+            await client.init('jwt', 'tok-2');
+            stop();
+
+            expect(seen.map((s) => s.isAuthenticated)).toEqual([true, true, false, true]);
+            expect(seen.map((s) => s.token)).toEqual(['tok-1', 'tok-1', null, 'tok-2']);
+        });
+
+        test('the returned function unsubscribes', async () => {
+            let calls = 0;
+            const stop = client.onChange(() => {
+                calls += 1;
+            });
+            stop();
+            stop(); // idempotent
+
+            AuthRegistry.register(
+                createMockAdapter('jwt', { principal: createMockPrincipal(), token: 't', expiresAt: null })
+            );
+            await client.authenticate('jwt', {});
+
+            expect(calls).toBe(0);
+        });
+
+        test('a throwing listener is contained so the auth call still succeeds', async () => {
+            const after: boolean[] = [];
+            client.onChange(() => {
+                throw new Error('listener failed');
+            });
+            client.onChange((state) => after.push(state.isAuthenticated));
+
+            AuthRegistry.register(
+                createMockAdapter('jwt', { principal: createMockPrincipal(), token: 't', expiresAt: null })
+            );
+            const result = await client.authenticate('jwt', {});
+
+            expect(result.principal).not.toBeNull();
+            expect(client.isAuthenticated).toBe(true);
+            expect(after).toEqual([true]);
+        });
+    });
 });

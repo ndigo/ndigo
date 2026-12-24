@@ -136,6 +136,12 @@ HTTP: a guard's `denialOf(403)` yields the `403` `application/problem+json`
 document, a `401` adds the `WWW-Authenticate: Bearer` challenge, and a
 `redirect` denial yields `302` + `Location`.
 
+Render-phase failures are finalized the same way as the live adapter, so a
+view-resolution or negotiation error produces its real status and problem
+document instead of an empty `200`: an unresolvable view is `404`, a
+`NotAcceptableError` is `406 application/problem+json`, and a view that throws
+is `500`.
+
 ```ts
 const denied = await http.get('/admin').exec();
 expect(denied.response.status).toBe(403);

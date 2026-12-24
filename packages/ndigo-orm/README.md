@@ -136,13 +136,21 @@ ordering or relation-loading semantics.
 Context integration: `DATA_SOURCE` token, `DataSourceAware` / `AsDataSourceAware` /
 `likeDataSourceAware` mixin, and `OrmAutoConfiguration` for an in-memory default.
 
-### Filtered JSON-array pages
+### Filtered pages with predicates
 
 `PageRequest.where` carries typed predicates applied before ordering, slicing,
-and totals in both in-memory and Drizzle-backed repositories. A
-`jsonArrayContains` predicate matches a JSON scalar member of a declared
-`type: 'json'` column with JSON type identity, so matches anywhere in the table
-are returned rather than only those in the first page:
+and totals in both in-memory and Drizzle-backed repositories, so a match
+anywhere in the table is returned even beyond the first page of an unfiltered
+scan.
+
+JSON columns use `jsonArrayContains` (a JSON scalar member with JSON type
+identity); every non-JSON column supports scalar operators:
+
+| Operator               | Operand                                  | Matching                                         |
+| :--------------------- | :--------------------------------------- | :----------------------------------------------- |
+| `eq` / `ne`            | one JSON scalar                          | equality; `null` means `IS NULL` / `IS NOT NULL` |
+| `isNull` / `isNotNull` | none                                     | SQL `NULL` presence                              |
+| `in` / `notIn`         | non-empty array of non-null JSON scalars | membership (NULL never matches, like SQL)        |
 
 ```typescript
 import type { PageRequest } from '@ndigo/orm';
@@ -150,16 +158,46 @@ import type { PageRequest } from '@ndigo/orm';
 const request: PageRequest = {
     page: 1,
     size: 20,
-    where: [{ property: 'tags', operator: 'jsonArrayContains', value: 'incident' }],
+    sort: [{ property: 'id', direction: 'desc' }],
+    where: [
+        { property: 'archivedAt', operator: 'isNull' },
+        { property: 'status', operator: 'in', value: ['open', 'triaged'] },
+        { property: 'tags', operator: 'jsonArrayContains', value: 'incident' },
+    ],
 };
 ```
 
-Targets must be declared `json` columns and operands must be JSON scalars
-(string, finite number, boolean, or `null`); invalid predicates fail loud
-before any query runs. `where` carries JSON-array predicates only; scalar
-equality filters (a foreign key, a status) belong to a repository derived query
-(`DrizzleDerivedQueryRepository.derive` in `@ndigo/orm-drizzle`), which keeps
-the filter, ordering, and limit in SQL.
+Targets must be declared columns (JSON operators need a `type: 'json'` column,
+scalar operators a non-JSON one) and operands must match the operator; invalid
+predicates fail loud before any query runs. Derived queries accept `null` as an
+equality argument too: `findByArchivedAt(null)` compiles to `IS NULL`.
+
+### Derived fields in JSON
+
+A computed getter marked `@derived()` is included in `JSON.stringify`/`JSONView`
+output without a hand-written `toJSON()`. It is never a column: the database
+projection skips it and entity metadata lists it under `derivedFields`.
+
+```typescript
+import { column, derived, entity } from '@ndigo/orm';
+
+@entity('incidents')
+class Incident {
+    @column({ type: 'datetime', nullable: true })
+    archivedAt: Date | null = null;
+
+    @derived()
+    get archived(): boolean {
+        return this.archivedAt !== null;
+    }
+}
+
+JSON.stringify(new Incident()); // {"archived":false,"archivedAt":null}
+```
+
+A nullable column needs an explicit value on new entities and in typed fixtures
+(`archivedAt: Date | null = null`); `insertSchemaForEntity` already makes it
+optional for request bodies.
 
 ## Development
 

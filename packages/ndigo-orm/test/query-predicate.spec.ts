@@ -187,4 +187,190 @@ describe('validateQueryPredicates', () => {
         expect(matchesQueryPredicates({ tags: ['incident'] }, [predicate])).toBe(true);
         expect(matchesQueryPredicates({ tags: 'incident' }, [predicate])).toBe(false);
     });
+
+    it('accepts scalar operators for non-json columns and rejects wrong families', () => {
+        expect(() =>
+            validateQueryPredicates(
+                [
+                    { property: 'title', operator: 'eq', value: 'alpha' },
+                    { property: 'title', operator: 'ne', value: 'beta' },
+                    { property: 'title', operator: 'isNull' },
+                    { property: 'title', operator: 'isNotNull' },
+                    { property: 'title', operator: 'in', value: ['a', 'b'] },
+                    { property: 'title', operator: 'notIn', value: [1, true] },
+                ],
+                columns
+            )
+        ).not.toThrow();
+
+        expect(() =>
+            validateQueryPredicates([{ property: 'title', operator: 'eq', value: null }], columns)
+        ).not.toThrow();
+
+        expect(() => validateQueryPredicates([{ property: 'tags', operator: 'isNull' }], columns)).toThrow(
+            'is a json column — use the "jsonArrayContains" operator'
+        );
+
+        expect(() =>
+            validateQueryPredicates(
+                [{ property: 'title', operator: 'isNull', value: null } as unknown as QueryPredicate],
+                columns
+            )
+        ).toThrow('must not carry a value');
+
+        expect(() => validateQueryPredicates([{ property: 'title', operator: 'in', value: [] }], columns)).toThrow(
+            'requires a non-empty array'
+        );
+
+        expect(() =>
+            validateQueryPredicates([{ property: 'title', operator: 'in', value: ['a', null] }], columns)
+        ).toThrow('only non-null JSON scalars');
+    });
+});
+
+@entity('scalar_notes')
+class ScalarNote {
+    @generatedColumn()
+    @primaryColumn()
+    id: number | undefined;
+
+    @column()
+    status: string;
+
+    @column({ name: 'archived_at', type: 'datetime', nullable: true })
+    archivedAt: Date | null;
+
+    constructor(status: string, archivedAt: Date | null = null) {
+        this.status = status;
+        this.archivedAt = archivedAt;
+    }
+}
+
+describe('InMemoryRepository scalar predicates', () => {
+    function createScalarRepository(): InMemoryRepository<ScalarNote, number> {
+        return new InMemoryRepository(ScalarNote, new InMemoryEntityManager(new InMemoryDataSource()));
+    }
+
+    function seed(): InMemoryRepository<ScalarNote, number> {
+        const repository = createScalarRepository();
+        repository.save(new ScalarNote('open', null));
+        repository.save(new ScalarNote('triaged', null));
+        repository.save(new ScalarNote('open', new Date('2026-01-15T00:00:00.000Z')));
+        repository.save(new ScalarNote('closed', new Date('2026-02-15T00:00:00.000Z')));
+        return repository;
+    }
+
+    it('filters NULL rows in memory before paging', () => {
+        const repository = seed();
+
+        const active = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'isNull' }],
+        });
+
+        expect(active.content.map((note) => note.status)).toEqual(['open', 'triaged']);
+        expect(active.totalElements).toBe(2);
+
+        const archived = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'isNotNull' }],
+        });
+        expect(archived.content.map((note) => note.status)).toEqual(['open', 'closed']);
+    });
+
+    it('supports eq, ne, in, and notIn on scalar columns and combines with AND', () => {
+        const repository = seed();
+
+        const open = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [
+                { property: 'status', operator: 'eq', value: 'open' },
+                { property: 'archivedAt', operator: 'isNull' },
+            ],
+        });
+        expect(open.content.map((note) => note.id)).toEqual([1]);
+
+        const notClosed = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'status', operator: 'ne', value: 'closed' }],
+        });
+        expect(notClosed.content.map((note) => note.status)).toEqual(['open', 'triaged', 'open']);
+
+        const included = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'status', operator: 'in', value: ['triaged', 'closed'] }],
+        });
+        expect(included.content.map((note) => note.status)).toEqual(['triaged', 'closed']);
+
+        const excluded = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'status', operator: 'notIn', value: ['triaged', 'closed'] }],
+        });
+        expect(excluded.content.map((note) => note.status)).toEqual(['open', 'open']);
+    });
+
+    it('eq/ne with null behave like isNull/isNotNull, and null never matches in/notIn', () => {
+        const repository = seed();
+
+        const eqNull = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'eq', value: null }],
+        });
+        expect(eqNull.content.map((note) => note.status)).toEqual(['open', 'triaged']);
+
+        const neNull = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'ne', value: null }],
+        });
+        expect(neNull.content.map((note) => note.status)).toEqual(['open', 'closed']);
+
+        const notInNull = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'notIn', value: ['2026-01-15T00:00:00.000Z'] }],
+        });
+        // NULL never matches NOT IN (SQL semantics).
+        expect(notInNull.content.map((note) => note.status)).toEqual(['closed']);
+    });
+
+    it('compares a stored Date against its ISO string operand', () => {
+        const repository = seed();
+
+        const dated = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'archivedAt', operator: 'eq', value: '2026-01-15T00:00:00.000Z' }],
+        });
+
+        expect(dated.content.map((note) => note.status)).toEqual(['open']);
+        expect(dated.content[0]?.archivedAt).toBeInstanceOf(Date);
+    });
+
+    it('a derived query with a null argument matches NULL rows', () => {
+        const em = new InMemoryEntityManager(new InMemoryDataSource());
+        const repository = new InMemoryRepository(ScalarNote, em);
+        repository.save(new ScalarNote('open', null));
+        repository.save(new ScalarNote('archived', new Date('2026-01-15T00:00:00.000Z')));
+
+        // findByArchivedAt(null) → SQL IS NULL
+        expect(repository.derive('findByArchivedAt', [null]).map((note) => note.status)).toEqual(['open']);
+    });
 });

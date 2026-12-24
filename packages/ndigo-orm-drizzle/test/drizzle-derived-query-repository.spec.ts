@@ -22,9 +22,13 @@ class DerivedNote {
     @column()
     priority: number;
 
-    constructor(title: string, priority: number) {
+    @column({ name: 'archived_at', type: 'datetime', nullable: true })
+    archivedAt: Date | null;
+
+    constructor(title: string, priority: number, archivedAt: Date | null = null) {
         this.title = title;
         this.priority = priority;
+        this.archivedAt = archivedAt;
     }
 }
 
@@ -88,5 +92,18 @@ describe('DrizzleDerivedQueryRepository', () => {
         const repository = await seededRepository();
 
         await expect(repository.derive('findByNope', ['x'])).rejects.toThrow('unsupported derived query');
+    });
+
+    test('a null argument becomes SQL IS NULL instead of an unmatched equality', async () => {
+        const repository = await seededRepository();
+        const [first] = await repository.derive('findByPriorityTop1OrderByTitle', [1]);
+        if (first === undefined) throw new Error('expected a seeded row');
+        await repository.save(Object.assign(first, { archivedAt: new Date('2026-01-15T00:00:00.000Z') }));
+
+        const active = await repository.derive('findByArchivedAtOrderByTitle', [null]);
+        expect(active.map((note) => note.title)).toEqual(['fourth', 'second', 'third']);
+
+        const archived = await repository.derive('findByArchivedAt', ['2026-01-15T00:00:00.000Z']);
+        expect(archived.map((note) => note.title)).toEqual(['first']);
     });
 });

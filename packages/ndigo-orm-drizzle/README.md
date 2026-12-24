@@ -48,39 +48,48 @@ await em.persist(alice); // backfills alice.id (generated key)
 const found = await em.find(User, alice.id);
 ```
 
-## Filtered JSON-array pages
+## Filtered pages with predicates
 
 `DrizzleRepository.findPage` accepts typed `where` predicates and evaluates
-them in SQL (`json_each` over the declared column) before `ORDER BY`, `LIMIT`,
-and the count query. A `jsonArrayContains` predicate targets a declared
-`type: 'json'` column and matches JSON scalars with type identity (string,
-finite number, boolean, or `null`), so a matching row beyond the first page is
-returned and `totalElements` reflects only matching rows:
+them in SQL before `ORDER BY`, `LIMIT`, and the count query, so `totalElements`
+reflects only matching rows. JSON columns use `jsonArrayContains` (`json_each`
+over the declared column, JSON scalar type identity); every non-JSON column
+supports scalar operators:
+
+- `eq` / `ne` with one JSON scalar (`null` renders `IS NULL` / `IS NOT NULL`);
+- `isNull` / `isNotNull` with no operand;
+- `in` / `notIn` with a non-empty list of non-null JSON scalars (NULL rows never
+  match, like SQL).
 
 ```ts
 import type { Incident } from './incident';
 import type { DrizzleRepository } from '@ndigo/orm-drizzle';
 
-// Incident declares `@column({ type: 'json' }) tags: string[];`
-async function incidentsWithTag(repository: DrizzleRepository<Incident, number>, tag: string) {
+// Incident declares `@column({ type: 'json' }) tags: string[];` and
+// `@column({ type: 'datetime', nullable: true }) archivedAt: Date | null;`
+async function activeIncidents(repository: DrizzleRepository<Incident, number>, tag: string) {
     return repository.findPage({
         page: 1,
         size: 20,
-        where: [{ property: 'tags', operator: 'jsonArrayContains', value: tag }],
+        where: [
+            { property: 'archivedAt', operator: 'isNull' },
+            { property: 'tags', operator: 'jsonArrayContains', value: tag },
+        ],
     });
 }
 ```
 
-Unknown fields, non-`json` columns, unsupported operators, and non-scalar
-values fail before any SQL executes; malformed or non-array JSON cells are
+Unknown fields, the wrong column family (scalar operator on a `json` column or
+`jsonArrayContains` on a scalar one), unsupported operators, and invalid
+operands fail before any SQL executes; malformed or non-array JSON cells are
 treated as non-matching instead of raising a SQLite JSON error.
 
 ## Scalar filters and derived queries
 
-`PageRequest.where` carries JSON-array predicates only. For scalar equality —
-a foreign key, a status — extend `DrizzleDerivedQueryRepository` and delegate
-the method name to `derive`, which parses it against entity metadata and runs
-one parameterized, ordered SQL query:
+For equality with ordering and a per-method query, extend
+`DrizzleDerivedQueryRepository` and delegate the method name to `derive`, which
+parses it against entity metadata and runs one parameterized, ordered SQL
+query:
 
 ```ts
 import type { Comment } from './comment';
@@ -95,8 +104,9 @@ class CommentRepository extends DrizzleDerivedQueryRepository<Comment, number> {
 
 The grammar covers `findBy<Property>`, `…And<Property>`,
 `OrderBy<Property>[Asc|Desc]`, and a trailing `First`/`Top<N>` limit. Every
-property is a declared entity column and every value is bound. Prefer
-`findPage` when the read needs paging, totals, or a JSON-array predicate.
+property is a declared entity column and every value is bound; a `null`
+argument compiles to `IS NULL` (`findByArchivedAt(null)`). Prefer
+`findPage` when the read needs paging, totals, or predicates.
 
 ## Foreign-key enforcement
 

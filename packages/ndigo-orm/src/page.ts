@@ -44,10 +44,11 @@ export interface PageRequest {
     sort?: SortOrder[];
     /**
      * Typed predicates combined with AND before ordering, slicing, and totals
-     * are computed. A JSON array predicate matches rows anywhere in the table,
-     * not only rows on the first page of an unfiltered scan. Only JSON array
-     * membership is supported; scalar equality filters belong to a repository
-     * derived query.
+     * are computed, so a match anywhere in the table is returned even beyond
+     * the first page of an unfiltered scan. JSON columns use `jsonArrayContains`;
+     * non-JSON columns support scalar operators (`eq`, `ne`, `isNull`,
+     * `isNotNull`, `in`, `notIn`) — e.g. an `isNull` predicate on `archivedAt`
+     * keeps archived rows out of the page in SQL.
      */
     where?: QueryPredicate[];
 }

@@ -5,7 +5,7 @@
 import { toError } from '@ndigo/util';
 import type { LockHandle } from '@ndigo/locks';
 import type { TaskLockManager } from './_task-scheduler-lock.js';
-import type { TaskState } from './task-scheduler-types.js';
+import type { TaskSkipEvent, TaskState } from './task-scheduler-types.js';
 
 /** The scheduler state execution reads. */
 export interface TaskExecutorHost {
@@ -13,6 +13,8 @@ export interface TaskExecutorHost {
     readonly clock: () => Date;
     /** The warning sink. */
     readonly warn: (message: string) => void;
+    /** The skip sink (lock contention). */
+    readonly onSkip: (event: TaskSkipEvent) => void;
     /** Lock acquisition/release. */
     readonly locks: TaskLockManager;
 }
@@ -61,11 +63,21 @@ export class TaskExecutor {
         let timedOut = false;
         try {
             if (definition.lockKey !== undefined) {
-                lease = await this.#host.locks.acquire(definition);
+                const acquisition = await this.#host.locks.acquire(definition);
+                lease = acquisition.lease;
                 if (lease === null) {
                     // Contended (or the wait budget expired): this fire is
                     // skipped. The finally normalizes bookkeeping exactly
                     // like a completed run, so the task stays schedulable.
+                    if (acquisition.skipped) {
+                        state.skips += 1;
+                        this.#host.onSkip({
+                            name: definition.name,
+                            reason: 'lock-held',
+                            lockKey: definition.lockKey,
+                            at: this.#host.clock(),
+                        });
+                    }
                     return;
                 }
             }

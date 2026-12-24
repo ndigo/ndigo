@@ -14,6 +14,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `TASK_SCHEDULER` — Token for the node platform's TaskScheduler entry. The node auto-configuration registers the `taskScheduler()` entry; consumers resolve it with `context.getVal…
+- `LockNameResolver` *(type)* — Resolves a distributed-lock name at registration time from the application context (e.g. reading `maintenance.lock` from the environment).
 - `DurationValue` *(type)* — A duration: milliseconds, or a compact unit string (`'10s'`, `'5m'`, `'2h'`, `'1d'`).
 - `parseDuration` — Parses a DurationValue into milliseconds.
 - `CronScheduleSpec` *(type)* — A cron trigger with optional time zone and run-time cap.
@@ -24,6 +25,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `isValidTimeZone` — Validates an IANA time-zone identifier using the platform's ICU data.
 - `SCHEDULED_METADATA_KEY` — Metadata key under which `@scheduled` writes its per-method spec (`schedule:scheduled:<methodName>`).
 - `scheduledSpec` — The `schedule:scheduled` handle: the decorator writes it, the registry reads it.
+- `assertLockName` — Validates a distributed lock name (literal or resolver result).
 - `resolveScheduledSpec` — Normalizes and validates a ScheduledSpec into its canonical form.
 - `scheduled` — Marks a method as a scheduled task.
 - `getScheduledSpec` — Reads the schedule recorded by `@scheduled` for a method.
@@ -35,6 +37,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `DEFAULT_LOCK_TTL_MS` — Default lease duration for `@scheduled({ lock })` acquisitions.
 - `DEFAULT_LOCK_WAIT_STEP_MS` — Default poll interval while waiting for a contended lock.
 - `ScheduledTaskDefinition` *(type)* — Task scheduler contracts.
+- `TaskSkipReason` *(type)* — Why a scheduled fire did not run.
+- `TaskSkipEvent` *(type)* — A skipped fire, reported to `TaskSchedulerInit.onSkip` (and counted in TaskStats.skips).
 - `TaskSchedulerInit` *(type)* — Options for constructing a TaskScheduler.
 - `TaskStats` *(type)* — Observable statistics for a registered task.
 - `TaskState` *(type)* — Runtime state of a registered task: next-fire bookkeeping, single-flight flag, and run statistics.

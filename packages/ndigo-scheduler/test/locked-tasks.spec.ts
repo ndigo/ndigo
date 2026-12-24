@@ -9,7 +9,7 @@ import { FrameworkError } from '@ndigo/core';
 import { InProcessLockDriver } from '@ndigo/locks';
 import { TaskScheduler } from '../src/task-scheduler';
 import { IntervalSchedule } from '../src/schedule';
-import type { ScheduledTaskDefinition } from '../src/task-scheduler';
+import type { ScheduledTaskDefinition, TaskSkipEvent } from '../src/task-scheduler';
 
 function schedule(fixedRateMs: number) {
     return new IntervalSchedule('fixedRate', fixedRateMs);
@@ -86,6 +86,72 @@ describe('TaskScheduler locked tasks', () => {
         time.advance();
         await held.release();
         expect(await scheduler.tick()).toBe(1);
+        await scheduler.destroy();
+    });
+
+    test('reports a contended pass to onSkip and counts it in stats', async () => {
+        const time = walkingClock();
+        const driver = new InProcessLockDriver();
+        const warnings: string[] = [];
+        const skipped: TaskSkipEvent[] = [];
+        const scheduler = new TaskScheduler({
+            clock: time.clock,
+            lockDriver: driver,
+            warn: (m) => warnings.push(m),
+            onSkip: (event) => skipped.push(event),
+        });
+        scheduler.register(lockedTask('a', 'gate', []));
+
+        const held = await driver.acquire('gate', { ttlMs: 60_000 });
+        if (held === null) throw new Error('expected the external holder');
+
+        time.advance();
+        expect(await scheduler.tick()).toBe(1);
+
+        expect(scheduler.getStats('a')).toMatchObject({ runs: 1, skips: 1, failures: 0 });
+        expect(skipped).toHaveLength(1);
+        expect(skipped[0]).toEqual({
+            name: 'a',
+            reason: 'lock-held',
+            lockKey: 'gate',
+            at: time.clock(),
+        });
+        // The handler replaces the default warning log.
+        expect(warnings).toEqual([]);
+
+        time.advance();
+        await held.release();
+        expect(await scheduler.tick()).toBe(1);
+        expect(scheduler.getStats('a')).toMatchObject({ runs: 2, skips: 1 });
+        await scheduler.destroy();
+    });
+
+    test('reports a single-flight skip as in-flight', async () => {
+        const time = walkingClock();
+        const skipped: TaskSkipEvent[] = [];
+        const scheduler = new TaskScheduler({ clock: time.clock, onSkip: (event) => skipped.push(event) });
+        let release: (() => void) | undefined;
+        scheduler.register({
+            name: 'slow',
+            schedule: schedule(1_000),
+            run: () =>
+                new Promise<void>((resolve) => {
+                    release = resolve;
+                }),
+        });
+
+        time.advance();
+        const first = scheduler.tick();
+        time.advance();
+        // The next tick sees the task in flight and skips it.
+        const second = await scheduler.tick();
+        expect(second).toBe(0);
+        expect(skipped).toHaveLength(1);
+        expect(skipped[0]).toMatchObject({ name: 'slow', reason: 'in-flight' });
+        expect(scheduler.getStats('slow')?.skips).toBe(1);
+
+        release?.();
+        await first;
         await scheduler.destroy();
     });
 

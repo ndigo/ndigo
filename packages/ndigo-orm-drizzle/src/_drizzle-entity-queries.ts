@@ -9,7 +9,7 @@ import { Constructable, FrameworkError } from '@ndigo/core';
 import { getEntityMetadata, isEntity, validateQueryPredicates } from '@ndigo/orm';
 import type { EntityMetadata } from '@ndigo/orm';
 import { DEFAULT_MAX_PAGE_SIZE, Page, PageRequest, SortOrder, validatePageRequest } from '@ndigo/orm';
-import { jsonPredicateWhere } from './_drizzle-json-predicates';
+import { queryPredicateWhere } from './_drizzle-query-predicates';
 import { mapRowToEntity } from './_drizzle-entity-mapper';
 import { DrizzleDataSource } from './drizzle-data-source';
 
@@ -86,7 +86,7 @@ export class DrizzleEntityQueries {
     /**
      * Retrieves one page of entities with SQL-side filtering, ordering, and
      * slicing. Sort and predicate properties must name declared entity fields
-     * (predicates must target `json` columns), validated before any SQL runs;
+     * (JSON operators need `json` columns, scalar operators non-`json` ones), validated before any SQL runs;
      * column and direction fragments are allowlisted and quoted, so the
      * request can never inject SQL. Predicates apply before ORDER BY/LIMIT and
      * the COUNT query, so totals and matches cover the whole table.
@@ -105,7 +105,8 @@ export class DrizzleEntityQueries {
         const columnNameByField = new Map(meta.columns.map((column) => [column.fieldName, column.columnName]));
         validatePageRequest(request, new Set(columnNameByField.keys()));
         validateQueryPredicates(request.where, meta.columns);
-        const where = jsonPredicateWhere(request.where ?? [], columnNameByField);
+        const columnByField = new Map(meta.columns.map((column) => [column.fieldName, column]));
+        const where = queryPredicateWhere(request.where ?? [], columnByField);
 
         const orderBy = orderByClause(meta, request.sort ?? []);
 
@@ -176,16 +177,28 @@ export class DrizzleEntityQueries {
             throw new FrameworkError(`findAllWhere: limit must be an integer between 0 and ${DEFAULT_MAX_PAGE_SIZE}`);
         }
 
+        // A null condition must render `IS NULL`: SQL `"col" = NULL` never
+        // matches, so a derived query `findByArchivedAt(null)` would return
+        // nothing. Non-null conditions stay parameterized.
         const where =
             conditions.length === 0
                 ? ''
-                : ` WHERE ${conditions.map((condition) => `"${condition.columnName}" = ?`).join(' AND ')}`;
+                : ` WHERE ${conditions
+                      .map((condition) =>
+                          condition.value === null || condition.value === undefined
+                              ? `"${condition.columnName}" IS NULL`
+                              : `"${condition.columnName}" = ?`
+                      )
+                      .join(' AND ')}`;
         const orderBy = orderByClause(meta, options.orderBy ?? []);
         const limit = options.limit === undefined ? '' : ` LIMIT ${options.limit}`;
         const sql =
             `SELECT * FROM "${meta.entityName}"` + where + (orderBy.length > 0 ? ` ORDER BY ${orderBy}` : '') + limit;
 
-        const result = await this.#client.execute(sql, conditions.map((condition) => condition.value) as InValue[]);
+        const params = conditions
+            .filter((condition) => condition.value !== null && condition.value !== undefined)
+            .map((condition) => condition.value) as InValue[];
+        const result = await this.#client.execute(sql, params);
         return (result.rows as Record<string, unknown>[]).map((row) => mapRowToEntity(entityClass, row));
     }
 

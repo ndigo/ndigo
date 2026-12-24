@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import { Constructable, FrameworkError } from '@ndigo/core';
 import {
     columnsSpec,
+    derivedFieldsSpec,
     entityHooksSpec,
     entitySpec,
     generatedColumnsSpec,
@@ -191,6 +192,11 @@ export interface EntityMetadata {
     entityHooks: EntityHookDefinition[];
     /** Resolved `@index` definitions, in declaration order. */
     indexes: EntityIndexDefinition[];
+    /**
+     * Derived (`@derived()` getter) field names: serialized into JSON but
+     * never persisted as columns.
+     */
+    derivedFields: string[];
 }
 
 /**
@@ -282,6 +288,14 @@ export function getEntityMetadata(target: Constructable): EntityMetadata {
     if (primaryColumn !== '') {
         assertSqlIdentifier(primaryColumn, 'primary-key column name', target.name);
     }
+    const derivedFields = derivedFieldsSpec.of(target) ?? [];
+    for (const fieldName of derivedFields) {
+        if (columns.some((column) => column.fieldName === fieldName)) {
+            throw new FrameworkError(
+                `Entity '${target.name}': derived field '${fieldName}' collides with a declared column — a @derived() getter is not persisted`
+            );
+        }
+    }
 
     const entityMetadata: EntityMetadata = {
         entityName,
@@ -291,6 +305,7 @@ export function getEntityMetadata(target: Constructable): EntityMetadata {
         relations: relationsSpec.of(target) ?? [],
         entityHooks: entityHooksSpec.of(target) ?? [],
         indexes: resolveIndexes(target, entityName, columns),
+        derivedFields,
     };
     entityMetadataCache.set(target, entityMetadata);
     return entityMetadata;

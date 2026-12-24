@@ -14,6 +14,7 @@ export const GENERATED_COLUMN_METADATA_KEY = 'orm:generatedColumn';
 export const RELATIONS_METADATA_KEY = 'orm:relations';
 export const ENTITY_HOOKS_METADATA_KEY = 'orm:entityHook';
 export const INDEXES_METADATA_KEY = 'orm:index';
+export const DERIVED_FIELDS_METADATA_KEY = 'orm:derived';
 export const TRANSACTIONAL_METADATA_KEY = 'orm:transactional';
 
 /**
@@ -27,4 +28,5 @@ export const entitySpec = classAnnotation<{ name: string }>(ENTITY_METADATA_KEY,
     generatedColumnsSpec = annotationHandle<string[]>(GENERATED_COLUMN_METADATA_KEY, { advised: false }),
     relationsSpec = annotationHandle<RelationDefinition[]>(RELATIONS_METADATA_KEY, { advised: false }),
     entityHooksSpec = annotationHandle<EntityHookDefinition[]>(ENTITY_HOOKS_METADATA_KEY, { advised: false }),
-    indexesSpec = annotationHandle<IndexDefinition[]>(INDEXES_METADATA_KEY, { advised: false });
+    indexesSpec = annotationHandle<IndexDefinition[]>(INDEXES_METADATA_KEY, { advised: false }),
+    derivedFieldsSpec = annotationHandle<string[]>(DERIVED_FIELDS_METADATA_KEY, { advised: false });

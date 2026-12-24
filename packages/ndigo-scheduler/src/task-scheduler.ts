@@ -24,7 +24,13 @@ export const DEFAULT_LOCK_WAIT_STEP_MS = 100;
 /**
  * A runnable scheduled task as registered with {@link TaskScheduler}.
  */
-import type { ScheduledTaskDefinition, TaskSchedulerInit, TaskStats, TaskState } from './task-scheduler-types';
+import type {
+    ScheduledTaskDefinition,
+    TaskSchedulerInit,
+    TaskSkipEvent,
+    TaskStats,
+    TaskState,
+} from './task-scheduler-types';
 
 // Re-export moved contracts for backward compat.
 export * from './task-scheduler-types';
@@ -69,6 +75,7 @@ export class TaskScheduler implements AsyncDestroyable {
 
     readonly #clock: () => Date;
     readonly #warn: (message: string) => void;
+    readonly #onSkip: ((event: TaskSkipEvent) => void) | undefined;
     readonly #tasks = new Map<string, TaskState>();
     readonly #locks: TaskLockManager;
     readonly #executor: TaskExecutor;
@@ -86,19 +93,24 @@ export class TaskScheduler implements AsyncDestroyable {
     constructor(init: TaskSchedulerInit = {}) {
         this.#clock = init.clock ?? (() => new Date());
         this.#warn = init.warn ?? ((message: string) => logger.warn(message));
+        this.#onSkip = init.onSkip;
         const schedulerDestroyed = (): boolean => this.destroyed;
         this.#locks = new TaskLockManager({
             get destroyed(): boolean {
                 return schedulerDestroyed();
             },
-            warn: this.#warn,
             now: this.#clock,
             context: (): ApplicationContext | null => this.#context,
             lockDriverOption: (): typeof init.lockDriver => init.lockDriver,
             defaultTTLMs: DEFAULT_LOCK_TTL_MS,
             defaultWaitStepMs: DEFAULT_LOCK_WAIT_STEP_MS,
         });
-        this.#executor = new TaskExecutor({ clock: this.#clock, warn: this.#warn, locks: this.#locks });
+        this.#executor = new TaskExecutor({
+            clock: this.#clock,
+            warn: this.#warn,
+            onSkip: (event) => this.#emitSkip(event),
+            locks: this.#locks,
+        });
         this.#loop = new TaskTimerLoop({
             tasks: this.#tasks,
             get destroyed(): boolean {
@@ -145,6 +157,7 @@ export class TaskScheduler implements AsyncDestroyable {
             nextRunAt: definition.schedule.next(this.#clock()),
             runs: 0,
             failures: 0,
+            skips: 0,
             lastError: null,
             lastStartedAt: null,
             lastCompletedAt: null,
@@ -193,6 +206,7 @@ export class TaskScheduler implements AsyncDestroyable {
         return {
             runs: state.runs,
             failures: state.failures,
+            skips: state.skips,
             inFlight: state.inFlight,
             lastStartedAt: state.lastStartedAt,
             lastError: state.lastError,
@@ -222,6 +236,8 @@ export class TaskScheduler implements AsyncDestroyable {
                 // Single-flight: skip, then ensure the task comes due again
                 // without a re-fire storm.
                 state.nextRunAt = state.definition.schedule.next(current);
+                state.skips += 1;
+                this.#emitSkip({ name: state.definition.name, reason: 'in-flight', at: current });
                 continue;
             }
 
@@ -246,6 +262,20 @@ export class TaskScheduler implements AsyncDestroyable {
             await Promise.allSettled(started);
         }
         return started.length;
+    }
+
+    /**
+     * Reports a skipped fire: the `onSkip` handler when configured, otherwise
+     * the default `lock-held` warning.
+     */
+    #emitSkip(event: TaskSkipEvent): void {
+        if (this.#onSkip !== undefined) {
+            this.#onSkip(event);
+            return;
+        }
+        if (event.reason === 'lock-held') {
+            this.#warn(`TaskScheduler: task '${event.name}' skipped — lock '${event.lockKey}' is held`);
+        }
     }
 
     /**

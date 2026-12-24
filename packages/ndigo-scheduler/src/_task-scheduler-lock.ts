@@ -7,12 +7,25 @@ import { delay } from '@ndigo/util';
 import type { ApplicationContext } from '@ndigo/context';
 import type { ScheduledTaskDefinition } from './task-scheduler-types.js';
 
+/**
+ * The outcome of trying to acquire a task's distributed lock.
+ *
+ * - `lease` non-null: the lock was acquired.
+ * - `lease` null with `skipped` true: the lock stayed held past the wait budget,
+ *   so this fire is skipped.
+ * - `lease` null with `skipped` false: the scheduler was destroyed while waiting.
+ */
+export interface LockAcquisition {
+    /** The acquired lease, or `null` when nothing was acquired. */
+    readonly lease: LockHandle | null;
+    /** Whether the fire was skipped because the lock stayed held. */
+    readonly skipped: boolean;
+}
+
 /** The scheduler state lock acquisition reads. */
 export interface TaskLockHost {
     /** Whether the scheduler was destroyed (skip any further waiting). */
     readonly destroyed: boolean;
-    /** Whether the fire should be skipped after a contention wait. */
-    readonly warn: (message: string) => void;
     /** The current time. */
     now(): Date;
     /** The injected application context. */
@@ -41,15 +54,14 @@ export class TaskLockManager {
 
     /**
      * Acquires a task's distributed lock, honoring the definition's wait
-     * budget. Skips (returns `null`) when the key stays contended beyond
-     * `lockWaitMs`.
+     * budget. Reports a skip when the key stays contended beyond `lockWaitMs`.
      *
      * @param definition - The task definition.
-     * @returns The lease, or `null` when the fire is skipped.
+     * @returns The lease, or a skip when the fire is skipped.
      * @throws When `lockKey` is set but no lock driver is configured
      *   (fail-loud: running unguarded would defeat the feature).
      */
-    async acquire(definition: ScheduledTaskDefinition): Promise<LockHandle | null> {
+    async acquire(definition: ScheduledTaskDefinition): Promise<LockAcquisition> {
         const driver = this.#lockDriver();
         if (driver === null) {
             throw new FrameworkError(
@@ -58,7 +70,7 @@ export class TaskLockManager {
             );
         }
         if (definition.lockKey === undefined) {
-            return null;
+            return { lease: null, skipped: false };
         }
         const ttlMs = definition.lockTTLMs ?? this.#host.defaultTTLMs;
         const startedAt = this.#host.now().getTime();
@@ -69,15 +81,14 @@ export class TaskLockManager {
             // oxlint-disable-next-line no-await-in-loop -- a contended-lock poll is inherently sequential: each probe must observe the previous wait
             const lease = await driver.acquire(key, { ttlMs });
             if (lease !== null) {
-                return lease;
+                return { lease, skipped: false };
             }
             if (this.#host.destroyed) {
-                return null;
+                return { lease: null, skipped: false };
             }
             const elapsed = this.#host.now().getTime() - startedAt;
             if (elapsed >= budgetMs) {
-                this.#host.warn(`TaskScheduler: task '${definition.name}' skipped — lock '${key}' is held`);
-                return null;
+                return { lease: null, skipped: true };
             }
             // oxlint-disable-next-line no-await-in-loop -- same poll loop: wait between attempts, never parallel
             await this.#sleep(Math.min(stepMs, budgetMs - elapsed));

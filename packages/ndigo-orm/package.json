@@ -35,7 +35,8 @@
     "node": ">=26.0.0"
   },
   "devDependencies": {
-    "@ndigo/context": "~0.0.1"
+    "@ndigo/context": "~0.0.1",
+    "@ndigo/view": "~0.0.1"
   },
   "dependencies": {
     "@ndigo/advice": "~0.0.1",

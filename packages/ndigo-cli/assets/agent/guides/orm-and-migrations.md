@@ -310,12 +310,13 @@ async function newest(repository: DrizzleRepository<Incident, number>, limit: nu
   request can never inject SQL through them.
 - The returned `Page` carries `totalElements` and `totalPages`; a bounded list
   endpoint is `findPage` with `page: 1` and the limit as `size`.
-- `where` filters before ordering, slicing, and totals, but it is narrow: the
-  only operator is `jsonArrayContains`, and it targets `type: 'json'` columns
-  (see below). Scalar equality — a foreign key, a status — is not a `where`
-  operator.
+- `where` filters before ordering, slicing, and totals. JSON columns use
+  `jsonArrayContains`; every non-JSON column supports scalar operators
+  (`eq`, `ne`, `isNull`, `isNotNull`, `in`, `notIn`), so `{ property:
+  'archivedAt', operator: 'isNull' }` keeps archived rows out of the page in
+  SQL (see below).
 
-Scalar filters with SQL ordering use a **derived query**: declare the method
+Scalar filters with SQL ordering can also use a **derived query**: declare the method
 on a `DrizzleDerivedQueryRepository` subclass and delegate the parsed name.
 The grammar covers `findBy<Property>`, `…And<Property>`,
 `OrderBy<Property>[Asc|Desc]`, and a trailing `First`/`Top<N>` limit:
@@ -357,20 +358,57 @@ Choose by what the read needs:
   must be declared `json` columns and operands must be JSON scalars (string,
   finite number, boolean, or `null`); unknown fields, other column families,
   and non-scalar values fail loud before any SQL runs.
+- Scalar columns filter in the same `where` with `eq`, `ne`, `isNull`,
+  `isNotNull`, `in`, and `notIn` (`eq`/`ne` with `null` mean `IS NULL`/
+  `IS NOT NULL`; `in`/`notIn` need a non-empty list of non-null scalars). This
+  is how an optional `archivedAt` column is excluded **in SQL** before paging:
 
 ```ts
 import type { Incident } from './incident';
 import type { DrizzleRepository } from '@ndigo/orm-drizzle';
 
-// Incident declares `@column({ type: 'json' }) tags: string[];`
-async function withTag(repository: DrizzleRepository<Incident, number>, tag: string) {
+async function activeIncidents(repository: DrizzleRepository<Incident, number>) {
     return repository.findPage({
         page: 1,
         size: 20,
-        where: [{ property: 'tags', operator: 'jsonArrayContains', value: tag }],
+        sort: [{ property: 'id', direction: 'desc' }],
+        where: [
+            { property: 'archivedAt', operator: 'isNull' },
+            { property: 'status', operator: 'in', value: ['open', 'triaged'] },
+        ],
     });
 }
 ```
+
+- A derived query with a `null` argument compiles to `IS NULL`:
+  `findByArchivedAt(null)`.
+
+### Derived fields in JSON responses
+
+A computed getter marked `@derived()` appears in `JSONView` output without a
+hand-written `toJSON()` (the decorator defines it as an own enumerable getter
+on every instance, which `JSON.stringify` serializes). It is never persisted
+and never listed as a column; `getEntityMetadata(Entity).derivedFields` names
+them.
+
+```ts
+import { column, derived, entity } from '@ndigo/orm';
+
+@entity('incidents')
+class Incident {
+    @column({ type: 'datetime', nullable: true })
+    archivedAt: Date | null = null;
+
+    @derived()
+    get archived(): boolean {
+        return this.archivedAt !== null;
+    }
+}
+```
+
+A nullable column needs an explicit value on new entities and in typed fixtures
+(`archivedAt: Date | null = null`); `insertSchemaForEntity` already makes it
+optional for request bodies.
 
 Anti-pattern: `const rows = await repository.findAll(); rows.sort(…)`. It
 works in development and then scans the table on every request — reach for

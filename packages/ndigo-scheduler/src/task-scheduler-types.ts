@@ -59,6 +59,42 @@ export interface ScheduledTaskDefinition {
 }
 
 /**
+ * Why a scheduled fire did not run.
+ *
+ * - `lock-held` — the task's distributed lock stayed held past the wait budget;
+ * - `in-flight` — the previous run was still in flight (single-flight skip).
+ *
+ * @example
+ * const reason: TaskSkipReason = 'lock-held';
+ */
+export type TaskSkipReason = 'lock-held' | 'in-flight';
+
+/**
+ * A skipped fire, reported to `TaskSchedulerInit.onSkip` (and counted in
+ * {@link TaskStats.skips}).
+ *
+ * @example
+ * ```ts
+ * const event: TaskSkipEvent = {
+ *     name: 'maintenance.archive',
+ *     reason: 'lock-held',
+ *     lockKey: 'maintenance',
+ *     at: new Date(),
+ * };
+ * ```
+ */
+export interface TaskSkipEvent {
+    /** The task name. */
+    readonly name: string;
+    /** Why the fire was skipped. */
+    readonly reason: TaskSkipReason;
+    /** The lock key, when the reason is `lock-held`. */
+    readonly lockKey?: string;
+    /** When the skip was observed (the scheduler's clock). */
+    readonly at: Date;
+}
+
+/**
  * Options for constructing a {@link TaskScheduler}.
  *
  * @example
@@ -84,6 +120,14 @@ export interface TaskSchedulerInit {
      * failing loudly when no entry exists.
      */
     lockDriver?: LockDriver | null;
+    /**
+     * Observes skipped fires: a locked task whose lock stayed held past its
+     * wait budget (`lock-held`), or a fire skipped because the previous run was
+     * still in flight (`in-flight`). Supplying a handler replaces the default
+     * `lock-held` warning log; every skip is also counted in
+     * `getStats(name).skips`.
+     */
+    onSkip?: (event: TaskSkipEvent) => void;
 }
 
 /**
@@ -103,6 +147,10 @@ export interface TaskStats {
      * Runs that threw (exceptions are isolated per run).
      */
     readonly failures: number;
+    /**
+     * Fires skipped: lock held past the wait budget, or previous run still in flight.
+     */
+    readonly skips: number;
     /**
      * Whether the previous run is still in flight (single-flight — the next
      * tick skips while this is set).
@@ -124,7 +172,7 @@ export interface TaskStats {
  *
  * @example
  * ```ts
- * const state: TaskState = { definition: task, inFlight: false, nextRunAt: null, runs: 0, failures: 0, lastError: null, lastStartedAt: null, lastCompletedAt: null };
+ * const state: TaskState = { definition: task, inFlight: false, nextRunAt: null, runs: 0, failures: 0, skips: 0, lastError: null, lastStartedAt: null, lastCompletedAt: null };
  * ```
  */
 export interface TaskState {
@@ -138,6 +186,8 @@ export interface TaskState {
     runs: number;
     /** The number of failed runs. */
     failures: number;
+    /** Fires skipped: lock held past the wait budget, or previous run still in flight. */
+    skips: number;
     /** The last error, or null when none. */
     lastError: Error | null;
     /** When the last run started, or null. */

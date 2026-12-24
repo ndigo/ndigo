@@ -7,7 +7,8 @@ import { getEntityMetadata } from './metadata';
 import { runEntityHooks } from './entity-hooks';
 import { parseDerivedQuery } from './derived-query-repository';
 import { Page, PageRequest, pageFromAll, sortComparator } from './page';
-import { validateQueryPredicates } from './query-predicate';
+import { isNullish, matchesScalar, validateQueryPredicates } from './query-predicate';
+import type { JSONScalar } from './json-scalar';
 
 /**
  * Options controlling relation loading for find operations.
@@ -66,7 +67,8 @@ export interface Repository<T extends object, ID> {
     /**
      * Retrieves one page of entities, filtered, sorted, and sliced per the
      * request. Sort and predicate properties must name declared entity fields
-     * (predicates must target `json` columns); anything else fails loud.
+     * (predicates target declared columns; JSON operators need `json` columns,
+     * scalar operators non-`json` ones); anything else fails loud.
      * @param request - The page index (1-based), size, optional predicates, and sort orders.
      * @returns The requested page with totals over matching rows. Pages beyond the last are empty.
      */
@@ -373,7 +375,8 @@ export abstract class AbstractRepository<T extends object, ID> implements Reposi
     /**
      * Retrieves one page of entities, filtered, sorted, and sliced per the
      * request. Sort and predicate properties must name declared entity fields
-     * (predicates must target `json` columns); anything else fails loud.
+     * (predicates target declared columns; JSON operators need `json` columns,
+     * scalar operators non-`json` ones); anything else fails loud.
      * @param request - The page index (1-based), size, optional predicates, and optional sort orders.
      * @returns The requested page with totals over matching rows. Pages beyond the last are empty.
      */
@@ -479,7 +482,11 @@ export class InMemoryDerivedQueryRepository<T extends object, ID> extends Abstra
         const matched = this.findAll().filter((entity) =>
             query.filters.every(({ property, valueIndex }) => {
                 const actual = (entity as Record<string, unknown>)[property];
-                return actual === args[valueIndex];
+                const expected = args[valueIndex];
+                // A null/undefined query value means SQL IS NULL, matching the SQL backend.
+                return expected === undefined || expected === null
+                    ? isNullish(actual)
+                    : matchesScalar(actual, expected as JSONScalar);
             })
         );
 

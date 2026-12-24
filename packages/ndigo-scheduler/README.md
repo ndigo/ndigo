@@ -63,6 +63,35 @@ unknown time zones via an `Intl` probe). Non-method application → throws.
 Unresolvable owner instances fail refresh. The `no-scheduled-in-browser`
 lint rule flags browser-platform files importing this package.
 
+### Distributed locks and skipped runs
+
+`@scheduled({ lock })` acquires a `lockDriver` lock before each fire and releases it in a `finally`, so only one node runs a task at a time. `lock` accepts a literal name or a resolver called once at registration with the application context — e.g. to read the lock name from configuration:
+
+```ts
+@scheduled({
+    fixedRate: '5m',
+    lock: (context) => String(context.environment.getProperty('maintenance.lock') ?? 'maintenance'),
+})
+archive() {
+    // …
+}
+```
+
+The resolver's result is validated like a literal (`[A-Za-z0-9._:-]`); a resolver that throws or returns an invalid name fails registration loudly.
+
+A contended fire (the lock is held past `lockWait`, immediate by default) is skipped, and so is a fire whose previous run is still in flight. Every skip increments `scheduler.getStats(name).skips` and is reported to the `onSkip` option:
+
+```ts
+const scheduler = new TaskScheduler({
+    onSkip: (event) => {
+        // event: { name, reason: 'lock-held' | 'in-flight', lockKey?, at }
+        if (event.reason === 'lock-held') recordSkippedRun(event.name, event.lockKey);
+    },
+});
+```
+
+Without `onSkip`, a contended lock still logs the default warning; supplying `onSkip` replaces that log.
+
 ### Deterministic tests
 
 `TaskScheduler.tick(now)` advances the scheduler and awaits every run it

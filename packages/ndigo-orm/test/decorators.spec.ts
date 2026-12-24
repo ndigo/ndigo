@@ -261,6 +261,7 @@ describe('decorators', () => {
                 relations: [],
                 entityHooks: [],
                 indexes: [],
+                derivedFields: [],
             });
         });
 

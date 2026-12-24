@@ -5,6 +5,7 @@ import '@tsmetadata/polyfill';
 import { appendMetadata, Constructable, writeMetadata } from '@ndigo/core';
 import {
     columnsSpec,
+    derivedFieldsSpec,
     entityHooksSpec,
     entitySpec,
     generatedColumnsSpec,
@@ -38,6 +39,53 @@ export function entity(tableName?: string) {
     return function <T extends Constructable<unknown>>(target: T, context: ClassDecoratorContext): T {
         entitySpec({ name: tableName ?? target.name })(target, context);
         return target;
+    };
+}
+
+/**
+ * Marks a getter as a derived (computed, non-persisted) field that is
+ * included when the entity is serialized to JSON.
+ *
+ * `@derived()` defines the getter as an own enumerable property on every
+ * instance, so `JSON.stringify` (and therefore `JSONView`) emits its value
+ * without a hand-written `toJSON()`. It is never a column: the database
+ * projection skips it and the entity metadata lists it under
+ * `derivedFields`.
+ *
+ * @example
+ * ```ts
+ * @entity('incidents')
+ * class Incident {
+ *     @column({ type: 'datetime', nullable: true })
+ *     archivedAt: Date | null;
+ *
+ *     @derived()
+ *     get archived(): boolean {
+ *         return this.archivedAt !== null;
+ *     }
+ * }
+ * JSON.stringify(new Incident()) // includes "archived"
+ * ```
+ */
+export function derived() {
+    return function <T>(getter: () => T, context: ClassGetterDecoratorContext): () => T {
+        if (context.kind !== 'getter') {
+            throw new TypeError('@derived can only be applied to a getter');
+        }
+        const name = String(context.name);
+        if (!(context.metadata[derivedFieldsSpec.key] as string[] | undefined)?.includes(name)) {
+            appendMetadata(context.metadata, derivedFieldsSpec.key, name);
+        }
+        // Own enumerable accessor: JSON.stringify reads own enumerable
+        // properties only, so a prototype getter would be invisible.
+        context.addInitializer(function (this: unknown) {
+            Object.defineProperty(this as object, name, {
+                get: () => getter.call(this),
+                enumerable: true,
+                configurable: true,
+            });
+        });
+        return getter;
     };
 }
 

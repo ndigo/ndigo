@@ -91,13 +91,13 @@ The `ndigo-api` demo ships a working heartbeat (`Heartbeat` in
 
 ## 2. Specs
 
-| Spec                     | Meaning                                             | Extra                                                                                                                                    |
-| ------------------------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `cron: '*/30 * * * * *'` | croner expression — 5, 6, or 7 fields auto-detected | `timeZone` (IANA identifier)                                                                                                             |
-| `{ fixedRate: '10s' }`   | every interval **from run start**                   | —                                                                                                                                        |
-| `{ fixedDelay: '5m' }`   | every interval **from run completion**              | —                                                                                                                                        |
-| both/formats             | `maxRunTime`                                        | caps a run; on expiry the single-flight slot is released with a warning (the task itself keeps running — Node has no cancellation)       |
-| both/formats             | `lock`                                              | distributed lock key: one node executes each fire; see `lockWait`/`lockWaitStep`/`lockTTL` and [Distributed Locks](distributed-locks.md) |
+| Spec                     | Meaning                                             | Extra                                                                                                                                                                                                      |
+| ------------------------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cron: '*/30 * * * * *'` | croner expression — 5, 6, or 7 fields auto-detected | `timeZone` (IANA identifier)                                                                                                                                                                               |
+| `{ fixedRate: '10s' }`   | every interval **from run start**                   | —                                                                                                                                                                                                          |
+| `{ fixedDelay: '5m' }`   | every interval **from run completion**              | —                                                                                                                                                                                                          |
+| both/formats             | `maxRunTime`                                        | caps a run; on expiry the single-flight slot is released with a warning (the task itself keeps running — Node has no cancellation)                                                                         |
+| both/formats             | `lock`                                              | distributed lock key: one node executes each fire; a literal name or `(context) => string` resolved at registration; see `lockWait`/`lockWaitStep`/`lockTTL` and [Distributed Locks](distributed-locks.md) |
 
 Bare string shorthand: `@scheduled('*/30 * * * * *')` ≡
 `@scheduled({ cron: '*/30 * * * * *' })`.
@@ -121,7 +121,12 @@ class Maintenance {
 ## 3. Semantics
 
 - **Single-flight**: a task whose previous run is still in-flight (its await
-  chain unresolved) is skipped that tick; the next fire slides forward.
+  chain unresolved) is skipped that tick; the next fire slides forward. The
+  skip increments `skips` and reports `reason: 'in-flight'` to `onSkip`.
+- **Lock contention**: a `@scheduled({ lock })` fire whose lock stays held past
+  `lockWait` is skipped; it increments `skips` and reports `reason: 'lock-held'`
+  (with `lockKey`) to `onSkip`, or logs the default warning when no `onSkip` is
+  configured.
 - **Error isolation**: one failing task never stops the scheduler or other
   tasks. Failures are recorded in the task stats and on the run's span.
 - **No overlap by default** — the Nest/AdonisJS default, not the reference framework's
@@ -136,12 +141,24 @@ class Maintenance {
 Every run produces an INTERNAL span `scheduler.task.<name>` with
 `task.name`, `task.outcome` (`success` | `error`), and `task.duration_ms`;
 failed runs carry `recordException` + ERROR status. Stats (`runs`,
-`failures`, `lastError`, `inFlight`) are available per task through the
+`failures`, `skips`, `lastError`, `inFlight`) are available per task through the
 scheduler.
 
 ```ts
 const scheduler = context.getValue<TaskScheduler>('taskScheduler');
-scheduler.getStats('maintenance.purge'); // → { runs, failures, inFlight, … }
+scheduler.getStats('maintenance.purge'); // → { runs, failures, skips, inFlight, … }
+```
+
+Pass `onSkip` when constructing the `taskScheduler` entry to observe skipped
+fires (lock contention or single-flight) and record them:
+
+```ts
+new TaskScheduler({
+    onSkip: (event) => {
+        // { name, reason: 'lock-held' | 'in-flight', lockKey?, at }
+        metrics.increment('scheduler.skipped', { task: event.name, reason: event.reason });
+    },
+});
 ```
 
 ## 5. Guardrails

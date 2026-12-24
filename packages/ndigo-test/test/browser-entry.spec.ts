@@ -1,7 +1,7 @@
 /**
  */
 // @vitest-environment jsdom
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { bootBrowserEntry } from '../src/browser-entry';
 
 /** A minimal `EventSource` double: records its URL and closes. */
@@ -108,5 +108,38 @@ describe('bootBrowserEntry', () => {
 
         page.close();
         expect(() => page.close()).not.toThrow();
+    });
+
+    test('restores location.hash on close', async () => {
+        window.location.hash = '#/before';
+        const page = await bootBrowserEntry({
+            markup: '<main></main>',
+            entry: async () => {
+                window.location.hash = '#/during';
+            },
+        });
+
+        expect(window.location.hash).toBe('#/during');
+        page.close();
+        expect(window.location.hash).toBe('#/before');
+    });
+
+    test('boots the same @tagMapping entry twice after vi.resetModules()', async () => {
+        const boot = async (): Promise<void> => {
+            vi.resetModules();
+            const page = await bootBrowserEntry({
+                markup: '<main id="app"></main>',
+                entry: async () => {
+                    await import('./fixtures/tagged-element');
+                },
+            });
+            expect(customElements.get('ndigo-test-tagged-element')).toBeDefined();
+            page.close();
+        };
+
+        await boot();
+        // The second evaluation defines a new class with the same name for the
+        // same tag: @tagMapping treats it as re-evaluation instead of throwing.
+        await expect(boot()).resolves.toBeUndefined();
     });
 });

@@ -33,11 +33,15 @@ export const tagMapping = Object.assign(
         <T extends Constructable<HTMLElement>>(target: T, context: ClassDecoratorContext): T => {
             tagMappingOf(tagName)(target, context);
             // Re-evaluating the same module must stay a no-op; a different
-            // class claiming the tag is a real conflict worth naming.
+            // class claiming the tag is a real conflict worth naming. After
+            // `vi.resetModules()` the re-imported class is a new constructor
+            // with the same name, so a same-name registration is treated as a
+            // re-evaluation: the first class stays registered (customElements
+            // cannot redefine a name).
             const existing = customElements.get(tagName);
             if (existing === undefined) {
                 customElements.define(tagName, target as unknown as CustomElementConstructor);
-            } else if (existing !== (target as unknown)) {
+            } else if (existing !== (target as unknown) && existing.name !== target.name) {
                 throw new IllegalStateError(
                     `Cannot map <${tagName}> to ${target.name}: already registered by ${existing.name}`
                 );

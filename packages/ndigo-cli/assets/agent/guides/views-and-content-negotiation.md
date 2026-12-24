@@ -137,21 +137,68 @@ JSON as the default everywhere else.
 
 ## 4. Content negotiation
 
-Negotiation answers "which representation of this logical name?". The Node
+Negotiation answers "which representation of this logical name?" The Node
 platform configures a `ContentNegotiationManager` and a
 `ContentNegotiationViewResolver`; the manager consults its strategies in order:
 
-- **Path extension** — `/report.csv` selects `text/csv`, `/report` falls back
-  to the `Accept` header.
+- **Path extension** — `/report.csv` selects `text/csv`; a path with no mapped
+  extension falls back to the `Accept` header.
 - **Accept header** — q-values and wildcards are parsed; the client's
-  preference order wins over resolver registration order.
+  preference order wins over resolver registration order. `q=0` ranges are
+  "never" and match nothing.
 - **Fixed strategy** — a configured default for clients that send nothing.
 
-**Path extensions need their own route.** The radix handler mapping resolves the exact
-request path, and the extension strategy reads the extension from it — so `/report.csv`
-is negotiated only when `/report.csv` itself is mapped (or a pattern matching it
-is). A `/report` mapping alone answers `/report` only; `/report.csv` is a 404.
-Map one method per extension, each returning the same logical view name:
+```ts
+import {
+    AbstractMappingContentNegotiationStrategy,
+    ContentNegotiationManager,
+    ContentNegotiationViewResolver,
+    PathExtensionContentNegotiationStrategy,
+    JSONView,
+    CSVView,
+} from '@ndigo/view';
+import { MediaTypes } from '@ndigo/core';
+
+const extensions = new Map([
+    ['json', MediaTypes.APPLICATION_JSON],
+    ['csv', MediaTypes.TEXT_CSV],
+]);
+
+/** Explicit Accept-header strategy over the same media types (optional). */
+class AcceptHeaderStrategy extends AbstractMappingContentNegotiationStrategy {
+    constructor() {
+        super(extensions);
+    }
+}
+
+const manager = new ContentNegotiationManager([
+    new PathExtensionContentNegotiationStrategy(extensions),
+    new AcceptHeaderStrategy(),
+]);
+const resolver = new ContentNegotiationViewResolver(manager);
+resolver.viewResolvers = [
+    { resolveViewName: async (name) => (name === 'report' ? new JSONView() : null) },
+    { resolveViewName: async (name) => (name === 'report' ? new CSVView({ records: 'rows' }) : null) },
+];
+```
+
+When candidates exist but none can serve the accepted ranges, the resolver
+throws `NotAcceptableError` (HTTP 406). That is deliberately distinct from
+"no such view" (404). The path-extension strategy itself reports the parsed
+`Accept` ranges (client priority order, `q=0` last) when the path has no mapped
+extension, so `Accept: application/xml` on a JSON/CSV view is a 406 even with
+only that strategy registered.
+
+**Empty-request fallback.** When the request carries no negotiation input at all
+(no mapped path extension and no `Accept` header), no strategy produces media
+types and the resolver serves the first candidate — register the default
+representation (typically JSON) first. The same fallback applies when `request`
+is omitted from `resolveViewName`. A `q=0`-only header is not empty: it is an
+explicit rejection and answers 406.
+
+**Path extensions need their own route.** The radix handler mapping resolves the
+exact request path, so `/report.csv` is negotiated only when `/report.csv`
+itself is mapped (or a pattern matches it):
 
 ```ts
 @requestMapping('/reports')
@@ -173,39 +220,11 @@ class ReportController {
 }
 ```
 
-**Route decorators do not stack.** A method carries one route mapping: stacked decorators
-(`@getMapping('/a') @getMapping('/b')` on one method) keep only the last one. Declare
-one method per route. `PatternsRouteCondition.fileExtensions` does not make the
-dispatcher resolve `/report.csv` to a `/report` mapping.
-
-```ts
-import {
-    ContentNegotiationManager,
-    ContentNegotiationViewResolver,
-    PathExtensionContentNegotiationStrategy,
-    JSONView,
-    CSVView,
-} from '@ndigo/view';
-import { MediaTypes } from '@ndigo/core';
-
-const manager = new ContentNegotiationManager([
-    new PathExtensionContentNegotiationStrategy(
-        new Map([
-            ['json', MediaTypes.APPLICATION_JSON],
-            ['csv', MediaTypes.TEXT_CSV],
-        ])
-    ),
-]);
-const resolver = new ContentNegotiationViewResolver(manager);
-resolver.viewResolvers = [
-    { resolveViewName: async (name) => (name === 'report' ? new JSONView() : null) },
-    { resolveViewName: async (name) => (name === 'report' ? new CSVView({ records: 'rows' }) : null) },
-];
-```
-
-When candidates exist but none can serve the accepted ranges, the resolver
-throws `NotAcceptableError` (HTTP 406). That is deliberately distinct from
-"no such view" (404).
+**Route decorators do not stack.** A method carries one route mapping: stacked
+decorators (`@getMapping('/a') @getMapping('/b')` on one method) keep only the
+last one. Declare one method per route.
+`PatternsRouteCondition.fileExtensions` does not make the dispatcher resolve
+`/report.csv` to a `/report` mapping.
 
 ## 5. The resolver chain
 

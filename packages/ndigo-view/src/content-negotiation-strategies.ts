@@ -65,30 +65,35 @@ export class FixedContentNegotiationStrategy implements ContentNegotiationStrate
 /**
  * Parses an `Accept` header value into ordered media ranges for negotiation.
  *
- * Comma-splits the header, drops `q=0` ("never") ranges, and sorts by
- * descending q-value with the header order breaking ties (RFC 9110 §12.4.2 —
- * a stable sort keeps first-listed preference for equal weights).
+ * Comma-splits the header and sorts by descending q-value with the header
+ * order breaking ties (RFC 9110 §12.4.2 — a stable sort keeps first-listed
+ * preference for equal weights). `q=0` ("never") ranges are kept at the end:
+ * they are part of what the client asked for (and rejected), so a header that
+ * rejects every range still yields one range instead of looking like "no
+ * Accept header" — {@link canServeMediaType} never matches them.
  *
  * @param accept - The raw `Accept` header value.
  * @returns The accepted media types in client-preference order.
  */
 const parseAcceptedRanges = (accept: string): MediaType[] => {
-    const ranges = MediaType.parseAccept(accept).filter((mediaType) => mediaType.qualityFactor > 0);
+    const ranges = MediaType.parseAccept(accept);
     return ranges.sort(invertComparison(compareBy((range) => range.qualityFactor, numberComparator.compare)));
 };
 
 /**
  * Whether a candidate media type can serve an accepted media range, honoring
- * type/subtype inclusion and wildcard semantics. Single source of truth for
- * the candidate-vs-range check shared by the extension strategy and the
- * resolver's final negotiation pass.
+ * type/subtype inclusion and wildcard semantics. A range with quality factor
+ * `0` ("never") matches nothing. Single source of truth for the
+ * candidate-vs-range check shared by the extension strategy and the resolver's
+ * final negotiation pass.
  *
  * @param candidate - The media type a view produces.
  * @param accepted - The client-accepted range.
  * @returns `true` when the candidate satisfies the range.
  */
 export const canServeMediaType = (candidate: MediaType, accepted: MediaType): boolean =>
-    candidate.includes(accepted) || accepted.includes(candidate) || candidate.matches(accepted);
+    accepted.qualityFactor > 0 &&
+    (candidate.includes(accepted) || accepted.includes(candidate) || candidate.matches(accepted));
 
 /**
  * Returns the first candidate media type that can serve one of the accepted
@@ -172,8 +177,8 @@ export abstract class AbstractMappingContentNegotiationStrategy
         // Parse the FULL Accept header (not merely the first range, stripped
         // at its `;`) into ordered, q-value-prioritized media ranges. The
         // client's preference order, not the server's registration order,
-        // drives negotiation; ranges the client rejects (q=0) are dropped, and
-        // an accepted set nothing matches yields the resolver's 406 path.
+        // drives negotiation; q=0 ranges sort last and never match, so a
+        // header that rejects everything still yields the resolver's 406 path.
         return parseAcceptedRanges(hint);
     }
 
@@ -226,35 +231,40 @@ export class PathExtensionContentNegotiationStrategy
     }
 
     /**
-     * Resolves media types by inspecting the request path extension.
+     * Resolves media types by inspecting the request path extension, falling
+     * back to the Accept-header hint when the path has no mapped extension.
      *
      * @param request - The current request.
-     * @returns Media types matching the file extension extracted from the path.
+     * @returns The media type for the file extension, or the parsed Accept
+     *   ranges in client-preference order.
      */
     resolveMediaTypes(request: unknown): MediaType[] {
-        // Try to extract a path or URI from the request
-        const req = request as { uri?: string; path?: string } | undefined;
+        const req = request as { uri?: string; path?: string; mediaTypeHint?: string } | undefined;
         const uri = req?.uri || req?.path || '';
-        if (!uri) return [];
 
-        // Extract the file extension (last segment after the last dot, ignoring query string)
-        const pathname = uri.split('?')[0]; // strip query string
-        const ext = pathname.match(/\.([^/]+)$/);
-        if (ext) {
-            const mediaType = this.lookupMediaType(ext[1].toLowerCase());
-            return mediaType ? [mediaType] : [];
+        if (uri) {
+            // Extract the file extension (last segment after the last dot, ignoring query string)
+            const pathname = uri.split('?')[0]; // strip query string
+            const ext = pathname.match(/\.([^/]+)$/);
+            if (ext) {
+                const mediaType = this.lookupMediaType(ext[1].toLowerCase());
+                if (mediaType) {
+                    return [mediaType];
+                }
+            }
         }
 
-        // No extension: honor an Accept-header hint (set by the negotiation
-        // manager) so the same logical view can be requested by media type.
-        // Mirrors AbstractMappingContentNegotiationStrategy — this class does
-        // not extend it (sibling hierarchy). Walk the parsed, q-prioritized
-        // ranges in order and return the highest-priority one this resolver
-        // can serve (wildcards cannot name an extension).
-        const hint = (request as { mediaTypeHint?: string } | undefined)?.mediaTypeHint;
+        // No mapped extension: return the parsed Accept ranges (client-
+        // preference order) unchanged, exactly like
+        // AbstractMappingContentNegotiationStrategy — this class does not
+        // extend it (sibling hierarchy). The resolver then compares them with
+        // the candidate views and answers 406 when none can serve them.
+        // Filtering here against the extension map would hide an accepted-but-
+        // unservable range from the resolver and silently serve the first
+        // candidate. No hint = no negotiation input ([]).
+        const hint = req?.mediaTypeHint;
         if (hint) {
-            const mediaType = firstServableMediaType(this.getAllMediaTypes(), parseAcceptedRanges(hint));
-            return mediaType ? [mediaType] : [];
+            return parseAcceptedRanges(hint);
         }
         return [];
     }

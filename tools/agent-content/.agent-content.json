@@ -67,7 +67,7 @@
     "packages/ndigo-cli/assets/agent/guides/typed-service-clients-and-sse.md": "3109f383662c0e8e2e0915cc6ba1fa6c52686211265912868c413e6e8124e1f1",
     "packages/ndigo-cli/assets/agent/guides/upgrading.md": "9c8a7aef68367681f8ada639d5986ebdbb77d82a0d29a1de609b252cf5663204",
     "packages/ndigo-cli/assets/agent/guides/view-targeting.md": "be1b20185d46c8378223fc311cbb668e1689dcce071ccfe24c45fc14d0dd4682",
-    "packages/ndigo-cli/assets/agent/guides/views-and-content-negotiation.md": "6799bee45159c7ab2c1629f2b5c22dcc6a4ae2f439b8f7e23b07ef2192a67e08",
+    "packages/ndigo-cli/assets/agent/guides/views-and-content-negotiation.md": "1eea03c50d82cf0f7394badd58e44d3e680bf2639d5f16a5f3b168239ebd6935",
     "packages/ndigo-cli/assets/agent/guides/websockets.md": "20cca864cc05afbed44cb52619acf1991bb0403245c2ad4b9f8260ec3d3e53c6",
     "packages/ndigo-cli/assets/agent/instructions.md": "c599c44d39c111fae4a25cd71265f933b412eaf4a564c45b0c681a1ec57ed6e4",
     "packages/ndigo-cli/assets/agent/skills/ndigo-agent/SKILL.md": "978912370f04c01bdd7911a470b6f178bc8d58848e71cf8d87c40f184524bfd8",
@@ -128,7 +128,7 @@
     "packages/ndigo-view-ejs/docs/llms.txt": "f34e785986bbf4ee6d6548e1e59ab39f4124b83dbcb78c69b27f62f94178106c",
     "packages/ndigo-view-toon/docs/llms.txt": "36949f9df90f4b8a55fa4bbb64987d1ba01552ebe6aab91ddce4027a90980c03",
     "packages/ndigo-view-webcomponent/docs/llms.txt": "dd7a06d0a893c4c2570f1a1bf330497eb282368e293984a92dcb6c1613cbfdb2",
-    "packages/ndigo-view/docs/llms.txt": "a6eea196f24266f1f0d893b1ad317a90d0471dd97e555ad1a00f1f12be4e2c59",
+    "packages/ndigo-view/docs/llms.txt": "4240beede7b143f260145d8fc04453308efa3368018c040ca43e172512ee9ec3",
     "packages/ndigo-view/skills/ndigo-views/SKILL.md": "415f2306981c423ea390f73b354b7a93ff985349cd0d5c78ea1732a11c1d3594",
     "tools/agent-content/docs-index.md": "1af81cc697e2ab8fb7add9c408ec58696c82bc1d068541ffa4e45df14fbf67fa"
   }

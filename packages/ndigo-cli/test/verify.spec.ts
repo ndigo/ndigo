@@ -179,8 +179,11 @@ interface Result {
     readonly err: string;
 }
 
-function runCli(args: string[]): Promise<Result> {
-    const proc = spawn(process.execPath, [BIN, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+function runCli(args: string[], env?: NodeJS.ProcessEnv): Promise<Result> {
+    const proc = spawn(process.execPath, [BIN, ...args], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        ...(env === undefined ? {} : { env: { ...process.env, ...env } }),
+    });
     const out: string[] = [];
     const err: string[] = [];
     if (proc.stdout !== null) {
@@ -391,6 +394,41 @@ describe('ndigo verify', () => {
         expect(result.code).toBe(1);
         const report = JSON.parse(result.out) as Document;
         expect(report.checks.find((check) => check.id === 'route-parity:*')?.message).toContain('more than');
+    });
+
+    it('runs the "mcp" script in the app directory with the invoking environment', async () => {
+        // The probe inherits cwd and env: an app's configured database is whatever
+        // its own env/config selects (ndigo verify does not isolate it).
+        const dir = createApp();
+        writeFileSync(
+            join(dir, 'mcp.mjs'),
+            `
+import { writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+writeFileSync('probe-cwd.txt', process.cwd());
+writeFileSync('probe-env.txt', process.env.NDIGO_VERIFY_FIXTURE ?? '');
+const rl = createInterface({ input: process.stdin });
+const send = (value) => process.stdout.write(JSON.stringify(value) + '\\n');
+rl.on('line', (line) => {
+    const message = JSON.parse(line);
+    if (message.method === 'initialize') {
+        send({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: '2024-11-05', capabilities: {}, serverInfo: { name: 'fixture', version: '1' } } });
+    } else if (message.method === 'tools/list') {
+        send({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: 'lookup_order', inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } }] } });
+    } else if (message.method === 'tools/call') {
+        send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text: 'ok' }] } });
+    }
+});
+`
+        );
+
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir], {
+            NDIGO_VERIFY_FIXTURE: 'from-the-invoking-env',
+        });
+
+        expect(result.code).toBe(0);
+        expect(readFileSync(join(dir, 'probe-cwd.txt'), 'utf8')).toBe(dir);
+        expect(readFileSync(join(dir, 'probe-env.txt'), 'utf8')).toBe('from-the-invoking-env');
     });
 
     it('boots each app script once per run', async () => {

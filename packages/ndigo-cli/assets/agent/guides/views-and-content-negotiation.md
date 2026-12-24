@@ -93,7 +93,32 @@ candidate. `ProducerView` is the streaming representation — its body is not
 buffered, so it backs SSE endpoints; see [WebSockets](websockets.md) and [Typed Service Clients & SSE](typed-service-clients-and-sse.md).
 
 `CSVView` takes its records from a named model field rather than the whole
-body: `new ModelAndView('report', { rows: data }, { records: 'rows' })`.
+body: `new ModelAndView('report', { rows: data })` with
+`new CSVView({ records: 'rows' })`.
+
+`CSVViewInit`:
+
+| Option      | Default             | Meaning                                                                                                                                          |
+| :---------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`   | first record's keys | Column order for the header and every row. `records: []` with no `columns` renders an empty body; explicit `columns` still render the header row |
+| `records`   | the model itself    | Name of the model attribute holding the record array                                                                                             |
+| `delimiter` | `,`                 | Field delimiter                                                                                                                                  |
+| `format`    | —                   | `(value, column, record) => unknown` cell projection, called per cell before escaping                                                            |
+
+Without `format`, every cell is `String(value ?? '')`: `null`/`undefined` become
+empty cells and a nested object renders as `[object Object]`. Project it:
+
+```ts
+const view = new CSVView({
+    records: 'rows',
+    columns: ['title', 'tags', 'archivedAt'],
+    format: (value, column) => {
+        if (column === 'tags') return (value as string[]).join('|');
+        if (column === 'archivedAt') return value === null ? 'active' : 'archived';
+        return value;
+    },
+});
+```
 
 The A2UI representation is plain JSON over the A2UI 1.0 message array
 (`createSurface`, `updateComponents`, …). Register
@@ -142,18 +167,20 @@ JSON as the default everywhere else.
 
 ## 4. Content negotiation
 
-Negotiation answers "which representation of this logical name?". The Node
+Negotiation answers "which representation of this logical name?" The Node
 platform configures a `ContentNegotiationManager` and a
 `ContentNegotiationViewResolver`; the manager consults its strategies in order:
 
-- **Path extension** — `/report.csv` selects `text/csv`, `/report` falls back
-  to the `Accept` header.
+- **Path extension** — `/report.csv` selects `text/csv`; a path with no mapped
+  extension falls back to the `Accept` header.
 - **Accept header** — q-values and wildcards are parsed; the client's
-  preference order wins over resolver registration order.
+  preference order wins over resolver registration order. `q=0` ranges are
+  "never" and match nothing.
 - **Fixed strategy** — a configured default for clients that send nothing.
 
 ```ts
 import {
+    AbstractMappingContentNegotiationStrategy,
     ContentNegotiationManager,
     ContentNegotiationViewResolver,
     PathExtensionContentNegotiationStrategy,
@@ -162,13 +189,21 @@ import {
 } from '@ndigo/view';
 import { MediaTypes } from '@ndigo/core';
 
+const extensions = new Map([
+    ['json', MediaTypes.APPLICATION_JSON],
+    ['csv', MediaTypes.TEXT_CSV],
+]);
+
+/** Explicit Accept-header strategy over the same media types (optional). */
+class AcceptHeaderStrategy extends AbstractMappingContentNegotiationStrategy {
+    constructor() {
+        super(extensions);
+    }
+}
+
 const manager = new ContentNegotiationManager([
-    new PathExtensionContentNegotiationStrategy(
-        new Map([
-            ['json', MediaTypes.APPLICATION_JSON],
-            ['csv', MediaTypes.TEXT_CSV],
-        ])
-    ),
+    new PathExtensionContentNegotiationStrategy(extensions),
+    new AcceptHeaderStrategy(),
 ]);
 const resolver = new ContentNegotiationViewResolver(manager);
 resolver.viewResolvers = [
@@ -179,7 +214,47 @@ resolver.viewResolvers = [
 
 When candidates exist but none can serve the accepted ranges, the resolver
 throws `NotAcceptableError` (HTTP 406). That is deliberately distinct from
-"no such view" (404).
+"no such view" (404). The path-extension strategy itself reports the parsed
+`Accept` ranges (client priority order, `q=0` last) when the path has no mapped
+extension, so `Accept: application/xml` on a JSON/CSV view is a 406 even with
+only that strategy registered.
+
+**Empty-request fallback.** When the request carries no negotiation input at all
+(no mapped path extension and no `Accept` header), no strategy produces media
+types and the resolver serves the first candidate — register the default
+representation (typically JSON) first. The same fallback applies when `request`
+is omitted from `resolveViewName`. A `q=0`-only header is not empty: it is an
+explicit rejection and answers 406.
+
+**Path extensions need their own route.** The radix handler mapping resolves the
+exact request path, so `/report.csv` is negotiated only when `/report.csv`
+itself is mapped (or a pattern matches it):
+
+```ts
+@requestMapping('/reports')
+class ReportController {
+    @getMapping('/release')
+    release(): ModelAndView {
+        return new ModelAndView('report', { rows });
+    }
+
+    @getMapping('/release.json')
+    releaseJson(): ModelAndView {
+        return new ModelAndView('report', { rows });
+    }
+
+    @getMapping('/release.csv')
+    releaseCsv(): ModelAndView {
+        return new ModelAndView('report', { rows });
+    }
+}
+```
+
+**Route decorators do not stack.** A method carries one route mapping: stacked
+decorators (`@getMapping('/a') @getMapping('/b')` on one method) keep only the
+last one. Declare one method per route.
+`PatternsRouteCondition.fileExtensions` does not make the dispatcher resolve
+`/report.csv` to a `/report` mapping.
 
 ## 5. The resolver chain
 
@@ -411,6 +486,10 @@ covers browser vs server precedence, `themeAttributes`, and
 - **A redirecting chain leaves the default target empty.** That is correct — the
   output went elsewhere. Assert the region (or the explicit target), not the
   fallback.
+- **Path extensions need their own route.** Register `/report.csv` (or a matching pattern)
+  — the extension negotiation picks the representation only after routing.
+- **Route decorators do not stack.** `@getMapping('/a') @getMapping('/b')` on one method
+  keeps only `/b`; one method per route.
 
 ## See also
 

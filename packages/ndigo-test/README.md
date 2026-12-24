@@ -60,6 +60,8 @@ describe('Todo API', () => {
 
 Interceptor denials are finalized by the same helper as the live `NodeHTTPServerAdapter`: a guard's bare `denialOf(403)` yields the `403` `application/problem+json` document, a `401` adds the `WWW-Authenticate: Bearer` challenge, a `redirect` denial yields `302` + `Location`, and an interceptor that already ended the response is left untouched.
 
+Render-phase dispatch errors are finalized by the same helper too: a failure the dispatcher records on the route (view resolution, content negotiation, a view that throws) produces the same status and problem document as the live adapter — an unresolvable view is a `404`, a `NotAcceptableError` a `406 application/problem+json`, any other render failure a `500`.
+
 ### Running a `beforeStart` hook
 
 `bootNodeApp` is synchronous and skips the platform's `beforeStart` hook. When a

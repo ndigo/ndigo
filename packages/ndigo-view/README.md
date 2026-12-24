@@ -39,6 +39,14 @@ resolver.viewResolvers = [
 ];
 ```
 
+The path-extension strategy falls back to the `Accept` header when the path has
+no mapped extension, and reports the parsed `Accept` ranges (client priority
+order, `q=0` last) so an accepted-but-unservable type (`Accept: application/xml`
+against JSON/CSV) makes the resolver throw `NotAcceptableError` (HTTP 406). With
+no path extension **and** no `Accept` header the resolver serves the first
+candidate, so register the default representation first. A `q=0`-only `Accept`
+header is an explicit rejection and answers 406.
+
 ## Usage
 
 ### Rendering a view directly
@@ -49,6 +57,32 @@ import { JSONView } from '@ndigo/view';
 const view = new JSONView();
 const result = await view.renderTo({ name: 'Ada', count: 3 }, route);
 // result: { status, headers, body }
+```
+
+### CSV export
+
+`CSVView` writes a header row plus `\r\n`-terminated rows (RFC 4180 quoting).
+`CSVViewInit` is `{ columns?, records?, delimiter?, format? }`:
+
+- `records` names the model attribute holding the record array (otherwise the model is the array).
+- `columns` sets the header order; when omitted it is derived from the first record's keys
+  (so an empty list without `columns` renders an empty body, while explicit `columns` still render the header).
+- `delimiter` defaults to `,`.
+- `format(value, column, record)` projects each cell before stringification and escaping.
+
+Without `format`, cells are `String(value ?? '')` — `null`/`undefined` become empty cells and nested
+objects become `[object Object]`. Use `format` to flatten or reformat them:
+
+```ts
+import { CSVView } from '@ndigo/view';
+
+const view = new CSVView({
+    records: 'rows',
+    columns: ['title', 'tags'],
+    format: (value, column) => (column === 'tags' ? (value as string[]).join('|') : value),
+});
+const { body } = await view.renderTo({ rows: [{ title: 'Incident 1', tags: ['a', 'b'] }] }, route);
+// 'title,tags\r\nIncident 1,a|b'
 ```
 
 ### Choosing where a view lands
@@ -122,7 +156,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 [`src/index.ts`](src/index.ts);
 
 - **View contracts** — `View`, `AbstractView`, `ProducerView` (a render produces `{ status, headers, body }`)
-- **Serializing views** — `AbstractSerializingView` family: `JSONView`, `CSVView`, `TextView`, `OctetStreamView`
+- **Serializing views** — `AbstractSerializingView` family: `JSONView`, `CSVView` (`columns`, `records`, `delimiter`, and a `format` cell-projection hook), `TextView`, `OctetStreamView`
 - **View targets** — `ViewTarget` abstraction for fragment rendering (DOM, HTTP response, `StringViewTarget` string capture)
 - **View targeting** — `ViewTargeter` contract, ordered `ViewTargeterComposite`, `FixedViewTargeter`, `likeViewTarget`
 - **Resolution** — `ContentNegotiationManager` + strategies, `ContentNegotiationViewResolver`, path-based resolvers with per-name caching, `IslandViewResolver`/`IslandView`

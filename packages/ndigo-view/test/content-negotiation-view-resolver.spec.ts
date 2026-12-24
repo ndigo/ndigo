@@ -10,7 +10,7 @@ import {
     PathExtensionContentNegotiationStrategy,
     likeMediaTypeFileExtensionResolver,
 } from '../src/content-negotiation-view-resolver';
-import { MediaTypes, type MediaType } from '@ndigo/core';
+import { MediaType, MediaTypes } from '@ndigo/core';
 import type { View } from '../src/view';
 import type { ViewResolver } from '../src/view-resolver';
 import { NotAcceptableError } from '../src/not-acceptable-error';
@@ -251,6 +251,66 @@ describe('ContentNegotiationViewResolver Accept-header negotiation', () => {
             resolver.resolveViewName('page', '', { headers: { accept: 'application/xml' } })
         ).rejects.toBeInstanceOf(NotAcceptableError);
     });
+
+    test('with only the path-extension strategy, an unsupported Accept rejects with 406', async () => {
+        const json = view(MediaTypes.APPLICATION_JSON);
+        const csv = view(MediaTypes.TEXT_CSV);
+        const resolver = new ContentNegotiationViewResolver(
+            new ContentNegotiationManager([
+                new PathExtensionContentNegotiationStrategy(
+                    new Map([
+                        ['json', MediaTypes.APPLICATION_JSON],
+                        ['csv', MediaTypes.TEXT_CSV],
+                    ])
+                ),
+            ])
+        );
+        resolver.viewResolvers = [staticResolver(json), staticResolver(csv)];
+
+        await expect(
+            resolver.resolveViewName('report', '', { headers: { accept: 'application/xml' } })
+        ).rejects.toBeInstanceOf(NotAcceptableError);
+    });
+
+    test('an Accept header that only rejects ranges with q=0 rejects with 406', async () => {
+        const json = view(MediaTypes.APPLICATION_JSON);
+        const csv = view(MediaTypes.TEXT_CSV);
+        const resolver = new ContentNegotiationViewResolver(
+            new ContentNegotiationManager([
+                new PathExtensionContentNegotiationStrategy(
+                    new Map([
+                        ['json', MediaTypes.APPLICATION_JSON],
+                        ['csv', MediaTypes.TEXT_CSV],
+                    ])
+                ),
+            ])
+        );
+        resolver.viewResolvers = [staticResolver(json), staticResolver(csv)];
+
+        await expect(
+            resolver.resolveViewName('report', '', { headers: { accept: 'text/csv;q=0' } })
+        ).rejects.toBeInstanceOf(NotAcceptableError);
+    });
+
+    test('a q=0 range never selects that candidate when other ranges remain', async () => {
+        const json = view(MediaTypes.APPLICATION_JSON);
+        const csv = view(MediaTypes.TEXT_CSV);
+        const resolver = new ContentNegotiationViewResolver(
+            new ContentNegotiationManager([
+                new PathExtensionContentNegotiationStrategy(
+                    new Map([
+                        ['json', MediaTypes.APPLICATION_JSON],
+                        ['csv', MediaTypes.TEXT_CSV],
+                    ])
+                ),
+            ])
+        );
+        resolver.viewResolvers = [staticResolver(csv), staticResolver(json)];
+
+        await expect(
+            resolver.resolveViewName('report', '', { headers: { accept: 'text/csv;q=0, application/json' } })
+        ).resolves.toBe(json);
+    });
 });
 
 describe('firstServableMediaType shared selection (REU-5)', () => {
@@ -263,7 +323,7 @@ describe('firstServableMediaType shared selection (REU-5)', () => {
         ['text/*', MediaTypes.TEXT_HTML],
     ];
 
-    test('the extension strategy and the resolver final pass pick the same candidate', async () => {
+    test('the extension strategy hands the parsed Accept ranges to the resolver, which picks the same candidate', async () => {
         const registered = new Map<string, MediaType>([
             ['html', MediaTypes.TEXT_HTML],
             ['json', MediaTypes.APPLICATION_JSON],
@@ -276,14 +336,22 @@ describe('firstServableMediaType shared selection (REU-5)', () => {
 
         for (const [accept, expected] of acceptHeaders) {
             // An extensionless path (no `.json`) forces the strategy onto its
-            // Accept-hint branch — the shared candidate-vs-range walk.
+            // Accept-hint branch.
             const request = { uri: '/page', headers: { accept } };
 
-            // The strategy side (via the manager's Accept bridge) selects...
+            // The strategy reports the client's parsed ranges (client
+            // priority order) unchanged...
             const viaStrategy = manager.resolveMediaTypes(request);
-            expect(viaStrategy, `strategy for ${JSON.stringify(accept)}`).toEqual([expected]);
+            expect(
+                viaStrategy.map((mediaType) => mediaType.baseType),
+                `strategy for ${JSON.stringify(accept)}`
+            ).toEqual(
+                MediaType.parseAccept(accept)
+                    .toSorted((left, right) => right.qualityFactor - left.qualityFactor)
+                    .map((mediaType) => mediaType.baseType)
+            );
 
-            // ...and the resolver's final negotiation pass must agree.
+            // ...and the resolver's final negotiation pass must pick the matching candidate.
             const resolver = new ContentNegotiationViewResolver(manager);
             resolver.viewResolvers = [staticResolver(html), staticResolver(json), staticResolver(txt)];
             // eslint-disable-next-line no-await-in-loop -- sequential table assertion per Accept header

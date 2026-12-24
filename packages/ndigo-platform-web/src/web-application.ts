@@ -192,7 +192,9 @@ export async function createWebApplication(
         viewTarget = new viewEngine.DOMElementViewTarget(root, { eventMap: init.eventMap ?? {} });
         viewTarget.setApplicationContext(context);
 
-        router = new HashRouter((route: Route) => void dispatcher.dispatch(route));
+        // The callback returns the dispatch promise, so `router.navigate(path)`
+        // (and the preset's first navigation) resolves after the view rendered.
+        router = new HashRouter((route: Route) => dispatcher.dispatch(route));
         for (const interceptor of init.interceptors ?? []) {
             router.addInterceptor(interceptor);
         }

@@ -27,18 +27,18 @@ const TRACER_NAME = '@ndigo/scheduler';
 export function instrumentTask(task: ScheduledTaskDefinition): ScheduledTaskDefinition {
     return {
         ...task,
-        run: () => withTaskSpan(task),
+        run: (at: Date) => withTaskSpan(task, at),
     };
 }
 
-async function withTaskSpan(task: ScheduledTaskDefinition): Promise<void> {
+async function withTaskSpan(task: ScheduledTaskDefinition, at: Date): Promise<void> {
     const tracer = trace.getTracer(TRACER_NAME);
     const span = tracer.startSpan(`scheduler.task.${task.name}`, { kind: SpanKind.INTERNAL });
     const began = Date.now();
 
     try {
         span.setAttribute('task.name', task.name);
-        await task.run();
+        await task.run(at);
         span.setAttribute('task.outcome', 'success');
     } catch (error) {
         span.setAttribute('task.outcome', 'error');

@@ -179,6 +179,14 @@ function validateCron(expression: string): void {
 /**
  * Marks a method as a scheduled task.
  *
+ * The decorated method receives the tick instant (`Date`) as its first
+ * argument: the `now` passed to `TaskScheduler.tick(now)`, or the due time the
+ * timer fired for. Tests can therefore drive a task deterministically by
+ * calling `scheduler.tick(fixedDate)` instead of waiting on the wall clock.
+ *
+ * The task registers under the name `<entryName>.<methodName>` (see
+ * `scheduledTaskName` in `ScheduleRegistry`).
+ *
  * Node-only: the decorator refuses to apply in environments without a
  * `process` global (genuine browsers). Bundlers that polyfill `process` can
  * evade the runtime check — the `no-scheduled-in-browser` lint rule covers
@@ -192,7 +200,9 @@ function validateCron(expression: string): void {
  * ```ts
  * class Reports {
  *     @scheduled('0 0 * * *')
- *     async nightly() {}
+ *     async nightly(at: Date) {
+ *         // `at` is the tick instant
+ *     }
  * }
  * ```
  */

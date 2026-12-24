@@ -81,7 +81,7 @@ export class TaskExecutor {
                     return;
                 }
             }
-            runPromise = Promise.resolve(definition.run());
+            runPromise = Promise.resolve(definition.run(state.lastStartedAt ?? this.#host.clock()));
             if (definition.maxRunTimeMs === undefined) {
                 await runPromise;
             } else {

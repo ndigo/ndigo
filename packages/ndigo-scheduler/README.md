@@ -144,6 +144,17 @@ context.close();
 
 Notes:
 
+- **Task names** are `<entryName>.<methodName>` — the string `scheduler.taskNames()`
+  lists, `getStats(name)` addresses, and the `scheduler.task.<name>` span uses.
+  `scheduledTaskName('housekeeping', 'purge')` builds it.
+- **The tick instant** is passed to the scheduled method as its first argument
+  (`@scheduled({ fixedRate: '30s' }) tick(at: Date)`) — the `now` passed to
+  `tick(now)`, or the due time the timer fired for.
+- **Auto-start** is on in every Node context that registers `NodeAutoConfiguration`
+  (a stdio MCP server or a test context included). Set `scheduler.autoStart:
+  false` in the environment (or construct `new ScheduleRegistry({ autoStart:
+  false })`) to keep that context from starting the scheduler; drive it manually
+  with `registry.scan(context, scheduler)` or `registry.start()`.
 - A `@scheduled` method runs on its **registered owner instance** (`this` is
   the entry), so it can resolve services, repositories, or `DATA_SOURCE` from
   `this.applicationContext` when the owner extends

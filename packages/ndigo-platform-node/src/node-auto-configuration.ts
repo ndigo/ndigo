@@ -117,6 +117,13 @@ export class NodeAutoConfiguration extends NodeAutoConfigurationBase {
      * the task scheduler. Auto-started on refresh (ManagedLifecycle) and torn
      * down with the context — zero wiring for Node apps.
      *
+     * Set `scheduler.autoStart: false` (in config files, builder properties,
+     * or `properties`) to keep a context from auto-starting schedules — e.g. a
+     * stdio MCP server or a test runner, which boot the same Node platform
+     * without being a worker. The tasks can then be driven manually. The
+     * registry reads the property from the application environment when it
+     * decides whether to auto-start (see {@link ScheduleRegistry.isAutoStartup}).
+     *
      * @returns The schedule registry.
      */
     @entry()

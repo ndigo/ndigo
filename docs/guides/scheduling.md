@@ -68,6 +68,24 @@ class Maintenance {
 - **auto-starts** (ManagedLifecycle), and
 - stops/drains on context close.
 
+Each scheduled method registers with the scheduler under the name
+`<entryName>.<methodName>` — the name `scheduler.taskNames()` lists,
+`getStats(name)` addresses, and the `scheduler.task.<name>` span uses.
+`scheduledTaskName(entryName, methodName)` (exported by `@ndigo/scheduler`)
+produces it.
+
+**Disabling auto-start.** The registry auto-starts in every Node context that
+registers `NodeAutoConfiguration` (including a stdio MCP server or a test
+context). Set `scheduler.autoStart: false` in the environment (config file,
+builder properties, or `properties`) to keep that context from starting
+schedules; the registry then exists but `isRunning` stays `false` until you
+call `scan(context, scheduler)` or `start()` yourself. A `ScheduleRegistry`
+constructed with `{ autoStart: false }` is disabled regardless of the property.
+
+```json
+{ "scheduler": { "autoStart": false } }
+```
+
 The `ndigo-api` demo ships a working heartbeat (`Heartbeat` in
 [apps/05-ndigo-api/src/heartbeat.ts](https://github.com/ndigo/ndigo/blob/main/apps/05-ndigo-api/src/heartbeat.ts)).
 
@@ -86,6 +104,19 @@ Bare string shorthand: `@scheduled('*/30 * * * * *')` ≡
 
 Time-zone note: cron expressions evaluate in the **system time zone** when
 no `timeZone` is given — pass an explicit zone for deterministic schedules.
+
+**The tick instant.** A scheduled method receives the tick instant as its
+first argument (a `Date`): the `now` passed to `TaskScheduler.tick(now)`, or the
+due time the wall-clock timer fired for.
+
+```ts
+class Maintenance {
+    @scheduled({ fixedRate: '5m' })
+    archive(at: Date) {
+        // `at` is the tick instant, so tests drive it with scheduler.tick(fixedDate)
+    }
+}
+```
 
 ## 3. Semantics
 

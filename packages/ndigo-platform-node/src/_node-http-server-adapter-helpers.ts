@@ -1,76 +1,12 @@
 /**
  * Internal helpers for the Node HTTP server adapter: URL building, cookie
- * parsing, header-limit enforcement, and safe error responses.
+ * parsing, and header-limit enforcement.
  */
-import { toError } from '@ndigo/util';
-import { likeClientProblem } from '@ndigo/core';
-import { IncomingMessage, ServerResponse } from 'node:http';
+import { IncomingMessage } from 'node:http';
 import { HTTPHeaders, ProblemTypes, ResponseStatuses } from '@ndigo/http';
-import { writeProblem } from './problem-details';
 import { RequestLimitError } from './http-request-limits';
 import { parseCookies } from './cookie-parser';
 import type { ResolvedHTTPRequestLimits } from './http-request-limits';
-import { getLogger } from '@ndigo/log';
-
-const logger = getLogger('ndigo-platform-node:node-http-server-adapter');
-
-/**
- * Central safe error response: maps transport errors to deterministic
- * problem documents; everything else is a generic 500 with internal
- * details logged, never leaked to the client.
- */
-export function writeErrorResponse(res: ServerResponse, error: unknown): void {
-    if (res.writableEnded || res.destroyed) return;
-    if (res.headersSent) {
-        // The response already began streaming, so a problem document can
-        // no longer be written: `writeHead` would throw
-        // ERR_HTTP_HEADERS_SENT and escape as an unhandled rejection
-        // (PLN-F5). A mid-stream failure is not a 500 candidate (PLN-F4) —
-        // log and abort the socket so the client sees a closed connection,
-        // never a hang.
-        const streamMessage = toError(error).stack ?? toError(error).message;
-        logger.error('dispatch failure after headers were sent; destroying response:', streamMessage);
-        res.destroy();
-        return;
-    }
-    if (likeClientProblem(error)) {
-        // The error carries its own rendering contract: the exporter reads the
-        // status, problem type, and detail structurally, so a duplicate package
-        // copy or a serialized error still renders identically.
-        writeProblem(res, {
-            type: error.problemType,
-            ...(error.problemStatus.text === undefined ? {} : { title: error.problemStatus.text }),
-            status: error.problemStatus.code,
-            detail: error.message,
-        });
-        return;
-    }
-    if (error instanceof SyntaxError) {
-        writeProblem(res, {
-            type: ProblemTypes.malformedBody,
-            title: 'Bad Request',
-            status: 400,
-            detail: 'malformed_body',
-        });
-        return;
-    }
-    if (error instanceof URIError) {
-        writeProblem(res, {
-            type: ProblemTypes.malformedUrl,
-            title: 'Bad Request',
-            status: 400,
-            detail: 'malformed_url',
-        });
-        return;
-    }
-    const message = toError(error).stack ?? toError(error).message;
-    logger.error('dispatch failure:', message);
-    writeProblem(res, {
-        type: ProblemTypes.internalError,
-        title: 'Internal Server Error',
-        status: 500,
-    });
-}
 
 /**
  * Builds the request URL, rejecting malformed `Host` headers with `400`.

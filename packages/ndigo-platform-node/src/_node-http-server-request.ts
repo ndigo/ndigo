@@ -35,8 +35,8 @@ import {
     buildUrl,
     parseRequestCookies,
     readRequestBody,
-    writeErrorResponse,
 } from './_node-http-server-adapter-helpers.js';
+import { finalizeDispatchError } from './finalize-dispatch-error.js';
 
 /** The adapter state the request pipeline reads. */
 export interface NodeHTTPRequestHost {
@@ -240,11 +240,11 @@ export class NodeHTTPRequestPipeline {
             // handled above, and `noHandler` keeps its own 404/405 contract.
             const dispatchError = getDispatchError(route);
             if (dispatchError && !noHandler) {
-                writeErrorResponse(res, dispatchError);
+                finalizeDispatchError(res, dispatchError);
                 return;
             }
         } catch (error: unknown) {
-            writeErrorResponse(res, error);
+            finalizeDispatchError(res, error);
         } finally {
             request.release();
             // Every parsed multipart context is disposed once the

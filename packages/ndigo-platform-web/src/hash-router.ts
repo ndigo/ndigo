@@ -237,7 +237,10 @@ export class HashRouter extends AbstractRouter {
      */
     refresh(): void {
         if (this.#route) {
-            this.callback(this.#route);
+            const route = this.#route;
+            // The callback may be async (dispatch); refresh is fire-and-forget,
+            // so its rejection goes to the error hook rather than floating.
+            void Promise.resolve(this.callback(route)).catch((error: unknown) => this.onError(error, route));
         }
     }
 
@@ -292,7 +295,9 @@ export class HashRouter extends AbstractRouter {
         if (isPublic) {
             this.#syncHash();
         }
-        this.callback(this.#route);
+        // Await the callback so `navigate()` resolves only after the route was processed
+        // (the preset's callback returns the dispatcher's render promise).
+        await this.callback(this.#route);
     }
 
     /**

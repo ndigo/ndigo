@@ -17,13 +17,16 @@ const logger = getLogger('ndigo-router:router');
 /**
  * A callback function type that is invoked when a route changes.
  * @param route - The new `Route` object.
+ * @returns The route handling may be async: a returned promise is awaited by
+ *   the navigation, so `await router.navigate(path)` resolves after the handler
+ *   rendered.
  *
  * @example
  * ```ts
  * type _Alias = RouterCallback;
  * ```
  */
-export type RouterCallback = (route: Route) => void;
+export type RouterCallback = (route: Route) => void | Promise<void>;
 
 /**
  * Invoked when a navigation's interceptor pipeline throws or an
@@ -224,7 +227,14 @@ export abstract class AbstractRouter implements Router, RouterInterceptorRegistr
     refresh(): void {
         const currentRoute = this.route;
         if (currentRoute) {
-            this.callback(new PathRoute(currentRoute));
+            const route = new PathRoute(currentRoute);
+            try {
+                // The callback may be async (dispatch); refresh is fire-and-forget,
+                // so its rejection goes to the error hook rather than floating.
+                void Promise.resolve(this.callback(route)).catch((error: unknown) => this.onError(error, route));
+            } catch (error: unknown) {
+                this.onError(error, route);
+            }
         }
     }
 }

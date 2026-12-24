@@ -130,7 +130,7 @@ describe('HashRouter', () => {
     });
 
     test('it should pass a Route object to callback', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
 
         await router.setRoute('/users/42');
@@ -143,7 +143,7 @@ describe('HashRouter', () => {
     });
 
     test('it should rollback when preHandle returns false', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
         await router.setRoute('/original');
 
@@ -159,7 +159,7 @@ describe('HashRouter', () => {
     });
 
     test('it should process private routes', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
         const initialHash = location.hash;
 
@@ -171,7 +171,7 @@ describe('HashRouter', () => {
     });
 
     test('it should rollback private route rejection to last public route', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
 
         await router.setRoute('/public-1');
@@ -187,7 +187,7 @@ describe('HashRouter', () => {
     });
 
     test('it should refresh current route without changing history', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
 
         await router.setRoute('/users/42');
@@ -205,7 +205,7 @@ describe('HashRouter', () => {
     });
 
     test('it should sync the URL hash on a successful public route change', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
 
         await router.setRoute('/foo');
@@ -215,7 +215,7 @@ describe('HashRouter', () => {
     });
 
     test('it should sync the URL hash when navigating', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
 
         await router.navigate('/bar');
@@ -224,8 +224,32 @@ describe('HashRouter', () => {
         expect(location.hash).toBe('#/bar');
     });
 
+    test('navigate resolves only after an async callback settles', async () => {
+        // Flush hashchange events queued by earlier tests before wiring a listener.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        const { promise, resolve } = Promise.withResolvers<void>();
+        let settled = false;
+        router = new HashRouter(async () => {
+            await promise;
+            settled = true;
+        });
+
+        const navigating = router.navigate('/slow');
+        // Give the navigation queue a turn: the callback is still pending.
+        await new Promise((r) => setTimeout(r, 10));
+        expect(settled).toBe(false);
+
+        resolve();
+        await navigating;
+        expect(settled).toBe(true);
+
+        // Flush the router's own hashchange echo before it is destroyed.
+        await new Promise((r) => setTimeout(r, 20));
+    });
+
     test('it should restore the hash when a public route change is rejected', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
         await router.setRoute('/original');
 
@@ -244,7 +268,7 @@ describe('HashRouter', () => {
         setTimeout(flushHashChange, 50);
         await hashChangeFlushed;
 
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
 
         const preHandle = vi.fn(() => true);
@@ -272,7 +296,7 @@ describe('HashRouter', () => {
     });
 
     test('it should roll back the in-memory route when postHandle throws (PWB-REV-002)', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         const onError = vi.fn();
         router = new HashRouter(onComplete, { onError });
 
@@ -297,7 +321,7 @@ describe('HashRouter', () => {
     });
 
     test('it should not reject when afterCompletion throws (PWB-REV-015)', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         const onError = vi.fn();
         router = new HashRouter(onComplete, { onError });
 
@@ -322,7 +346,7 @@ describe('HashRouter', () => {
         setTimeout(flush, 50);
         await flushed;
 
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
 
         await router.setRoute('/original');
@@ -344,7 +368,7 @@ describe('HashRouter', () => {
     });
 
     test('it should serialize concurrent navigations, last one winning (PWB-REV-005)', async () => {
-        const onComplete = vi.fn((_route: Route) => null);
+        const onComplete = vi.fn((_route: Route) => undefined);
         router = new HashRouter(onComplete);
 
         const { promise: gate, resolve: release } = Promise.withResolvers<void>();

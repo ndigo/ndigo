@@ -5,7 +5,7 @@ import { toError } from '@ndigo/util';
 import { likeClientProblem } from '@ndigo/core';
 import { HTTPHeaders, contentTypeBase, MULTIPART_FORM_DATA, ProblemTypes, ResponseStatuses } from '@ndigo/http';
 import { NodeDispatcher } from '@ndigo/platform-node';
-import { getMethodNotAllowed, getInterceptorDenial, isSocketMapping } from '@ndigo/dispatcher';
+import { getMethodNotAllowed, getInterceptorDenial, getDispatchError, isSocketMapping } from '@ndigo/dispatcher';
 import {
     writeProblem,
     parseMultipart,
@@ -13,6 +13,7 @@ import {
     parseCookies,
     resolveHTTPRequestLimits,
     RequestLimitError,
+    finalizeDispatchError,
     finalizeInterceptorDenial,
     type MultipartLimits,
     type NodeMultipartContext,
@@ -509,6 +510,16 @@ export class MockHTTP {
                     status: 404,
                     instance: prepared.route.path,
                 });
+            } else if (!noHandler && !response.completed) {
+                // Mirror NodeHTTPServerAdapter's getDispatchError handling: a
+                // render-phase failure (e.g. NoViewFoundError, NotAcceptableError)
+                // is recorded on the route, not thrown, and the live adapter
+                // still writes its problem document. Finalize the same response
+                // here instead of leaving an empty 200.
+                const dispatchError = getDispatchError(prepared.route);
+                if (dispatchError) {
+                    finalizeDispatchError(sink, dispatchError);
+                }
             }
         } catch (err: unknown) {
             if (!response.completed) {

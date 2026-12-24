@@ -131,6 +131,32 @@ describe('createWebApplication', () => {
         }
     });
 
+    test('the preset returns the dispatch promise, so navigate resolves after the handler rendered', async () => {
+        const app = await boot();
+        const { promise, resolve } = Promise.withResolvers<void>();
+        let rendered = false;
+        const dispatch = vi.spyOn(app.dispatcher, 'dispatch').mockImplementation(async () => {
+            await promise;
+            rendered = true;
+        });
+
+        try {
+            const navigating = app.router.navigate('/item/1');
+            // The dispatch is still pending: navigate must not have resolved.
+            await new Promise((r) => setTimeout(r, 10));
+            expect(rendered).toBe(false);
+
+            resolve();
+            await navigating;
+            expect(rendered).toBe(true);
+            expect(dispatch).toHaveBeenCalledTimes(1);
+        } finally {
+            dispatch.mockRestore();
+        }
+        // Let the hashchange echo of the navigation settle before teardown.
+        await new Promise((r) => setTimeout(r, 20));
+    });
+
     test('installs the given interceptors on the router', async () => {
         const interceptor: RouterInterceptor = { preHandle: () => true };
         const addInterceptor = vi.spyOn(HashRouter.prototype, 'addInterceptor');

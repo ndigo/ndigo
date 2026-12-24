@@ -146,11 +146,15 @@ scan.
 JSON columns use `jsonArrayContains` (a JSON scalar member with JSON type
 identity); every non-JSON column supports scalar operators:
 
-| Operator               | Operand                                  | Matching                                         |
-| :--------------------- | :--------------------------------------- | :----------------------------------------------- |
-| `eq` / `ne`            | one JSON scalar                          | equality; `null` means `IS NULL` / `IS NOT NULL` |
-| `isNull` / `isNotNull` | none                                     | SQL `NULL` presence                              |
-| `in` / `notIn`         | non-empty array of non-null JSON scalars | membership (NULL never matches, like SQL)        |
+| Operator               | Operand                                  | Matching                                                    |
+| :--------------------- | :--------------------------------------- | :---------------------------------------------------------- |
+| `eq` / `ne`            | one JSON scalar                          | equality; `null` means `IS NULL` / `IS NOT NULL`            |
+| `isNull` / `isNotNull` | none                                     | SQL `NULL` presence                                         |
+| `in` / `notIn`         | non-empty array of non-null JSON scalars | membership (NULL never matches, like SQL)                   |
+| `contains` / `like`    | string                                   | SQL `LIKE` text match, ASCII case-insensitive, never `NULL` |
+
+Entries combine with AND; `{ operator: 'or' | 'and', predicates: [...] }`
+groups nested predicates (`title contains q OR service contains q`):
 
 ```typescript
 import type { PageRequest } from '@ndigo/orm';
@@ -166,6 +170,27 @@ const request: PageRequest = {
     ],
 };
 ```
+
+```typescript
+const search: PageRequest = {
+    page: 1,
+    size: 20,
+    where: [
+        { property: 'archivedAt', operator: 'isNull' },
+        {
+            operator: 'or',
+            predicates: [
+                { property: 'title', operator: 'contains', value: 'outage' },
+                { property: 'owner', operator: 'like', value: 'Ada%' },
+            ],
+        },
+    ],
+};
+```
+
+`contains` escapes `%`/`_` in the operand and wraps it in `%`; `like` binds the
+pattern unchanged (`\` is the escape character). Both follow SQLite's default
+`LIKE`: case-insensitive for ASCII letters only.
 
 Targets must be declared columns (JSON operators need a `type: 'json'` column,
 scalar operators a non-JSON one) and operands must match the operator; invalid

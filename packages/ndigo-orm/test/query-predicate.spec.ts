@@ -10,7 +10,12 @@ import { InMemoryEntityManager } from '../src/entity-manager';
 // Spec-side type wrapper; runtime-identical to the production `entity` decorator.
 const entity = entityDecorator as unknown as (tableName?: string) => ClassDecorator;
 import { getEntityMetadata } from '../src/metadata';
-import { validateQueryPredicates, matchesQueryPredicates, type QueryPredicate } from '../src/query-predicate';
+import {
+    collectPredicateProperties,
+    matchesQueryPredicates,
+    validateQueryPredicates,
+    type QueryPredicate,
+} from '../src/query-predicate';
 import { InMemoryRepository } from '../src/repository';
 import type { JSONScalar } from '../src/json-scalar';
 
@@ -372,5 +377,206 @@ describe('InMemoryRepository scalar predicates', () => {
 
         // findByArchivedAt(null) → SQL IS NULL
         expect(repository.derive('findByArchivedAt', [null]).map((note) => note.status)).toEqual(['open']);
+    });
+});
+
+@entity('search_notes')
+class SearchNote {
+    @generatedColumn()
+    @primaryColumn()
+    id: number | undefined;
+
+    @column()
+    title: string;
+
+    @column()
+    owner: string;
+
+    @column({ name: 'archived_at', type: 'datetime', nullable: true })
+    archivedAt: Date | null;
+
+    constructor(title: string, owner: string, archivedAt: Date | null = null) {
+        this.title = title;
+        this.owner = owner;
+        this.archivedAt = archivedAt;
+    }
+}
+
+describe('InMemoryRepository text search and composite predicates', () => {
+    function createSearchRepository(): InMemoryRepository<SearchNote, number> {
+        return new InMemoryRepository(SearchNote, new InMemoryEntityManager(new InMemoryDataSource()));
+    }
+
+    function seedSearch(): InMemoryRepository<SearchNote, number> {
+        const repository = createSearchRepository();
+        repository.save(new SearchNote('Database OUTAGE in eu-west', 'Ada', null));
+        repository.save(new SearchNote('Billing incident', 'Outage Team', null));
+        repository.save(new SearchNote('Archived outage', 'Grace', new Date('2026-01-15T00:00:00.000Z')));
+        repository.save(new SearchNote('50% off campaign', 'Ada', null));
+        return repository;
+    }
+
+    it('contains matches a literal substring case-insensitively (ASCII) and ORs across columns', () => {
+        const repository = seedSearch();
+
+        const page = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [
+                { property: 'archivedAt', operator: 'isNull' },
+                {
+                    operator: 'or',
+                    predicates: [
+                        { property: 'title', operator: 'contains', value: 'outage' },
+                        { property: 'owner', operator: 'contains', value: 'outage' },
+                    ],
+                },
+            ],
+        });
+
+        // Archived row excluded by the top-level AND; both columns searched with OR.
+        expect(page.content.map((note) => note.title)).toEqual(['Database OUTAGE in eu-west', 'Billing incident']);
+        expect(page.totalElements).toBe(2);
+        expect(page.totalPages).toBe(1);
+    });
+
+    it('contains escapes LIKE wildcards in the operand', () => {
+        const repository = seedSearch();
+
+        const percent = repository.findPage({
+            page: 1,
+            size: 10,
+            where: [{ property: 'title', operator: 'contains', value: '50%' }],
+        });
+        expect(percent.content.map((note) => note.title)).toEqual(['50% off campaign']);
+
+        const underscore = repository.findPage({
+            page: 1,
+            size: 10,
+            where: [{ property: 'title', operator: 'contains', value: '50_off' }],
+        });
+        expect(underscore.content).toEqual([]);
+    });
+
+    it('like takes an SQL LIKE pattern with % and _ wildcards and backslash escaping', () => {
+        const repository = seedSearch();
+
+        const byPrefix = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'title', operator: 'like', value: 'Database%' }],
+        });
+        expect(byPrefix.content.map((note) => note.title)).toEqual(['Database OUTAGE in eu-west']);
+
+        const oneChar = repository.findPage({
+            page: 1,
+            size: 10,
+            sort: [{ property: 'id' }],
+            where: [{ property: 'title', operator: 'like', value: '50\\% off%' }],
+        });
+        expect(oneChar.content.map((note) => note.title)).toEqual(['50% off campaign']);
+    });
+
+    it('contains/like never match NULL columns and nested and/or composes', () => {
+        const repository = createSearchRepository();
+        repository.save(new SearchNote('x', 'y', null));
+        const [saved] = repository.findAll();
+        if (!saved) throw new Error('expected a saved row');
+        // Directly null out the title to model a NULL column in memory.
+        (saved as unknown as { title: string | null }).title = null;
+
+        const contained = repository.findPage({
+            page: 1,
+            size: 10,
+            where: [{ property: 'title', operator: 'contains', value: 'x' }],
+        });
+        expect(contained.content).toEqual([]);
+
+        const composite = repository.findPage({
+            page: 1,
+            size: 10,
+            where: [
+                {
+                    operator: 'or',
+                    predicates: [
+                        {
+                            operator: 'and',
+                            predicates: [
+                                { property: 'title', operator: 'contains', value: 'x' },
+                                { property: 'owner', operator: 'contains', value: 'y' },
+                            ],
+                        },
+                        { property: 'owner', operator: 'eq', value: 'y' },
+                    ],
+                },
+            ],
+        });
+        expect(composite.content).toHaveLength(1);
+    });
+
+    it('validation descends into composite predicates and requires non-empty ones', () => {
+        const columns = getEntityMetadata(SearchNote).columns;
+
+        expect(() =>
+            validateQueryPredicates(
+                [
+                    {
+                        operator: 'or',
+                        predicates: [
+                            { property: 'title', operator: 'contains', value: 'x' },
+                            { property: 'owner', operator: 'like', value: 'A%' },
+                        ],
+                    },
+                ],
+                columns
+            )
+        ).not.toThrow();
+
+        expect(() => validateQueryPredicates([{ operator: 'or', predicates: [] }], columns)).toThrow(
+            'operator "or" requires a non-empty predicates array'
+        );
+
+        expect(() =>
+            validateQueryPredicates(
+                [
+                    {
+                        operator: 'and',
+                        predicates: [
+                            { property: 'title', operator: 'contains', value: 42 } as unknown as QueryPredicate,
+                        ],
+                    },
+                ],
+                columns
+            )
+        ).toThrow('where[0].predicates[0] operator "contains" requires a string value');
+
+        expect(() =>
+            validateQueryPredicates(
+                [{ operator: 'or', predicates: [{ property: 'missing', operator: 'isNull' }] }],
+                columns
+            )
+        ).toThrow('unknown predicate property "missing"');
+    });
+
+    it('collects leaf properties through composites', () => {
+        expect(
+            collectPredicateProperties([
+                {
+                    operator: 'or',
+                    predicates: [
+                        { property: 'title', operator: 'contains', value: 'x' },
+                        {
+                            operator: 'and',
+                            predicates: [
+                                { property: 'owner', operator: 'like', value: 'A%' },
+                                { property: 'archivedAt', operator: 'isNull' },
+                            ],
+                        },
+                    ],
+                },
+            ])
+        ).toEqual(['title', 'owner', 'archivedAt']);
     });
 });

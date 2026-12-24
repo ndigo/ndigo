@@ -59,7 +59,14 @@ supports scalar operators:
 - `eq` / `ne` with one JSON scalar (`null` renders `IS NULL` / `IS NOT NULL`);
 - `isNull` / `isNotNull` with no operand;
 - `in` / `notIn` with a non-empty list of non-null JSON scalars (NULL rows never
-  match, like SQL).
+  match, like SQL);
+- `contains` / `like` with a string, rendered as `LIKE ? ESCAPE '\'`:
+  `contains` escapes `%`/`_` in the operand and wraps it in `%`, `like` binds
+  the pattern unchanged. Both follow SQLite's default `LIKE` (ASCII
+  case-insensitive) and never match NULL.
+
+Top-level entries combine with AND; `{ operator: 'or' | 'and', predicates:
+[...] }` groups nested predicates, rendered parenthesized in SQL.
 
 ```ts
 import type { Incident } from './incident';
@@ -83,6 +90,41 @@ Unknown fields, the wrong column family (scalar operator on a `json` column or
 `jsonArrayContains` on a scalar one), unsupported operators, and invalid
 operands fail before any SQL executes; malformed or non-array JSON cells are
 treated as non-matching instead of raising a SQLite JSON error.
+
+A free-text search across several columns is an `or` group:
+
+```ts
+const page = await repository.findPage({
+    page: 1,
+    size: 20,
+    sort: [{ property: 'id', direction: 'desc' }],
+    where: [
+        { property: 'archivedAt', operator: 'isNull' },
+        {
+            operator: 'or',
+            predicates: [
+                { property: 'title', operator: 'contains', value: term },
+                { property: 'owner', operator: 'contains', value: term },
+            ],
+        },
+    ],
+});
+// page.content: matching rows; page.totalElements: matching count from SQL
+```
+
+## Raw mapped SQL
+
+`DrizzleRepository.query(sql, params)` runs a parameterized statement and maps every row onto
+the entity through the same column codecs as other reads (dates to `Date`, `json` columns
+parsed):
+
+```ts
+const rows = await repository.query('SELECT * FROM "incidents" WHERE "owner" = ? ORDER BY "id" LIMIT ?', ['ada', 10]);
+```
+
+It is the escape hatch for queries the predicate model cannot express (joins, aggregates). It
+returns the mapped rows only — no totals or limit wrapping; use `findPage` for paged reads
+with `totalElements`/`totalPages`.
 
 ## Scalar filters and derived queries
 

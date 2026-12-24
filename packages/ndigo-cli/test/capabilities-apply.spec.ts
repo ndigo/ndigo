@@ -210,6 +210,10 @@ describe('plan and apply', () => {
         };
         expect(assemblies.configurations.auth).toBe('./auth-configuration.js');
         expect(assemblies.beforeStart.auth).toEqual({ module: './auth.js', export: 'installAuthInterceptors' });
+        // The Node-only scrypt encoder lives on the /scrypt subpath, not the browser-safe root barrel.
+        expect(readFileSync(join(dir, 'src', 'auth.ts'), 'utf8')).toContain(
+            "import { ScryptPasswordEncoder } from '@ndigo/auth-core/scrypt';"
+        );
     });
 
     it('applies persistence and mounts it through assemblies.json', async () => {

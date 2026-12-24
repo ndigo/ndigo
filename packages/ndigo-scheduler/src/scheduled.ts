@@ -6,7 +6,7 @@ import { Cron } from 'croner';
 import { assertDecoratorTarget, FrameworkError, methodAnnotation } from '@ndigo/core';
 import { getErrorMessage } from '@ndigo/util';
 import { isValidTimeZone } from './time-zones';
-import { NormalizedScheduledSpec, ScheduledSpec, parseDuration } from './spec';
+import { NormalizedScheduledSpec, ScheduledSpec, parseDuration, type LockNameResolver } from './spec';
 
 /**
  * Metadata key under which `@scheduled` writes its per-method spec
@@ -40,6 +40,24 @@ function parseDurationValue(value: unknown, label: string, options?: { positive?
 const lockNamePattern = /^[A-Za-z0-9._:-]+$/;
 
 /**
+ * Validates a distributed lock name (literal or resolver result).
+ *
+ * @param lock - The candidate name.
+ * @param where - Call-site label for the error message.
+ * @returns The validated name.
+ * @throws `TypeError` when the name is not a string of `[A-Za-z0-9._:-]` characters.
+ *
+ * @example
+ * assertLockName('maintenance:archive'); // 'maintenance:archive'
+ */
+export function assertLockName(lock: unknown, where = '@scheduled'): string {
+    if (typeof lock !== 'string' || !lockNamePattern.test(lock)) {
+        throw new TypeError(`${where}: invalid lock name ${JSON.stringify(lock)} — use [A-Za-z0-9._:-] characters`);
+    }
+    return lock;
+}
+
+/**
  * Normalizes and validates the lock options shared by both spec
  * forms: `lock`, `lockWait`, `lockWaitStep`, `lockTTL`.
  *
@@ -49,6 +67,7 @@ const lockNamePattern = /^[A-Za-z0-9._:-]+$/;
  */
 function resolveLockFields(spec: { lock?: unknown; lockWait?: unknown; lockWaitStep?: unknown; lockTTL?: unknown }): {
     lockKey?: string;
+    lockKeyResolver?: LockNameResolver;
     lockWaitMs?: number;
     lockWaitStepMs?: number;
     lockTTLMs?: number;
@@ -57,11 +76,17 @@ function resolveLockFields(spec: { lock?: unknown; lockWait?: unknown; lockWaitS
     if (lock === undefined) {
         return {};
     }
-    if (typeof lock !== 'string' || !lockNamePattern.test(lock)) {
-        throw new TypeError(`@scheduled: invalid lock name ${JSON.stringify(lock)} — use [A-Za-z0-9._:-] characters`);
+    if (typeof lock !== 'string' && typeof lock !== 'function') {
+        throw new TypeError(
+            `@scheduled: invalid lock name ${JSON.stringify(lock)} — use [A-Za-z0-9._:-] characters or a (context) => string resolver`
+        );
     }
+    // A literal is validated now; a resolver's result is validated when the
+    // registry resolves it against the application context.
+    const lockField =
+        typeof lock === 'function' ? { lockKeyResolver: lock as LockNameResolver } : { lockKey: assertLockName(lock) };
     return {
-        lockKey: lock,
+        ...lockField,
         ...(lockWait !== undefined ? { lockWaitMs: parseDurationValue(lockWait, 'lockWait') } : {}),
         ...(lockWaitStep !== undefined
             ? { lockWaitStepMs: parseDurationValue(lockWaitStep, 'lockWaitStep', { positive: true }) }

@@ -1,6 +1,21 @@
 /**
  * Schedule specification: duration and cron parsing.
  */
+import type { ApplicationContext } from '@ndigo/context';
+
+/**
+ * Resolves a distributed-lock name at registration time from the application
+ * context (e.g. reading `maintenance.lock` from the environment).
+ *
+ * @param context - The application context the registry scans.
+ * @returns The lock name (`[A-Za-z0-9._:-]` characters).
+ *
+ * @example
+ * ```ts
+ * const lock: LockNameResolver = (context) => String(context.environment.getProperty('maintenance.lock') ?? 'maintenance');
+ * ```
+ */
+export type LockNameResolver = (context: ApplicationContext) => string;
 
 /**
  * A duration: milliseconds, or a compact unit string (`'10s'`, `'5m'`,
@@ -83,9 +98,11 @@ export interface CronScheduleSpec {
      * Distributed lock key: the runner acquires the named lock
      * before each run and releases it after (finally-style), so only one
      * node executes this schedule at a time. Requires a `lockDriver` entry
-     * (in-process or `@ndigo/redis/locks`).
+     * (in-process or `@ndigo/redis/locks`). A function resolves the name at
+     * registration time from the application context (see
+     * {@link LockNameResolver}).
      */
-    lock?: string;
+    lock?: string | LockNameResolver;
     /**
      * How long the runner waits for a contended lock before skipping the
      * fire. Omitted (default): skip immediately on contention.
@@ -127,10 +144,11 @@ export interface IntervalScheduleSpec {
      */
     maxRunTime?: DurationValue;
     /**
-     * Distributed lock key — see the cron spec's `lock` for the
-     * contract; the two spec forms share the same lock option set.
+     * Distributed lock key (or a function resolving it at registration time)
+     * — see the cron spec's `lock` for the contract; the two spec forms share
+     * the same lock option set.
      */
-    lock?: string;
+    lock?: string | LockNameResolver;
     /** How long to wait for a contended lock before skipping (see cron spec). */
     lockWait?: DurationValue;
     /** Poll interval while waiting for a contended lock (default 100 ms). */
@@ -170,8 +188,14 @@ export interface NormalizedScheduledSpec {
     readonly timeZone?: string;
     /** Per-run execution budget in milliseconds; `undefined` = unbounded. */
     readonly maxRunTimeMs?: number;
-    /** Distributed lock key, when the spec declared `lock`. */
+    /** Distributed lock key, when the spec declared a literal `lock`. */
     readonly lockKey?: string;
+    /**
+     * Resolves the distributed lock key from the application context when the
+     * spec declared `lock` as a function; `ScheduleRegistry` resolves it at
+     * registration time and validates the result like a literal.
+     */
+    readonly lockKeyResolver?: LockNameResolver;
     /** Contended-lock wait budget in milliseconds (`0` = skip immediately). */
     readonly lockWaitMs?: number;
     /** Contended-lock poll interval in milliseconds. */

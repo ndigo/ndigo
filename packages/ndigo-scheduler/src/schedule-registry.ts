@@ -4,9 +4,10 @@
 import { FrameworkError } from '@ndigo/core';
 import type { AsyncDestroyable } from '@ndigo/factory';
 import type { ApplicationContext } from '@ndigo/context';
+import { getErrorMessage } from '@ndigo/util';
 import { TASK_SCHEDULER } from './context-tokens';
-import { scheduledSpec } from './scheduled';
-import { NormalizedScheduledSpec } from './spec';
+import { assertLockName, scheduledSpec } from './scheduled';
+import { NormalizedScheduledSpec, type LockNameResolver } from './spec';
 import { scheduleFromSpec } from './schedule';
 import { ScheduledTaskDefinition, TaskScheduler, likeTaskScheduler } from './task-scheduler';
 import { instrumentTask } from './telemetry';
@@ -242,7 +243,7 @@ export class ScheduleRegistry implements AsyncDestroyable {
             if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
                 continue;
             }
-            this.#scanValue(name, value, scheduler);
+            this.#scanValue(applicationContext, name, value, scheduler);
         }
     }
 
@@ -250,11 +251,12 @@ export class ScheduleRegistry implements AsyncDestroyable {
      * Reads one context value's schedule metadata and registers matched
      * methods, binding each run to its owner instance.
      *
+     * @param applicationContext - The context the schedules were scanned from (lock resolvers read it).
      * @param name - The context entry name (task names are `<name>.<method>`).
      * @param value - The entry value.
      * @param scheduler - The scheduler to register with.
      */
-    #scanValue(name: string, value: unknown, scheduler: TaskScheduler): void {
+    #scanValue(applicationContext: ApplicationContext, name: string, value: unknown, scheduler: TaskScheduler): void {
         if (typeof value === 'function') {
             const hasScheduledMethods = scheduledSpec.members(value).length > 0;
             if (hasScheduledMethods) {
@@ -279,11 +281,19 @@ export class ScheduleRegistry implements AsyncDestroyable {
                 );
             }
 
+            // A literal lock name is validated at decoration time; a resolver
+            // reads the context now and its result passes the same validator.
+            const lockKey =
+                raw.lockKey ??
+                (raw.lockKeyResolver === undefined
+                    ? undefined
+                    : this.#resolveLockKey(raw.lockKeyResolver, applicationContext, `${name}.${methodName}`));
+
             const definition: ScheduledTaskDefinition = {
                 name: `${name}.${methodName}`,
                 schedule: scheduleFromSpec(raw),
                 maxRunTimeMs: raw.maxRunTimeMs,
-                lockKey: raw.lockKey,
+                lockKey,
                 lockWaitMs: raw.lockWaitMs,
                 lockWaitStepMs: raw.lockWaitStepMs,
                 lockTTLMs: raw.lockTTLMs,
@@ -291,6 +301,36 @@ export class ScheduleRegistry implements AsyncDestroyable {
             };
             scheduler.register(instrumentTask(definition));
             this.#tasks.push(definition);
+        }
+    }
+
+    /**
+     * Resolves a `lock` resolver against the application context and validates
+     * the returned name with the same rule a literal follows.
+     *
+     * @param resolver - The resolver declared on `@scheduled`.
+     * @param applicationContext - The context being scanned.
+     * @param taskName - The task name (`<entry>.<method>`) for diagnostics.
+     * @returns The resolved lock name.
+     * @throws `FrameworkError` when the resolver throws or returns an invalid name.
+     */
+    #resolveLockKey(resolver: LockNameResolver, applicationContext: ApplicationContext, taskName: string): string {
+        let key: unknown;
+        try {
+            key = resolver(applicationContext);
+        } catch (error) {
+            throw new FrameworkError(
+                `ScheduleRegistry: task '${taskName}' lock resolver failed — ${getErrorMessage(error)}`,
+                { cause: error }
+            );
+        }
+        try {
+            return assertLockName(key, `ScheduleRegistry`);
+        } catch (error) {
+            throw new FrameworkError(
+                `ScheduleRegistry: task '${taskName}' lock resolver returned an invalid lock name ${JSON.stringify(key)} — use [A-Za-z0-9._:-] characters`,
+                { cause: error }
+            );
         }
     }
 }

@@ -65,12 +65,15 @@ await sessions.initialize(); // explicit: provisions ndigo_sessions + expiry ind
 
 const auth = new CredentialsAuthAdapter({
     userStore: undefined /* your user store */,
-    passwordEncoder: new ScryptPasswordEncoder({ ln: 14 }),
+    // Default cost is the OWASP floor (ln=17, ~128 MiB) — see
+    // [Authentication & Sessions §2](authentication-and-sessions.md).
+    passwordEncoder: new ScryptPasswordEncoder(),
     sessionStore: sessions, // the durable store; memory remains the default
 });
 ```
 
-Guarantees (verified in ):
+Guarantees (verified in
+[`libsql-session-store.spec.ts`](https://github.com/ndigo/ndigo/blob/main/packages/ndigo-orm-drizzle/test/libsql-session-store.spec.ts)):
 
 - **Explicit provisioning.** `initialize` idempotently creates only
   `ndigo_sessions` and its expiry index — never drops or migrates application

@@ -52,6 +52,15 @@ describe('MockWebClient', () => {
         expect(render.model).toEqual({ section: 'overview', title: 'Account Overview' });
     });
 
+    test('the dispatched route stringifies like the real router', async () => {
+        const render = await browser.dispatch('/account');
+        // The mock builds a real `PathRoute`: a `route.toString()` display
+        // lane shows the path, not `/[object Object]` (the hand-built route
+        // literal had no `toString()`).
+        expect(render.route.toString()).toBe('/account');
+        expect(render.route.raw).toBe('/account');
+    });
+
     test('GET /account/settings renders the settings model', async () => {
         const render = await browser.dispatch('/account/settings');
         expect(render.model).toEqual({ section: 'settings', title: 'Account Settings' });
@@ -96,7 +105,10 @@ class RedirectingConfiguration {
     viewTargeters(): ViewTargeter[] {
         return [
             {
-                resolveViewTarget: (context) => (context.route.path === '/account/settings' ? appOwnedTarget : null),
+                // `Route.path` is normalized without a leading slash on real routes —
+                // the mock now builds real `PathRoute`s, so the matcher pins the
+                // production shape.
+                resolveViewTarget: (context) => (context.route.path === 'account/settings' ? appOwnedTarget : null),
             },
         ];
     }

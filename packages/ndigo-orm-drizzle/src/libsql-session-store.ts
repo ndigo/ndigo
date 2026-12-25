@@ -25,6 +25,24 @@ const SCHEMA = [
 ];
 
 /**
+ * The DDL that provisions the shared `ndigo_sessions` table: the two
+ * statements {@link LibSQLSessionStore.initialize} runs, exported so an
+ * application migration can provision the same layout from the documented
+ * source instead of copying compiled constants.
+ *
+ * @example
+ * ```ts
+ * import { ndigoSessionsStatements } from '@ndigo/orm-drizzle';
+ *
+ * const statements = ndigoSessionsStatements();
+ * // e.g. in a Drizzle migration: `statements.forEach((sql) => client.run(sql))`
+ * ```
+ */
+export function ndigoSessionsStatements(): readonly string[] {
+    return [...SCHEMA];
+}
+
+/**
  * Options for `LibSQLSessionStore`: either a borrowed `client` (ownership
  * transfers only with `ownsClient`) or a `url`/`authToken` pair for a client the
  * store owns, plus the shared-table `maxSessions` cap.
@@ -53,6 +71,12 @@ export interface LibSQLSessionStoreInit {
      * over-admit by one.
      */
     maxSessions?: number;
+    /**
+     * Injectable clock (`() => epoch milliseconds`) for deterministic expiry
+     * tests. Defaults to `Date.now` — a test advances a fake clock instead of
+     * creating 1 ms sessions and sleeping.
+     */
+    clock?: () => number;
 }
 
 /**
@@ -66,8 +90,8 @@ export interface LibSQLSessionStoreInit {
  * session growth, including across independent clients. Applications sharing a
  * table should configure the same cap and synchronize their clocks.
  *
- * Stop/drain consumers before close/dispose; pending operations are not drained.
- * `close` is the container's supported shutdown bridge, not automatic migration.
+ * Stop/drain consumers before dispose/destroy; pending operations are not drained.
+ * `destroy` is the container's supported shutdown bridge, not automatic migration.
  *
  * @example
  * ```ts
@@ -104,6 +128,7 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
     readonly #client: Client;
     readonly #ownsClient: boolean;
     readonly #maxSessions: number;
+    readonly #now: () => number;
     #disposed = false;
 
     constructor(init: LibSQLSessionStoreInit = {}) {
@@ -113,6 +138,7 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
         }
         this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
+        this.#now = init.clock ?? Date.now;
     }
 
     /**
@@ -135,23 +161,25 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
     async create(record: SessionRecord, ttlMs: number): Promise<string> {
         this.#assertOpen();
         const values = encodeRecord(record);
-        const now = Date.now();
+        const now = this.#now();
         const expiresAt = now + ttlMs;
         if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0 || !Number.isSafeInteger(expiresAt)) {
             throw new RangeError('LibSQLSessionStore ttlMs must produce a positive safe integer expiry');
         }
         const id = randomToken(32);
-        const results = await this.#client.batch(
-            [
-                { sql: `DELETE FROM ${TABLE} WHERE expires_at <= ?`, args: [now] },
-                {
-                    sql: `INSERT INTO ${TABLE} (session_id, ${COLUMNS})
+        const results = await this.#guard(async () =>
+            this.#client.batch(
+                [
+                    { sql: `DELETE FROM ${TABLE} WHERE expires_at <= ?`, args: [now] },
+                    {
+                        sql: `INSERT INTO ${TABLE} (session_id, ${COLUMNS})
                       SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM ${TABLE}) < ?
                       RETURNING session_id`,
-                    args: [id, ...values, expiresAt, this.#maxSessions],
-                },
-            ],
-            'write'
+                        args: [id, ...values, expiresAt, this.#maxSessions],
+                    },
+                ],
+                'write'
+            )
         );
         if (results[1].rows.length !== 1) throw new IllegalStateError('LibSQL session store at capacity');
         return id;
@@ -165,14 +193,16 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
      */
     async get(sessionId: string): Promise<SessionRecord | null> {
         this.#assertOpen();
-        const result = await this.#client.execute({
-            sql: `SELECT ${COLUMNS} FROM ${TABLE} WHERE session_id = ?`,
-            args: [sessionId],
-        });
+        const result = await this.#guard(() =>
+            this.#client.execute({
+                sql: `SELECT ${COLUMNS} FROM ${TABLE} WHERE session_id = ?`,
+                args: [sessionId],
+            })
+        );
         const row = result.rows[0];
         if (row === undefined) return null;
         const entry = decodeRow(row);
-        const now = Date.now();
+        const now = this.#now();
         if (entry.expiresAt <= now) {
             await this.#client.execute({
                 sql: `DELETE FROM ${TABLE} WHERE session_id = ? AND expires_at <= ?`,
@@ -195,19 +225,23 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
         const values = encodeRecord(record);
         // Validate persisted identity before replacing it; corruption is an error,
         // never an authentication miss or an opportunity to repair a credential.
-        const result = await this.#client.execute({
-            sql: `SELECT ${COLUMNS} FROM ${TABLE} WHERE session_id = ?`,
-            args: [sessionId],
-        });
+        const result = await this.#guard(() =>
+            this.#client.execute({
+                sql: `SELECT ${COLUMNS} FROM ${TABLE} WHERE session_id = ?`,
+                args: [sessionId],
+            })
+        );
         const row = result.rows[0];
         if (row === undefined) throw new IllegalStateError('LibSQL session not found or expired');
         const { expiresAt } = decodeRow(row);
-        const now = Date.now();
+        const now = this.#now();
         if (expiresAt <= now) {
-            await this.#client.execute({
-                sql: `DELETE FROM ${TABLE} WHERE session_id = ? AND expires_at <= ?`,
-                args: [sessionId, now],
-            });
+            await this.#guard(() =>
+                this.#client.execute({
+                    sql: `DELETE FROM ${TABLE} WHERE session_id = ? AND expires_at <= ?`,
+                    args: [sessionId, now],
+                })
+            );
             throw new IllegalStateError('LibSQL session not found or expired');
         }
         const id = randomToken(32);
@@ -215,12 +249,14 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
         // Exactly one contender wins; a failed statement retains the old row.
         // Avoid interactive transactions: local LibSQL detaches their connection,
         // which would replace an injected :memory: database on its next operation.
-        const updated = await this.#client.execute({
-            sql: `UPDATE ${TABLE} SET session_id = ?, principal_id = ?, principal_name = ?,
+        const updated = await this.#guard(() =>
+            this.#client.execute({
+                sql: `UPDATE ${TABLE} SET session_id = ?, principal_id = ?, principal_name = ?,
                   roles = ?, token_version = ?, issued_at = ?
                   WHERE session_id = ? AND expires_at > ? RETURNING expires_at`,
-            args: [id, ...values, sessionId, Date.now()],
-        });
+                args: [id, ...values, sessionId, now],
+            })
+        );
         if (updated.rows.length !== 1) throw new IllegalStateError('LibSQL session not found or expired');
         const effectiveExpiry = updated.rows[0][0];
         if (typeof effectiveExpiry !== 'number' || !Number.isSafeInteger(effectiveExpiry)) {
@@ -237,22 +273,36 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
      */
     async delete(sessionId: string): Promise<void> {
         this.#assertOpen();
-        await this.#client.execute({ sql: `DELETE FROM ${TABLE} WHERE session_id = ?`, args: [sessionId] });
+        await this.#guard(() =>
+            this.#client.execute({ sql: `DELETE FROM ${TABLE} WHERE session_id = ?`, args: [sessionId] })
+        );
     }
 
     /**
-     * Deletes every live session belonging to a user.
+     * Deletes every live session belonging to a user, purging their expired
+     * rows too (uncounted, per the `SessionStore` contract — the same
+     * behavior as the `InMemorySessionStore` reference).
      *
      * @param userId - The account id.
      * @returns The number of live sessions removed.
      */
     async deleteForUser(userId: string): Promise<number> {
         this.#assertOpen();
-        const result = await this.#client.execute({
-            sql: `DELETE FROM ${TABLE} WHERE principal_id = ? AND expires_at > ?`,
-            args: [userId, Date.now()],
-        });
-        return result.rowsAffected;
+        const now = this.#now();
+        // One batch: expired-but-unswept rows go first (never counted as
+        // live), the second statement removes exactly the live ones — the
+        // expiry predicate in a single DELETE would leave expired rows
+        // behind and make the count depend on sweep timing.
+        const results = await this.#guard(() =>
+            this.#client.batch(
+                [
+                    { sql: `DELETE FROM ${TABLE} WHERE principal_id = ? AND expires_at <= ?`, args: [userId, now] },
+                    { sql: `DELETE FROM ${TABLE} WHERE principal_id = ?`, args: [userId] },
+                ],
+                'write'
+            )
+        );
+        return results[1].rowsAffected;
     }
 
     /** Idempotent: only owned clients close; all later store operations reject. */
@@ -269,6 +319,32 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
 
     #assertOpen(): void {
         if (this.#disposed) throw new IllegalStateError('LibSQL session store is disposed');
+    }
+
+    /**
+     * Runs one table operation, translating LibSQL's raw `no such table`
+     * failure into the provisioning step the caller forgot — before
+     * `initialize()` (or the application migration) ran, every operation
+     * otherwise surfaces as an opaque `SQLITE_ERROR`.
+     *
+     * @param action - The client operation to run.
+     * @returns Whatever `action` resolves to.
+     */
+    async #guard<T>(action: () => Promise<T>): Promise<T> {
+        try {
+            return await action();
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            if (message.includes(`no such table: ${TABLE}`)) {
+                throw new IllegalStateError(
+                    `LibSQL session store is not provisioned: the '${TABLE}' table is missing. ` +
+                        'Run `await store.initialize()` during application startup, or provision the same layout ' +
+                        'from an application migration via `ndigoSessionsStatements()`.',
+                    { cause: error }
+                );
+            }
+            throw error;
+        }
     }
 }
 

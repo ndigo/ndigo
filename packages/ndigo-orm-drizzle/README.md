@@ -315,8 +315,19 @@ sessions.dispose();
 
 Construction performs no SQL. `initialize()` explicitly and idempotently
 creates only `ndigo_sessions` and its expiry index; it never drops or migrates
-application tables. An application migration may provision that same layout
-instead. Isolate applications/environments by database: the fixed table is a
+application tables. The same layout can be provisioned from an application
+migration instead — `ndigoSessionsStatements()` exports the exact statements
+(`initialize` runs) so the DDL comes from the documented source, not copied
+compiled constants:
+
+```ts
+import { ndigoSessionsStatements } from '@ndigo/orm-drizzle';
+
+// e.g. inside a Drizzle migration, against the app's own client:
+for (const sql of ndigoSessionsStatements()) client.run(sql);
+```
+
+Isolate applications/environments by database: the fixed table is a
 database-wide namespace, not a tenant boundary.
 
 The store persists principal id/name/roles, token version, issue time and
@@ -333,10 +344,50 @@ same cap across instances and keep their clocks synchronized.
 Injected `client` values are borrowed unless `ownsClient: true` transfers
 ownership; internally-created clients are owned. Injected clients must use the
 default `intMode: 'number'` for strict integer decoding. `dispose()` and
-`close()` are idempotent, close only owned clients and reject subsequent store
-operations. `close()` is the supported application-context shutdown bridge;
-stop and drain session consumers first because disposal does not drain pending
-operations.
+`destroy()` are idempotent, close only owned clients and reject subsequent store
+operations. `destroy()` is the supported application-context shutdown bridge
+(`Destroyable`); stop and drain session consumers first because disposal does
+not drain pending operations.
+
+Four wiring rules the demos hit in practice:
+
+- **Share the app's data-source client for transactional parity.** Pass
+  `client: dataSource.client` — the borrowed `TransactionScopedClient`
+  routes statements into an open `@transactional` boundary exactly like the
+  outbox store does, so a session rotation inside a transactional method
+  joins it. A standalone `url` gives the store its own client and its own
+  transaction scope.
+- **`:memory:` is per client.** Every internally-created client gets its own
+  private database; two `LibSQLSessionStore` instances with
+  `url: ':memory:'` never see each other's sessions. Sharing the app client
+  (above) is the only way several stores end up in one `:memory:` database.
+- **Keep `ndigo_sessions` out of the entity snapshot.** The table is
+  framework-owned and provisioned by `initialize()`/the DDL statements — it
+  is not an application entity, so it must not appear in `db/schema.json`
+  (or the schema snapshot check drifts).
+- **Dispose the store before the shared client.** A borrowing store closes
+  nothing, but its operations must finish before the data-source client
+  closes: drain consumers → `sessions.dispose()` → the data source's own
+  teardown.
+- **Expiry tests need no sleeping.** Pass `clock: () => now` (default
+  `Date.now`) and advance a fake clock instead of creating 1 ms sessions
+  and sleeping:
+
+    ```ts
+    let now = Date.now();
+    const sessions = new LibSQLSessionStore({ url: 'file:./sessions.db', clock: () => now });
+    await sessions.initialize();
+    const id = await sessions.create(record, 30 * 60 * 1000);
+    now += 30 * 60 * 1000 + 1; // expire it
+    await sessions.get(id); // null — TTL enforced on read
+    ```
+
+    Before provisioning runs, the store's operations reject with a
+    provisioning hint instead of LibSQL's raw `no such table` error:
+    `LibSQL session store is not provisioned: the 'ndigo_sessions' table is
+  missing. Run await store.initialize() during application startup, or
+  provision the same layout from an application migration via
+  ndigoSessionsStatements()`.
 
 ### Durable jobs and the transactional outbox
 
@@ -361,8 +412,8 @@ const outbox = new LibSQLOutboxStore({ client: dataSource.client });
 
 `claim` is a single `UPDATE … WHERE id IN (SELECT …) RETURNING` statement, so
 two workers on one database never lease the same job; expired leases are
-reclaimed by the next `claim`. Borrowed clients stay open on `close()` unless
-`ownsClient` transfers ownership.
+reclaimed by the next `claim`. Borrowed clients stay open on `dispose()`
+unless `ownsClient` transfers ownership.
 
 ## API
 

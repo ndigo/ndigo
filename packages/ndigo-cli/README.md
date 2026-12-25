@@ -65,17 +65,17 @@ The adapter-path `db` commands read the app's registered
 (`list`, `push`, `pull`, `studio`, `seed`, `rollback`). The remaining
 commands front the app's declared `db:*` scripts.
 
-| Command                  | What it does                                             |
-| :----------------------- | :------------------------------------------------------- |
-| `ndigo db list`          | Prints the registered adapters and the default.          |
-| `ndigo db new [slug]`    | Scaffolds the next versioned migration file (CLI-owned). |
-| `ndigo db generate`      | Runs the app's `db:generate` (entities → migration).     |
-| `ndigo db migrate`       | Runs the app's `db:migrate` (the journaled runner).      |
-| `ndigo db status`        | Reports applied/pending migrations.                      |
-| `ndigo db push` / `pull` | Schema push/pull, when the adapter supports it.          |
-| `ndigo db studio`        | Launches the engine's browser, when supported.           |
-| `ndigo db seed`          | Runs the app's seed routine.                             |
-| `ndigo db rollback [n]`  | Rolls back the last (or N) applied migrations.           |
+| Command                     | What it does                                                                                                |
+| :-------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| `ndigo db list`             | Prints the registered adapters and the default.                                                             |
+| `ndigo db new [dir] [slug]` | Scaffolds the next versioned migration file (CLI-owned); `dir` defaults to `.` and a bare slug is accepted. |
+| `ndigo db generate`         | Runs the app's `db:generate` (entities → migration).                                                        |
+| `ndigo db migrate`          | Runs the app's `db:migrate` (the journaled runner).                                                         |
+| `ndigo db status`           | Reports applied/pending migrations.                                                                         |
+| `ndigo db push` / `pull`    | Schema push/pull, when the adapter supports it.                                                             |
+| `ndigo db studio`           | Launches the engine's browser, when supported.                                                              |
+| `ndigo db seed`             | Runs the app's seed routine.                                                                                |
+| `ndigo db rollback [n]`     | Rolls back the last (or N) applied migrations.                                                              |
 
 ### UI registry
 

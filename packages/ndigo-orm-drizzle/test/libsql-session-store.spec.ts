@@ -8,7 +8,7 @@ import { createClient, type Client } from '@libsql/client';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DefaultPrincipal, type SessionRecord } from '@ndigo/auth-core';
 import { ScryptPasswordEncoder } from '@ndigo/auth-core/scrypt';
-import { CredentialsAuthAdapter, InMemoryUserStore } from '@ndigo/auth-server';
+import { CredentialsAuthAdapter, InMemorySessionStore, InMemoryUserStore } from '@ndigo/auth-server';
 import { GenericApplicationContext } from '@ndigo/context';
 import { LibSQLSessionStore } from '../src/index';
 
@@ -79,13 +79,37 @@ describe('LibSQLSessionStore', () => {
         await client.execute("INSERT INTO app_notes VALUES ('keep')");
         const store = new LibSQLSessionStore({ client });
         stores.push(store);
-        await expect(store.get('missing')).rejects.toThrow(/no such table/i);
+        // The missing-table failure names the provisioning step, not a raw
+        // libSQL error.
+        await expect(store.get('missing')).rejects.toThrow(/not provisioned[\s\S]*ndigoSessionsStatements/s);
         await store.initialize();
         await store.initialize();
         expect((await client.execute('SELECT body FROM app_notes')).rows[0]?.[0]).toBe('keep');
         expect(await store.get('missing')).toBeNull();
         await expect(store.rotate('missing', record())).rejects.toThrow(/not found/i);
         await store.delete('missing');
+    });
+
+    test('an injectable clock makes expiry deterministic without sleeping', async () => {
+        let now = 1_000_000;
+        const client = createClient({ url: ':memory:' });
+        clients.push(client);
+        const store = new LibSQLSessionStore({ client, clock: () => now });
+        stores.push(store);
+        await store.initialize();
+
+        const id = await store.create(record(), 30 * 60 * 1000);
+        expect(await store.get(id)).not.toBeNull();
+
+        // Advance past the TTL — expired on read, no sleep, no short-TTL
+        // session needed.
+        now += 30 * 60 * 1000 + 1;
+        await expect(store.get(id)).resolves.toBeNull();
+
+        // deleteForUser purges the expired row without counting it.
+        await store.create(record(), 30 * 60 * 1000);
+        now += 30 * 60 * 1000 + 1;
+        await expect(store.deleteForUser('alice')).resolves.toBe(0);
     });
 
     test('independent clients see creates, atomic rotation and revocation', async () => {
@@ -123,6 +147,38 @@ describe('LibSQLSessionStore', () => {
         await expect(store.get(bobSession)).resolves.toEqual(bob);
         // Idempotent for an account with nothing left.
         await expect(store.deleteForUser('alice')).resolves.toBe(0);
+    });
+
+    test('deleteForUser purges expired rows without counting them as live', async () => {
+        const { store, client } = await openStore();
+        const alice = record();
+        // One live session and one already expired (the sweep on access
+        // never ran for it).
+        const live = await store.create(alice, 60_000);
+        await store.create(alice, 1);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        // Both rows go; only the live one is counted (the InMemory reference
+        // behaves the same).
+        await expect(store.deleteForUser('alice')).resolves.toBe(1);
+        const remaining = await client.execute(`SELECT COUNT(*) FROM ${'ndigo_sessions'} WHERE principal_id = 'alice'`);
+        expect(remaining.rows[0]?.[0]).toBe(0);
+        await expect(store.get(live)).resolves.toBeNull();
+    });
+
+    test('deleteForUser matches the InMemorySessionStore reference on expired entries', async () => {
+        const { store } = await openStore();
+        const memory = new InMemorySessionStore();
+        const alice = record();
+        await store.create(alice, 60_000);
+        await store.create(alice, 1);
+        await memory.create(alice, 60_000);
+        await memory.create(alice, 1);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        // Both stores purge the expired row and count only the live one.
+        const counts = await Promise.all([store.deleteForUser('alice'), memory.deleteForUser('alice')]);
+        expect(counts).toEqual([1, 1]);
     });
 
     test('session identity and role methods survive closing and reopening a real file', async () => {

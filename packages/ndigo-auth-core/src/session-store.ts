@@ -37,12 +37,13 @@ export interface SessionRecord {
  * Backing store contract for opaque server sessions.
  *
  * The `kind` identifier mirrors `QueueMessageStore` (socket package):
- * `'in-memory'` first, persistent backends (Redis/LibSQL) later — the
- * interface is the deliverable, in-memory is the reference implementation.
- * Implementations MUST enforce TTL expiry on read and MUST NOT resurrect
- * expired or deleted sessions. Implementations SHOULD bound concurrent
- * storage (an unbounded live-session map is a memory DoS) — the reference
- * implementation rejects creates at its capacity.
+ * `'in-memory'` is the reference implementation; the durable
+ * `LibSQLSessionStore` (`@ndigo/orm-drizzle`) is the shipped persistent
+ * backend. The interface is the deliverable; further backends (Redis)
+ * reuse it unchanged. Implementations MUST enforce TTL expiry on read and
+ * MUST NOT resurrect expired or deleted sessions. Implementations SHOULD
+ * bound concurrent storage (an unbounded live-session map is a memory DoS)
+ * — the reference implementation rejects creates at its capacity.
  *
  * @example
  * ```ts

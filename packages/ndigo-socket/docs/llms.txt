@@ -19,6 +19,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `SocketStatus` *(type)*
 - `SocketTransport` *(type)* — The structural WHATWG `WebSocket` subset the client depends on.
 - `ReconnectPolicy` *(type)* — Exponential backoff policy for unexpected-close reconnects.
+- `DEFAULT_RECONNECT` — The default reconnect policy: `baseMs` `1000`, `maxMs` `30_000`, jitter `0.2`. Exported so apps seed or compose their own policy from the same numbers the clie…
 - `ReconnectTrigger` *(type)* — Environment wiring for an immediate retry (e.g. the browser `online` event — `ndigo-platform-web` provides an implementation).
 - `WebSocketClientInit` *(type)* — Options for `WebSocketClient`.
 - `SocketClient` *(type)* — The client contract — what handlers, views, and services consume.

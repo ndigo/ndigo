@@ -46,19 +46,41 @@ export interface SocketTransport {
 /**
  * Exponential backoff policy for unexpected-close reconnects.
  *
+ * Every field is optional: the client sanitizes each field against the
+ * documented default ({@link DEFAULT_RECONNECT}), so a partial policy —
+ * runtime-constructed or hand-tuned — is valid.
+ *
  * @example
  * ```ts
- * const policy: ReconnectPolicy = { initialDelay: 1000, maxDelay: 30000 };
+ * const policy: ReconnectPolicy = { maxMs: 10_000 }; // baseMs/jitter default
  * ```
  */
 export interface ReconnectPolicy {
     /** First delay in ms (default `1000`). */
-    baseMs: number;
+    baseMs?: number;
     /** Delay ceiling in ms (default `30_000`). */
-    maxMs: number;
+    maxMs?: number;
     /** Random jitter fraction, `0`–`1` (default `0.2` = ±20%). */
-    jitter: number;
+    jitter?: number;
 }
+
+/**
+ * The default reconnect policy: `baseMs` `1000`, `maxMs` `30_000`, jitter
+ * `0.2`. Exported so apps seed or compose their own policy from the same
+ * numbers the client uses for omitted fields.
+ *
+ * @example
+ * ```ts
+ * import { DEFAULT_RECONNECT } from '@ndigo/socket';
+ *
+ * const policy: ReconnectPolicy = { ...DEFAULT_RECONNECT, maxMs: 10_000 };
+ * ```
+ */
+export const DEFAULT_RECONNECT: Required<ReconnectPolicy> = Object.freeze({
+    baseMs: 1_000,
+    maxMs: 30_000,
+    jitter: 0.2,
+});
 
 /**
  * Environment wiring for an immediate retry (e.g. the browser `online`

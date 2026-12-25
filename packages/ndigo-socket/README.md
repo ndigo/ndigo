@@ -39,7 +39,7 @@ import { WebSocketClient } from '@ndigo/socket';
 import { effect } from '@ndigo/signals';
 
 const chat = new WebSocketClient('ws://localhost:3000/ws/chat', {
-    reconnect: { baseMs: 1000, maxMs: 30_000, jitter: 0.2 }, // default policy
+    reconnect: { baseMs: 1000, maxMs: 30_000, jitter: 0.2 }, // default policy; every field is optional
     bufferWhileDisconnected: { maxMessages: 100 }, // opt-in queue
     maxInboundMessages: 1024, // opt-in inbound watermark
 });
@@ -59,7 +59,7 @@ chat.close(); // deliberate — never reconnects
 
 - `status` — `@ndigo/signals` signal: `connecting | open | reconnecting | closed`.
 - `messages` — async iterable; survives reconnects; completes only on a deliberate `close()`; bounded by `maxInboundMessages` when set (overflow drops the newest frame).
-- Reconnect — exponential backoff with jitter on unexpected close only (jitter never exceeds `maxMs`); attempt counter resets on each successful open.
+- Reconnect — exponential backoff with jitter on unexpected close only (jitter never exceeds `maxMs`); attempt counter resets on each successful open. `ReconnectPolicy` fields are all optional — omitted (or non-numeric) fields fall back to the documented defaults, and `DEFAULT_RECONNECT` is exported so apps seed their own policy from the same numbers.
 - Browser online/offline immediate retry: pair with `createOnlineReconnectTrigger()` from `@ndigo/platform-web`:
 
 ```ts

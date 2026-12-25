@@ -1,9 +1,9 @@
 /**
- * Default transport factory and reconnect policy for the WebSocket client.
+ * Transport-level shared bits for the WebSocket client (the byte-size
+ * encoder and the default transport factory). The default reconnect policy
+ * lives in `socket-client-types`.
  */
-import type { ReconnectPolicy, SocketTransport } from './socket-client-types.js';
-
-export const DEFAULT_RECONNECT: ReconnectPolicy = Object.freeze({ baseMs: 1_000, maxMs: 30_000, jitter: 0.2 });
+import type { SocketTransport } from './socket-client-types.js';
 
 /** Shared encoder for the outbound byte-size observer (module-level, reused). */
 export const TEXT_ENCODER = new TextEncoder();

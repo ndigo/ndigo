@@ -30,6 +30,13 @@ export interface ProblemDetails {
     instance?: string;
     /** Ndigo extension: structured per-field validation failures. */
     errors?: readonly ValidationIssue[];
+    /**
+     * Extension members: any other key the producer attaches (e.g.
+     * `incidentId`, `currentStatus`) ships in the document. RFC 9457
+     * reserves `type`/`title`/`status`/`detail`/`instance` — everything
+     * else is an extension member, and both render paths preserve it.
+     */
+    [extension: string]: unknown;
 }
 
 /**
@@ -73,6 +80,14 @@ export function writeProblem(
     if (details.detail) payload['detail'] = details.detail;
     if (details.instance) payload['instance'] = details.instance;
     if (details.errors && details.errors.length > 0) payload['errors'] = details.errors;
+    // Extension members ride along (RFC 9457: every member beyond the
+    // reserved five) — the response-entity lane preserves them too, so a
+    // domain problem renders the same body through both paths.
+    for (const [key, value] of Object.entries(details)) {
+        if (!(key in payload) && value !== undefined) {
+            payload[key] = value;
+        }
+    }
     res.writeHead(details.status, {
         [HTTPHeaders.CONTENT_TYPE.name]: String(MediaTypes.APPLICATION_PROBLEM_JSON),
         [HTTPHeaders.CACHE_CONTROL.name]: 'no-store',

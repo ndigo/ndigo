@@ -3,7 +3,7 @@
  */
 import { Route } from '@ndigo/router';
 import { MediaTypes } from '@ndigo/core';
-import type { ResponseHeaders } from '@ndigo/http';
+import { HTTPHeaders, type ResponseHeaders } from '@ndigo/http';
 import { type ProducerView, type RenderResult } from '@ndigo/view';
 import { ResponseEntity } from './response-entity';
 import { isProblemDetails, toProblemDetails, type ProblemDetails } from './problem-details';
@@ -56,7 +56,15 @@ export class ResponseEntityView implements ProducerView {
                 : toProblemDetails(entity.body, entity.status.code, entity.status.text, route.path);
             return {
                 status: entity.status.code,
-                headers: { 'Content-Type': 'application/problem+json', ...entity.headers },
+                headers: {
+                    'Content-Type': 'application/problem+json',
+                    // Error responses are not cacheable and negotiation may
+                    // select a different content type — the same headers
+                    // writeProblem sets, so both problem paths agree.
+                    [HTTPHeaders.CACHE_CONTROL.name]: 'no-store',
+                    [HTTPHeaders.VARY.name]: 'Accept',
+                    ...entity.headers,
+                },
                 body: JSON.stringify(details),
             };
         }

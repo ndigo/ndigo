@@ -369,6 +369,25 @@ Four wiring rules the demos hit in practice:
   nothing, but its operations must finish before the data-source client
   closes: drain consumers → `sessions.dispose()` → the data source's own
   teardown.
+- **Expiry tests need no sleeping.** Pass `clock: () => now` (default
+  `Date.now`) and advance a fake clock instead of creating 1 ms sessions
+  and sleeping:
+
+    ```ts
+    let now = Date.now();
+    const sessions = new LibSQLSessionStore({ url: 'file:./sessions.db', clock: () => now });
+    await sessions.initialize();
+    const id = await sessions.create(record, 30 * 60 * 1000);
+    now += 30 * 60 * 1000 + 1; // expire it
+    await sessions.get(id); // null — TTL enforced on read
+    ```
+
+    Before provisioning runs, the store's operations reject with a
+    provisioning hint instead of LibSQL's raw `no such table` error:
+    `LibSQL session store is not provisioned: the 'ndigo_sessions' table is
+  missing. Run await store.initialize() during application startup, or
+  provision the same layout from an application migration via
+  ndigoSessionsStatements()`.
 
 ### Durable jobs and the transactional outbox
 

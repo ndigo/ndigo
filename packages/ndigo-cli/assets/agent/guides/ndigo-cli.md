@@ -54,17 +54,17 @@ app's registered `NdigoDatabaseAdapter`s (see `@ndigo/orm`), where
 `--db <name>` picks among multiple registered ones (`list`, `push`, `pull`,
 `studio`, `seed`, `rollback`); `ndigo db list` prints them and the default.
 
-| Command                 | Runs the app's…                                          | Example                                                                                                           |
-| :---------------------- | :------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
-| `ndigo db list`         | (adapter registry readback)                              | `ndigo db list`                                                                                                   |
-| `ndigo db new [slug]`   | scaffolds the next versioned migration                   | `ndigo db new ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) add-title-column` |
-| `ndigo db generate`     | `scripts.db:generate`                                    | `ndigo db generate ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`             |
-| `ndigo db migrate`      | `scripts.db:migrate`                                     | `ndigo db migrate ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`              |
-| `ndigo db status`       | `scripts.db:status` (journal readback)                   | `ndigo db status ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`               |
-| `ndigo db push`/`pull`  | `scripts.db:push` / `scripts.db:pull` (adapter-optional) | `ndigo db push`                                                                                                   |
-| `ndigo db studio`       | `scripts.db:studio` (adapter-optional)                   | `ndigo db studio`                                                                                                 |
-| `ndigo db seed`         | `scripts.db:seed` (adapter-optional)                     | `ndigo db seed`                                                                                                   |
-| `ndigo db rollback [n]` | `scripts.db:rollback` (adapter-optional)                 | `ndigo db rollback 1`                                                                                             |
+| Command                     | Runs the app's…                                                                                                      | Example                                                                                                           |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
+| `ndigo db list`             | (adapter registry readback)                                                                                          | `ndigo db list`                                                                                                   |
+| `ndigo db new [dir] [slug]` | scaffolds the next versioned migration; `dir` defaults to `.` and a bare slug is accepted (`ndigo db new add-title`) | `ndigo db new ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) add-title-column` |
+| `ndigo db generate`         | `scripts.db:generate`                                                                                                | `ndigo db generate ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`             |
+| `ndigo db migrate`          | `scripts.db:migrate`                                                                                                 | `ndigo db migrate ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`              |
+| `ndigo db status`           | `scripts.db:status` (journal readback)                                                                               | `ndigo db status ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`               |
+| `ndigo db push`/`pull`      | `scripts.db:push` / `scripts.db:pull` (adapter-optional)                                                             | `ndigo db push`                                                                                                   |
+| `ndigo db studio`           | `scripts.db:studio` (adapter-optional)                                                                               | `ndigo db studio`                                                                                                 |
+| `ndigo db seed`             | `scripts.db:seed` (adapter-optional)                                                                                 | `ndigo db seed`                                                                                                   |
+| `ndigo db rollback [n]`     | `scripts.db:rollback` (adapter-optional)                                                                             | `ndigo db rollback 1`                                                                                             |
 
 ### UI registry
 

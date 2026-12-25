@@ -6,7 +6,11 @@ import type { Logger } from '@opentelemetry/api-logs';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { BasicTracerProvider, ConsoleSpanExporter, type SpanExporter } from '@opentelemetry/sdk-trace-base';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { configureBrowserTelemetry, configureBrowserTelemetryForTests } from '../src/browser-config';
+import {
+    configureBrowserTelemetry,
+    configureBrowserTelemetryForTests,
+    shutdownOnPageHide,
+} from '../src/browser-config';
 import { LoggerFactory } from '@ndigo/telemetry';
 
 // Capture the processor + exporter each span processor is built with so
@@ -157,6 +161,55 @@ describe('configureBrowserTelemetry', () => {
         window.dispatchEvent(new Event('pagehide'));
 
         expect(flushSpy).not.toHaveBeenCalled();
+    });
+
+    describe('shutdownOnPageHide', () => {
+        it('shuts the handle down on a real unload and keeps it alive for bfcache entries', () => {
+            const handle = configureBrowserTelemetry({ serviceName: 'test' });
+            const shutdownSpy = vi.spyOn(handle, 'shutdown');
+            const detach = shutdownOnPageHide(handle);
+
+            // Persisted pagehide: the page enters the back/forward cache and
+            // returns alive — the providers must stay up.
+            window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+            expect(shutdownSpy).not.toHaveBeenCalled();
+
+            // A real unload (tab close, navigation away): shut down.
+            window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
+            expect(shutdownSpy).toHaveBeenCalledTimes(1);
+
+            detach();
+        });
+
+        it('a rejecting shutdown never surfaces an unhandled rejection', async () => {
+            const handle = configureBrowserTelemetry({ serviceName: 'test' });
+            vi.spyOn(handle, 'shutdown').mockRejectedValue(new Error('already down'));
+            const unhandled: unknown[] = [];
+            const onUnhandled = (reason: unknown): void => {
+                unhandled.push(reason);
+            };
+            process.on('unhandledRejection', onUnhandled);
+
+            const detach = shutdownOnPageHide(handle);
+            try {
+                window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
+                await Promise.resolve();
+                expect(unhandled).toHaveLength(0);
+            } finally {
+                detach();
+                process.off('unhandledRejection', onUnhandled);
+            }
+        });
+
+        it('the detach function removes the listener', () => {
+            const handle = configureBrowserTelemetry({ serviceName: 'test' });
+            const shutdownSpy = vi.spyOn(handle, 'shutdown');
+            const detach = shutdownOnPageHide(handle);
+            detach();
+
+            window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
+            expect(shutdownSpy).not.toHaveBeenCalled();
+        });
     });
 
     describe('SPAN exporter gating (DSG-1)', () => {

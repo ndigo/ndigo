@@ -323,10 +323,6 @@ function registerUnloadFlush(forceFlush: () => Promise<void>): () => void {
  * ```
  */
 export function shutdownOnPageHide(handle: BrowserTelemetryHandle): () => void {
-    if (typeof window === 'undefined') {
-        // SSR / tests without jsdom: no unload lifecycle to attach to.
-        return () => undefined;
-    }
     const onPageHide = (event: PageTransitionEvent): void => {
         if (!event.persisted) {
             // A rejecting shutdown (already shut down) must not surface an
@@ -334,9 +330,13 @@ export function shutdownOnPageHide(handle: BrowserTelemetryHandle): () => void {
             void handle.shutdown().catch(() => undefined);
         }
     };
-    window.addEventListener('pagehide', onPageHide);
+    if (typeof window !== 'undefined') {
+        window.addEventListener('pagehide', onPageHide);
+    }
     return () => {
-        window.removeEventListener('pagehide', onPageHide);
+        if (typeof window !== 'undefined') {
+            window.removeEventListener('pagehide', onPageHide);
+        }
     };
 }
 

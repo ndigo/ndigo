@@ -11,6 +11,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 - `configureBrowserTelemetry` — Configures the global OpenTelemetry providers for a browser process.
 - `configureBrowserTelemetryForTests` — Configures the global OpenTelemetry providers for a browser process with in-memory captures — the browser twin of the Node package's `configureTelemetryForTest…
+- `shutdownOnPageHide` — Shuts the telemetry handle down when the page unloads for real — bfcache-safe.
 - `BrowserTelemetryConfig` *(type)* — Browser telemetry configuration: the service name reported on every signal, an optional OTLP/HTTP `traceUrl`, and `useConsoleExporters` to silence the console…
 - `BrowserTelemetryHandle` *(type)* — Handle returned by configureBrowserTelemetry — explicit lifecycle for hosts that own the page (SPAs, tests).
 - `BrowserTelemetryTestExports` *(type)* — The in-memory captures of the browser test seam, returned by configureBrowserTelemetryForTests.

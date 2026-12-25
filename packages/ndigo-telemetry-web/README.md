@@ -45,6 +45,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 [`src/index.ts`](src/index.ts);
 
 - **Bootstrap** — `configureBrowserTelemetry()`
+- **Lifecycle** — `shutdownOnPageHide(handle)` (bfcache-safe shutdown on a real unload; the framework's own unload listeners are flush-only)
 - **Test seam** — `configureBrowserTelemetryForTests()` (in-memory spans/metrics/logs, the browser twin of `@ndigo/telemetry-node`'s seam)
 - **Instrumentations** — `RouterInstrumentation`, `DispatcherInstrumentation`, `WebSocketClientInstrumentation`, `AuthClientInstrumentation`
 

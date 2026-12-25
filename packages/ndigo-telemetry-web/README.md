@@ -27,6 +27,12 @@ configureBrowserTelemetry({
 new RouterInstrumentation();
 ```
 
+Deployment note: `traceUrl` is a literal — a deployed bundle receives it
+through a meta tag, the `bootstrap` property source, or a build define, and
+the OTLP import makes the bundle cost (~2.3 MB) fixed by the import itself.
+See [Telemetry](../../docs/guides/telemetry.md) §5 for the patterns and the
+size posture.
+
 ## Usage
 
 ### Instrumentations

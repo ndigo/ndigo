@@ -8,7 +8,7 @@ import { createClient, type Client } from '@libsql/client';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DefaultPrincipal, type SessionRecord } from '@ndigo/auth-core';
 import { ScryptPasswordEncoder } from '@ndigo/auth-core/scrypt';
-import { CredentialsAuthAdapter, InMemoryUserStore } from '@ndigo/auth-server';
+import { CredentialsAuthAdapter, InMemorySessionStore, InMemoryUserStore } from '@ndigo/auth-server';
 import { GenericApplicationContext } from '@ndigo/context';
 import { LibSQLSessionStore } from '../src/index';
 
@@ -123,6 +123,38 @@ describe('LibSQLSessionStore', () => {
         await expect(store.get(bobSession)).resolves.toEqual(bob);
         // Idempotent for an account with nothing left.
         await expect(store.deleteForUser('alice')).resolves.toBe(0);
+    });
+
+    test('deleteForUser purges expired rows without counting them as live', async () => {
+        const { store, client } = await openStore();
+        const alice = record();
+        // One live session and one already expired (the sweep on access
+        // never ran for it).
+        const live = await store.create(alice, 60_000);
+        await store.create(alice, 1);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        // Both rows go; only the live one is counted (the InMemory reference
+        // behaves the same).
+        await expect(store.deleteForUser('alice')).resolves.toBe(1);
+        const remaining = await client.execute(`SELECT COUNT(*) FROM ${'ndigo_sessions'} WHERE principal_id = 'alice'`);
+        expect(remaining.rows[0]?.[0]).toBe(0);
+        await expect(store.get(live)).resolves.toBeNull();
+    });
+
+    test('deleteForUser matches the InMemorySessionStore reference on expired entries', async () => {
+        const { store } = await openStore();
+        const memory = new InMemorySessionStore();
+        const alice = record();
+        await store.create(alice, 60_000);
+        await store.create(alice, 1);
+        await memory.create(alice, 60_000);
+        await memory.create(alice, 1);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        // Both stores purge the expired row and count only the live one.
+        const counts = await Promise.all([store.deleteForUser('alice'), memory.deleteForUser('alice')]);
+        expect(counts).toEqual([1, 1]);
     });
 
     test('session identity and role methods survive closing and reopening a real file', async () => {

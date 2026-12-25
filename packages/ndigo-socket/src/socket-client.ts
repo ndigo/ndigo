@@ -10,12 +10,13 @@
 import { signal, type Signal } from '@ndigo/signals';
 import { AsyncReader } from './async-reader.js';
 import { DEFAULT_RECONNECT } from './socket-client-types.js';
-import { defaultTransportFactory } from './_socket-client-transport.js';
+import { createWebSocketTransport } from './socket-transport.js';
 import { SocketOutboundQueue } from './_socket-client-outbound.js';
 import type {
     ReconnectPolicy,
     ReconnectTrigger,
     SocketClient,
+    SocketCloseInfo,
     SocketStatus,
     SocketTransport,
     WebSocketClientInit,
@@ -61,6 +62,8 @@ export class WebSocketClient implements SocketClient {
     readonly #reconnect: ReconnectPolicy | null;
     readonly #trigger: ReconnectTrigger | null;
     readonly #onStatusChange: ((status: SocketStatus) => void) | null;
+    readonly #onClose: ((close: SocketCloseInfo) => void) | null;
+    readonly #shouldReconnect: ((close: SocketCloseInfo) => boolean) | null;
     readonly #transportFactory: (url: string) => SocketTransport;
     readonly #inbound: AsyncReader<unknown>;
     #transport: SocketTransport | null = null;
@@ -83,7 +86,9 @@ export class WebSocketClient implements SocketClient {
         this.#reconnect = configured === undefined ? DEFAULT_RECONNECT : configured;
         this.#trigger = init.reconnectTrigger ?? null;
         this.#onStatusChange = init.onStatusChange ?? null;
-        this.#transportFactory = init.transportFactory ?? defaultTransportFactory;
+        this.#onClose = init.onClose ?? null;
+        this.#shouldReconnect = init.shouldReconnect ?? null;
+        this.#transportFactory = init.transportFactory ?? createWebSocketTransport;
         this.#outbound = new SocketOutboundQueue(
             init.bufferWhileDisconnected?.maxMessages ?? null,
             init.onSend ?? null
@@ -163,6 +168,13 @@ export class WebSocketClient implements SocketClient {
      * Deliberate close — latches, cancels any pending retry, and completes
      * the message stream.
      *
+     * Safe after a peer-initiated close: the close event already moved the
+     * client to `closed` (or started its final reconnect), and the latched
+     * path above is a no-op on a second call; `transport.close()` on an
+     * already-closed WHATWG `WebSocket` is itself a no-op, so this never
+     * throws. A close the app initiated is terminal by construction — it
+     * never schedules a reconnect, whatever `shouldReconnect` returns.
+     *
      * @param code - Close status code (default `1000` normal).
      * @param reason - Human-readable close reason.
      */
@@ -204,16 +216,27 @@ export class WebSocketClient implements SocketClient {
             }
         };
         transport.onerror = () => undefined;
-        transport.onclose = () => {
+        transport.onclose = (event) => {
+            const close: SocketCloseInfo = { code: event.code, reason: event.reason, wasClean: event.wasClean };
+            // The close observer is the app's only code/reason seam — a throw
+            // here must not wedge the state machine (same isolation as
+            // `onStatusChange`).
+            try {
+                this.#onClose?.(close);
+            } catch {
+                // observer faults stay isolated
+            }
             if (this.#intentional) {
                 this.#transition('closed');
                 this.#inbound.complete();
                 return;
             }
-            if (this.#reconnect === null) {
+            if (this.#reconnect === null || this.#shouldReconnect?.(close) === false) {
                 // No retry will be scheduled — go straight to terminal
                 // 'closed' instead of publishing a transient 'reconnecting'
-                // (which would inflate reconnect metrics).
+                // (which would inflate reconnect metrics). A `shouldReconnect`
+                // refusal (e.g. a `1008` policy violation) is terminal by
+                // the app's own decision, exactly like a disabled policy.
                 this.#transition('closed');
                 this.#inbound.complete();
                 return;

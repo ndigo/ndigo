@@ -297,7 +297,30 @@ that **survives reconnects** and completes only on a deliberate `close`
 unexpected drops back off exponentially (base 1s, cap 30s, ±20% jitter
 clamped to the cap, attempt counter reset on each successful open);
 messages sent while disconnected are queued (opt-in, overflow drops
-oldest) or dropped.
+oldest) or dropped. `close()` is safe after a peer-initiated close: the
+latched close is a no-op, never a resurrect.
+
+**Close facts and the terminal refusal.** `onClose` observes every transport
+close — peer-initiated or deliberate — with the WHATWG code and reason
+(`1008` policy violation, `1006` abnormal drop, …). `shouldReconnect`
+decides: return `false` on a terminal refusal and the client stops
+reconnecting, going straight to `closed` with the message stream completed
+(the live incident page's Offline-forever case):
+
+```ts
+const chat = new WebSocketClient(url, {
+    shouldReconnect: (close) => close.code !== 1008, // server refused the policy — never retry
+    onClose: (close) => telemetry.record('socket.close', close),
+});
+```
+
+A throwing `onClose` cannot wedge the state machine, like `onStatusChange`.
+
+**Test and non-standard transports.** `transportFactory` is a public seam:
+tests inject WHATWG-shaped doubles, and `createWebSocketTransport(url)`
+(`@ndigo/socket`) is the documented default — the WHATWG `WebSocket` global
+wrapped as the `SocketTransport` subset (the cast the DOM's narrower
+event-handler types force lives there, not in app code).
 
 `createOnlineReconnectTrigger` (`ndigo-platform-web`, browser-only) wires
 window `online`/`offline` events into the client's immediate-retry path —

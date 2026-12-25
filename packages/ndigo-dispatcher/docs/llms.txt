@@ -65,6 +65,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AbstractHandlerMethodAdapter` — Base adapter for handlers backed by a method-level RouteHandlerMethod.
 - `ControllerHandlerAdapter` — This implementation expects the handler to be a `HandlerMethod`.
 - `MetadataHandlerAdapter` — Implementation of AbstractHandlerMethodAdapter that supports `HandlerMethods` decorated with `route:mapping` metadata. This is usually applied using `@RouteMap…
+- `ErrorResolution` *(type)* — What one resolver hands back: a result now, or a promise of one — mapped `@errorMapping` handlers may be async, and the dispatcher awaits every resolution befo…
 - `RouteErrorResolver` *(type)* — Resolves exceptions into a route-specific response.
 - `AbstractRouteErrorResolver` — Base class for error resolvers that convert thrown errors into model-and-view responses.
 - `AbstractHandlerMethodErrorResolver` — Base class for error resolvers that inspect handler-method `error:mapping` metadata.

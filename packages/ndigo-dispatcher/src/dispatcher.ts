@@ -430,12 +430,21 @@ export class AbstractDispatcher
      * observe the handler failure rather than a synthetic TypeError.
      * @throws The original handler error when no resolver handles it.
      */
-    protected _processHandlerError(route: Route, handler: object | null, error: Error): ModelAndView | null {
+    protected async _processHandlerError(
+        route: Route,
+        handler: object | null,
+        error: Error
+    ): Promise<ModelAndView | null> {
         // Handle the case where handler might be null
         const safeHandler = handler || {};
 
         for (const resolver of this.errorResolvers) {
-            const mav = resolver.resolveError(route, safeHandler, error);
+            // Awaiting every resolution keeps the chain async-capable: a
+            // mapped `@errorMapping` handler may be async (its promise is
+            // awaited inside the resolver), while sync resolvers are
+            // unaffected — awaiting a plain value is a no-op.
+            // oxlint-disable-next-line no-await-in-loop -- resolvers form an ordered chain where the first claim wins; a later resolver must not run early or in parallel.
+            const mav = await resolver.resolveError(route, safeHandler, error);
             if (mav) {
                 if (!mav.view && !mav.viewName) {
                     mav.viewName = this.defaultViewName;
@@ -510,7 +519,7 @@ export class AbstractDispatcher
         if (dispatchError) {
             const handler = mappedHandler instanceof RouteHandlerExecutionChain ? mappedHandler.handler : null;
             try {
-                mv = this._processHandlerError(route, handler as object | null, dispatchError);
+                mv = await this._processHandlerError(route, handler as object | null, dispatchError);
             } catch (err) {
                 dispatchError = err as Error;
             }

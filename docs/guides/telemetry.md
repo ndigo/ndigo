@@ -305,6 +305,46 @@ auth.disable();
 router.disable();
 ```
 
+### Delivering `traceUrl` from deployment
+
+`traceUrl` is a literal in code, and `BrowserEnvironment` reads Vite's
+`import.meta.env` only when Vite is present — a deployed app needs another
+way to hand the OTLP endpoint to the bundle. Three patterns, none of which
+touch the telemetry call when the endpoint moves:
+
+- **Meta tag** (lightest): the server template renders the endpoint; the
+  app reads it at boot.
+
+    ```html
+    <meta name="ndigo-trace-url" content="https://collector.example.com/v1/traces" />
+    ```
+
+    ```ts
+    const traceUrl = document.querySelector<HTMLMetaElement>('meta[name="ndigo-trace-url"]')?.content ?? undefined;
+    const telemetry = configureBrowserTelemetry({ serviceName: 'conduit-web', traceUrl });
+    ```
+
+- **Bootstrap JSON** (framework-supported): the server template injects a
+  settings object the app registers as a property source —
+  `environment.getPropertySources().addLast('bootstrap', injected)`, then
+  `environment.getProperty('traceUrl')`. The same source carries the rest of
+  the deployment settings; anything registered there is client-visible by
+  definition (no secrets).
+- **Build define**: bake the endpoint at build time (`esbuild
+  --define:__TRACE_URL__='"https://…"'`) and read the constant. Moves with
+  the build, not the deployment.
+
+### The bundle cost
+
+Importing `configureBrowserTelemetry` adds the OpenTelemetry browser SDK plus
+the OTLP/HTTP trace exporter — roughly **2.3 MB** on a raw app bundle. The
+cost is fixed by the static import, not by the runtime posture: the
+console-only dev configuration (no `traceUrl`) bundles the same bytes, and
+`useConsoleExporters: false` saves nothing. Until an exporter-import split
+ships, size-sensitive bundles keep telemetry behind a dynamic
+`import('./telemetry')()` so the entry chunk stays small — the module runs
+at boot, off the critical bundle.
+
 ## 6. Graceful shutdown (node)
 
 `configureTelemetry` returns the started OTel `NodeSDK`. Its trace/log

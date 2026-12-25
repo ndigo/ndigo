@@ -80,6 +80,8 @@ function createHarness(
             | 'reconnectTrigger'
             | 'onStatusChange'
             | 'onSend'
+            | 'onClose'
+            | 'shouldReconnect'
             | 'maxInboundMessages'
         >
     > = {}
@@ -642,5 +644,83 @@ describe('WebSocketClient outbound-size observer (TEL-08)', () => {
     test('DEFAULT_RECONNECT is the documented policy the omitted fields fall back to', () => {
         expect(DEFAULT_RECONNECT).toEqual({ baseMs: 1_000, maxMs: 30_000, jitter: 0.2 });
         expect(Object.isFrozen(DEFAULT_RECONNECT)).toBe(true);
+    });
+
+    test('onClose observes the close code and reason, unexpected and deliberate alike', async () => {
+        const closes: Array<{ code: number; reason: string; wasClean: boolean }> = [];
+        const { client, created } = createHarness({ onClose: (close) => closes.push(close) });
+        created[0].fireOpen();
+        created[0].fireClose(1008, 'policy refusal', true);
+
+        expect(closes[0]).toEqual({ code: 1008, reason: 'policy refusal', wasClean: true });
+        // The client still reconnects — onClose observes, it does not decide.
+        vi.advanceTimersByTime(60_000);
+        created[1].fireOpen();
+        client.close(1000, 'done');
+        expect(closes[1]).toEqual({ code: 1000, reason: 'done', wasClean: true });
+    });
+
+    test('a shouldReconnect refusal stops reconnecting and completes the stream', async () => {
+        const { client, created } = createHarness({
+            shouldReconnect: (close) => close.code !== 1008,
+        });
+        created[0].fireOpen();
+
+        let drained = false;
+        const collecting = (async () => {
+            for await (const _message of client.messages) {
+                // no messages before the terminal close
+            }
+            drained = true;
+        })();
+
+        created[0].fireClose(1008, 'policy violation', true);
+        await collecting;
+
+        // Terminal: no retry dial, closed status, completed stream — the
+        // terminal-refusal pattern the live incident page needs.
+        expect(drained).toBe(true);
+        expect(client.status.value).toBe('closed');
+        vi.advanceTimersByTime(60_000);
+        expect(created.length).toBe(1);
+        client.close(1000, 'done');
+    });
+
+    test('a shouldReconnect approval reconnects like the default', () => {
+        const { client, created } = createHarness({ shouldReconnect: () => true });
+        created[0].fireOpen();
+        created[0].fireClose(1006, 'abnormal');
+
+        expect(client.status.value).toBe('reconnecting');
+        vi.advanceTimersByTime(60_000);
+        expect(created.length).toBe(2);
+        client.close(1000, 'done');
+    });
+
+    test('a throwing onClose observer cannot wedge the state machine', () => {
+        const { client, created } = createHarness({
+            onClose: () => {
+                throw new Error('observer fault');
+            },
+        });
+        created[0].fireOpen();
+        created[0].fireClose(1006, 'abnormal');
+
+        expect(client.status.value).toBe('reconnecting');
+        vi.advanceTimersByTime(60_000);
+        expect(created.length).toBe(2);
+        client.close(1000, 'done');
+    });
+
+    test('close() after a peer-initiated close is safe and stays terminal', () => {
+        const { client, created } = createHarness({ reconnect: null });
+        created[0].fireOpen();
+        // Peer hangs up first: no policy → terminal closed already.
+        created[0].fireClose(1006, 'abnormal');
+        expect(client.status.value).toBe('closed');
+
+        // The app's own close() on top of that must not throw or resurrect.
+        expect(() => client.close(1000, 'already gone')).not.toThrow();
+        expect(client.status.value).toBe('closed');
     });
 });

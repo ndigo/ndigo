@@ -71,6 +71,8 @@ const chat = new WebSocketClient(url, { reconnectTrigger: trigger });
 ```
 
 - Status observability — the telemetry seam: pass `onStatusChange: countSocketClientStatus()` (from `@ndigo/telemetry-web`) to count `connecting/open/reconnecting/closed` transitions, or any observer of your own (a throwing observer cannot wedge the client).
+- Close facts — `onClose(close)` observes every transport close (peer or deliberate) with the WHATWG code/reason; `shouldReconnect(close)` decides per close — return `false` on a terminal refusal (`1008`) to stop reconnecting and complete the stream. `close()` is safe after a peer-initiated close.
+- Transports — `transportFactory` is a public seam for tests and non-standard runtimes; `createWebSocketTransport(url)` is the documented WHATWG default.
 
 ### STOMP
 

@@ -17,6 +17,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `likeSocketSessionRegistryAware` — Tests whether a value looks like socket-session-registry-aware state.
 - `SOCKET_SESSION_REGISTRY` — Token for the application's shared SocketSessionRegistry entry. `NodeAutoConfiguration` registers the platform implementation under the matching `'socketSessio…
 - `SocketStatus` *(type)*
+- `SocketCloseInfo` *(type)* — The transport close event, reduced to the facts an app decides on: the WHATWG close code, reason, and whether the handshake completed cleanly.
 - `SocketTransport` *(type)* — The structural WHATWG `WebSocket` subset the client depends on.
 - `ReconnectPolicy` *(type)* — Exponential backoff policy for unexpected-close reconnects.
 - `DEFAULT_RECONNECT` — The default reconnect policy: `baseMs` `1000`, `maxMs` `30_000`, jitter `0.2`. Exported so apps seed or compose their own policy from the same numbers the clie…
@@ -24,6 +25,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `WebSocketClientInit` *(type)* — Options for `WebSocketClient`.
 - `SocketClient` *(type)* — The client contract — what handlers, views, and services consume.
 - `WebSocketClient` — WHATWG-`WebSocket`-based client with reconnect.
+- `createWebSocketTransport` — Creates the default transport: the WHATWG `WebSocket` global (browser and Node ≥24 both implement it).
 - `STOMPBody` *(type)* — STOMP frame contracts.
 - `STOMPFrame` *(type)* — A parsed STOMP frame. `command: ''` marks a heart-beat ping. *
 - `STOMPWireInput` *(type)* — Byte-like inputs the codec accepts (binary WS frames, node Buffers).

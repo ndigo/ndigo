@@ -6,6 +6,24 @@ import type { Signal } from '@ndigo/signals';
 export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
 /**
+ * The transport close event, reduced to the facts an app decides on: the
+ * WHATWG close code, reason, and whether the handshake completed cleanly.
+ *
+ * @example
+ * ```ts
+ * const value = {} as SocketCloseInfo;
+ * ```
+ */
+export interface SocketCloseInfo {
+    /** Close status code (e.g. `1008` policy violation, `1006` abnormal drop). */
+    readonly code: number;
+    /** Human-readable close reason, when the peer sent one. */
+    readonly reason: string;
+    /** Whether the close handshake completed cleanly. */
+    readonly wasClean: boolean;
+}
+
+/**
  * The structural WHATWG `WebSocket` subset the client depends on.
  *
  * `WebSocketClient` never touches transports outside this surface, which is
@@ -149,9 +167,25 @@ export interface WebSocketClientInit {
      */
     onSend?: (bytes: number) => void;
     /**
-     * Transport factory for tests and non-standard environments. Defaults
-     * to the WHATWG `WebSocket` global (browser + Node ≥24).
-     * @internal
+     * Close observer: invoked for every transport close — peer-initiated or
+     * deliberate — with the close code and reason (`1008` policy refusal,
+     * `1006` abnormal drop, …). Constructor-injected like `onStatusChange`;
+     * a throw is isolated and never wedges the state machine.
+     */
+    onClose?: (close: SocketCloseInfo) => void;
+    /**
+     * Terminal-close selector: consulted on every unexpected (non-deliberate)
+     * close. Return `false` to stop reconnecting — the client goes straight
+     * to terminal `closed` and completes the message stream. Omitted: every
+     * unexpected close reconnects while a reconnect policy is set. The
+     * terminal-refusal pattern:
+     * `shouldReconnect: (close) => close.code !== 1008`.
+     */
+    shouldReconnect?: (close: SocketCloseInfo) => boolean;
+    /**
+     * Transport factory for tests and non-standard runtimes. Defaults to
+     * {@link createWebSocketTransport} — the WHATWG `WebSocket` global
+     * (browser + Node ≥24).
      */
     transportFactory?: (url: string) => SocketTransport;
 }

@@ -3,8 +3,10 @@
  * retry parking, and send-size observation.
  */
 import { RingBuffer } from '@ndigo/core';
-import { TEXT_ENCODER } from './_socket-client-transport.js';
 import type { SocketTransport } from './socket-client-types.js';
+
+/** Shared encoder for the outbound byte-size observer (module-level, reused). */
+const TEXT_ENCODER = new TextEncoder();
 
 /**
  * Buffers outbound frames while the client is disconnected and flushes them

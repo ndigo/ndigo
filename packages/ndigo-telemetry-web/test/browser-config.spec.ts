@@ -6,7 +6,7 @@ import type { Logger } from '@opentelemetry/api-logs';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { BasicTracerProvider, ConsoleSpanExporter, type SpanExporter } from '@opentelemetry/sdk-trace-base';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { configureBrowserTelemetry } from '../src/browser-config';
+import { configureBrowserTelemetry, configureBrowserTelemetryForTests } from '../src/browser-config';
 import { LoggerFactory } from '@ndigo/telemetry';
 
 // Capture the processor + exporter each span processor is built with so
@@ -197,5 +197,77 @@ describe('configureBrowserTelemetry', () => {
             expect(spanProcessors[0].kind).toBe('simple');
             expect(spanProcessors[0].exporter).toBeInstanceOf(ConsoleSpanExporter);
         });
+    });
+});
+
+describe('configureBrowserTelemetryForTests', () => {
+    afterEach(() => {
+        trace.disable();
+        metrics.disable();
+        logs.disable();
+        diag.disable();
+        LoggerFactory.reset();
+        vi.restoreAllMocks();
+    });
+
+    it('captures spans, metrics, and logs in memory without a console spy', async () => {
+        const telemetry = await configureBrowserTelemetryForTests();
+
+        trace.getTracer('app').startSpan('unit.work').end();
+        const counter = metrics.getMeter('app').createCounter('unit.hits');
+        counter.add(3);
+        logs.getLogger('app').emit({ body: 'hello' });
+
+        // Spans land immediately (a simple processor over the memory exporter).
+        const spans = telemetry.spanExporter.getFinishedSpans();
+        expect(spans.map((span) => span.name)).toContain('unit.work');
+
+        const collected = await telemetry.metricReader.read();
+        const points = collected.scopeMetrics.flatMap((scope) => scope.metrics);
+        expect(points.some((metric) => metric.descriptor.name === 'unit.hits')).toBe(true);
+
+        expect(telemetry.logExporter.getFinishedLogRecords().some((record) => record.eventName === undefined)).toBe(
+            true
+        );
+
+        await telemetry.flush();
+    });
+
+    it('flush is repeatable and spans survive it', async () => {
+        const telemetry = await configureBrowserTelemetryForTests();
+        trace.getTracer('app').startSpan('again').end();
+        await telemetry.flush();
+        await telemetry.flush();
+
+        expect(telemetry.spanExporter.getFinishedSpans().map((span) => span.name)).toEqual(['again']);
+    });
+
+    it('a second call reconfigures cleanly — no once-per-process warning', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const first = await configureBrowserTelemetryForTests();
+        trace.getTracer('app').startSpan('first').end();
+        await first.flush();
+        expect(first.spanExporter.getFinishedSpans().map((span) => span.name)).toEqual(['first']);
+
+        // Retiring the first configuration shuts its memory exporter down —
+        // read its captures before reconfiguring.
+        const second = await configureBrowserTelemetryForTests();
+        trace.getTracer('app').startSpan('second').end();
+        await second.flush();
+
+        expect(second.spanExporter.getFinishedSpans().map((span) => span.name)).toEqual(['second']);
+        expect(errorSpy).not.toHaveBeenCalled();
+    });
+
+    it('retires a live production configuration before installing the memory one', async () => {
+        const handle = configureBrowserTelemetry({ serviceName: 'app' });
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+        const telemetry = await configureBrowserTelemetryForTests();
+
+        expect(errorSpy).not.toHaveBeenCalled();
+        trace.getTracer('app').startSpan('after').end();
+        expect(telemetry.spanExporter.getFinishedSpans().map((span) => span.name)).toEqual(['after']);
+        await handle.shutdown();
     });
 });

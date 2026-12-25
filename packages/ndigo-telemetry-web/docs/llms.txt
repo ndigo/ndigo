@@ -10,8 +10,10 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `configureBrowserTelemetry` — Configures the global OpenTelemetry providers for a browser process.
+- `configureBrowserTelemetryForTests` — Configures the global OpenTelemetry providers for a browser process with in-memory captures — the browser twin of the Node package's `configureTelemetryForTest…
 - `BrowserTelemetryConfig` *(type)* — Browser telemetry configuration: the service name reported on every signal, an optional OTLP/HTTP `traceUrl`, and `useConsoleExporters` to silence the console…
 - `BrowserTelemetryHandle` *(type)* — Handle returned by configureBrowserTelemetry — explicit lifecycle for hosts that own the page (SPAs, tests).
+- `BrowserTelemetryTestExports` *(type)* — The in-memory captures of the browser test seam, returned by configureBrowserTelemetryForTests.
 - `AuthClientInstrumentation` — OpenTelemetry instrumentation for `AuthClientInstrumentation`.
 - `RouterInstrumentation` — An OpenTelemetry instrumentation for the `@ndigo/router` package, specifically `HashRouter`.
 - `ContextInstrumentation`

@@ -51,7 +51,7 @@
     "packages/ndigo-cli/assets/agent/guides/orm-and-migrations.md": "ba7e278b296c5f06ea31c7fd840b7ac9c0268efee39fb302567d7a48ee460a95",
     "packages/ndigo-cli/assets/agent/guides/package-documentation.md": "21c981c8b04190b7fa4ee8b362387d4fd9ba6ce6d73f592450eebfe2e5e387ec",
     "packages/ndigo-cli/assets/agent/guides/performance-and-scaling.md": "548cbaa71767558b74f95a691090106fd8924de439cea17c89e3245b65952ccf",
-    "packages/ndigo-cli/assets/agent/guides/persistence-and-shared-stores.md": "6adc986f0d47f47a67488d8f14d262cc8161c467ff44dbeab29bc645bc095ea6",
+    "packages/ndigo-cli/assets/agent/guides/persistence-and-shared-stores.md": "cc31df11a432f62e0eac0ae73baf3aceb58dfa3c6d0087e83e5f0196683636be",
     "packages/ndigo-cli/assets/agent/guides/quality-guardrails.md": "7e2ec7547e8a05047a5bd062d1e8467d0b107477ebe0981679778008fe756e84",
     "packages/ndigo-cli/assets/agent/guides/rate-limiting.md": "5cb2f617bcc57bf14cdcc5efe0e0f357c90debd82e6876a7c6598f393aaf78ec",
     "packages/ndigo-cli/assets/agent/guides/request-validation.md": "8504ebca1698b939194dfde58d31c3c7d3a541e5f399e4bef10460bd1a0bc5b6",

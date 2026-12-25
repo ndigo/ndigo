@@ -32,7 +32,9 @@ export interface SocketCloseInfo {
  *
  * @example
  * ```ts
- * const transport: SocketTransport = new WebSocket('ws://localhost:8080/ws');
+ * import { createWebSocketTransport } from '@ndigo/socket';
+ *
+ * const transport: SocketTransport = createWebSocketTransport('ws://localhost:8080/ws');
  * ```
  */
 export interface SocketTransport {

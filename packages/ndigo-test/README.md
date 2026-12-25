@@ -197,8 +197,11 @@ test('the editor dashboard wires the create form when it is present', async () =
 ```
 
 `fetch` defaults to a stub that rejects every request, so an entry that reaches
-the network fails loudly instead of hitting it; pass `fetch`/`eventSource` to
-provide doubles. The entry is a callback (`() => import(…)`) so the import
+the network fails loudly instead of hitting it; pass `fetch`/`eventSource`/`webSocket`
+to provide doubles. Document/body attributes (`data-*`, `lang`) from a full
+server document are copied with the markup — `document.body.dataset` reads
+what the live page reads — and restored on `close()`. The entry is a callback
+(`() => import(…)`) so the import
 resolves from the test file through its bundler; a synchronous throw or a
 rejected import fails the test.
 
@@ -219,7 +222,7 @@ Complete generated reference (all exports): run `pnpm doc:api`.
 - **`MockResult`** — `{ response, route, json(), text() }`. `response` is a `MemoryResponse` `{ status, headers, body, completed }`.
 - **`startNodeServer(app)`** — starts the managed HTTP server; returns `{ origin, port, server, close() }`.
 - **`SocketTestClient.connect(url, init?)`** — WebSocket test client whose handshake carries `headers`/`cookies`; `send()`, `nextMessage()`, `messages()`, `close()`, `closed`.
-- **`bootBrowserEntry(options)`** — installs server-rendered markup and optional `fetch`/`EventSource` stubs, runs a hand-rolled browser entry, and returns the page with an idempotent `close()`.
+- **`bootBrowserEntry(options)`** — installs server-rendered markup (document/body attributes included) and optional `fetch`/`EventSource`/`WebSocket` stubs, runs a hand-rolled browser entry, and returns the page with an idempotent `close()`.
 - **`bootWebApplication(sources, options?)`** — boots the real `createWebApplication` preset in jsdom (`markup`, `fetch`, `init`); returns the app, its `container`, and an idempotent `destroy()` that restores the page.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).
 

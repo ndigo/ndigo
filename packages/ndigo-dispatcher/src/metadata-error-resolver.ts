@@ -1,8 +1,6 @@
 /**
  * Metadata route error resolver — resolves errors via `error:mapping` handler metadata.
  */
-import { ModelAndView } from './model-and-view';
-import { Route } from '@ndigo/router';
 import { ApplicationContextAware, ApplicationContext } from '@ndigo/context';
 import { RouteHandlerMethod, ErrorHandlerMethod } from './route-handler-method';
 import { likeErrorHandler } from './error-mapping';
@@ -116,26 +114,13 @@ export class MetadataErrorResolver extends AbstractHandlerMethodErrorResolver im
     /**
      * Resolve an error by invoking a matching error handler method.
      *
+     * The base class owns the invocation: the mapped handler receives the
+     * `(route, error, handlerMethod)` triple, async handlers are awaited,
+     * and a throwing handler is logged while the chain continues.
+     *
      * @param route - The current route.
      * @param handlerMethod - The failed handler method.
      * @param error - The thrown error.
      * @returns The error handler's model and view, or `null`.
      */
-    protected _resolveHandlerMethodError(
-        route: Route,
-        handlerMethod: RouteHandlerMethod,
-        error: Error
-    ): ModelAndView | null {
-        const errorHandlerMethod = this._getErrorHandlerMethod(handlerMethod, error);
-
-        if (!errorHandlerMethod) {
-            return null;
-        }
-
-        try {
-            return errorHandlerMethod.invoke(route, error, handlerMethod);
-        } catch {
-            return null;
-        }
-    }
 }

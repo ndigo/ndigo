@@ -136,7 +136,14 @@ class ApiErrorHandler {
 ```
 
 The method signature is `(route, error, handlerMethod)` and the return is a
-`ModelAndView` (or `null` to continue). A method-level mapping on the failing
+`ModelAndView` (or `null` to continue). A mapped method may be `async` — its
+promise is awaited before the result renders. A mapped method that throws is
+logged and the resolution continues down the chain (the last-resort document
+still answers), so a broken handler is visible in the logs instead of
+silently swallowing the mapping. Matching is by error class name, consistent
+with the core error contract — records cross package boundaries by shape,
+never `instanceof` — so a duplicate copy of the error's package still
+matches. A method-level mapping on the failing
 controller is checked first, then entries marked `@errorHandler`; the most
 specific error class wins. Register the handler as an `@entry` entry so the
 metadata resolver can find it.

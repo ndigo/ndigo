@@ -275,12 +275,21 @@ export class ErrorHandlerMethod extends RouteHandlerMethod {
     /**
      * Invokes the error handler with the route and thrown error.
      *
+     * The documented mapped-handler signature is
+     * `(route, error, handlerMethod)` — positional, not parameter-resolved: a mapped handler
+     * declares no `@parameters`, so the zero-parameter fast path of
+     * {@link RouteHandlerMethod.invoke} would drop all three.
+     *
      * @param route - The route whose handler failed.
      * @param error - The thrown error.
      * @param handlerMethod - The handler method that threw.
      * @returns The resolved error response.
      */
     invoke<ModelAndView>(route: Route, error: Error, handlerMethod: RouteHandlerMethod): ModelAndView {
-        return super.invoke(route, error, handlerMethod);
+        const handler = this.handler as Record<
+            string,
+            (route: Route, error: Error, handlerMethod: RouteHandlerMethod) => unknown
+        >;
+        return handler[this.method](route, error, handlerMethod) as ModelAndView;
     }
 }

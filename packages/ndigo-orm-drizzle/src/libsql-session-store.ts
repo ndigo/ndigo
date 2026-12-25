@@ -241,18 +241,28 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
     }
 
     /**
-     * Deletes every live session belonging to a user.
+     * Deletes every live session belonging to a user, purging their expired
+     * rows too (uncounted, per the `SessionStore` contract — the same
+     * behavior as the `InMemorySessionStore` reference).
      *
      * @param userId - The account id.
      * @returns The number of live sessions removed.
      */
     async deleteForUser(userId: string): Promise<number> {
         this.#assertOpen();
-        const result = await this.#client.execute({
-            sql: `DELETE FROM ${TABLE} WHERE principal_id = ? AND expires_at > ?`,
-            args: [userId, Date.now()],
-        });
-        return result.rowsAffected;
+        const now = Date.now();
+        // One batch: expired-but-unswept rows go first (never counted as
+        // live), the second statement removes exactly the live ones — the
+        // expiry predicate in a single DELETE would leave expired rows
+        // behind and make the count depend on sweep timing.
+        const results = await this.#client.batch(
+            [
+                { sql: `DELETE FROM ${TABLE} WHERE principal_id = ? AND expires_at <= ?`, args: [userId, now] },
+                { sql: `DELETE FROM ${TABLE} WHERE principal_id = ?`, args: [userId] },
+            ],
+            'write'
+        );
+        return results[1].rowsAffected;
     }
 
     /** Idempotent: only owned clients close; all later store operations reject. */

@@ -45,6 +45,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 [`src/index.ts`](src/index.ts);
 
 - **Bootstrap** — `configureBrowserTelemetry()`
+- **Test seam** — `configureBrowserTelemetryForTests()` (in-memory spans/metrics/logs, the browser twin of `@ndigo/telemetry-node`'s seam)
 - **Instrumentations** — `RouterInstrumentation`, `DispatcherInstrumentation`, `WebSocketClientInstrumentation`, `AuthClientInstrumentation`
 
 ## Development

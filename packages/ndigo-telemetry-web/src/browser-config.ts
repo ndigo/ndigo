@@ -9,13 +9,26 @@ import {
     SimpleSpanProcessor,
     BatchSpanProcessor,
     ConsoleSpanExporter,
+    InMemorySpanExporter,
+    type SpanProcessor,
 } from '@opentelemetry/sdk-trace-base';
-import type { SpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { MeterProvider, PeriodicExportingMetricReader, ConsoleMetricExporter } from '@opentelemetry/sdk-metrics';
-import { LoggerProvider, SimpleLogRecordProcessor, ConsoleLogRecordExporter } from '@opentelemetry/sdk-logs';
+import {
+    MeterProvider,
+    PeriodicExportingMetricReader,
+    ConsoleMetricExporter,
+    MetricReader,
+    type ResourceMetrics,
+} from '@opentelemetry/sdk-metrics';
+import {
+    LoggerProvider,
+    SimpleLogRecordProcessor,
+    ConsoleLogRecordExporter,
+    InMemoryLogRecordExporter,
+    type LogRecordProcessor,
+} from '@opentelemetry/sdk-logs';
 import { getLogger } from '@ndigo/log';
 import { LoggerFactory } from '@ndigo/telemetry';
 
@@ -91,6 +104,161 @@ let activeTracerProvider: BasicTracerProvider | undefined;
 let activeHandle: BrowserTelemetryHandle | undefined;
 /** Detaches the `pagehide`/`visibilitychange` force-flush listeners. */
 let detachUnloadListeners: (() => void) | undefined;
+
+/**
+ * Metric reader that collects the SDK's metrics on demand — the test seam's
+ * pull side (no periodic push, no exporter). Call {@link InMemoryMetricReader.read}
+ * for the current `ResourceMetrics`.
+ */
+export class InMemoryMetricReader extends MetricReader {
+    protected async onShutdown(): Promise<void> {
+        // Nothing to release.
+    }
+
+    protected async onForceFlush(): Promise<void> {
+        // Collection is on demand (`read`).
+    }
+
+    /**
+     * Collects the current metrics.
+     *
+     * @returns The SDK's aggregated resource metrics.
+     */
+    async read(): Promise<ResourceMetrics> {
+        const { resourceMetrics } = await this.collect();
+        return resourceMetrics;
+    }
+}
+
+/**
+ * The in-memory captures of the browser test seam, returned by
+ * {@link configureBrowserTelemetryForTests}.
+ *
+ * @example
+ * ```ts
+ * const telemetry = await configureBrowserTelemetryForTests();
+ * // ... drive the app ...
+ * console.log(telemetry.spanExporter.getFinishedSpans().length);
+ * ```
+ */
+export interface BrowserTelemetryTestExports {
+    /** Finished spans, in export order. */
+    readonly spanExporter: InMemorySpanExporter;
+    /** On-demand metric collection. */
+    readonly metricReader: InMemoryMetricReader;
+    /** Exported log records. */
+    readonly logExporter: InMemoryLogRecordExporter;
+    /**
+     * Flushes pending signals without tearing anything down, so assertions
+     * can read again afterwards. Teardown is the handle's own `shutdown()`
+     * (or the next `configureBrowserTelemetryForTests` call).
+     */
+    flush(): Promise<void>;
+}
+
+/**
+ * Retires the live configuration: detaches the unload listeners, clears the
+ * idempotency latch, and shuts the previous providers down (best-effort in
+ * the sync path, awaited on the test path where a race would strand globals
+ * on dead providers).
+ *
+ * @returns Resolved once a previous configuration's shutdown completed.
+ */
+async function disposeActiveConfiguration(): Promise<void> {
+    detachUnloadListeners?.();
+    detachUnloadListeners = undefined;
+    const previous = activeHandle;
+    activeHandle = undefined;
+    activeTracerProvider = undefined;
+    if (previous !== undefined) {
+        // Best-effort: a host may call configure again while the old providers
+        // wind down.
+        await previous.shutdown().catch(() => undefined);
+    }
+}
+
+/**
+ * Registers the global OTel providers from resolved processors/readers.
+ *
+ * The shared core of {@link configureBrowserTelemetry} and
+ * {@link configureBrowserTelemetryForTests}: callers decide the exporters,
+ * the core owns the provider wiring, the log-factory gate, and the
+ * lifecycle handle.
+ *
+ * @param config - Service identity, log gate, severity, diagnostics.
+ * @param spanProcessors - The span processors to install (console, OTLP, or in-memory).
+ * @param metricReaders - The metric readers to install.
+ * @param logProcessors - The log record processors to install.
+ * @returns The telemetry lifecycle handle.
+ */
+function applyBrowserProviders(
+    config: BrowserTelemetryConfig,
+    spanProcessors: readonly SpanProcessor[],
+    metricReaders: readonly MetricReader[],
+    logProcessors: readonly LogRecordProcessor[]
+): BrowserTelemetryHandle {
+    if (config.enableDiagnostics) {
+        diag.setLogger(new DiagConsoleLogger(), DiagLogLevel.DEBUG);
+    }
+
+    const resource = resourceFromAttributes({
+        'service.name': config.serviceName,
+    });
+
+    // Distributed tracing (browser→server journey): W3C trace context is the
+    // wire protocol — the TraceHeaderHTTPInterceptor injects it into outgoing
+    // requests; the server instrumentation continues the trace.
+    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+
+    const tracerProvider = new BasicTracerProvider({
+        resource,
+        spanProcessors: [...spanProcessors],
+    });
+    trace.setGlobalTracerProvider(tracerProvider);
+
+    const meterProvider = new MeterProvider({ resource, readers: [...metricReaders] });
+    metrics.setGlobalMeterProvider(meterProvider);
+
+    const loggerProvider = new LoggerProvider({ resource, processors: [...logProcessors] });
+    logs.setGlobalLoggerProvider(loggerProvider);
+
+    // Only switch the log factory when a log pipeline actually exists: with
+    // `useConsoleExporters: false` the browser has no exporter, so routing
+    // application logs through OTel would strand every record in a disabled
+    // provider (TEL-04). Mirrors the node gate (`logExporter !== none`).
+    if (config.useConsoleExporters !== false) {
+        LoggerFactory.setType('open-telemetry');
+    }
+    if (config.minimumSeverity !== undefined) {
+        LoggerFactory.setThreshold(config.minimumSeverity);
+    }
+
+    const forceFlush = async (): Promise<void> => {
+        await Promise.all([tracerProvider.forceFlush(), meterProvider.forceFlush(), loggerProvider.forceFlush()]);
+    };
+    const shutdown = async (): Promise<void> => {
+        detachUnloadListeners?.();
+        detachUnloadListeners = undefined;
+        // Clear the latch so a later configure (host restart, tests) can
+        // register fresh providers instead of warning against the dead one.
+        activeTracerProvider = undefined;
+        activeHandle = undefined;
+        await Promise.all([tracerProvider.shutdown(), meterProvider.shutdown(), loggerProvider.shutdown()]);
+        // The OTel globals register once per process: without disabling
+        // them, a later configure's setGlobal* calls are silently ignored
+        // and the globals stay bound to the shut-down providers.
+        trace.disable();
+        metrics.disable();
+        logs.disable();
+    };
+
+    const handle: BrowserTelemetryHandle = { forceFlush, shutdown };
+    activeTracerProvider = tracerProvider;
+    activeHandle = handle;
+    detachUnloadListeners = registerUnloadFlush(forceFlush);
+
+    return handle;
+}
 
 /**
  * Registers unload listeners that best-effort flush pending telemetry when
@@ -177,29 +345,7 @@ export function configureBrowserTelemetry(config: BrowserTelemetryConfig): Brows
     // retire the previous providers so their export timers/listeners stop,
     // then drop any stale unload listeners so they cannot flush a dead
     // provider.
-    detachUnloadListeners?.();
-    detachUnloadListeners = undefined;
-    const previous = activeHandle;
-    activeHandle = undefined;
-    activeTracerProvider = undefined;
-    if (previous !== undefined) {
-        // Best-effort: a host may call configure again while the old providers
-        // wind down.
-        void previous.shutdown().catch(() => undefined);
-    }
-
-    if (config.enableDiagnostics) {
-        diag.setLogger(new DiagConsoleLogger(), DiagLogLevel.DEBUG);
-    }
-
-    const resource = resourceFromAttributes({
-        'service.name': config.serviceName,
-    });
-
-    // Distributed tracing (browser→server journey): W3C trace context is the
-    // wire protocol — the TraceHeaderHTTPInterceptor injects it into outgoing
-    // requests; the server instrumentation continues the trace.
-    propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+    void disposeActiveConfiguration();
 
     // OpenTelemetry SDK 2.x: processors/readers are constructor options and
     // global registration uses the API registry (providers no longer self-register).
@@ -216,69 +362,73 @@ export function configureBrowserTelemetry(config: BrowserTelemetryConfig): Brows
                   : new SimpleSpanProcessor(new ConsoleSpanExporter()),
           ]
         : [];
-    const tracerProvider = new BasicTracerProvider({
-        resource,
-        spanProcessors: traceProcessors,
-    });
-    trace.setGlobalTracerProvider(tracerProvider);
+    const metricReaders =
+        config.useConsoleExporters === false
+            ? []
+            : [
+                  new PeriodicExportingMetricReader({
+                      exporter: new ConsoleMetricExporter(),
+                      exportIntervalMillis: 10000,
+                  }),
+              ];
+    const logProcessors =
+        config.useConsoleExporters === false
+            ? []
+            : [new SimpleLogRecordProcessor({ exporter: new ConsoleLogRecordExporter() })];
 
-    const meterProvider = new MeterProvider({
-        resource,
-        readers:
-            config.useConsoleExporters === false
-                ? []
-                : [
-                      new PeriodicExportingMetricReader({
-                          exporter: new ConsoleMetricExporter(),
-                          exportIntervalMillis: 10000,
-                      }),
-                  ],
-    });
-    metrics.setGlobalMeterProvider(meterProvider);
+    return applyBrowserProviders(config, traceProcessors, metricReaders, logProcessors);
+}
 
-    const loggerProvider = new LoggerProvider({
-        resource,
-        processors:
-            config.useConsoleExporters === false
-                ? []
-                : [new SimpleLogRecordProcessor({ exporter: new ConsoleLogRecordExporter() })],
-    });
-    logs.setGlobalLoggerProvider(loggerProvider);
+/**
+ * Configures the global OpenTelemetry providers for a browser process with
+ * in-memory captures — the browser twin of the Node package's
+ * `configureTelemetryForTests`: spans land immediately (a simple processor),
+ * metrics collect on `metricReader.read()`, and log records accumulate in
+ * the in-memory exporter. No console spy, no network endpoint.
+ *
+ * Any live configuration is shut down first, so a suite that owns its process
+ * (Vitest isolates by file) can configure freely; the browser-parallel of the
+ * Node seam's `resetTelemetryForTests` is simply calling this again or the
+ * handle's `shutdown()`.
+ *
+ * @param config - Optional service name override (default `'browser-test'`).
+ * @returns The in-memory captures and a repeatable flush.
+ *
+ * @example
+ * ```ts
+ * const telemetry = await configureBrowserTelemetryForTests();
+ * // ... drive the app (route changes, dispatches) ...
+ * await telemetry.flush();
+ * console.log(telemetry.spanExporter.getFinishedSpans().map((span) => span.name));
+ * console.log((await telemetry.metricReader.read()).scopeMetrics);
+ * await handleOfPage.shutdown();
+ * ```
+ */
+export async function configureBrowserTelemetryForTests(
+    config: { serviceName?: string } = {}
+): Promise<BrowserTelemetryTestExports> {
+    // A test owns its process: retire the live configuration fully (awaited,
+    // so the OTel globals are released before the fresh registration) instead
+    // of tripping the once-per-process warning.
+    await disposeActiveConfiguration();
 
-    // Only switch the log factory when a log pipeline actually exists: with
-    // `useConsoleExporters: false` the browser has no exporter, so routing
-    // application logs through OTel would strand every record in a disabled
-    // provider (TEL-04). Mirrors the node gate (`logExporter !== none`).
-    if (config.useConsoleExporters !== false) {
-        LoggerFactory.setType('open-telemetry');
-    }
-    if (config.minimumSeverity !== undefined) {
-        LoggerFactory.setThreshold(config.minimumSeverity);
-    }
+    const spanExporter = new InMemorySpanExporter();
+    const metricReader = new InMemoryMetricReader();
+    const logExporter = new InMemoryLogRecordExporter();
+    const handle = applyBrowserProviders(
+        { serviceName: config.serviceName ?? 'browser-test', useConsoleExporters: true },
+        // Simple processor: spans land the moment they end, no flush needed.
+        [new SimpleSpanProcessor(spanExporter)],
+        [metricReader],
+        [new SimpleLogRecordProcessor({ exporter: logExporter })]
+    );
 
-    const forceFlush = async (): Promise<void> => {
-        await Promise.all([tracerProvider.forceFlush(), meterProvider.forceFlush(), loggerProvider.forceFlush()]);
+    return {
+        spanExporter,
+        metricReader,
+        logExporter,
+        flush: async () => {
+            await handle.forceFlush();
+        },
     };
-    const shutdown = async (): Promise<void> => {
-        detachUnloadListeners?.();
-        detachUnloadListeners = undefined;
-        // Clear the latch so a later configure (host restart, tests) can
-        // register fresh providers instead of warning against the dead one.
-        activeTracerProvider = undefined;
-        activeHandle = undefined;
-        await Promise.all([tracerProvider.shutdown(), meterProvider.shutdown(), loggerProvider.shutdown()]);
-        // The OTel globals register once per process: without disabling
-        // them, a later configure's setGlobal* calls are silently ignored
-        // and the globals stay bound to the shut-down providers.
-        trace.disable();
-        metrics.disable();
-        logs.disable();
-    };
-
-    const handle: BrowserTelemetryHandle = { forceFlush, shutdown };
-    activeTracerProvider = tracerProvider;
-    activeHandle = handle;
-    detachUnloadListeners = registerUnloadFlush(forceFlush);
-
-    return handle;
 }

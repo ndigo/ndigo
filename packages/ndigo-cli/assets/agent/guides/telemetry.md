@@ -93,6 +93,24 @@ await resetTelemetryForTests(); // clears the once-per-process latch
 - `@ndigo/telemetry-node` re-exports `MeterProvider`, `MetricReader`, and
   `AggregationTemporality`, so a suite needs no extra OTel package.
 
+The browser lane has the same seam: `configureBrowserTelemetryForTests`
+(`@ndigo/telemetry-web`, jsdom tests) shuts down any live configuration and
+installs memory captures — spans land immediately (no flush needed), metrics
+collect on `metricReader.read()`, log records accumulate:
+
+```ts
+import { configureBrowserTelemetryForTests } from '@ndigo/telemetry-web';
+
+const telemetry = await configureBrowserTelemetryForTests();
+// ... drive the page (route changes, dispatches) ...
+await telemetry.flush(); // repeatable: flush does not tear anything down
+telemetry.spanExporter.getFinishedSpans(); // finished spans, in order
+(await telemetry.metricReader.read()).scopeMetrics;
+```
+
+Reconfigure freely — the second call retires the first configuration (its
+captures shut down with it, so read before reconfiguring).
+
 ### The metrics pull view — Prometheus and `/metrics`
 
 `metricExporter: 'prometheus'` replaces the push pipeline for metrics with a

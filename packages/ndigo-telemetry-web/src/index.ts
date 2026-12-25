@@ -17,7 +17,13 @@
  * router.disable();
  * ```
  */
-export { configureBrowserTelemetry, type BrowserTelemetryConfig, type BrowserTelemetryHandle } from './browser-config';
+export {
+    configureBrowserTelemetry,
+    configureBrowserTelemetryForTests,
+    type BrowserTelemetryConfig,
+    type BrowserTelemetryHandle,
+    type BrowserTelemetryTestExports,
+} from './browser-config';
 export { AuthClientInstrumentation } from './instrumentation/auth-client/auth-client';
 export { RouterInstrumentation } from './instrumentation/router/router';
 export { ContextInstrumentation, DispatcherInstrumentation } from '@ndigo/telemetry';

@@ -40,9 +40,12 @@ export type BoardListener = (boardId: string, event: BoardEvent) => void;
  * An RFC 9457 problem document as the service describes it.
  *
  * The controller turns this into a `ResponseEntity`; the response-entity view
- * writes it as `application/problem+json`.
+ * writes it as `application/problem+json`. A **type alias**, not an
+ * interface: `ProblemDetails` carries an extension index signature, and only
+ * object-literal types get TypeScript's implicit one — an interface here
+ * would no longer be assignable to it.
  */
-export interface BoardProblem {
+export type BoardProblem = {
     /** HTTP status code. */
     readonly status: number;
     /** Problem type URI (`urn:ndigo:kanban:<slug>`). */
@@ -53,7 +56,7 @@ export interface BoardProblem {
     readonly detail: string;
     /** The current authoritative card — carried by the stale-version `409`. */
     readonly current?: CardRecord;
-}
+};
 
 /** The result of a service mutation: the value plus the event it published, or a problem. */
 export type BoardOutcome<T> =

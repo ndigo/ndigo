@@ -186,6 +186,20 @@ A handler that wants full control over a success/failure response returns
 any `>= 400` entity into problem+json, so a protocol-specific envelope must be a
 `ProducerView` (as above), not a `ResponseEntity`.
 
+### Extension members
+
+`ProblemDetails` carries an extension index signature: any member beyond the
+RFC 9457 reserved five (`type`, `title`, `status`, `detail`, `instance`) plus
+Ndigo's `errors` ships in the document — `incidentId`, `currentStatus`, and
+friends render through both problem paths (`writeProblem` and the
+`ResponseEntityView` lane), with the same `Cache-Control: no-store` and
+`Vary: Accept` headers.
+
+A **typed problem payload should be a type alias**, not an interface: the
+index signature is only satisfied implicitly by object-literal types, so an
+interface stops being assignable to `ProblemDetails` (see the Kanban demo's
+`BoardProblem`).
+
 ## 7. Pitfalls
 
 - **Do not leak internals in 500s.** The last-resort resolver omits the

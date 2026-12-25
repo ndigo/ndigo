@@ -9,11 +9,37 @@ import { IllegalStateError } from '@ndigo/core';
 interface ReplaceableGlobals {
     fetch?: typeof fetch;
     EventSource?: typeof EventSource;
+    WebSocket?: typeof WebSocket;
 }
 
 /** A fetch stand-in that fails any request the entry did not stub. */
 const unstubbedFetch = (() =>
     Promise.reject(new Error('bootBrowserEntry: the entry called fetch without a stub'))) as typeof fetch;
+
+/** Snapshot of one element's attributes, name → value in document order. */
+function snapshotAttributes(element: Element): Array<readonly [string, string]> {
+    return Array.from(element.attributes, (attribute) => [attribute.name, attribute.value] as const);
+}
+
+/** Copies every attribute from the parsed element onto the live one (harness install). */
+function copyAttributes(source: Element, target: Element): void {
+    for (const attribute of Array.from(source.attributes)) {
+        target.setAttribute(attribute.name, attribute.value);
+    }
+}
+
+/** Restores a snapshot: attributes the install added are removed, snapshot values are set. */
+function restoreAttributes(element: Element, snapshot: Array<readonly [string, string]>): void {
+    const names = new Set(snapshot.map(([name]) => name));
+    for (const attribute of Array.from(element.attributes)) {
+        if (!names.has(attribute.name)) {
+            element.removeAttribute(attribute.name);
+        }
+    }
+    for (const [name, value] of snapshot) {
+        element.setAttribute(name, value);
+    }
+}
 
 /**
  * A browser page prepared for a hand-rolled entry script.
@@ -43,7 +69,9 @@ export interface BrowserEntryPage {
 export interface BrowserEntryOptions {
     /**
      * Server-rendered HTML installed before the entry runs. A full document
-     * or a body fragment both work; `<script>` tags do not execute.
+     * or a body fragment both work — document/body attributes (`data-*`,
+     * `lang`) are copied with the markup and restored on close; `<script>`
+     * tags do not execute.
      */
     readonly markup: string;
     /**
@@ -61,6 +89,12 @@ export interface BrowserEntryOptions {
     readonly fetch?: typeof fetch;
     /** Replaces `EventSource` for the entry when provided. */
     readonly eventSource?: typeof EventSource;
+    /**
+     * Replaces `WebSocket` for the entry when provided — a fake transport
+     * class (WHATWG-shaped), so a socket entry runs without touching the
+     * global by hand.
+     */
+    readonly webSocket?: typeof WebSocket;
 }
 
 /**
@@ -102,18 +136,31 @@ export async function bootBrowserEntry(options: BrowserEntryOptions): Promise<Br
     }
     const globals = globalThis as ReplaceableGlobals;
     const previousMarkup = { head: document.head.innerHTML, body: document.body.innerHTML };
+    const previousDocumentAttributes = snapshotAttributes(document.documentElement);
+    const previousBodyAttributes = snapshotAttributes(document.body);
     const previousHash = window.location.hash;
     const previousFetch = globals.fetch;
     const hadFetch = 'fetch' in globalThis;
     const hadEventSource = 'EventSource' in globalThis;
     const previousEventSource = globals.EventSource;
+    const hadWebSocket = 'WebSocket' in globalThis;
+    const previousWebSocket = globals.WebSocket;
 
     const parsed = new DOMParser().parseFromString(options.markup, 'text/html');
     document.head.innerHTML = parsed.head.innerHTML;
     document.body.innerHTML = parsed.body.innerHTML;
+    // The parsed document/body attributes ride along with the markup: a
+    // full server document carries the `data-*` the entry reads through
+    // `document.body.dataset` (`data-socket-url`, …) — innerHTML alone
+    // loses them.
+    copyAttributes(parsed.documentElement, document.documentElement);
+    copyAttributes(parsed.body, document.body);
     globals.fetch = options.fetch ?? unstubbedFetch;
     if (options.eventSource !== undefined) {
         globals.EventSource = options.eventSource;
+    }
+    if (options.webSocket !== undefined) {
+        globals.WebSocket = options.webSocket;
     }
 
     let closed = false;
@@ -130,8 +177,15 @@ export async function bootBrowserEntry(options: BrowserEntryOptions): Promise<Br
         } else {
             delete globals.EventSource;
         }
+        if (hadWebSocket) {
+            globals.WebSocket = previousWebSocket;
+        } else {
+            delete globals.WebSocket;
+        }
         document.head.innerHTML = previousMarkup.head;
         document.body.innerHTML = previousMarkup.body;
+        restoreAttributes(document.documentElement, previousDocumentAttributes);
+        restoreAttributes(document.body, previousBodyAttributes);
         if (window.location.hash !== previousHash) {
             window.location.hash = previousHash;
         }

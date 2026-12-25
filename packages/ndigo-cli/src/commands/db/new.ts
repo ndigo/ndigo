@@ -14,11 +14,30 @@ import { join } from 'node:path';
 import { resolveAppDir, usageError } from '../../helpers/app-scripts.js';
 import { nextMigrationVersion } from '../../helpers/migration-probe.js';
 
+/** Whether a directory is an application directory (holds a `package.json`). */
+function isAppDir(dir: string): boolean {
+    try {
+        resolveAppDir(dir);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /**
  * The database scaffold command.
  */
 export const dbNewCommand = buildCommand({
     async func(_flags: {}, dir: string, slug: string) {
+        // `ndigo db new <slug>` (one positional) lands the slug in the `dir`
+        // slot: the target is not an app directory and the slug still holds
+        // its default. Forgive it — treat the argument as the slug and use
+        // the current directory — rather than failing on the confusing
+        // "is not an application directory".
+        if (slug === 'change' && !isAppDir(dir) && isAppDir('.')) {
+            slug = dir;
+            dir = '.';
+        }
         const resolved = resolveAppDir(dir);
         const migrationsDir = join(resolved, 'db', 'migrations');
         const version = await nextMigrationVersion(migrationsDir);
@@ -32,7 +51,9 @@ export const dbNewCommand = buildCommand({
         const target = join(migrationsDir, `${String(version).padStart(4, '0')}-${normalized}.ts`);
 
         await mkdir(migrationsDir, { recursive: true });
-        await writeFile(target, renderScaffold(version, slug));
+        // The journal description matches the filename style (the normalized
+        // slug), not the raw argument as typed.
+        await writeFile(target, renderScaffold(version, normalized));
         process.stdout.write(`created ${target}\n`);
     },
     parameters: {

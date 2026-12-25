@@ -145,7 +145,14 @@ class ApiErrorHandler {
 ```
 
 The method signature is `(route, error, handlerMethod)` and the return is a
-`ModelAndView` (or `null` to continue). A method-level mapping on the failing
+`ModelAndView` (or `null` to continue). A mapped method may be `async` — its
+promise is awaited before the result renders. A mapped method that throws is
+logged and the resolution continues down the chain (the last-resort document
+still answers), so a broken handler is visible in the logs instead of
+silently swallowing the mapping. Matching is by error class name, consistent
+with the core error contract — records cross package boundaries by shape,
+never `instanceof` — so a duplicate copy of the error's package still
+matches. A method-level mapping on the failing
 controller is checked first, then entries marked `@errorHandler`; the most
 specific error class wins. Register the handler as an `@entry` entry so the
 metadata resolver can find it.
@@ -190,6 +197,20 @@ A handler that wants full control over a success/failure response returns
 `new ResponseEntity(body, status, headers)`. The `ResponseEntityView` rewrites
 any `>= 400` entity into problem+json, so a protocol-specific envelope must be a
 `ProducerView` (as above), not a `ResponseEntity`.
+
+### Extension members
+
+`ProblemDetails` carries an extension index signature: any member beyond the
+RFC 9457 reserved five (`type`, `title`, `status`, `detail`, `instance`) plus
+Ndigo's `errors` ships in the document — `incidentId`, `currentStatus`, and
+friends render through both problem paths (`writeProblem` and the
+`ResponseEntityView` lane), with the same `Cache-Control: no-store` and
+`Vary: Accept` headers.
+
+A **typed problem payload should be a type alias**, not an interface: the
+index signature is only satisfied implicitly by object-literal types, so an
+interface stops being assignable to `ProblemDetails` (see the Kanban demo's
+`BoardProblem`).
 
 ## 7. Pitfalls
 

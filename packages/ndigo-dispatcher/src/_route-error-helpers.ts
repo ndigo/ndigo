@@ -53,6 +53,12 @@ export const errorClassMatchDepth = (mapping: string, error: Error): number => {
 };
 
 export const getErrorHandlerMethodForError = function (errorHandler: object, error: Error): ErrorHandlerMethod | null {
+    // Match by class-name chain, not `instanceof`: the core error contract
+    // moves errors across package boundaries by shape, so a duplicate copy
+    // of the error's package (same class names, different constructors)
+    // still matches its mapping. The chain is most-derived first, so a
+    // subclass matches a mapping keyed on its base.
+    const errorClassNames = collectErrorClassNames(error);
     // Walk the whole prototype chain: a base-class-declared error handler
     // is an own enumerable property of the base prototype, not of the
     // instance's immediate prototype. Each key is checked once, at the
@@ -70,7 +76,7 @@ export const getErrorHandlerMethodForError = function (errorHandler: object, err
             checkedKeys.add(key);
             if (errorMapping.has(errorHandler, key)) {
                 const errorClasses = errorMapping.get(errorHandler, key);
-                if (errorClasses.some((errorClass) => error instanceof errorClass)) {
+                if (errorClasses.some((errorClass) => errorClassNames.includes(errorClass.name))) {
                     return new ErrorHandlerMethod(errorHandler, key);
                 }
             }

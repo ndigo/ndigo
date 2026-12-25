@@ -121,10 +121,11 @@ no replay window. `InMemorySessionStore` is the reference; the durable
 [`LibSQLSessionStore`](../../packages/ndigo-orm-drizzle/README.md) (`kind:
 'libsql'`) implements the same contract: explicit `initialize` to
 provision the `ndigo_sessions` table, atomic rotation (exactly one contender;
-absolute expiry preserved), strict record decoding, and `close` for
-container shutdown (owned clients close exactly once; injected clients are
-borrowed unless `ownsClient: true`). Injected clients must use
-`intMode: 'number'` — strict decoding rejects bigint/string modes. Redis can
+absolute expiry preserved), strict record decoding, and `dispose`/`destroy`
+for container shutdown (`destroy` is the `Destroyable` bridge; owned clients
+close exactly once; injected clients are borrowed unless
+`ownsClient: true`). Injected clients must use `intMode: 'number'` — strict
+decoding rejects bigint/string modes. Redis can
 use the same contract later (the `kind` identifier matches
 `QueueMessageStore`). Session **rotation** on login (fixation protection): the
 in-memory store deletes the old id before issuing the new one; the LibSQL
@@ -445,10 +446,11 @@ Rules:
 
 WebAuthn/passkeys, MFA, SAML, provider federation (OIDC client exists for
 authorization-code + PKCE), RBAC beyond `@authorized`'s role list and
-`@authorizedScopes`' scope list, persistent session-store backends, argon2id
-(additive when needed),
+`@authorizedScopes`' scope list, argon2id (additive when needed),
 persistent JWT rotation ledger (needed only for long-lived access
-tokens). None blocks the 1.0 credential + session story.
+tokens). None blocks the 1.0 credential + session story. Durable session
+stores ship: `LibSQLSessionStore` (`@ndigo/orm-drizzle`) implements the
+contract today; further backends (Redis) reuse it unchanged.
 
 ## See also
 

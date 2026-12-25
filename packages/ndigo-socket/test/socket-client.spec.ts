@@ -8,7 +8,13 @@
  */
 // @vitest-environment node
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { WebSocketClient, type ReconnectTrigger, type SocketTransport, type WebSocketClientInit } from '../src/index';
+import {
+    WebSocketClient,
+    DEFAULT_RECONNECT,
+    type ReconnectTrigger,
+    type SocketTransport,
+    type WebSocketClientInit,
+} from '../src/index';
 
 /**
  * Controlled WHATWG-subset transport: tests fire events; sent frames and
@@ -614,5 +620,27 @@ describe('WebSocketClient outbound-size observer (TEL-08)', () => {
         expect(() => client.send('x')).not.toThrow();
         expect(created[0].sent).toEqual(['x']);
         client.close(1000, 'done');
+    });
+
+    test('a partial reconnect policy falls back to the defaults per field', () => {
+        // `{ maxMs }` alone typechecks: omitted fields sanitize to the
+        // documented defaults, exactly what the runtime did all along.
+        vi.spyOn(Math, 'random').mockReturnValue(0.5); // 0.5 → no jitter applied
+        const { client, created } = createHarness({ reconnect: { maxMs: 10_000 } });
+        created[0].fireOpen();
+        created[0].fireClose(1006, 'abnormal');
+
+        // baseMs defaulted to 1000; the attempt-0 delay is exactly 1000ms.
+        expect(client.status.value).toBe('reconnecting');
+        vi.advanceTimersByTime(999);
+        expect(created.length).toBe(1);
+        vi.advanceTimersByTime(1);
+        expect(created.length).toBe(2);
+        client.close(1000, 'done');
+    });
+
+    test('DEFAULT_RECONNECT is the documented policy the omitted fields fall back to', () => {
+        expect(DEFAULT_RECONNECT).toEqual({ baseMs: 1_000, maxMs: 30_000, jitter: 0.2 });
+        expect(Object.isFrozen(DEFAULT_RECONNECT)).toBe(true);
     });
 });

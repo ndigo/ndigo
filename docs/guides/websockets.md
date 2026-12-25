@@ -337,8 +337,10 @@ Env override: `NDIGO_SOCKET_MAX_PAYLOAD_BYTES`,
 
 Client-side, `WebSocketClient.send` drops non-serializable payloads
 (`undefined`, functions, symbols) instead of queueing a frame that would
-wedge the reconnect flush; a partial `reconnect` policy falls back to the
-documented defaults per field instead of producing NaN retry delays; and
+wedge the reconnect flush; every `ReconnectPolicy` field is optional — a
+partial policy typechecks and omitted (or non-numeric) fields fall back to
+the documented defaults (`DEFAULT_RECONNECT` is exported) instead of
+producing NaN retry delays; and
 `maxInboundMessages` (opt-in) caps the inbound queue. `STOMPClient`
 buffers sends while disconnected under `maxPendingSends` (default 10 000,
 drop-oldest) and bounds each subscription's MESSAGE queue under

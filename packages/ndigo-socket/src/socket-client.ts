@@ -9,7 +9,8 @@
  */
 import { signal, type Signal } from '@ndigo/signals';
 import { AsyncReader } from './async-reader.js';
-import { DEFAULT_RECONNECT, defaultTransportFactory } from './_socket-client-transport.js';
+import { DEFAULT_RECONNECT } from './socket-client-types.js';
+import { defaultTransportFactory } from './_socket-client-transport.js';
 import { SocketOutboundQueue } from './_socket-client-outbound.js';
 import type {
     ReconnectPolicy,
@@ -236,11 +237,18 @@ export class WebSocketClient implements SocketClient {
         // carry non-numeric values — a NaN delay would become an
         // immediate-retry hot loop (a new WebSocket per tick). Sanitize
         // each field against the documented defaults.
-        const baseMs = Number.isFinite(policy.baseMs) && policy.baseMs >= 0 ? policy.baseMs : DEFAULT_RECONNECT.baseMs;
-        const maxMs = Number.isFinite(policy.maxMs) && policy.maxMs >= 0 ? policy.maxMs : DEFAULT_RECONNECT.maxMs;
-        const jitter = Number.isFinite(policy.jitter)
-            ? Math.min(1, Math.max(0, policy.jitter))
-            : DEFAULT_RECONNECT.jitter;
+        const baseMs =
+            typeof policy.baseMs === 'number' && Number.isFinite(policy.baseMs) && policy.baseMs >= 0
+                ? policy.baseMs
+                : DEFAULT_RECONNECT.baseMs;
+        const maxMs =
+            typeof policy.maxMs === 'number' && Number.isFinite(policy.maxMs) && policy.maxMs >= 0
+                ? policy.maxMs
+                : DEFAULT_RECONNECT.maxMs;
+        const jitter =
+            typeof policy.jitter === 'number' && Number.isFinite(policy.jitter)
+                ? Math.min(1, Math.max(0, policy.jitter))
+                : DEFAULT_RECONNECT.jitter;
         const base = Math.min(baseMs * Math.pow(2, this.#attempt), maxMs);
         // Jitter then clamp so `maxMs` is a true ceiling (jitter outside the
         // cap would push sleeps to base×1.2 → beyond the documented max).

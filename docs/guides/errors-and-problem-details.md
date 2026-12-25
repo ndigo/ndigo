@@ -145,8 +145,22 @@ with the core error contract — records cross package boundaries by shape,
 never `instanceof` — so a duplicate copy of the error's package still
 matches. A method-level mapping on the failing
 controller is checked first, then entries marked `@errorHandler`; the most
-specific error class wins. Register the handler as an `@entry` entry so the
-metadata resolver can find it.
+specific error class wins.
+
+**Registration differs by shape.** A method-level `@errorMapping` on the
+failing controller needs no registration — the resolver checks the failing
+handler directly. A standalone `@errorHandler` class must be registered as
+an `@entry` entry (the resolver discovers handlers among context values):
+
+```ts
+@configuration
+class ApiConfiguration {
+    @entry()
+    errorHandlers() {
+        return new ApiErrorHandler();
+    }
+}
+```
 
 ## 5. A custom resolver
 

@@ -29,10 +29,18 @@ function classNameOf(handler: unknown): string {
 
 /**
  * The parameter rows a handler method declares (name + binding source).
+ *
+ * Whole-source extractors (`validatedBody(schema)`, `bodyValue()`) carry no
+ * source name — the row falls back to the `@parameters` map key the runtime
+ * already uses for error details, so `ndigo inspect` never prints an empty
+ * name where the 422 says `'body'`.
  */
 function parameterRows(handlerMethod: RouteHandlerMethod): InspectParameter[] {
     const parameters = handlerMethod.parameters ?? [];
-    return parameters.map((parameter) => ({ name: parameter.name, source: String(parameter.type) }));
+    return parameters.map((parameter) => ({
+        name: parameter.name === '' ? parameter.parameterName : parameter.name,
+        source: String(parameter.type),
+    }));
 }
 
 /**

@@ -72,6 +72,16 @@ export interface CountConfig {
 const ENABLED = new WeakSet<AbstractBaseInstrumentation>();
 
 /**
+ * Prototype slots currently wrapped by any live instrumentation instance,
+ * process-wide: `prototype → method names`. A second construction of the
+ * same instrumentation (a host reconfiguring telemetry after shutdown)
+ * would otherwise nest another wrapper on the same slot — each nesting
+ * doubles the emitted spans, and one `disable()` leaves the inner wrapper
+ * live. The registry makes the wrap itself idempotent per slot; any
+ * instance's `disable()` unwinds the single wrapper and frees the slot.
+ */
+const WRAPPED_SLOTS = new WeakMap<object, Set<PropertyKey>>();
+/**
  * Evaluates a span's `attributes` callback defensively: the callback builds
  * an arbitrary bag from runtime arguments, so a throw must never escape into
  * the wrapped method (it would otherwise propagate before/around the original
@@ -177,21 +187,52 @@ export abstract class AbstractBaseInstrumentation extends InstrumentationBase {
      * @param component - Short component name (e.g. `'context'`, `'dispatcher'`).
      */
     constructor(component: string) {
-        super(`@ndigo/instrumentation-${component}`, '0.0.1', {});
+        // The platform constructor runs the subclass `enable()` itself when
+        // `config.enabled` is true — before any registry-backed `_wrap` could
+        // exist, so a second construction would nest wrappers (the node
+        // platform's `_wrap` self-heals an already-wrapped slot; the browser
+        // one does not, and each nesting doubles the emitted spans). Skip it
+        // (`enabled: false`), seal the latch plus a process-wide wrap
+        // registry, then run the construction-time enable through the sealed
+        // path.
+        super(`@ndigo/instrumentation-${component}`, '0.0.1', { enabled: false });
 
-        // `InstrumentationBase`'s constructor has already run the subclass
-        // `enable()` exactly once (`enabled` defaults to true), and the
-        // platform `_wrap` is not idempotent everywhere — the browser build
-        // is plain `shimmer.wrap`, so a second enable nests a wrapper that a
-        // single `disable()` would leave live. Record the constructor-time
-        // call, then seal `enable`/`disable` on this instance so every later
-        // trigger (the SDK's `registerInstrumentations`, a manual re-enable)
-        // hits the latch here. Subclasses keep implementing `enable`/
-        // `disable`; they cannot forget the latch because it lives in this
-        // base class.
-        ENABLED.add(this);
         const enable = this.enable;
         const disable = this.disable;
+        const platformWrap = this._wrap.bind(this);
+        const platformUnwrap = this._unwrap.bind(this);
+        this._wrap = <Nodule extends object, FieldName extends keyof Nodule>(
+            nodule: Nodule,
+            name: FieldName,
+            wrapper: (original: Nodule[FieldName], name: FieldName) => Nodule[FieldName]
+        ) => {
+            let slots = WRAPPED_SLOTS.get(nodule);
+            if (slots === undefined) {
+                slots = new Set();
+                WRAPPED_SLOTS.set(nodule, slots);
+            }
+            // A slot a live instrumentation already wraps stays wrapped: the
+            // second construction rides the first wrapper (its own patch
+            // closures are inert), so spans are never doubled.
+            if (slots.has(name)) {
+                return undefined;
+            }
+            const wrapped = platformWrap(nodule, name, wrapper);
+            if (wrapped !== undefined) {
+                slots.add(name);
+            }
+            return wrapped;
+        };
+        this._unwrap = <Nodule extends object>(nodule: Nodule, name: keyof Nodule) => {
+            const slots = WRAPPED_SLOTS.get(nodule);
+            if (slots === undefined || !slots.has(name)) {
+                // Never wrapped here, or already unwound by another
+                // instance's `disable()` — the registry owns the slot.
+                return;
+            }
+            slots.delete(name);
+            platformUnwrap(nodule, name);
+        };
         this.enable = () => {
             if (ENABLED.has(this)) {
                 return;
@@ -206,6 +247,9 @@ export abstract class AbstractBaseInstrumentation extends InstrumentationBase {
             ENABLED.delete(this);
             disable.call(this);
         };
+        // The construction-time enable, through the sealed path: the
+        // subclass hooks run exactly once and the wraps land in the registry.
+        this.enable();
     }
 
     /**

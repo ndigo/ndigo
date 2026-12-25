@@ -13,7 +13,7 @@ import { IllegalStateError, getSymbolMetadata } from '@ndigo/core';
 import { isFunction } from '@ndigo/util/types';
 import { HANDLER_MAPPING } from '@ndigo/dispatcher';
 import type { BrowserDispatcher as BrowserDispatcherType } from '@ndigo/platform-web/browser-dispatcher';
-import { Route } from '@ndigo/router';
+import { PathRoute } from '@ndigo/router';
 import { MemoryViewTarget, CapturedRender } from './memory-view-target';
 
 /**
@@ -179,16 +179,11 @@ export class MockWebClient {
      *   or a `viewTargeters` chain that redirected the render.
      */
     async dispatch(path: string): Promise<CapturedRender> {
-        const route: Route = {
-            length: 0,
-            id: crypto.randomUUID(),
-            path,
-            raw: path,
-            data: {},
-            params: null,
-            attributes: {},
-            // The source type is wider than this consumer's contract; the assertion is confined to this boundary.
-        } as unknown as Route;
+        // A real `PathRoute`, like the production router builds: its
+        // `toString()`/`raw` are the wire shape handlers and UIs read — the
+        // hand-built route literal had no `toString()` and rendered as
+        // `/[object Object]` in a `route.toString()` display lane.
+        const route = new PathRoute(path);
 
         await this.#app.viewTarget.clear();
         await this.#app.dispatcher.dispatch(route);

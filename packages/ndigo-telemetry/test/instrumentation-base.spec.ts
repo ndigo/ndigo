@@ -90,6 +90,31 @@ describe('AbstractBaseInstrumentation enable latch', () => {
         expect(target.greet()).toBe('hello');
         expect(events).toEqual(['enable', 'disable', 'enable', 'wrapped']);
     });
+
+    it('a second instance rides the first wrap instead of nesting (process-wide slot registry)', () => {
+        const { events, Target, Instrumentation } = harness();
+        const first = new Instrumentation();
+        const target = new Target();
+
+        // The host reconfigures telemetry after shutdown: a fresh instance of
+        // the same instrumentation. Its construction-time wrap must not nest
+        // on the already-wrapped slot — one wrapper, one 'wrapped' per call.
+        const second = new Instrumentation();
+        expect(events).toEqual(['enable', 'enable']);
+
+        expect(target.greet()).toBe('hello');
+        expect(events).toEqual(['enable', 'enable', 'wrapped']);
+
+        // Either instance's disable() unwinds the single wrapper…
+        second.disable();
+        expect(events).toEqual(['enable', 'enable', 'wrapped', 'disable']);
+        expect(target.greet()).toBe('hello');
+
+        // …and the freed slot wraps again on a fresh construction.
+        const third = new Instrumentation();
+        expect(target.greet()).toBe('hello');
+        expect(events.filter((event) => event === 'wrapped')).toHaveLength(2);
+    });
 });
 
 /**

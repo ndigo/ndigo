@@ -121,7 +121,7 @@ export class AbstractDispatcher
      * The default view name to use if none is specified.
      */
     defaultViewName: string = 'index';
-    #activeView: View | null = null;
+    #activeView: View | ProducerView | null = null;
 
     /**
      * Marks the value as `Aware` for the factory's aware injection, so the
@@ -188,7 +188,7 @@ export class AbstractDispatcher
         return 'AbstractDispatcher';
     }
 
-    #isDestroyableView(view: View): view is View & { destroy(): void | Promise<void> } {
+    #isDestroyableView(view: View | ProducerView): view is View & { destroy(): void | Promise<void> } {
         // Not likeDestroyable(): views are not lifecycle entries — they carry no
         // `destroyed` flag, so the destroy-callable shape alone is the contract.
         return like({ destroy: Function })(view);
@@ -261,11 +261,12 @@ export class AbstractDispatcher
         applyNegotiatedLanguage(route, language);
         applyNegotiatedTheme(route, theme);
 
-        let view: View | null = null;
+        let view: View | ProducerView | null = null;
 
         if (result.view) {
             // A realized view is authoritative: never re-resolve an instance
             // the handler built, even when a caller also assigned a name.
+            // Producer views ride the document lane below.
             view = result.view;
         } else if (viewName) {
             // Content negotiation reads per-call request data (Accept header,
@@ -289,8 +290,12 @@ export class AbstractDispatcher
         // report `true`; fragment platforms (browser) keep the producer as a
         // view and render it into a target.
         if (!(likeProducerView(view) && (await this.renderDocument(view, result.model, route)))) {
-            const viewTarget = await this._resolveViewTarget(result, route, viewName, view, language);
-            await view.render(result.model, route, viewTarget ?? undefined);
+            // A producer that reached this branch declined the document lane,
+            // so it is also a fragment View (an `AbstractView` subclass) —
+            // bare producers have no fragment render to call.
+            const fragmentView = view as View;
+            const viewTarget = await this._resolveViewTarget(result, route, viewName, fragmentView, language);
+            await fragmentView.render(result.model, route, viewTarget ?? undefined);
         }
 
         await this.#activateView(view);
@@ -402,7 +407,7 @@ export class AbstractDispatcher
      *
      * @param view - The view that just rendered.
      */
-    async #activateView(view: View): Promise<void> {
+    async #activateView(view: View | ProducerView): Promise<void> {
         const previousView = this.#activeView;
         this.#activeView = view;
 

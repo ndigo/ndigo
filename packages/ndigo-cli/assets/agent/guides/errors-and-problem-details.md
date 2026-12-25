@@ -100,17 +100,26 @@ The Node platform registers an ordered chain when the app does not override
    problems), and everything else → 500.
 
 The first resolver that returns a `ModelAndView` wins; `null` continues the
-chain. Apps can replace or prepend entries:
+chain. Apps can replace or prepend entries — build from
+`createDefaultErrorResolvers()` (`@ndigo/platform-node`) instead of
+re-declaring the list, so a later platform resolver is never missed:
 
 ```ts
+import { createDefaultErrorResolvers } from '@ndigo/platform-node';
+
 @entry()
 errorResolvers() {
-    return [
-        new MyDomainErrorResolver(),
-        new NodeParameterBindingErrorResolver(),
-        new MetadataErrorResolver(),
-        new NodeLastResortErrorResolver(),
-    ];
+    return [new MyDomainErrorResolver(), ...createDefaultErrorResolvers()];
+}
+```
+
+Replacing one link is a `map` away:
+
+```ts
+errorResolvers() {
+    return createDefaultErrorResolvers().map((resolver) =>
+        resolver instanceof MetadataErrorResolver ? new RelayMetadataErrorResolver() : resolver
+    );
 }
 ```
 
@@ -179,7 +188,10 @@ class DomainErrorResolver extends AbstractRouteErrorResolver {
 ```
 
 `DomainErrorView` implements `ProducerView` and returns
-`{ status, headers, body }`; [Views & Content Negotiation](views-and-content-negotiation.md) shows the view contract. This is the
+`{ status, headers, body }`; [Views & Content Negotiation](views-and-content-negotiation.md) shows the view contract. `ModelAndView`
+accepts the producer view directly — a `View`, a `ProducerView`, or a
+view-name string — and the dispatcher writes a producer view's document
+itself. This is the
 pattern the Conduit app uses for the RealWorld `{ errors: { field: [...] } }`
 envelope: the resolver translates the framework failure before the last-resort
 chain sees it.

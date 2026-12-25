@@ -418,7 +418,22 @@ context.close();
 Every 4xx/5xx response is `application/problem+json`: `type`
 (`urn:ndigo:*` placeholder), `title`, `status`, `detail`, `instance`, and an
 `errors` extension for validation issues. `ProblemDetails`, `ProblemTypes`,
-and `writeProblem` are exported for custom errors.
+and `writeProblem` are exported for custom errors; extension members ship
+through both problem paths with `Cache-Control: no-store` and `Vary: Accept`.
+
+The default error-resolver chain is exported as one factory — replace a
+single link without re-declaring the list:
+
+```ts
+import { createDefaultErrorResolvers } from '@ndigo/platform-node';
+
+@entry()
+errorResolvers() {
+    return createDefaultErrorResolvers().map((resolver) =>
+        resolver instanceof MetadataErrorResolver ? new MyMetadataErrorResolver() : resolver
+    );
+}
+```
 
 ### Cookies
 

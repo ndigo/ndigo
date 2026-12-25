@@ -51,6 +51,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `currentRoute` — The route currently being dispatched, or `undefined` outside dispatch.
 - `currentNodeRequest` — The node request of the dispatch in progress, or `undefined` outside dispatch (startup, timers, standalone weaving, direct dispatcher calls).
 - `currentPrincipal` — The principal of the dispatch in progress, or `null` when there is none.
+- `createDefaultErrorResolvers` — Creates the default error-resolver chain: parameter-binding problems → mapped `@errorMapping` handlers → the last-resort problem document.
 - `MultipartFile` *(type)* — A single part of a `multipart/form-data` request — an uploaded file.
 - `MultipartContext` *(type)* — A parsed `multipart/form-data` request, stored on node-request.NodeRequest#multipart. Populated by the adapter before dispatch so argument resolvers can read i…
 - `Backing` *(type)* — Backing store for a parsed file part: in-memory buffer or temp-file handle.

@@ -142,4 +142,50 @@ describe('bootBrowserEntry', () => {
         // same tag: @tagMapping treats it as re-evaluation instead of throwing.
         await expect(boot()).resolves.toBeUndefined();
     });
+
+    test('a full document keeps its body data attributes and html attributes', async () => {
+        let socketUrl: string | undefined;
+        let lang: string | undefined;
+        const page = await bootBrowserEntry({
+            markup:
+                '<!doctype html><html lang="en"><head><title>Live</title></head>' +
+                '<body data-socket-url="wss://relay/ws/chat" data-incident-id="7"><main></main></body></html>',
+            entry: async () => {
+                // The live page reads exactly this: innerHTML alone dropped it.
+                socketUrl = document.body.dataset['socketUrl'];
+                lang = document.documentElement.lang;
+            },
+        });
+
+        expect(socketUrl).toBe('wss://relay/ws/chat');
+        expect(lang).toBe('en');
+        page.close();
+        // The harness restores the previous attributes.
+        expect(document.body.dataset['socketUrl']).toBeUndefined();
+        expect(document.documentElement.lang).not.toBe('en');
+    });
+
+    test('a provided WebSocket stub is installed for the entry and restored on close', async () => {
+        const seen: unknown[] = [];
+        const FakeWebSocket = class {
+            constructor(public url: string) {}
+        } as unknown as typeof WebSocket;
+        const previous = globalThis.WebSocket;
+
+        const page = await bootBrowserEntry({
+            markup: '<main></main>',
+            webSocket: FakeWebSocket,
+            entry: async () => {
+                seen.push(globalThis.WebSocket === FakeWebSocket);
+                const socket = new WebSocket('wss://relay/ws/chat');
+                seen.push((socket as unknown as { url: string }).url);
+            },
+        });
+
+        expect(seen).toEqual([true, 'wss://relay/ws/chat']);
+        page.close();
+        // jsdom provides its own WebSocket global — the stub is gone.
+        expect(globalThis.WebSocket).toBe(previous);
+        expect(globalThis.WebSocket).not.toBe(FakeWebSocket);
+    });
 });

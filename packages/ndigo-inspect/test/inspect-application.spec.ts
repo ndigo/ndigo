@@ -3,6 +3,7 @@
 import { describe, test, expect } from 'vitest';
 import { GenericApplicationContext, StandardEnvironment, type ApplicationContext } from '@ndigo/context';
 import { FrameworkError } from '@ndigo/core';
+import { z } from 'zod';
 import {
     RadixMetadataHandlerMapping,
     parameters,
@@ -11,6 +12,7 @@ import {
     routeMapping,
     socketMapping,
     toolMapping,
+    validatedBody,
 } from '@ndigo/dispatcher';
 import { RouteRegistry } from '@ndigo/router';
 import { configurationProperties } from '@ndigo/boot';
@@ -44,6 +46,17 @@ class ToolController {
     @toolMapping()
     lookupOrder(): string {
         return 'a-1';
+    }
+}
+
+const TransitionSchema = z.object({ action: z.string() });
+
+@routeMapping('/forms')
+class BodyController {
+    @requestMapping({ value: '/incidents/{id}/transition', method: 'POST', private: false })
+    @parameters({ id: pathVariable('id'), input: validatedBody(TransitionSchema) })
+    transition(id: string, input: z.infer<typeof TransitionSchema>) {
+        return input;
     }
 }
 
@@ -208,6 +221,30 @@ describe('inspectApplication', () => {
                 httpMethods: ['GET'],
                 tool: 'lookup_order',
                 handler: { class: 'ToolController', method: 'lookupOrder' },
+            },
+        ]);
+    });
+
+    test('names a validated body parameter like the 422 detail does', () => {
+        const ctx = new GenericApplicationContext('inspect-body');
+        ctx.setValue('bodyController', new BodyController());
+        const mapping = new RadixMetadataHandlerMapping();
+        mapping.setApplicationContext(ctx);
+        mapping.init();
+
+        const manifest = inspectApplication({ context: contextWith(), mappings: mapping, now: FIXED_NOW });
+
+        // A whole-source extractor carries no source name; the row falls
+        // back to the @parameters key, matching the runtime 422 detail.
+        expect(manifest.mappings).toEqual([
+            {
+                pattern: '/forms/incidents/{id}/transition',
+                httpMethods: ['POST'],
+                handler: { class: 'BodyController', method: 'transition' },
+                parameters: [
+                    { name: 'id', source: 'path:variable' },
+                    { name: 'input', source: 'body:value' },
+                ],
             },
         ]);
     });

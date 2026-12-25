@@ -297,6 +297,50 @@ function registerUnloadFlush(forceFlush: () => Promise<void>): () => void {
 }
 
 /**
+ * Shuts the telemetry handle down when the page unloads for real —
+ * bfcache-safe.
+ *
+ * `pagehide` also fires when the page enters the back/forward cache, and a
+ * persisted page returns alive: shutting the providers down there (which
+ * also disables the OTel globals) would strand the restored page with dead
+ * telemetry. Only a non-persisted unload (tab close, real navigation away)
+ * shuts down. On a persisted entry the framework's own unload listeners
+ * (installed by {@link configureBrowserTelemetry}) still flush, so nothing
+ * is lost going into the cache.
+ *
+ * Ownership: the host owns the handle — the framework's unload listeners
+ * are best-effort **flushers**, never shutdown; this helper or an explicit
+ * `shutdown()` call is the shutdown path.
+ *
+ * @param handle - The telemetry handle to shut down on a real unload.
+ * @returns A detach function removing the listener.
+ *
+ * @example
+ * ```ts
+ * const telemetry = configureBrowserTelemetry({ serviceName: 'conduit-web' });
+ * const detach = shutdownOnPageHide(telemetry);
+ * // …tests tear down explicitly: detach()
+ * ```
+ */
+export function shutdownOnPageHide(handle: BrowserTelemetryHandle): () => void {
+    const onPageHide = (event: PageTransitionEvent): void => {
+        if (!event.persisted) {
+            // A rejecting shutdown (already shut down) must not surface an
+            // unhandled rejection during teardown.
+            void handle.shutdown().catch(() => undefined);
+        }
+    };
+    if (typeof window !== 'undefined') {
+        window.addEventListener('pagehide', onPageHide);
+    }
+    return () => {
+        if (typeof window !== 'undefined') {
+            window.removeEventListener('pagehide', onPageHide);
+        }
+    };
+}
+
+/**
  * The tracer provider currently registered with the OTel API. The API wraps
  * the registered provider in a `ProxyTracerProvider`, so `getTracerProvider()`
  * is never reference-equal to what we set — resolve the delegate instead.
@@ -329,7 +373,9 @@ function currentTracerProvider(): unknown {
  *     serviceName: 'conduit-web',
  *     traceUrl: 'http://localhost:4318/v1/traces',
  * });
- * window.addEventListener('pagehide', () => void telemetry.shutdown());
+ * // bfcache-safe shutdown: a persisted pagehide (back/forward cache) keeps
+ * // the providers alive; a real unload shuts them down.
+ * const detach = shutdownOnPageHide(telemetry);
  * ```
  */
 export function configureBrowserTelemetry(config: BrowserTelemetryConfig): BrowserTelemetryHandle {

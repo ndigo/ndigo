@@ -253,6 +253,31 @@ side: W3C trace context on the wire, `traceUrl`-missing → console exporter,
 `useConsoleExporters: false` to disable, `enableDiagnostics` for OTel
 diagnostics output.
 
+### Lifecycle and bfcache
+
+The returned handle is the host's to own: `forceFlush()` flushes without
+tearing anything down, `shutdown()` is the real teardown. The framework
+itself attaches **flush-only** unload listeners — `pagehide` and
+`visibilitychange → hidden` best-effort flush batched signals so they do
+not vanish with the tab; they never shut the providers down. The shutdown
+call is the host's, either explicitly or through the shipped helper:
+
+```ts
+import { configureBrowserTelemetry, shutdownOnPageHide } from '@ndigo/telemetry-web';
+
+const telemetry = configureBrowserTelemetry({ serviceName: 'conduit-web' });
+const detach = shutdownOnPageHide(telemetry);
+// …tests tear down explicitly: detach()
+```
+
+`shutdownOnPageHide` is bfcache-safe: `pagehide` also fires when the page
+enters the **back/forward cache**, and a persisted page returns alive —
+shutting the providers down there (which also disables the OTel globals)
+would strand the restored page with dead telemetry. Only a non-persisted
+unload shuts down; a persisted entry keeps the flush-only listeners, so
+nothing is lost going into the cache. (A bare
+`pagehide → shutdown()` listener is the pre-bfcache posture and wrong.)
+
 ## 6. Graceful shutdown (node)
 
 `configureTelemetry` returns the started OTel `NodeSDK`. Its trace/log

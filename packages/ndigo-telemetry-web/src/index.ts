@@ -20,6 +20,7 @@
 export {
     configureBrowserTelemetry,
     configureBrowserTelemetryForTests,
+    shutdownOnPageHide,
     type BrowserTelemetryConfig,
     type BrowserTelemetryHandle,
     type BrowserTelemetryTestExports,

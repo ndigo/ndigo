@@ -278,6 +278,33 @@ unload shuts down; a persisted entry keeps the flush-only listeners, so
 nothing is lost going into the cache. (A bare
 `pagehide → shutdown()` listener is the pre-bfcache posture and wrong.)
 
+### The browser instrumentations
+
+The shipped instrumentations wrap prototype methods on construction and
+**self-enable exactly once** — constructing `new RouterInstrumentation()`
+is enough; `registerInstrumentations` or a manual `enable()` is a latched
+no-op, and `disable()` unwinds the wraps. They are construct-once per
+process: a second construction of the same instrumentation rides the first
+instance's wraps (spans are never doubled).
+
+| Instrumentation (export)         | Emits                                                                                                                                                                                                                                                                                                    | Attributes                                              | Notes                                                                                                                                                                                                                                                               |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `RouterInstrumentation`          | `Router.setRoute`                                                                                                                                                                                                                                                                                        | `router.route`                                          | One span per `HashRouter` navigation; a rejected navigation ends the span with an error status                                                                                                                                                                      |
+| `DispatcherInstrumentation`      | `Dispatcher.dispatch`                                                                                                                                                                                                                                                                                    | `route.path` (start), `http.method`, `http.route` (end) | `error.type: 'dispatch'` on a failed dispatch                                                                                                                                                                                                                       |
+| `DispatcherInstrumentation`      | `Dispatcher.resolveViewName`                                                                                                                                                                                                                                                                             | `view.name`, `view.resolved`, `view.resolved_by`        | The winning view resolver's class name; otherwise invisible                                                                                                                                                                                                         |
+| `AuthClientInstrumentation`      | `OIDCAdapter.createAuthorizationRequest`, `OIDCAdapter.exchangeCodeForTokens`, `OIDCAdapter.validate`, `OIDCAdapter.authenticate`, `OIDCAdapter.getEndSessionUrl`, `OIDCAdapter.refresh`, `OIDCAdapter.logout` (CLIENT); `AuthClient.authenticate`, `AuthClient.refresh`, `AuthClient.logout` (INTERNAL) | —                                                       | One span per OIDC/AuthClient step                                                                                                                                                                                                                                   |
+| `WebSocketClientInstrumentation` | (no spans)                                                                                                                                                                                                                                                                                               | `socket.close_code` on the close counter                | Counts outbound messages/bytes (`ndigo.socket.client.messages.sent`, `ndigo.socket.client.messages.bytes`) and exactly one close counter per session (`ndigo.socket.client.closes`); wire `onStatusChange: countSocketClientStatus()` for status/reconnect counters |
+
+```ts
+import { AuthClientInstrumentation, RouterInstrumentation } from '@ndigo/telemetry-web';
+
+const auth = new AuthClientInstrumentation();
+const router = new RouterInstrumentation();
+// both enabled by construction; disable() unwinds
+auth.disable();
+router.disable();
+```
+
 ## 6. Graceful shutdown (node)
 
 `configureTelemetry` returns the started OTel `NodeSDK`. Its trace/log
@@ -376,10 +403,12 @@ caller passed). Use the span's error status for failure attribution.
 | `@ndigo/log`            | loggers, severity mappings (dependency-light leaf)                                                                                                                                                                                                                                                                                                                                       |
 | `@ndigo/telemetry`      | `currentTraceContext`, metrics, `@traced`/`@counted`, and the framework instrumentations: `ContextInstrumentation`, `DispatcherInstrumentation`, `HTTPClientInstrumentation`, `CacheInstrumentation`, `LocksInstrumentation`, `RateLimitInstrumentation`, `ResilienceInstrumentation`, `StompInstrumentation`, `HostInstrumentation`; re-exports the logging surface from `@ndigo/log`   |
 | `@ndigo/telemetry-node` | `configureTelemetry` and the Node platform instrumentations: `HTTPServerInstrumentation`, `WebSocketServerInstrumentation`, `BootInstrumentation`, `ClusterInstrumentation`, `DrizzleInstrumentation`, `RedisInstrumentation`, `AuthServerInstrumentation`, `ServerSentEventViewInstrumentation`, `HTTPResponseViewTargetInstrumentation` (plus a re-export of `ContextInstrumentation`) |
-| `@ndigo/telemetry-web`  | `configureBrowserTelemetry`, `RouterInstrumentation`, `AuthClientInstrumentation`, `WebSocketClientInstrumentation`                                                                                                                                                                                                                                                                      |
+| `@ndigo/telemetry-web`  | `configureBrowserTelemetry`, `shutdownOnPageHide`, `configureBrowserTelemetryForTests`, and the browser instrumentations: `RouterInstrumentation`, `AuthClientInstrumentation`, `WebSocketClientInstrumentation`, plus a re-export of `ContextInstrumentation` and `DispatcherInstrumentation` from `@ndigo/telemetry`                                                                   |
 
 Import each instrumentation from the package in its row: `DispatcherInstrumentation`
-is a `@ndigo/telemetry` export, not a `@ndigo/telemetry-node` one.
+ships from `@ndigo/telemetry`, which re-exports it for handler signatures —
+`@ndigo/telemetry-web` re-exports it again, so a browser app imports its whole
+instrumentation set from `@ndigo/telemetry-web`.
 
 ## See also
 

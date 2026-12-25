@@ -57,10 +57,14 @@ describe('RouteHandlerMethod', () => {
         expect(seen[0]).toMatchObject({ value: '/:id' });
     });
 
-    test('ErrorHandlerMethod invokes a zero-parameter error handler unchanged', () => {
-        const handler = { onError: (...args: unknown[]) => (args.length === 0 ? 'handled' : 'unexpected') },
+    test('ErrorHandlerMethod passes the (route, error, handlerMethod) triple', () => {
+        const handler = {
+            onError: (currentRoute: Route, error: Error, failing: RouteHandlerMethod) => [currentRoute, error, failing],
+        };
+        const boom = new Error('boom'),
+            failing = new RouteHandlerMethod(handler, 'onError'),
             method = new ErrorHandlerMethod(handler, 'onError');
 
-        expect(method.invoke(route, new Error('boom'), new RouteHandlerMethod(handler, 'onError'))).toBe('handled');
+        expect(method.invoke(route, boom, failing)).toEqual([route, boom, failing]);
     });
 });

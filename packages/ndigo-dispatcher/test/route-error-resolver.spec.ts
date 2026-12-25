@@ -60,10 +60,10 @@ describe('MetadataErrorResolver', () => {
 
         class SubErrorHandler extends BaseErrorHandler {}
 
-        test('it should resolve a base-declared error mapping on a bare subclass handler', () => {
+        test('it should resolve a base-declared error mapping on a bare subclass handler', async () => {
             const errorResolver = new MetadataErrorResolver();
 
-            const mav = errorResolver.resolveError(
+            const mav = await errorResolver.resolveError(
                 { path: '/bad/custom' } as unknown as Route,
                 new RouteHandlerMethod(new SubErrorHandler(), 'handleRequest'),
                 new CustomError('custom')
@@ -71,6 +71,81 @@ describe('MetadataErrorResolver', () => {
 
             expect(mav).not.toBeNull();
             expect(mav?.viewName).toBe('error');
+        });
+    });
+
+    describe('mapped handler contract', () => {
+        class DomainError extends Error {}
+
+        const route = { path: '/orders/7' } as unknown as Route;
+
+        test('the mapped method receives the (route, error, handlerMethod) triple', async () => {
+            const seen: unknown[] = [];
+            class Handlers {
+                @errorMapping(DomainError)
+                handleDomainError(currentRoute: Route, error: Error, failing: RouteHandlerMethod): ModelAndView {
+                    seen.push(currentRoute, error, failing);
+                    return new ModelAndView('error/domain');
+                }
+            }
+            const error = new DomainError('boom'),
+                failing = new RouteHandlerMethod(new Handlers(), 'place'),
+                resolver = new MetadataErrorResolver();
+
+            const mav = await resolver.resolveError(route, failing, error);
+
+            expect(mav?.viewName).toBe('error/domain');
+            expect(seen[0]).toBe(route);
+            expect(seen[1]).toBe(error);
+            expect(seen[2]).toBe(failing);
+        });
+
+        test('an async mapped handler is awaited', async () => {
+            class Handlers {
+                @errorMapping(DomainError)
+                async handleDomainError(): Promise<ModelAndView> {
+                    await Promise.resolve();
+                    return new ModelAndView('error/async');
+                }
+            }
+            const failing = new RouteHandlerMethod(new Handlers(), 'place');
+
+            const mav = await new MetadataErrorResolver().resolveError(route, failing, new DomainError('boom'));
+
+            // The resolution is the real ModelAndView — never a thenable the
+            // dispatcher would misread as a view-less result.
+            expect(mav?.viewName).toBe('error/async');
+        });
+
+        test('a throwing mapped handler resolves null so the chain continues', async () => {
+            class Handlers {
+                @errorMapping(DomainError)
+                handleDomainError(): ModelAndView {
+                    throw new Error('sink failed');
+                }
+            }
+            const failing = new RouteHandlerMethod(new Handlers(), 'place');
+
+            const mav = await new MetadataErrorResolver().resolveError(route, failing, new DomainError('boom'));
+
+            expect(mav).toBeNull();
+        });
+
+        test('matching survives a duplicate copy of the error package', async () => {
+            // Same class name, different constructor: what a second copy of
+            // the error's package produces.
+            const DoppelDomainError = class DomainError extends Error {};
+            class Handlers {
+                @errorMapping(DomainError)
+                handleDomainError(): ModelAndView {
+                    return new ModelAndView('error/domain');
+                }
+            }
+            const failing = new RouteHandlerMethod(new Handlers(), 'place');
+
+            const mav = await new MetadataErrorResolver().resolveError(route, failing, new DoppelDomainError('boom'));
+
+            expect(mav?.viewName).toBe('error/domain');
         });
     });
 });
@@ -91,7 +166,7 @@ describe('SimpleMappingErrorResolver', () => {
             errorResolver = undefined as unknown as SimpleMappingErrorResolver;
         });
 
-        test('it should resolve errors', () => {
+        test('it should resolve errors', async () => {
             let mav: ModelAndView | null;
 
             expect(errorResolver).toHaveProperty('defaultErrorView');
@@ -105,7 +180,7 @@ describe('SimpleMappingErrorResolver', () => {
                 errorMappings.set('ReferenceError', 'referenceError');
             }
 
-            mav = errorResolver.resolveError(
+            mav = await errorResolver.resolveError(
                 { path: '/bad/syntax' } as unknown as Route,
                 new TestHandler(),
                 new SyntaxError()
@@ -113,7 +188,7 @@ describe('SimpleMappingErrorResolver', () => {
             expect(mav).toHaveProperty('viewName');
             expect(mav?.viewName).toBe('syntaxError');
 
-            mav = errorResolver.resolveError(
+            mav = await errorResolver.resolveError(
                 { path: '/bad/syntax' } as unknown as Route,
                 new TestHandler(),
                 new ReferenceError()
@@ -121,7 +196,11 @@ describe('SimpleMappingErrorResolver', () => {
             expect(mav).toHaveProperty('viewName');
             expect(mav?.viewName).toBe('referenceError');
 
-            mav = errorResolver.resolveError({ path: '/foo' } as unknown as Route, new TestHandler(), new Error());
+            mav = await errorResolver.resolveError(
+                { path: '/foo' } as unknown as Route,
+                new TestHandler(),
+                new Error()
+            );
             expect(mav).toHaveProperty('viewName');
             expect(mav?.viewName).toBe('defaultError');
         });
@@ -131,29 +210,29 @@ describe('SimpleMappingErrorResolver', () => {
 describe('DefaultRouteErrorResolver (DSV-DISP-4)', () => {
     class WidgetNotFoundError extends FrameworkError {}
 
-    test('maps a subclass through its preconfigured base-class mapping', () => {
+    test('maps a subclass through its preconfigured base-class mapping', async () => {
         const resolver = new DefaultRouteErrorResolver();
 
         // Pre-fix only the exact constructor name was looked up, so the
         // preconfigured `FrameworkError` mapping was dead for every subclass.
-        const mav = resolver.resolveError({} as Route, null, new WidgetNotFoundError('gone'));
+        const mav = await resolver.resolveError({} as Route, null, new WidgetNotFoundError('gone'));
 
         expect(mav?.viewName).toBe('error/framework');
     });
 
-    test('a subclass-specific mapping wins over the base mapping', () => {
+    test('a subclass-specific mapping wins over the base mapping', async () => {
         const resolver = new DefaultRouteErrorResolver();
         resolver.setErrorMapping('WidgetNotFoundError', 'widget/not-found');
 
-        const mav = resolver.resolveError({} as Route, null, new WidgetNotFoundError('gone'));
+        const mav = await resolver.resolveError({} as Route, null, new WidgetNotFoundError('gone'));
 
         expect(mav?.viewName).toBe('widget/not-found');
     });
 
-    test('an unmapped error falls back to the default view', () => {
+    test('an unmapped error falls back to the default view', async () => {
         const resolver = new DefaultRouteErrorResolver();
 
-        const mav = resolver.resolveError({} as Route, null, new TypeError('boom'));
+        const mav = await resolver.resolveError({} as Route, null, new TypeError('boom'));
 
         expect(mav?.viewName).toBe('error/default');
     });
@@ -164,16 +243,20 @@ describe('SimpleMappingErrorResolver substring hierarchy (DSV-DISP-4)', () => {
         handleRoute = handleRouteSpy;
     }
 
-    test('matches a base-class substring, preferring the deepest match', () => {
+    test('matches a base-class substring, preferring the deepest match', async () => {
         const resolver = new SimpleMappingErrorResolver();
         resolver.mappedHandlerClasses = [TestHandler];
         resolver.errorMappings?.set('SyntaxError', 'syntax');
         resolver.errorMappings?.set('Error', 'any-error');
 
         // Deepest match (the error's own class) beats the broad `Error` key.
-        expect(resolver.resolveError({} as Route, new TestHandler(), new SyntaxError())?.viewName).toBe('syntax');
+        expect((await resolver.resolveError({} as Route, new TestHandler(), new SyntaxError()))?.viewName).toBe(
+            'syntax'
+        );
         // Pre-fix exact-name lookup ignored the `Error` substring entirely and
         // fell through to the default (null here, as no default was set).
-        expect(resolver.resolveError({} as Route, new TestHandler(), new TypeError())?.viewName).toBe('any-error');
+        expect((await resolver.resolveError({} as Route, new TestHandler(), new TypeError()))?.viewName).toBe(
+            'any-error'
+        );
     });
 });

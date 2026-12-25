@@ -93,6 +93,25 @@ Namespaces: the fixed table is a **database-wide namespace** — isolate
 applications/envs by database (or by migration-owned schema), exactly like
 the queue store. No auth contract changes were made for persistence.
 
+**Wiring rules** (the orm-drizzle
+[README](../../packages/ndigo-orm-drizzle/README.md) carries the detail):
+
+- **Share the app's data-source client** for transactional parity:
+  `client: dataSource.client` routes the store's statements into an open
+  `@transactional` boundary exactly like the outbox store does; a standalone
+  `url` gives the store its own client and transaction scope.
+- **`:memory:` is per client.** Two stores constructed with
+  `url: ':memory:'` never see each other's sessions; sharing the app client
+  is the only way several stores share one `:memory:` database.
+- **Keep `ndigo_sessions` out of `db/schema.json`.** The table is
+  framework-owned, provisioned by `initialize()` — or, from an application
+  migration, by the exported `ndigoSessionsStatements()` (the exact DDL,
+  no copied compiled constants). It is not an application entity, so it
+  must not enter the entity snapshot.
+- **Dispose the store before the shared client.** Drain consumers →
+  `sessions.dispose()` (a borrowing store closes nothing) → the data
+  source's own teardown.
+
 ## 3. Redis: connection, shared cache
 
 `@ndigo/redis` is the Node-only Redis foundation: `RedisConnection` lifecycle

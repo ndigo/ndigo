@@ -25,6 +25,24 @@ const SCHEMA = [
 ];
 
 /**
+ * The DDL that provisions the shared `ndigo_sessions` table: the two
+ * statements {@link LibSQLSessionStore.initialize} runs, exported so an
+ * application migration can provision the same layout from the documented
+ * source instead of copying compiled constants.
+ *
+ * @example
+ * ```ts
+ * import { ndigoSessionsStatements } from '@ndigo/orm-drizzle';
+ *
+ * const statements = ndigoSessionsStatements();
+ * // e.g. in a Drizzle migration: `statements.forEach((sql) => client.run(sql))`
+ * ```
+ */
+export function ndigoSessionsStatements(): readonly string[] {
+    return [...SCHEMA];
+}
+
+/**
  * Options for `LibSQLSessionStore`: either a borrowed `client` (ownership
  * transfers only with `ownsClient`) or a `url`/`authToken` pair for a client the
  * store owns, plus the shared-table `maxSessions` cap.
@@ -66,8 +84,8 @@ export interface LibSQLSessionStoreInit {
  * session growth, including across independent clients. Applications sharing a
  * table should configure the same cap and synchronize their clocks.
  *
- * Stop/drain consumers before close/dispose; pending operations are not drained.
- * `close` is the container's supported shutdown bridge, not automatic migration.
+ * Stop/drain consumers before dispose/destroy; pending operations are not drained.
+ * `destroy` is the container's supported shutdown bridge, not automatic migration.
  *
  * @example
  * ```ts

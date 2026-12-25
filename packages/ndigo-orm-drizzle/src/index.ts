@@ -51,6 +51,7 @@ export { LibSQLOutboxStore } from './libsql-outbox-store';
 export type { LibSQLOutboxStoreInit } from './libsql-outbox-store';
 export { LibSQLSessionStore } from './libsql-session-store';
 export type { LibSQLSessionStoreInit } from './libsql-session-store';
+export { ndigoSessionsStatements } from './libsql-session-store';
 export { DrizzleEntityManager } from './drizzle-entity-manager';
 export { DrizzleTransactionManager } from './drizzle-transaction-manager';
 export { DrizzleUnitOfWork } from './drizzle-unit-of-work';

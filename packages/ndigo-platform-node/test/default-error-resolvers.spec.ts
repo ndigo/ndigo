@@ -23,6 +23,7 @@ import {
     NodeParameterBindingErrorResolver,
 } from '../src/index';
 import { NodeAutoConfiguration } from '../src/node-auto-configuration';
+import { NodeDispatcher } from '../src/node-dispatcher';
 import { NodeHTTPServerAdapter } from '../src/node-http-server-adapter';
 import { HTTPServer } from '../src/http-server';
 
@@ -99,7 +100,7 @@ describe('the guide ProducerView pattern end to end', () => {
         context.setValue('errorResolvers', [new DomainErrorResolver(), ...defaults] satisfies RouteErrorResolver[]);
         context.refresh();
 
-        const dispatcher = context.getValue('dispatcher');
+        const dispatcher = context.getValue<NodeDispatcher>('dispatcher');
         const adapter = new NodeHTTPServerAdapter(dispatcher);
         await adapter.listen(0, '127.0.0.1');
         const port = (adapter.server as unknown as { address: () => AddressInfo }).address().port;

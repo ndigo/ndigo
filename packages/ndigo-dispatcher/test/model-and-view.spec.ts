@@ -1,11 +1,31 @@
 import { describe, test, expect } from 'vitest';
 import { ModelAndView } from '../src/model-and-view';
-import type { View, ViewTarget } from '@ndigo/view';
+import { type ProducerView, type RenderResult, type View, type ViewTarget } from '@ndigo/view';
+import type { Route } from '@ndigo/router';
 
 class TestView implements View {
     mediaType = null;
     async render(): Promise<void> {
         // Shape only.
+    }
+}
+
+/** The errors guide's custom-envelope pattern as a bare `implements ProducerView`. */
+class TestProducerView implements ProducerView {
+    readonly #status: number;
+    readonly #body: unknown;
+
+    constructor(status: number, body: unknown) {
+        this.#status = status;
+        this.#body = body;
+    }
+
+    async renderTo(_model: unknown, _route: Route): Promise<RenderResult> {
+        return {
+            status: this.#status,
+            headers: { 'Content-Type': 'application/problem+json' },
+            body: JSON.stringify(this.#body),
+        };
     }
 }
 
@@ -92,6 +112,17 @@ describe('ModelAndView', () => {
     test('it should report hasView for a view instance', () => {
         const mav = new ModelAndView(new TestView());
 
+        expect(mav.hasView).toBe(true);
+    });
+
+    test('it accepts a bare ProducerView', () => {
+        const producer = new TestProducerView(409, { detail: 'stale incident' });
+        const mav = new ModelAndView(producer);
+
+        // The errors guide's custom-envelope pattern: a resolver returns a
+        // producer view carrying the whole response document, and the
+        // dispatcher writes it through the document lane.
+        expect(mav.view).toBe(producer);
         expect(mav.hasView).toBe(true);
     });
 });

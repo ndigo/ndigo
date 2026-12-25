@@ -7,20 +7,18 @@ import { Null } from '@ndigo/core';
 import {
     ARGUMENT_RESOLVERS,
     HANDLER_MAPPING,
-    MetadataErrorResolver,
     RadixMetadataHandlerMapping,
     argumentValueConverters,
 } from '@ndigo/dispatcher';
 import { FixedWindowRateLimiter, RATE_LIMITER, type RateLimiter } from '@ndigo/rate-limit';
 import { FLAG_EVALUATOR, type FlagEvaluator } from '@ndigo/flags';
 import { createNodeArgumentResolvers } from './configure-argument-resolvers.js';
+import { createDefaultErrorResolvers } from './default-error-resolvers.js';
 import { SecurityHeadersRouteHandlerInterceptor } from './security-headers-interceptor.js';
 import { RateLimitRouteHandlerInterceptor } from './rate-limit-interceptor.js';
 import { CORSRouteHandlerInterceptor, type CORSRouteHandlerInterceptorInit } from './cors-interceptor.js';
 import { FeatureGateRouteHandlerInterceptor } from './feature-gate-interceptor.js';
 import { EnvironmentFlagEvaluator } from './environment-flag-evaluator.js';
-import { NodeParameterBindingErrorResolver } from './parameter-binding-error-resolver.js';
-import { NodeLastResortErrorResolver } from './last-resort-error-resolver.js';
 import { SessionPrincipalFlagContextResolver, type FlagEvaluationContextResolver } from './flag-context-resolver.js';
 import { FLAG_CONTEXT_RESOLVER } from './context-tokens.js';
 
@@ -181,16 +179,14 @@ export class NodeAutoConfigurationBase extends AsApplicationContextAware(Null) {
     /**
      * Creates the default Node error-resolver chain: request-binding failures
      * (missing params, failed conversions, Zod validation) map to 400, then
-     * user-configured `@errorMapping` handlers win.
+     * user-configured `@errorMapping` handlers win. Apps replacing one link
+     * build their own entry from {@link createDefaultErrorResolvers}
+     * instead of re-declaring this list.
      *
      * @returns The error resolvers.
      */
     @entry()
     errorResolvers() {
-        return [
-            new NodeParameterBindingErrorResolver(),
-            new MetadataErrorResolver(),
-            new NodeLastResortErrorResolver(),
-        ];
+        return createDefaultErrorResolvers();
     }
 }

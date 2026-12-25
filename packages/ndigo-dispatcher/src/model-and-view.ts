@@ -2,7 +2,7 @@
  * The model-and-view result type.
  */
 
-import { View, ViewTarget } from '@ndigo/view';
+import { type ProducerView, View, ViewTarget } from '@ndigo/view';
 
 /**
  * A view model: a keyed object, a map, or a bare array. The array form exists
@@ -56,9 +56,11 @@ export class ModelAndView {
     viewName: string | null = null;
 
     /**
-     * Resolved view instance, when known.
+     * Resolved view instance, when known. May be a {@link ProducerView}: the
+     * document platforms write its render result themselves (the errors
+     * guide's custom-envelope pattern).
      */
-    view: View | null;
+    view: View | ProducerView | null;
 
     /**
      * Explicit destination for this result, when the handler supplied one.
@@ -81,11 +83,13 @@ export class ModelAndView {
     /**
      * Create a model and view pair.
      *
-     * @param view - The view name or view instance.
+     * @param view - The view name, view instance, or producer view
+     *   (response-document producing — see the errors guide's custom
+     *   envelope pattern).
      * @param model - Optional model data to expose to the view.
      * @param init - Optional placement settings ({@link ModelAndViewInit.viewTarget}).
      */
-    constructor(view: View | string, model: object | null = null, init: ModelAndViewInit = {}) {
+    constructor(view: View | ProducerView | string, model: object | null = null, init: ModelAndViewInit = {}) {
         if (typeof view === 'string') {
             this.viewName = view;
             this.view = null;

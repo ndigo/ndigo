@@ -44,7 +44,7 @@
     "@ndigo/util": "~0.0.1",
     "@opentelemetry/api": "catalog:",
     "@tsmetadata/polyfill": "catalog:",
-    "croner": "^11.0.0"
+    "croner": "^11.2.0"
   },
   "ndigo": {
     "capabilities": [

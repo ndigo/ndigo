@@ -279,6 +279,14 @@ present `login`/`passcode` on CONNECT against the broker's
 `verifyCredentials(login, passcode, session)`; the result decides
 CONNECTED vs an ERROR `invalid credentials`.
 
+**The principal lives on the session, not in the HTTP request scope.**
+`currentPrincipal()` (`@ndigo/platform-node`) reads the dispatching HTTP
+request's session bag, and socket frame handlers run outside that scope —
+frames arrive after the upgrade dispatch ended — so it returns `null` inside
+a STOMP broker handler. Read `session.attributes.principal` (resolved at the
+upgrade by the authenticator) directly, or through the broker's
+`resolveUser`/`authorize` seams, as above.
+
 ### What the wire shows — refusal vs denial
 
 The two failure classes look different on the wire and a test must observe

@@ -129,7 +129,7 @@ await broker.publish('/queue/jobs', 'work'); // backlog; late subscribers replay
 await broker.publish('/topic/bin', new Uint8Array([0, 1, 255])); // binary MESSAGE
 ```
 
-Semantics include transactions (BEGIN/COMMIT/ABORT, per-session buffers), ack tracking + NACK redelivery (`redelivered: true`), and `/user` scoped routing. Durable `/queue` storage is available through `LibSQLQueueMessageStore` from `@ndigo/orm-drizzle`; it is separate from cross-node live delivery. STOMP-over-TCP and SockJS are deliberately not provided — see the [websockets guide](../../docs/guides/websockets.md) for the full semantics.
+Semantics include transactions (BEGIN/COMMIT/ABORT, per-session buffers), ack tracking + NACK redelivery (`redelivered: true`), and `/user` scoped routing. `sendToUser` is live fan-out: a user with no connected session is a silent no-op — nothing is delivered, queued, or acknowledged (a notification that must survive an offline user needs an explicit store, e.g. a `/queue` destination). For `/queue` bounds, `queueBacklog` (default 1000) sizes the default in-memory store and is the replay-window fallback; `retention: { maxMessages, ttlMs }` overrides the late-subscriber replay window and prunes any store (a custom `queueStore` keeps its own capacity) — set `queueBacklog` alone with the default store for a single bound. Durable `/queue` storage is available through `LibSQLQueueMessageStore` from `@ndigo/orm-drizzle`; it is separate from cross-node live delivery. STOMP-over-TCP and SockJS are deliberately not provided — see the [websockets guide](../../docs/guides/websockets.md) for the full semantics.
 
 ### Cross-node live delivery
 

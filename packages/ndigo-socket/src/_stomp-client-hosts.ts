@@ -114,7 +114,14 @@ export function createSTOMPClientHosts(core: STOMPClientCore): STOMPClientHosts 
                 core.handshake.settle();
             },
             onMessage: (frame): void => core.subscriptions.route(frame),
-            onReceipt: (receiptId): void => core.sends.resolve(receiptId),
+            onReceipt: (receiptId): void => {
+                // Send receipts are claimed by the tracker; a SUBSCRIBE
+                // receipt (the `sub-` namespace) settles the subscription's
+                // `ready` instead.
+                if (!core.sends.resolve(receiptId)) {
+                    core.subscriptions.resolveReceipt(receiptId);
+                }
+            },
             onError: (message): void => core.fail(message),
         },
         connectorHost: {

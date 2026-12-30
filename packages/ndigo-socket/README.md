@@ -72,7 +72,7 @@ const chat = new WebSocketClient(url, { reconnectTrigger: trigger });
 
 - Status observability — the telemetry seam: pass `onStatusChange: countSocketClientStatus()` (from `@ndigo/telemetry-web`) to count `connecting/open/reconnecting/closed` transitions, or any observer of your own (a throwing observer cannot wedge the client).
 - Close facts — `onClose(close)` observes every transport close (peer or deliberate) with the WHATWG code/reason; `shouldReconnect(close)` decides per close — return `false` on a terminal refusal (`1008`) to stop reconnecting and complete the stream. `close()` is safe after a peer-initiated close.
-- Transports — `transportFactory` is a public seam for tests and non-standard runtimes; `createWebSocketTransport(url)` is the documented WHATWG default.
+- Transports — `transportFactory` is a public seam for tests and non-standard runtimes; `createWebSocketTransport(url, init?)` is the documented WHATWG default. `init.headers` carries Node-only upgrade headers (a session cookie in a Node test) — a browser throws a clear `IllegalStateError` because browser WebSockets cannot set headers.
 
 ### STOMP
 
@@ -115,6 +115,8 @@ for await (const message of chat.messages) {
 await stomp.send('/topic/chat', { text: 'hello' }); // resolves on RECEIPT
 stomp.disconnect(); // DISCONNECT + close — never reconnects
 ```
+
+`stomp.subscribe<Event>(destination)` types the subscription: `message.json()` reads as `Event` with no per-message cast. The handle's `ready` promise resolves when the broker receipts the SUBSCRIBE (the subscription is provably registered server-side — await it before triggering work that publishes), retries across reconnects, and rejects if unsubscribed or the session ends first. In Node tests, carry a session cookie via `createWebSocketTransport(url, { headers: { cookie } })`.
 
 Server-side routing beyond topics covers `/user` scoped routing (`broker.sendToUser(user, destination, …)`), `/queue` bounded store-and-forward with backlog replay, and byte-exact binary MESSAGE bodies:
 

@@ -286,6 +286,79 @@ describe('STOMPClient subscriptions', () => {
         expect(socket.frames[3]?.headers).toMatchObject({ id: 'm-8', subscription: 's1' });
         client.disconnect();
     });
+
+    test('subscription.ready resolves only when the broker receipts the SUBSCRIBE', async () => {
+        const { socket, client } = openClient();
+        const sub = client.subscribe('/topic/chat', { id: 's1' });
+        let settled = false;
+        void sub.ready.then(() => {
+            settled = true;
+        });
+        await vi.waitFor(() => expect(socket.frames.some((frame) => frame.command === 'SUBSCRIBE')).toBe(true));
+        const subscribe = socket.frames.find((frame) => frame.command === 'SUBSCRIBE');
+        const receiptId = subscribe?.headers['receipt'];
+        expect(receiptId).toMatch(/^sub-/);
+        await flushMicrotasks();
+        expect(settled).toBe(false);
+
+        socket.push('RECEIPT', { 'receipt-id': receiptId as string });
+        await sub.ready;
+        expect(settled).toBe(true);
+        client.disconnect();
+    });
+
+    test('subscription.ready rejects when unsubscribed before the receipt', async () => {
+        const { socket, client } = openClient();
+        const sub = client.subscribe('/topic/chat', { id: 's1' });
+        await vi.waitFor(() => expect(socket.frames.some((frame) => frame.command === 'SUBSCRIBE')).toBe(true));
+        sub.unsubscribe();
+        await expect(sub.ready).rejects.toThrow(/unsubscribed before receipt/);
+        client.disconnect();
+    });
+
+    test('subscription.ready rejects when the session ends before the receipt', async () => {
+        const { socket, client } = openClient();
+        const sub = client.subscribe('/topic/chat', { id: 's1' });
+        await vi.waitFor(() => expect(socket.frames.some((frame) => frame.command === 'SUBSCRIBE')).toBe(true));
+        socket.transportClose();
+        await expect(sub.ready).rejects.toThrow(/session ended before the subscription was receipted/);
+    });
+
+    test('subscription.ready survives a reconnect and resolves on the new receipt', async () => {
+        const { socket, client } = openClient();
+        const sub = client.subscribe('/topic/chat', { id: 's1' });
+        await vi.waitFor(() => expect(socket.frames.some((frame) => frame.command === 'SUBSCRIBE')).toBe(true));
+        // Drop before the receipt: the old session's receipt can never arrive.
+        socket.drop();
+        await vi.waitFor(() => expect(client.connected.value).toBe(false));
+        socket.open();
+        socket.connected();
+        await vi.waitFor(() => expect(socket.frames.filter((frame) => frame.command === 'SUBSCRIBE').length).toBe(2));
+        const subscribes = socket.frames.filter((frame) => frame.command === 'SUBSCRIBE');
+        expect(subscribes[1]?.headers['receipt']).not.toBe(subscribes[0]?.headers['receipt']);
+
+        socket.push('RECEIPT', { 'receipt-id': subscribes[1]?.headers['receipt'] as string });
+        await sub.ready;
+        client.disconnect();
+    });
+
+    test('subscribe<T>() types message.json() without a per-message cast', async () => {
+        const { socket, client } = openClient();
+        interface Tick {
+            seq: number;
+        }
+        const sub = client.subscribe<Tick>('/topic/ticks', { id: 't1' });
+        const seqs: number[] = [];
+        void (async () => {
+            for await (const message of sub.messages) {
+                seqs.push(message.json().seq); // `Tick` — no `as`
+            }
+        })();
+        await vi.waitFor(() => expect(socket.frames.some((frame) => frame.command === 'SUBSCRIBE')).toBe(true));
+        socket.push('MESSAGE', { destination: '/topic/ticks', subscription: 't1', 'message-id': 'm-1' }, '{"seq":3}');
+        await vi.waitFor(() => expect(seqs).toEqual([3]));
+        client.disconnect();
+    });
 });
 
 describe('STOMPClient sends and receipts', () => {

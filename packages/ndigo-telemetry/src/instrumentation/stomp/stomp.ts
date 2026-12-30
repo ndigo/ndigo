@@ -61,11 +61,14 @@ export class STOMPInstrumentation extends AbstractBaseInstrumentation {
             this._patch({ name: 'STOMPBroker.history', kind: SpanKind.INTERNAL })
         );
 
-        this._wrap(
-            STOMPClient.prototype,
-            'subscribe',
-            this._patchSync({ name: 'STOMPClient.subscribe', kind: SpanKind.INTERNAL })
-        );
+        // `subscribe<T>` is generic; `_patchSync` types its wrapper against a
+        // concrete return, so the wrapped slot is asserted to the method's own
+        // generic signature — the runtime wrapper is a transparent passthrough.
+        const subscribePatch = this._patchSync({
+            name: 'STOMPClient.subscribe',
+            kind: SpanKind.INTERNAL,
+        }) as unknown as (original: STOMPClient['subscribe']) => STOMPClient['subscribe'];
+        this._wrap(STOMPClient.prototype, 'subscribe', subscribePatch);
         this._wrap(STOMPClient.prototype, 'send', this._patch({ name: 'STOMPClient.send', kind: SpanKind.CLIENT }));
         this._wrap(
             STOMPClient.prototype,

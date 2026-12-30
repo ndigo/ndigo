@@ -44,4 +44,12 @@ export interface SubscriptionEntry {
     reader: AsyncReader<STOMPMessage>;
     /** `pending` — not yet sent on this connection; `live` — SUBSCRIBEd. */
     state: 'pending' | 'live';
+    /** Receipt id of the in-flight SUBSCRIBE attempt, while awaiting confirmation. */
+    receiptId: string | null;
+    /** The `subscription.ready` deferred — settles once, first receipt wins. */
+    ready: {
+        resolve: () => void;
+        reject: (error: Error) => void;
+        settled: boolean;
+    };
 }

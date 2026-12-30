@@ -163,19 +163,27 @@ export class STOMPClient {
      * reconnects — the client re-SUBSCRIBEs with the same id and delivery
      * resumes. It completes on `unsubscribe()` or session end.
      *
+     * `subscribe<Event>(destination)` types the subscription's messages:
+     * `message.json()` reads as `Event` with no per-message cast.
+     *
      * @param destination - The destination (e.g. `/topic/chat`).
      * @param opts - Subscription policy (`id` defaults to an opaque uuid;
      *   `ack` defaults to `auto`).
-     * @returns The subscription handle.
+     * @returns The subscription handle (`ready` resolves once the broker
+     *   receipts the SUBSCRIBE — await it before triggering work that
+     *   publishes to the subscription).
      * @throws when the session has ended
      *   (disconnect, ERROR, transport closed) — a new subscription could
      *   never receive frames.
      */
-    subscribe(destination: string, opts: { id?: string; ack?: STOMPAckMode } = {}): STOMPSubscription {
+    subscribe<T = unknown>(destination: string, opts: { id?: string; ack?: STOMPAckMode } = {}): STOMPSubscription<T> {
         if (this.#done) {
             throw new STOMPProtocolError('client is closed');
         }
-        return this.#subscriptions.subscribe(this.#subscriptionHost, destination, opts);
+        // The registry builds the runtime handle; `T` is the caller-declared
+        // parse type for `message.json()` — one assertion at the subscribe
+        // site instead of one per message.
+        return this.#subscriptions.subscribe(this.#subscriptionHost, destination, opts) as STOMPSubscription<T>;
     }
 
     /**

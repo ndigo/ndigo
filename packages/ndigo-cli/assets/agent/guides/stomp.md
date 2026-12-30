@@ -54,6 +54,51 @@ for await (const message of sub.messages) {
 await stomp.send('/topic/chat', { text: 'hello' }); // resolves on RECEIPT
 ```
 
+### The client: typed messages, readiness, and cookies
+
+`STOMPClient.subscribe<T>(destination, { id?, ack? })` types the
+subscription: every `message.json()` reads as `T` with no per-message cast.
+The returned handle also carries **`ready`** — a promise that resolves when
+the broker **receipts** the SUBSCRIBE (the client puts a `receipt` header on
+every SUBSCRIBE), i.e. the subscription is registered server-side. Await it
+before triggering work that publishes to the subscription:
+
+```ts
+interface IncidentEvent {
+    kind: string;
+    id: string;
+}
+
+const sub = stomp.subscribe<IncidentEvent>('/topic/incidents');
+await sub.ready; // broker confirmed the SUBSCRIBE
+await postTransition(incidentId); // the MESSAGE is now guaranteed to arrive
+for await (const message of sub.messages) {
+    handle(message.json()); // IncidentEvent — no cast
+}
+```
+
+`ready` wins on the first receipt and retries across reconnects (a drop
+before the receipt re-subscribes on the new session, and the new receipt
+resolves it); it rejects if the subscription is unsubscribed or the session
+ends before it ever went live — and an unobserved rejection is handled
+internally.
+
+In Node tests, carry the session cookie through the transport's `headers`
+seam — `createWebSocketTransport(url, { headers })` hands them to undici's
+WebSocket (Node-only: a browser throws a clear `IllegalStateError` because
+browser WebSockets cannot set headers):
+
+```ts
+import { createWebSocketTransport, STOMPClient, WebSocketClient } from '@ndigo/socket';
+
+const socket = new WebSocketClient(url, {
+    transportFactory: (u) => createWebSocketTransport(u, { headers: { cookie: `__Host-ndigo-session=${token}` } }),
+});
+const stomp = new STOMPClient(socket);
+const sub = stomp.subscribe<IncidentEvent>('/topic/incidents');
+await sub.ready;
+```
+
 Semantics: destinations are broker state, not registry rooms (MESSAGE
 frames carry the subscriber's own `subscription` id — two subscriptions to
 one destination on a session stay distinct); SEND fans out to subscribers

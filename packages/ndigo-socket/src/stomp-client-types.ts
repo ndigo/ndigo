@@ -99,13 +99,26 @@ export interface STOMPClientInit {
  * for await (const msg of subscription) console.log(msg.body);
  * ```
  */
-export interface STOMPSubscription {
+export interface STOMPSubscription<T = unknown> {
     /** The client-chosen subscription id (server-echoed on MESSAGE). */
     readonly id: string;
     /** The destination this subscription is bound to. */
     readonly destination: string;
-    /** Delivered MESSAGE frames, in order. Stalls across reconnects. */
-    readonly messages: AsyncIterable<STOMPMessage>;
+    /**
+     * Delivered MESSAGE frames, in order. Stalls across reconnects.
+     * `T` is the type given to `subscribe<T>()`: one cast at the subscribe
+     * call site, and `message.json()` reads as `T` — no per-message `as`.
+     */
+    readonly messages: AsyncIterable<STOMPMessage<T>>;
+    /**
+     * Resolves when the broker **receipts** the SUBSCRIBE — the subscription
+     * is registered server-side, so a test can await readiness before
+     * triggering a mutation. Wins on the first successful receipt (retries
+     * across reconnects); rejects if the subscription is unsubscribed or the
+     * session ends before it ever went live. An unobserved rejection is
+     * handled internally.
+     */
+    readonly ready: Promise<void>;
     /** Send UNSUBSCRIBE + complete the stream. Idempotent. */
     unsubscribe(): void;
     /** Send an ACK frame for a delivered message (client acks, §1.4). @param messageId - The delivered message id. */

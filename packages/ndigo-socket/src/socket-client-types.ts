@@ -186,8 +186,9 @@ export interface WebSocketClientInit {
     shouldReconnect?: (close: SocketCloseInfo) => boolean;
     /**
      * Transport factory for tests and non-standard runtimes. Defaults to
-     * {@link createWebSocketTransport} — the WHATWG `WebSocket` global
-     * (browser + Node ≥24).
+     * `createWebSocketTransport` — the WHATWG `WebSocket` global
+     * (browser + Node ≥24); pass `{ headers }` for Node-only upgrade
+     * headers (a session cookie).
      */
     transportFactory?: (url: string) => SocketTransport;
 }

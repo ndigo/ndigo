@@ -317,10 +317,15 @@ const chat = new WebSocketClient(url, {
 A throwing `onClose` cannot wedge the state machine, like `onStatusChange`.
 
 **Test and non-standard transports.** `transportFactory` is a public seam:
-tests inject WHATWG-shaped doubles, and `createWebSocketTransport(url)`
+tests inject WHATWG-shaped doubles, and `createWebSocketTransport(url, init?)`
 (`@ndigo/socket`) is the documented default — the WHATWG `WebSocket` global
 wrapped as the `SocketTransport` subset (the cast the DOM's narrower
-event-handler types force lives there, not in app code).
+event-handler types force lives there, not in app code). `init.protocols`
+offers subprotocols; `init.headers` carries **Node-only** upgrade headers
+(a session cookie in a Node test: `headers: { cookie }` — undici accepts
+them through its options object; a browser throws a clear
+`IllegalStateError` because browser WebSockets cannot set headers and
+cookies ride the browser cookie jar).
 
 `createOnlineReconnectTrigger` (`ndigo-platform-web`, browser-only) wires
 window `online`/`offline` events into the client's immediate-retry path —

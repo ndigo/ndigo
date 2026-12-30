@@ -25,6 +25,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `WebSocketClientInit` *(type)* — Options for `WebSocketClient`.
 - `SocketClient` *(type)* — The client contract — what handlers, views, and services consume.
 - `WebSocketClient` — WHATWG-`WebSocket`-based client with reconnect.
+- `WebSocketTransportInit` *(type)* — Options for createWebSocketTransport.
 - `createWebSocketTransport` — Creates the default transport: the WHATWG `WebSocket` global (browser and Node ≥24 both implement it).
 - `STOMPBody` *(type)* — STOMP frame contracts.
 - `STOMPFrame` *(type)* — A parsed STOMP frame. `command: ''` marks a heart-beat ping. *

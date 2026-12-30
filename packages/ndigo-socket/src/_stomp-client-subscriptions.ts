@@ -3,7 +3,7 @@
  */
 import { IllegalStateError } from '@ndigo/core';
 import { AsyncReader } from './async-reader.js';
-import { bodyAsText, type STOMPFrame } from './stomp-frame.js';
+import { bodyAsText, STOMPProtocolError, type STOMPFrame } from './stomp-frame.js';
 import type { STOMPAckMode } from './stomp-broker.js';
 import type { STOMPMessage, STOMPSubscription } from './stomp-client-types.js';
 import type { SubscriptionEntry } from './_stomp-client-internal.js';
@@ -52,7 +52,23 @@ export class STOMPSubscriptionRegistry {
         // overflow posture, mirroring `maxInboundMessages`). `0` = unbounded.
         const maxQueued = host.maxSubscriptionMessages === 0 ? Number.POSITIVE_INFINITY : host.maxSubscriptionMessages;
         const reader = new AsyncReader<STOMPMessage>(maxQueued);
-        const entry: SubscriptionEntry = { destination, ack, reader, state: 'pending' };
+        const readyDeferred = Promise.withResolvers<void>();
+        // An unobserved `ready` rejection (a consumer that never awaits it)
+        // must never surface as an unhandled rejection; awaiting consumers
+        // still see the original rejection.
+        readyDeferred.promise.catch(() => undefined);
+        const entry: SubscriptionEntry = {
+            destination,
+            ack,
+            reader,
+            state: 'pending',
+            receiptId: null,
+            ready: {
+                resolve: readyDeferred.resolve,
+                reject: readyDeferred.reject,
+                settled: false,
+            },
+        };
         this.#entries.set(id, entry);
         if (host.connected) {
             // Connected: the SUBSCRIBE goes out now (never buffered —
@@ -60,6 +76,8 @@ export class STOMPSubscriptionRegistry {
             this.#submit(host, entry, id);
         }
         const remove = (): void => {
+            this.#settleReady(entry, new STOMPProtocolError('subscription unsubscribed before receipt'));
+            entry.receiptId = null;
             this.#entries.delete(id);
             reader.complete();
         };
@@ -67,6 +85,7 @@ export class STOMPSubscriptionRegistry {
             id,
             destination,
             messages: reader.iterable(),
+            ready: readyDeferred.promise,
             unsubscribe: () => {
                 // Remove locally first: the reader completes and the
                 // re-CONNECT path skips re-SUBSCRIBing. The wire frame is
@@ -92,11 +111,31 @@ export class STOMPSubscriptionRegistry {
     }
 
     /**
+     * Resolves a subscription's `ready` when its SUBSCRIBE is receipted.
+     *
+     * @param receiptId - The `receipt-id` of the RECEIPT frame.
+     * @returns `true` when the id belonged to a pending SUBSCRIBE.
+     */
+    resolveReceipt(receiptId: string): boolean {
+        for (const entry of this.#entries.values()) {
+            if (entry.receiptId === receiptId) {
+                entry.receiptId = null;
+                this.#settleReady(entry);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Marks every entry pending for re-subscription on the new connection.
      */
     markPending(): void {
         for (const entry of this.#entries.values()) {
             entry.state = 'pending';
+            // The dropped connection's in-flight receipt can never arrive on
+            // the new STOMP session; the resubscribe generates a fresh one.
+            entry.receiptId = null;
         }
     }
 
@@ -115,6 +154,7 @@ export class STOMPSubscriptionRegistry {
             try {
                 this.#submit(host, entry, id);
             } catch {
+                this.#settleReady(entry, new STOMPProtocolError('subscription could not be re-subscribed'));
                 this.#entries.delete(id);
                 entry.reader.complete();
             }
@@ -147,9 +187,14 @@ export class STOMPSubscriptionRegistry {
         });
     }
 
-    /** Completes every subscription stream and drops the registry. */
+    /**
+     * Completes every subscription stream and drops the registry; a `ready`
+     * still awaiting its receipt is rejected (the session can never confirm
+     * it).
+     */
     completeAll(): void {
         for (const entry of this.#entries.values()) {
+            this.#settleReady(entry, new STOMPProtocolError('session ended before the subscription was receipted'));
             entry.reader.complete();
         }
         this.#entries.clear();
@@ -166,11 +211,35 @@ export class STOMPSubscriptionRegistry {
         if (entry.state === 'live') {
             return;
         }
+        // Always request a receipt: STOMP 1.2 §1.6 makes the server answer a
+        // receipt header with a RECEIPT, which is what settles `ready` — the
+        // subscription is provably registered server-side.
+        const receiptId = `sub-${crypto.randomUUID()}`;
         host.sendFrame({
             command: 'SUBSCRIBE',
-            headers: { destination: entry.destination, id, ack: entry.ack },
+            headers: { destination: entry.destination, id, ack: entry.ack, receipt: receiptId },
             body: '',
         });
         entry.state = 'live';
+        entry.receiptId = receiptId;
+    }
+
+    /**
+     * Settles one entry's `ready` once: resolution when omitted, rejection
+     * with `error` otherwise.
+     *
+     * @param entry - The subscription entry.
+     * @param error - The rejection reason; omit to resolve.
+     */
+    #settleReady(entry: SubscriptionEntry, error?: Error): void {
+        if (entry.ready.settled) {
+            return;
+        }
+        entry.ready.settled = true;
+        if (error === undefined) {
+            entry.ready.resolve();
+        } else {
+            entry.ready.reject(error);
+        }
     }
 }

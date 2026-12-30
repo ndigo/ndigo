@@ -87,9 +87,15 @@ This defends read-only access to stored artifacts (repo leak, backup, paste)
 ```
 
 ```ts
-// Node bootstrap: key + decryptor wiring
+import { getEnv } from '@ndigo/util';
+import { AESGCMCipher, NDIGO_SECRET_KEY } from '@ndigo/platform-node';
+
+// Node bootstrap: decrypt only when NDIGO_SECRET_KEY is present, so a keyless
+// local boot still starts instead of throwing from fromEnvironment().
 const app = new ApplicationBuilder([/* configurations */]);
-app.secrets(AESGCMCipher.fromEnvironment()); // reads NDIGO_SECRET_KEY
+if (getEnv(NDIGO_SECRET_KEY)) {
+    app.secrets(AESGCMCipher.fromEnvironment()); // reads NDIGO_SECRET_KEY
+}
 ```
 
 The CLI ships both deployer steps — generate the key, then encrypt each value
@@ -104,9 +110,15 @@ ndigo secrets encrypt 'hunter2' db.password            # prints {cipher:v1:…}
 `ndigo secrets encrypt` reads `NDIGO_SECRET_KEY` from the environment and exits
 `1` with the reason when the key is missing or malformed.
 
-- `NDIGO_SECRET_KEY` is base64 of **exactly 32 bytes** (AES-256); malformed
-  or wrong length fails at construction, never a passive field. Passphrases
+- `NDIGO_SECRET_KEY` is **base64 or base64url** of **exactly 32 bytes**
+  (AES-256) — decoding uses Node's `base64url` decoder, which also accepts
+  the standard `+`/`/`/`=` alphabet, and padding is optional. Malformed or
+  wrong-length keys fail at construction, never a passive field. Passphrases
   are rejected.
+- An **empty-string** `NDIGO_SECRET_KEY=` is treated as unset — `fromEnvironment()`
+  reports `is not set` rather than a length error (the `getEnv(...)` guard
+  above skips it too); whitespace or a wrong-length value reaches the
+  constructor and fails with the byte count.
 - Values resolve to plaintext at every lookup and in
   `@configurationProperties` binding; the key path (`db.password`) is bound
   as GCM AAD — moving a ciphertext between keys fails auth at lookup.
@@ -117,7 +129,11 @@ ndigo secrets encrypt 'hunter2' db.password            # prints {cipher:v1:…}
   adapter whose capabilities can't honor key-path AAD is refused at wiring.
 - With no decryptor wired, markers pass through as raw text (local binding
   does not fail) — the two-channel posture is deployer-driven, not
-  enforced; wires are the signal.
+  enforced; wires are the signal. The first marker lookup logs a warning to
+  logger `ndigo-context:property-resolver`; the warning is **one-shot per
+  process** (`secretFailOpenWarned`), so later marker reads — and other
+  contexts — stay silent. Do not treat a missing warning as proof the
+  decryptor is wired.
 
 ## 3. Config server — remote sources and the poll loop
 
@@ -143,7 +159,12 @@ builder.configServer({
   rebind. No change → no event → no rebinding.
 - `optional: true` (default): a dead server at boot warns and proceeds on
   local sources; later poll failures keep last-good. `optional: false`
-  fails startup loudly naming the URL.
+  fails startup loudly naming the URL. Remote-source warnings (boot
+  `optional: true` failures and keep-last-good poll failures) go to logger
+  `ndigo-context:remote-property-source`; tests that need silence or to
+  assert no warnings can switch `LoggerFactory.setType('none')` (restore
+  `'console'` in teardown) or capture them with the memory logger
+  (`LoggerFactory.setType('memory')`).
 - `{cipher:...}` values inside a fetched document decrypt when `secrets(...)`
   is also wired.
 - Lifecycle: polling starts after boot succeeds and stops when the returned

@@ -10,7 +10,7 @@ import type { EntryProcessor } from '@ndigo/factory';
 import { z } from 'zod';
 import { configureProfiles, configurePropertySources, prepareEnvironment } from './_application-environment';
 import { prepareApplicationContext } from './_application-context';
-import { ApplicationRefreshScope } from './_application-refresh-scope';
+import { ApplicationRefreshScope } from './application-refresh-scope';
 import { ApplicationSettings } from './_application-settings';
 import type { StandardConfigFileLoader } from './config-file-loader';
 

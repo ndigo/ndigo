@@ -58,6 +58,7 @@ import { dbPullCommand } from './commands/db/pull.js';
 import { dbStudioCommand } from './commands/db/studio.js';
 import { dbSeedCommand } from './commands/db/seed.js';
 import { dbRollbackCommand } from './commands/db/rollback.js';
+import { secretsRouteMap } from './commands/secrets/index.js';
 import { uiRouteMap } from './commands/ui/index.js';
 import { aiRouteMap } from './commands/ai/index.js';
 import { capabilitiesCommand } from './commands/capabilities.js';
@@ -123,6 +124,7 @@ export function buildCliApp() {
             ai: aiRouteMap,
             ui: uiRouteMap,
             db: dbRouteMap,
+            secrets: secretsRouteMap,
         },
         aliases: { g: 'generate' },
         docs: { brief: 'The Ndigo framework CLI' },

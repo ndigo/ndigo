@@ -132,6 +132,12 @@ already owns liveness. The second wave rounds out the protocol:
   `resolveUser(session)` (default: `session.attributes.user`) binds the
   scope; a client SEND to `/user/*` reaches only the sender's own scope,
   and sessions with no resolved user cannot bind `/user/*` (1008).
+  **`sendToUser` for a user with no connected session is a silent no-op**:
+  it returns `void`, delivers to nothing, queues nothing for a later
+  connect, and throws nothing — it is live fan-out with no delivery
+  acknowledgement. A notification that must survive an offline user needs
+  an explicit store (a `/queue` destination, or the app's own) and delivery
+  on reconnect.
 - **`/queue` destinations** — bounded store-and-forward: every SEND/
   publish appends to the destination's backlog (`queueBacklog`, default
   1000, FIFO eviction), and a new subscriber replays the backlog before
@@ -162,6 +168,23 @@ already owns liveness. The second wave rounds out the protocol:
   `retention: { ttlMs, maxMessages }` broker option bounds both durable
   retention and the subscribe-replay window (newest `N`, TTL-pruned before
   replay). Backend-agnostic: works identically on the in-memory store.
+
+    **`queueBacklog` vs `retention`: two knobs, one window.** `queueBacklog`
+    (default 1000) sizes the default `InMemoryQueueMessageStore`
+    (`maxMessagesPerDestination`) and is the replay-window fallback
+    (`queueBacklog: 0` disables `/queue` storage altogether — `/queue` behaves
+    like `/topic`). `retention.maxMessages` overrides it as the
+    late-subscriber replay window (newest `N`) and prunes the store on append;
+    `retention.ttlMs` prunes expired messages on append and before replay (`0`
+    disables a dimension). A custom `queueStore` (e.g. `LibSQLQueueMessageStore`)
+    carries its own capacity — `queueBacklog` does not size it, `retention`
+    still governs the window. **One bound, declared once:** with the default
+    store set `queueBacklog: N` alone (store capacity and replay window follow
+    it); with a custom store set the store's capacity plus
+    `retention: { maxMessages: N, ttlMs }`. Setting both `queueBacklog` and
+    `retention.maxMessages` to the same value is redundant — harmless, but
+    `retention.maxMessages` is the one that bounds the replay window.
+
 - **Resource caps** — the broker fails closed on client-driven growth:
   `maxSubscriptionsPerSession` (1000), `maxTransactionsPerSession` (8)
   with `maxTransactionOps` (1000) and `maxTransactionBytes` (16 MiB) per

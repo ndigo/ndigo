@@ -253,6 +253,12 @@ export class STOMPBroker {
      * `sendToUser(user, '/queue/errors', …)`). MESSAGE frames carry the
      * `/user/...` destination the client subscribed with.
      *
+     * A user with **no connected session** is a silent no-op: nothing is
+     * delivered, nothing is queued for a later connect, nothing throws.
+     * `sendToUser` is live fan-out with no delivery acknowledgement — a
+     * notification that must survive an offline user needs an explicit
+     * store (a `/queue` destination, or the app's own).
+     *
      * @param user - The target principal.
      * @param destination - The destination suffix (e.g. `/queue/errors`).
      * @param body - The message body (text or bytes — D8).

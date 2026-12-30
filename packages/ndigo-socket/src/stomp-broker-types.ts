@@ -181,6 +181,12 @@ export interface STOMPBrokerInit {
      * Bound on the stored backlog per `/queue/<name>` destination.
      * New subscribers replay the backlog. Default `1000`; `0` disables
      * storage (then `/queue` behaves like `/topic`).
+     *
+     * Sizes the default `InMemoryQueueMessageStore`
+     * (`maxMessagesPerDestination`) and is the replay-window fallback:
+     * `retention.maxMessages`, when set, overrides it as the late-subscriber
+     * replay window, and a custom `queueStore` carries its own capacity.
+     * Set this alone for a single bound with the default store.
      */
     queueBacklog?: number;
     /**
@@ -240,6 +246,12 @@ export interface STOMPBrokerInit {
      * Enforced through the store (`prune` on append and before replay) —
      * backend-agnostic. Defaults: keep messages per `queueBacklog`, no
      * TTL. `0` disables a dimension.
+     *
+     * `maxMessages` overrides `queueBacklog` as the late-subscriber replay
+     * window and prunes any store (default or custom) on append; a custom
+     * `queueStore` still needs its own capacity. With the default store,
+     * `queueBacklog: N` alone is the single bound; with a custom store set
+     * its capacity plus `retention: { maxMessages: N, ttlMs }`.
      */
     retention?: { ttlMs?: number; maxMessages?: number };
 }

@@ -199,6 +199,28 @@ class ConfigurableLogger implements Logger {
 }
 
 /**
+ * A snapshot of the factory's mutable configuration — the global settings
+ * plus the per-name level overrides — captured by
+ * {@link LoggerFactory.snapshot} and applied back by
+ * {@link LoggerFactory.restore}.
+ *
+ * @example
+ * ```ts
+ * const saved: LoggerFactorySnapshot = LoggerFactory.snapshot();
+ * ```
+ */
+export interface LoggerFactorySnapshot {
+    /** The global logger type at capture time. */
+    readonly type: LoggerType;
+    /** The global minimum severity threshold at capture time. */
+    readonly threshold: SeverityNumber;
+    /** Whether context-aware logging was enabled at capture time. */
+    readonly contextAware: boolean;
+    /** Per-name level overrides (`name`, severity) at capture time. */
+    readonly levels: ReadonlyArray<readonly [string, SeverityNumber]>;
+}
+
+/**
  * A static factory class for creating `Logger` instances.
  *
  * This factory allows for global configuration of logger types, severity thresholds,
@@ -293,6 +315,63 @@ export class LoggerFactory {
         settings = { ...DEFAULT_SETTINGS };
         levelOverrides.clear();
         requestedNames.clear();
+        revision += 1;
+    }
+
+    /**
+     * Returns the current global logger type.
+     *
+     * @returns The configured `LoggerType`.
+     */
+    public static getType(): LoggerType {
+        return settings.type;
+    }
+
+    /**
+     * Captures the current configuration — type, threshold, context-aware
+     * flag, and per-name level overrides — so a test can switch the factory
+     * (e.g. to `'memory'` to spy on logs) and put the exact previous state
+     * back with {@link LoggerFactory.restore}. Unlike {@link LoggerFactory.reset},
+     * which returns to the defaults and drops overrides, a snapshot/restore is
+     * lossless.
+     *
+     * @returns The captured snapshot.
+     *
+     * @example
+     * ```ts
+     * const saved = LoggerFactory.snapshot();
+     * LoggerFactory.setType('memory');
+     * // ...assert captured logs...
+     * LoggerFactory.restore(saved);
+     * ```
+     */
+    public static snapshot(): LoggerFactorySnapshot {
+        return {
+            type: settings.type,
+            threshold: settings.threshold,
+            contextAware: settings.contextAware,
+            levels: [...levelOverrides.entries()],
+        };
+    }
+
+    /**
+     * Restores a configuration captured by {@link LoggerFactory.snapshot}:
+     * the global settings and the per-name level overrides are replaced
+     * wholesale, and the revision bumps so existing logger handles pick up
+     * the restored state.
+     *
+     * @param snapshot - The snapshot to apply.
+     */
+    public static restore(snapshot: LoggerFactorySnapshot): void {
+        settings = {
+            type: snapshot.type,
+            threshold: snapshot.threshold,
+            contextAware: snapshot.contextAware,
+        };
+        levelOverrides.clear();
+        for (const [name, level] of snapshot.levels) {
+            levelOverrides.set(name, level);
+        }
         revision += 1;
     }
 

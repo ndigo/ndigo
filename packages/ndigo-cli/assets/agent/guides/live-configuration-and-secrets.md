@@ -92,6 +92,18 @@ const app = new ApplicationBuilder([/* configurations */]);
 app.secrets(AESGCMCipher.fromEnvironment()); // reads NDIGO_SECRET_KEY
 ```
 
+The CLI ships both deployer steps — generate the key, then encrypt each value
+for its key path (the AAD binding means the marker only decrypts under the
+same path):
+
+```bash
+export NDIGO_SECRET_KEY=$(ndigo secrets keygen)       # fresh 32-byte key (base64url)
+ndigo secrets encrypt 'hunter2' db.password            # prints {cipher:v1:…}
+```
+
+`ndigo secrets encrypt` reads `NDIGO_SECRET_KEY` from the environment and exits
+`1` with the reason when the key is missing or malformed.
+
 - `NDIGO_SECRET_KEY` is base64 of **exactly 32 bytes** (AES-256); malformed
   or wrong length fails at construction, never a passive field. Passphrases
   are rejected.

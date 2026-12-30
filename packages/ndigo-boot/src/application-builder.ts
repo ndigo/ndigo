@@ -15,6 +15,8 @@ import { FrameworkError, JSONObject, IllegalStateError } from '@ndigo/core';
 import { z } from 'zod';
 import { Application } from './application';
 import { ConfigFileFormat, StandardConfigFileLoader } from './config-file-loader';
+import { configServerFromEnvironment } from './config-server-environment';
+import type { ConfigServerFromEnvironmentOptions } from './config-server-environment';
 import { parseToonDocument } from './_toon';
 
 /**
@@ -473,13 +475,39 @@ export class ApplicationBuilder {
      *
      * Auth via static headers — source the token from env
      * (`NDIGO_CONFIG_SERVER_TOKEN`), never from `application.json`; the token
-     * header is itself a secret.
+     * header is itself a secret. For the operator env contract
+     * (`NDIGO_CONFIG_SERVER_URL`, `_POLL_MS`, `_OPTIONAL`, `_TIMEOUT_MS`,
+     * `_TOKEN` / `_AUTHORIZATION`) use
+     * {@link ApplicationBuilder.configServerFromEnvironment} or
+     * `configServerFromEnvironment(...)` from `@ndigo/boot` instead of
+     * hand-parsing each variable.
      *
      * @param options - The remote source configuration.
      * @returns This builder for chaining.
      */
     configServer(options: RemoteSourceInit): ApplicationBuilder {
         this.#application.setConfigServerOptions(options);
+        return this;
+    }
+
+    /**
+     * Configures the remote config source from the documented
+     * `NDIGO_CONFIG_SERVER_*` environment contract — a no-op when
+     * `NDIGO_CONFIG_SERVER_URL` is unset. Equivalent to reading
+     * `configServerFromEnvironment(overrides)` and calling `configServer`
+     * only when it returns options.
+     *
+     * @param options - Explicit seams and inputs (an env record for tests,
+     *   `fetch` / `scheduler` for local HTTP stubs, extra `headers`).
+     * @returns This builder for chaining.
+     * @throws When a variable is malformed, or `NDIGO_CONFIG_SERVER_TOKEN`
+     *   and `NDIGO_CONFIG_SERVER_AUTHORIZATION` are both set.
+     */
+    configServerFromEnvironment(options: ConfigServerFromEnvironmentOptions = {}): ApplicationBuilder {
+        const init = configServerFromEnvironment(options);
+        if (init !== null) {
+            this.#application.setConfigServerOptions(init);
+        }
         return this;
     }
 

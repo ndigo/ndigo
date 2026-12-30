@@ -32,6 +32,7 @@
     "node": ">=26.0.0"
   },
   "dependencies": {
+    "@ndigo/boot": "~0.0.1",
     "@ndigo/context": "~0.0.1",
     "@ndigo/core": "~0.0.1",
     "@ndigo/dispatcher": "~0.0.1",

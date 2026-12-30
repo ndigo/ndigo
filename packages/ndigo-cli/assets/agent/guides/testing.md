@@ -56,6 +56,32 @@ of `ApplicationBuilder.processors(...)` — that is how a suite wires
 inert. `properties` adds dotted or nested keys to the environment before
 refresh, the seam for "this test turns the flag on" (or pins a port):
 
+**Configuration properties and `@refreshScope` work like real boot.**
+`bootNodeApp` runs boot's post-refresh pass on `sources`: a
+`@configurationProperties` class binds from the environment and is stored as
+the entry named `camelCaseName(class)` (`NotificationConfig` →
+`notificationConfig`; an existing `@entry` of that name is overwritten by the
+bound instance), and a `@refreshScope` class rebinds on
+`environment.refresh()` — the previous instance is torn down when it is
+`Destroyable`:
+
+```ts
+const app = bootNodeApp([NotificationConfig], {
+    properties: { notifications: { webhookUrl: 'https://first.test/hook' } },
+});
+const environment = app.context.environment as ConfigurableEnvironment;
+environment.getPropertySources().addFirst('test:override', {
+    notifications: { webhookUrl: 'https://second.test/hook' },
+});
+environment.refresh(); // notificationConfig rebinds to the new URL
+```
+
+What `bootNodeApp` still skips relative to the production boot: `@when*`
+conditions are not evaluated (every passed source is registered), no config
+files are loaded (the environment holds platform defaults plus
+`options.properties`), no config server is wired, and the call is synchronous
+(`beforeStart` runs only through `bootNodeAppWithHooks`).
+
 `bootNodeApp` is synchronous and skips the platform's `beforeStart` hook. When
 a suite needs the production boot steps in one call, `bootNodeAppWithHooks`
 awaits it after refresh:
@@ -275,13 +301,21 @@ needed.
 ```ts
 import { LoggerFactory, getLogger, getCapturedLogEntries, clearCapturedLogEntries } from '@ndigo/log';
 
-LoggerFactory.setType('memory');
-getLogger('checkout').info('order placed', { orderId: 'ord_123' });
+const saved = LoggerFactory.snapshot(); // type + threshold + per-name overrides
+try {
+    LoggerFactory.setType('memory');
+    getLogger('checkout').info('order placed', { orderId: 'ord_123' });
 
-getCapturedLogEntries()[0]?.attributes; // { orderId: 'ord_123' }
-clearCapturedLogEntries();
-LoggerFactory.setType('console'); // restore between tests
+    getCapturedLogEntries()[0]?.attributes; // { orderId: 'ord_123' }
+    clearCapturedLogEntries();
+} finally {
+    LoggerFactory.restore(saved); // exact previous configuration — unlike reset()
+}
 ```
+
+`LoggerFactory.reset()` returns to the defaults and drops threshold, context-aware,
+and per-name overrides; `snapshot()`/`restore()` puts back exactly what was
+there before the spy. `LoggerFactory.getType()` reports the current type.
 
 ## 4. Timing helpers
 

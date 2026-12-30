@@ -10,7 +10,7 @@ import type { EntryProcessor } from '@ndigo/factory';
 import { z } from 'zod';
 import { configureProfiles, configurePropertySources, prepareEnvironment } from './_application-environment';
 import { prepareApplicationContext } from './_application-context';
-import { ApplicationRefreshScope } from './_application-refresh-scope';
+import { ApplicationRefreshScope } from './application-refresh-scope';
 import { ApplicationSettings } from './_application-settings';
 import type { StandardConfigFileLoader } from './config-file-loader';
 
@@ -117,7 +117,11 @@ export class Application extends Emitter {
             // A polling source started before a later boot failure has no context
             // to stop it — tear it down here to avoid dangling intervals.
             this.#config.configServerSource?.stop();
-            throw new IllegalStateError('Application startup failed', { cause: toError(error) });
+            const failure = toError(error);
+            // Surface the underlying reason in the outer message (e.g. the
+            // config-server URL on an `optional: false` fetch failure), while
+            // keeping the original error reachable as `cause`.
+            throw new IllegalStateError(`Application startup failed: ${failure.message}`, { cause: failure });
         }
     }
 

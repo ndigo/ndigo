@@ -250,7 +250,7 @@ catalogs:
       version: 5.1.2
     ws:
       specifier: ^8.23.0
-      version: 8.23.0
+      version: 8.23.4
     zod:
       specifier: ^4.6.7
       version: 4.6.7
@@ -1911,6 +1911,9 @@ importers:
       '@ndigo/core':
         specifier: ~0.0.1
         version: link:../ndigo-core
+      '@ndigo/platform-node':
+        specifier: ~0.0.1
+        version: link:../ndigo-platform-node
       '@ndigo/util':
         specifier: ~0.0.1
         version: link:../ndigo-util
@@ -1948,9 +1951,6 @@ importers:
       '@ndigo/oxlint-plugin':
         specifier: ~0.0.1
         version: link:../ndigo-oxlint-plugin
-      '@ndigo/platform-node':
-        specifier: ~0.0.1
-        version: link:../ndigo-platform-node
       '@toon-format/toon':
         specifier: 'catalog:'
         version: 4.4.0
@@ -3034,6 +3034,9 @@ importers:
 
   packages/ndigo-test:
     dependencies:
+      '@ndigo/boot':
+        specifier: ~0.0.1
+        version: link:../ndigo-boot
       '@ndigo/context':
         specifier: ~0.0.1
         version: link:../ndigo-context

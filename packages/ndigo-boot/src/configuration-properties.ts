@@ -65,7 +65,8 @@ export interface ConfigurationPropertiesOptions {
  * prefix is given, property paths are prefixed with it (e.g. prefix = 'server')
  * makes `@property('port')` resolve `server.port`. The bound
  * instance is auto-registered as an entry keyed by the camelCase-derived
- * class name (`ServerConfig` → `serverConfig`).
+ * class name (`ServerConfig` → `serverConfig`) — an existing entry of that
+ * name (e.g. a hand-written `@entry()`) is overwritten by the bound instance.
  *
  * **Conversion target.** A field's target type is, in order: the
  * explicit type passed to `@property(path, Type)`; else the type inferred

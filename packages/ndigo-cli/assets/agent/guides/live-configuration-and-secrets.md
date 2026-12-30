@@ -152,6 +152,111 @@ builder.configServer({
   `vault://`-style URL — documented extension point, no Vault-specific
   code in v1.
 
+### Operator environment contract
+
+Do not invent a per-app env schema — the framework owns the
+`NDIGO_CONFIG_SERVER_*` contract. `configServerFromEnvironment()` reads it
+into `RemoteSourceInit`; `builder.configServerFromEnvironment()` wires it as a
+no-op when the URL is unset:
+
+```ts
+import { ApplicationBuilder, configServerFromEnvironment } from '@ndigo/boot';
+
+// In configureBuilder: wires only when NDIGO_CONFIG_SERVER_URL is set.
+builder.configServerFromEnvironment();
+
+// Or explicit, when the config server is required:
+const options = configServerFromEnvironment();
+if (options) builder.configServer(options);
+```
+
+| Variable                            | Meaning                                                                                                   |
+| :---------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| `NDIGO_CONFIG_SERVER_URL`           | Remote JSON URL. Unset/blank → helper returns `null` (builder method is a no-op); `https:` enforced.      |
+| `NDIGO_CONFIG_SERVER_POLL_MS`       | Poll interval (non-negative integer; `0`/unset = fetch once, no polling).                                 |
+| `NDIGO_CONFIG_SERVER_OPTIONAL`      | `'true'` (default) or `'false'` — `'false'` fails boot when the first fetch fails.                        |
+| `NDIGO_CONFIG_SERVER_TIMEOUT_MS`    | Per-fetch timeout (positive integer; default `10_000`).                                                   |
+| `NDIGO_CONFIG_SERVER_TOKEN`         | Bearer token — sets `Authorization: Bearer <token>`.                                                      |
+| `NDIGO_CONFIG_SERVER_AUTHORIZATION` | Literal `Authorization` header for non-Bearer schemes. Mutually exclusive with `TOKEN` — both fails loud. |
+
+Malformed numbers or an invalid `OPTIONAL` value throw an `IllegalStateError`
+naming the variable; blank/whitespace values count as unset. A key/header is a
+deployment secret — deliver it from the environment, never from
+`application.json`.
+
+### Test seams — `fetch`, `scheduler`, and a local HTTP stub
+
+Two `RemoteSourceInit` fields are injectable for suites:
+
+- **`fetch`** — defaults to `globalThis.fetch`. A fake function returning
+  `{ ok, status, headers, text }` tests change detection in-process; passing
+  `fetch: globalThis.fetch` explicitly **skips the `https:` scheme check**, so
+  a suite can point the source at a local `http://127.0.0.1` stub. Never
+  inject a fetch in production wiring unless you own the transport — the
+  scheme guard is off whenever a fetch is supplied.
+- **`scheduler`** — `{ setInterval(cb, ms), clearInterval(handle) }`,
+  defaults to the globals. Capture the callback and pump poll ticks by hand.
+
+```ts
+import { createServer } from 'node:http';
+
+let doc = JSON.stringify({ server: { port: '4100' } });
+let etag = '"v1"';
+const server = createServer((req, res) => {
+    if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, { ETag: etag }).end();
+        return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json', ETag: etag }).end(doc);
+});
+await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+const { port } = server.address() as AddressInfo;
+
+const ticks: Array<() => void> = [];
+const scheduler = {
+    setInterval: (callback: () => void) => ticks.push(callback) - 1,
+    clearInterval: () => {},
+};
+
+const builder = new ApplicationBuilder([ServerConfig]);
+builder.configServerFromEnvironment({
+    env: {
+        NDIGO_CONFIG_SERVER_URL: `http://127.0.0.1:${port}/config.json`,
+        NDIGO_CONFIG_SERVER_POLL_MS: '1000',
+        NDIGO_CONFIG_SERVER_TOKEN: 'stub-token',
+    },
+    fetch: globalThis.fetch, // explicit seam → https check skipped for the stub
+    scheduler,
+});
+const context = await builder.run();
+
+doc = JSON.stringify({ server: { port: '4200' } });
+etag = '"v2"';
+ticks[0]!(); // one poll tick: 200 + new ETag → refresh → @refreshScope rebind
+```
+
+A `304` (matching `If-None-Match`) or an unchanged body is a no-op — no
+refresh event, no rebind.
+
+### Boot failure shape
+
+`Application.run()` wraps every boot failure in
+`IllegalStateError('Application startup failed: <reason>', { cause })`: the
+outer message carries the underlying reason — for `optional: false` that
+names the failing URL — and the original error stays reachable as `cause`:
+
+```ts
+try {
+    await builder.run();
+} catch (error) {
+    // error.message: 'Application startup failed: Remote config fetch failed (503) for "https://…" …'
+    // error.cause:   the original remote-fetch IllegalStateError
+}
+```
+
+`configureBuilder` runs before `run()`, so its errors propagate unwrapped
+(the Node preset logs `Startup failed: …` and rethrows).
+
 ## See also
 
 - [Environment & Configuration](environment-configuration.md) — the boot-time pipeline

@@ -24,5 +24,6 @@ export * from './application-refresh-scope';
 export * from './configuration-properties';
 export * from './configuration-properties-registration';
 export * from './config-file-loader';
+export * from './config-server-environment';
 export * from './precedence';
 export { ConfigFileReader } from '@ndigo/context';

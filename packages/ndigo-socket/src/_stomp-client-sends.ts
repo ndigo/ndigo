@@ -120,13 +120,16 @@ export class STOMPSendTracker {
      * Resolves the receipt promise for a RECEIPT frame, when it is pending.
      *
      * @param receiptId - The receipt id.
+     * @returns `true` when the id belonged to a pending send receipt.
      */
-    resolve(receiptId: string): void {
+    resolve(receiptId: string): boolean {
         const pending = this.#receipts.get(receiptId);
-        if (pending !== undefined) {
-            this.#receipts.delete(receiptId);
-            pending.resolve();
+        if (pending === undefined) {
+            return false;
         }
+        this.#receipts.delete(receiptId);
+        pending.resolve();
+        return true;
     }
 
     /**

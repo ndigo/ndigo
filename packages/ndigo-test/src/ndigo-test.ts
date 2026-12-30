@@ -2,6 +2,7 @@
  * Boot helpers for `@ndigo/test` — boot a Ndigo application context and wire a.
  */
 import { MetadataConfigApplicationContext, ApplicationContext } from '@ndigo/context';
+import { registerConfigurationProperties } from '@ndigo/boot';
 import type { ConfigurableEnvironment } from '@ndigo/context';
 import { getSymbolMetadata } from '@ndigo/core';
 import type { JSONObject } from '@ndigo/core';
@@ -98,6 +99,11 @@ export function bootNodeApp(sources: Function[], options: BootNodeAppOptions = {
         }
     }
     context.refresh();
+    // Mirror boot's post-refresh pass: @configurationProperties classes bind
+    // as entries (camelCaseName) and @refreshScope classes rebind on
+    // environment.refresh() — the same behavior as createNodeContext /
+    // Application.run.
+    registerConfigurationProperties(context, sources);
 
     // The handler mapping entry from NodeAutoConfiguration. Bind it to the
     // context and re-init so it detects concrete controller methods.

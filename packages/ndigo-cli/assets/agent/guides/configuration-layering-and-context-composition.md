@@ -128,6 +128,18 @@ const app = await new ApplicationBuilder([PlatformDatabaseConfig, AppConfig])
     .run();
 ```
 
+**Entry naming and override.** After refresh, boot binds each
+`@configurationProperties` class from the environment and stores it as the
+context entry named `camelCaseName(class)` — `ServerConfig` → `serverConfig`,
+`DBConfig` → `dbConfig`, `HTTPClientConfig` → `httpClientConfig` (a leading
+run of capitals is lowercased, keeping the capital that starts the next
+word). The bound instance is written with `context.setValue(name, instance)`,
+so it **overwrites** an existing entry of that name — a hand-written
+`@entry() serverConfig()` is replaced by the bound instance. A class marked
+`@refreshScope` rebinds on `environment.refresh()` (the previous instance is
+destroyed when it is `Destroyable`); an unmarked class keeps its boot-time
+snapshot.
+
 The Node preset loads `config/application*.json` by default; wiring
 `ApplicationBuilder` directly requires `configFiles(new StandardConfigFileLoader(...))`
 or a preset that does it for you.

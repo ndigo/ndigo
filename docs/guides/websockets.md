@@ -222,7 +222,11 @@ Socket handlers never run the HTTP interceptor chain, so `@authenticated` /
 route auth metadata (class and method level) and fails closed with close
 `1008` when authentication is required and the session carries no principal,
 or when a required role is missing. A handler with no auth metadata is
-unaffected.
+unaffected. The exact close reasons (`1008 authentication required` /
+`insufficient role` / `insufficient scope`, `1011 authentication failed` /
+`authentication timeout`) and the STOMP-level ERROR-vs-close wire shapes
+are tabulated in [STOMP](stomp.md) §2 — including why a pre-CONNECT refusal
+never reaches `STOMPClient.onError`.
 
 The principal must be on the session's attribute bag
 (`session.attributes.principal` — any object with `hasRole(role)`); the

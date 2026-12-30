@@ -14,6 +14,8 @@ The socket guide covers transport, sessions, rooms, and the client; this guide c
 
 - Run a STOMP broker over the socket session contract.
 - Use destinations, subscriptions, receipts, transactions, and ack modes.
+- Secure a STOMP endpoint: upgrade-time session auth, `@authenticated`,
+  destination `authorize`, and the refusal-vs-denial wire shapes.
 - Apply `/user` scoping and bounded `/queue` store-and-forward.
 - Add Redis fan-out and shut the resources down in order.
 - Know the protocol's resource caps and deliberate limits.
@@ -196,7 +198,104 @@ other socket paths keep the stock behavior. **STOMP over TCP is never** —
 no consumer base (browsers and STOMP.js both use WebSocket), and
 like SockJS it is a non-feature, not a gap.
 
-## 2. Cross-node live fan-out (opt-in)
+## 2. Authentication and authorization
+
+A STOMP endpoint is a WebSocket endpoint: authentication happens **at the
+upgrade** (session cookie → session store → principal on
+`session.attributes`), and policy is enforced twice — at dispatch
+(`@authenticated`/`@authorized` on the `@stompMapping` handler) and per
+destination (`authorize` on the broker).
+
+### Upgrade-time session auth, `@authenticated`, and `/user`
+
+The upgrade-time authenticator (`socketRequestAuthenticator` entry or the
+`HTTPServer` `authenticate` option) runs on the upgrade HTTP request and
+returns the attribute bag merged into `session.attributes` — the
+[WebSockets guide](websockets.md) §5 carries the authenticator and cookie
+wiring. Mark the STOMP endpoint `@authenticated` (dispatch enforces it
+before the handler runs):
+
+```ts
+import { authenticated } from '@ndigo/auth-core';
+
+class IncidentStompController {
+    @stompMapping('/incidents/stomp')
+    @authenticated
+    @parameters({ session: socketSessionValue('session') })
+    async stream(session: SocketSession): Promise<void> {
+        await broker.handleSocket(session);
+    }
+}
+```
+
+The attribute bag is what the broker's policy sees:
+
+```ts
+const broker = new STOMPBroker({
+    // The default resolveUser reads `session.attributes.user` (a string).
+    // A principal-based authenticator (`{ principal }`) maps to its id:
+    resolveUser: (session) => {
+        const principal = session.attributes['principal'] as { id?: string } | undefined;
+        return typeof principal?.id === 'string' ? principal.id : null;
+    },
+    // Policy gate for SUBSCRIBE and SEND — false denies (fail-closed 1008).
+    authorize: (destination, action, session) => {
+        const principal = session.attributes['principal'] as { hasRole?: (role: string) => boolean } | undefined;
+        if (action === 'subscribe' && destination.startsWith('/topic/incidents')) {
+            return principal?.hasRole?.('incident:reader') === true;
+        }
+        return true;
+    },
+});
+// /user/* binds to resolveUser(session); sendToUser targets that scope.
+broker.sendToUser(userId, '/queue/notifications', JSON.stringify({ kind: 'alert' }));
+```
+
+Clients without cookies (non-browser, plain STOMP libraries) can instead
+present `login`/`passcode` on CONNECT against the broker's
+`verifyCredentials(login, passcode, session)`; the result decides
+CONNECTED vs an ERROR `invalid credentials`.
+
+### What the wire shows — refusal vs denial
+
+The two failure classes look different on the wire and a test must observe
+the right one:
+
+| Failure                                                                                      | STOMP frame?                                            | Observable                                                                                                                                                                 |
+| :------------------------------------------------------------------------------------------- | :------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Upgrade refusal: authenticator returns `null`                                                | **No** — the WebSocket closes before any STOMP traffic  | close `1008`, reason `authentication required`                                                                                                                             |
+| Upgrade authenticator threw / timed out                                                      | **No**                                                  | close `1011`, reason `authentication failed` / `authentication timeout`                                                                                                    |
+| `@authenticated`/`@authorized` fails at dispatch (no principal, missing role, missing scope) | **No** — the handler (and its STOMP endpoint) never ran | close `1008`, reason `authentication required` / `insufficient role` / `insufficient scope`                                                                                |
+| Broker `authorize` denies SUBSCRIBE                                                          | **Yes** — ERROR frame                                   | `message` header `subscribe denied: <destination>`, then close `1008` reason `protocol error`                                                                              |
+| Broker `authorize` denies SEND                                                               | **Yes** — ERROR frame                                   | `message` header `send denied: <destination>`, then close `1008` reason `protocol error`                                                                                   |
+| CONNECT `verifyCredentials` fails                                                            | **Yes** — ERROR frame                                   | `message` header `invalid credentials` (or `CONNECT credentials rejected: no credential verifier is configured`), then close `1008` reason `protocol error`                |
+| `/user/*` bind or SEND with no resolved user                                                 | **Yes** — ERROR frame                                   | `message` header `cannot bind a /user destination without a resolved user` (bind) or `SEND to /user requires a resolved user` (send), close `1008` reason `protocol error` |
+
+Pre-CONNECT refusals produce **no STOMP ERROR**, so `STOMPClient`'s
+`onError` never fires — assert them on the transport close
+(`WebSocketClient`'s `onClose(code, reason)`) with `reconnect: null` so the
+client does not dial again:
+
+```ts
+const closes: Array<{ code: number; reason: string }> = [];
+const stompErrors: string[] = [];
+const socket = new WebSocketClient(url, {
+    reconnect: null,
+    onClose: (close) => closes.push(close),
+    transportFactory: (u) => createWebSocketTransport(u, { headers: { cookie: `__Host-ndigo-session=${token}` } }),
+});
+new STOMPClient(socket, { onError: (message) => stompErrors.push(message) });
+// …await the close
+expect(closes[0]).toEqual({ code: 1008, reason: 'authentication required' });
+expect(stompErrors).toEqual([]); // upgrade refusal never reaches STOMP
+```
+
+A mid-session denial is STOMP-level: `onError` receives the ERROR message
+text (e.g. `subscribe denied: /topic/incidents`) and outstanding `send()`
+promises reject with a `STOMPProtocolError` carrying the same text before
+the `1008` close.
+
+## 3. Cross-node live fan-out (opt-in)
 
 The memory/local default is unchanged. Compose external resources explicitly;
 install `@ndigo/redis` and its `@ndigo/socket` capability peer. This example uses

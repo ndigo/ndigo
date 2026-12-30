@@ -8,17 +8,15 @@ import {
     MetadataConfigApplicationContext,
     getEnvironmentSchema,
     getImportsMetadata,
-    getScope,
     redactDiagnosticValue,
     validateEnvironment,
 } from '@ndigo/context';
 import { IllegalStateError, isActive } from '@ndigo/core';
 import { RouteRegistry } from '@ndigo/router';
 import type { z } from 'zod';
-import type { ApplicationRefreshScope } from './_application-refresh-scope';
-import { camelCaseName } from './_application-refresh-scope';
+import type { ApplicationRefreshScope } from './application-refresh-scope';
 import type { ApplicationSettings } from './_application-settings';
-import { isConfigurationProperties, resolveConfigurationProperties } from './configuration-properties';
+import { registerConfigurationProperties } from './configuration-properties-registration';
 
 /**
  * Collects the classes of the context's eagerly registered entries.
@@ -116,26 +114,10 @@ export function prepareApplicationContext(
     }
     context.refresh();
 
-    // Auto-register @configurationProperties classes as bound entries
-    // after refresh so the environment is fully prepared.
-    for (const source of activeSources) {
-        if (isConfigurationProperties(source)) {
-            const name = camelCaseName(source.name);
-            // Structural cast: `source` is a ctor (decorator-verified).
-            const { instance } = resolveConfigurationProperties(source as new () => unknown, context);
-            context.setValue(name, instance);
-        }
-    }
-
-    // Live rebind — `@refreshScope` configuration classes
-    // re-bind on every environment refresh (`config:refresh` event).
-    // Unmarked classes keep the boot-time instance (snapshot identity).
-    const refreshScoped = activeSources.filter(
-        (source) => isConfigurationProperties(source) && getScope(source) === 'refresh'
-    );
-    if (refreshScoped.length > 0) {
-        refreshScope.bind(environment, refreshScoped, context);
-    }
+    // Auto-register @configurationProperties classes as bound entries and
+    // install the @refreshScope live-rebind listener after refresh (the
+    // shared post-refresh pass `@ndigo/test`'s bootNodeApp also runs).
+    registerConfigurationProperties(context, activeSources, refreshScope);
 
     // Validate the environment against declared schemas:
     // explicit validateWith schema first, then @environment schemas on

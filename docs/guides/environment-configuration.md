@@ -48,15 +48,15 @@ Ndigo resolves configuration from property sources, applies profiles and placeho
 
 Sources are **named and ordered** — higher wins:
 
-| Source             | Name                | How it's set                                                                       |
-| ------------------ | ------------------- | ---------------------------------------------------------------------------------- |
-| Command line       | `commandLine`       | `app.run('--server.port=9000', '--debug')`                                         |
-| Builder properties | `boot`              | `builder.properties({ server: { port: 8080 } })`                                   |
-| Process env        | `systemEnvironment` | `process.env` (snapshot at construction)                                           |
-| Config server      | `configServer`      | `builder.configServer({ url, pollMs })` — remote JSON (see §9)                     |
-| `.env` file        | `dotenv`            | reserved slot — **not auto-loaded** (no built-in reader; user-supplied, see below) |
-| Config files       | `application`       | `./config/application.json` + profile variants (`.toon` opt-in, see below)         |
-| Defaults           | `defaults`          | `builder.defaults({...})` (always present, lowest)                                 |
+| Source             | Name                | How it's set                                                                                              |
+| ------------------ | ------------------- | --------------------------------------------------------------------------------------------------------- |
+| Command line       | `commandLine`       | `app.run('--server.port=9000', '--debug')`                                                                |
+| Builder properties | `boot`              | `builder.properties({ server: { port: 8080 } })`                                                          |
+| Process env        | `systemEnvironment` | `process.env` (snapshot at construction)                                                                  |
+| Config server      | `configServer`      | `builder.configServer({ url, pollMs })` or `builder.configServerFromEnvironment()` — remote JSON (see §9) |
+| `.env` file        | `dotenv`            | reserved slot — **not auto-loaded** (no built-in reader; user-supplied, see below)                        |
+| Config files       | `application`       | `./config/application.json` + profile variants (`.toon` opt-in, see below)                                |
+| Defaults           | `defaults`          | `builder.defaults({...})` (always present, lowest)                                                        |
 
 `dotenv` is a **reserved slot** in the documented chain (`PRECEDENCE` in
 `@ndigo/boot`), not an auto-loaded source: nothing reads `.env` today. A stack that needs `.env` values

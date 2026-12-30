@@ -117,7 +117,11 @@ export class Application extends Emitter {
             // A polling source started before a later boot failure has no context
             // to stop it — tear it down here to avoid dangling intervals.
             this.#config.configServerSource?.stop();
-            throw new IllegalStateError('Application startup failed', { cause: toError(error) });
+            const failure = toError(error);
+            // Surface the underlying reason in the outer message (e.g. the
+            // config-server URL on an `optional: false` fetch failure), while
+            // keeping the original error reachable as `cause`.
+            throw new IllegalStateError(`Application startup failed: ${failure.message}`, { cause: failure });
         }
     }
 

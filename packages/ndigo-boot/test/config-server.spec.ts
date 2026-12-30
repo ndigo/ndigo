@@ -102,9 +102,13 @@ describe('config-server full loop', () => {
 
         const err = await app.run().then(
             () => null,
-            (e: { cause?: { message?: string } }) => e
+            (e: { message?: string; cause?: { message?: string } }) => e
         );
         expect(err).not.toBeNull();
+        // The URL is named in the outer message and the original failure
+        // stays reachable as `cause`.
+        expect(err?.message).toMatch(/^Application startup failed: /);
+        expect(err?.message).toMatch(/https:\/\/cfg\.example\/down\.json/);
         expect(err?.cause?.message).toMatch(/https:\/\/cfg\.example\/down\.json/);
     });
 

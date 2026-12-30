@@ -59,6 +59,31 @@ pass an explicit unprefixed `name` and read it back with the same name.
 `requestSessionValue('principal')` binds for cookie-authenticated
 requests.
 
+**Reading the acting principal from a service.** Code called inside a Node
+dispatch reads the principal ambiently with `currentPrincipal()`
+(`@ndigo/platform-node`) — the same session bag the interceptor fills, no
+parameter plumbing. It returns `null` for anonymous callers, for pipelines
+that fill no bag (token-only guards), and outside dispatch (startup, timers,
+socket frame handlers — socket code reads `session.attributes.principal`).
+
+```ts
+import { currentPrincipal } from '@ndigo/platform-node';
+
+export class AuditService {
+    record(event: AuditEvent): void {
+        const actor = currentPrincipal(); // Principal | null
+        this.#sink.append({ ...event, actorId: actor?.id ?? null });
+    }
+}
+```
+
+Prefer this over binding `principal: requestSessionValue('principal')` as a
+handler parameter — especially on advised/audited methods, where every
+parameter joins the recorded argument evidence (see
+[Method Interception & Resilience](method-interception-and-resilience.md) §7).
+Inside a handler that already checks authz, `currentPrincipal()` returns the
+same principal without the extra parameter.
+
 For the complete login/logout/me controller, the generic 401, and the exact
 interceptor installation (including the `beforeStart` / `bootNodeApp` caveat),
 see [`@ndigo/auth-server` → Cookie session quickstart](../../packages/ndigo-auth-server/README.md#cookie-session-quickstart).

@@ -255,7 +255,9 @@ class SocketAuthConfiguration {
 `HTTPServer` resolves a `socketRequestAuthenticator` entry when no explicit
 option is passed (the same pattern as `socketSessionRegistry`). The
 attribute bag is merged into `session.attributes`, so `{ user }` also
-drives STOMP `/user/*` routing (`resolveUser`). `authenticateTimeoutMs`
+drives STOMP `/user/*` routing (`resolveUser`). Inside socket handlers read
+`session.attributes.principal` — `currentPrincipal()` reads the HTTP
+request scope and is `null` while socket frames run. `authenticateTimeoutMs`
 (default 10 s) closes a socket whose authenticator never settles, and
 `maxConnections` bounds concurrent accepted upgrades (`1013` over the cap).
 CSP: under CSP3, `connect-src 'self'` covers same-origin `ws:`/`wss:`; a

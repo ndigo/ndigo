@@ -346,6 +346,19 @@ class AuditingMethodInterceptor implements MethodInterceptor {
 The redaction is key-based, so a bare string argument is not redacted —
 redact whole arguments at the call site when one can be a credential.
 
+**Every handler parameter is captured.** The advice summarizes the full
+`invocation.args` list — one entry per declared parameter, in order. Adding
+a framework-bound parameter to an audited method (a natural first instinct:
+`principal: requestSessionValue('principal')`) therefore **changes the
+audit evidence**: every record grows an extra `{ id, … }` entry, and an
+assertion expecting `[input]` starts seeing `[input, { id, … }]`. Read the
+actor ambiently with `currentPrincipal()` (§3) inside the service instead
+of adding a parameter — the handler signature stays as it was and the
+evidence does not shift. When a parameter must stay out of the evidence,
+project `invocation.args` in the interceptor before summarizing (e.g.
+`summarizeArguments(invocation.args.slice(0, -1))`) rather than relying on
+the default capture.
+
 ### Naming audit actions
 
 Audit action names use the dotted lowercase `<resource>.<verb>` grammar —

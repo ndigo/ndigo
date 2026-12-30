@@ -145,19 +145,21 @@ application processes. `--live` delegates to the application's own `scripts.mcp`
 
 ### Maintenance and DX
 
-| Command               | What it does                                                                              |
-| :-------------------- | :---------------------------------------------------------------------------------------- |
-| `ndigo commands`      | Lists every verb with its flags, positionals, and exit codes (`--json`).                  |
-| `ndigo capabilities`  | Lists, shows, or validates capabilities and UI items (`list`, `get`, `check`; `--json`).  |
-| `ndigo docs [guide]`  | Lists or prints a shipped framework guide body by slug (`--json`).                        |
-| `ndigo ai`            | Generates agent context: `init`, `check`, `update` (`--skills`, `--mcp`, `--force`).      |
-| `ndigo doctor`        | Environment diagnostics — the issue-report starter.                                       |
-| `ndigo info`          | `doctor` plus the installed `@ndigo/*` packages.                                          |
-| `ndigo update [dir]`  | Bumps `@ndigo/*` from a version manifest (`--check` compares; apply pins exact versions). |
-| `ndigo config`        | Gets/sets app-level keys in `.ndigorc.json`.                                              |
-| `ndigo env [dir]`     | Validates required env vars against `.env.example`.                                       |
-| `ndigo openapi [dir]` | Emits an OpenAPI document (`--out`, `--format json\|yaml`).                               |
-| `ndigo completion`    | Prints a bash completion script (`--shell`).                                              |
+| Command                                   | What it does                                                                                           |
+| :---------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| `ndigo commands`                          | Lists every verb with its flags, positionals, and exit codes (`--json`).                               |
+| `ndigo capabilities`                      | Lists, shows, or validates capabilities and UI items (`list`, `get`, `check`; `--json`).               |
+| `ndigo docs [guide]`                      | Lists or prints a shipped framework guide body by slug (`--json`).                                     |
+| `ndigo ai`                                | Generates agent context: `init`, `check`, `update` (`--skills`, `--mcp`, `--force`).                   |
+| `ndigo doctor`                            | Environment diagnostics — the issue-report starter.                                                    |
+| `ndigo info`                              | `doctor` plus the installed `@ndigo/*` packages.                                                       |
+| `ndigo update [dir]`                      | Bumps `@ndigo/*` from a version manifest (`--check` compares; apply pins exact versions).              |
+| `ndigo config`                            | Gets/sets app-level keys in `.ndigorc.json`.                                                           |
+| `ndigo env [dir]`                         | Validates required env vars against `.env.example`.                                                    |
+| `ndigo openapi [dir]`                     | Emits an OpenAPI document (`--out`, `--format json\|yaml`).                                            |
+| `ndigo completion`                        | Prints a bash completion script (`--shell`).                                                           |
+| `ndigo secrets keygen`                    | Prints a fresh base64url 32-byte key for `NDIGO_SECRET_KEY`.                                           |
+| `ndigo secrets encrypt <value> <keyPath>` | Prints the `{cipher:v1:…}` marker for a config value bound to its key path (reads `NDIGO_SECRET_KEY`). |
 
 Every command: `--help`/`-h`, `--version`/`-v`, exit `0` ok / `2` usage /
 `1` runtime. Commands with a machine-readable form take `--json`: one JSON

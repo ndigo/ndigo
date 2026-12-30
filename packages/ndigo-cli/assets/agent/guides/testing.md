@@ -301,13 +301,21 @@ needed.
 ```ts
 import { LoggerFactory, getLogger, getCapturedLogEntries, clearCapturedLogEntries } from '@ndigo/log';
 
-LoggerFactory.setType('memory');
-getLogger('checkout').info('order placed', { orderId: 'ord_123' });
+const saved = LoggerFactory.snapshot(); // type + threshold + per-name overrides
+try {
+    LoggerFactory.setType('memory');
+    getLogger('checkout').info('order placed', { orderId: 'ord_123' });
 
-getCapturedLogEntries()[0]?.attributes; // { orderId: 'ord_123' }
-clearCapturedLogEntries();
-LoggerFactory.setType('console'); // restore between tests
+    getCapturedLogEntries()[0]?.attributes; // { orderId: 'ord_123' }
+    clearCapturedLogEntries();
+} finally {
+    LoggerFactory.restore(saved); // exact previous configuration — unlike reset()
+}
 ```
+
+`LoggerFactory.reset()` returns to the defaults and drops threshold, context-aware,
+and per-name overrides; `snapshot()`/`restore()` puts back exactly what was
+there before the spy. `LoggerFactory.getType()` reports the current type.
 
 ## 4. Timing helpers
 

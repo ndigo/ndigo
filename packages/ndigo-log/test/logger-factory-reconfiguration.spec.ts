@@ -81,3 +81,67 @@ describe('LoggerFactory lazily-resolved handles', () => {
         expect(logger.threshold).toBe(SeverityNumber.INFO);
     });
 });
+
+describe('LoggerFactory snapshot and restore', () => {
+    afterEach(() => {
+        LoggerFactory.reset();
+        vi.restoreAllMocks();
+    });
+
+    it('getType reports the current global type', () => {
+        LoggerFactory.reset();
+        expect(LoggerFactory.getType()).toBe('console');
+
+        LoggerFactory.setType('memory');
+        expect(LoggerFactory.getType()).toBe('memory');
+    });
+
+    it('snapshot/restore preserves type, threshold, context-aware flag, and per-name overrides', () => {
+        LoggerFactory.reset();
+        LoggerFactory.setType('memory');
+        LoggerFactory.setThreshold(SeverityNumber.WARN);
+        LoggerFactory.setContextAware(false);
+        LoggerFactory.setLevel('checkout', SeverityNumber.ERROR);
+
+        const saved = LoggerFactory.snapshot();
+
+        // Switch the factory for a log spy, the way a test would.
+        LoggerFactory.reset();
+        LoggerFactory.setType('none');
+        expect(LoggerFactory.getType()).toBe('none');
+
+        LoggerFactory.restore(saved);
+
+        expect(LoggerFactory.getType()).toBe('memory');
+        expect(LoggerFactory.effectiveLevel('billing')).toBe(SeverityNumber.WARN);
+        expect(LoggerFactory.effectiveLevel('checkout')).toBe(SeverityNumber.ERROR);
+        expect(LoggerFactory.getLogger('late').isEnabled(SeverityNumber.WARN)).toBe(true);
+        expect(LoggerFactory.getLogger('late').isEnabled(SeverityNumber.INFO)).toBe(false);
+    });
+
+    it('restore replaces overrides wholesale — later overrides do not survive', () => {
+        LoggerFactory.reset();
+        LoggerFactory.setLevel('kept', SeverityNumber.INFO);
+        const saved = LoggerFactory.snapshot();
+
+        LoggerFactory.setLevel('added-later', SeverityNumber.ERROR);
+        LoggerFactory.restore(saved);
+
+        expect(LoggerFactory.effectiveLevel('kept')).toBe(SeverityNumber.INFO);
+        expect(LoggerFactory.effectiveLevel('added-later')).toBe(SeverityNumber.DEBUG);
+    });
+
+    it('restores contextAware so an existing logger follows the restored flag', () => {
+        LoggerFactory.reset();
+        const saved = LoggerFactory.snapshot();
+        LoggerFactory.setContextAware(false);
+        LoggerFactory.restore(saved);
+
+        const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
+        vi.spyOn(trace, 'getSpan').mockReturnValue({
+            spanContext: () => ({ traceId: 'trace-id', spanId: 'span-id', traceFlags: 1 }),
+        } as unknown as Span);
+        LoggerFactory.getLogger('late').debug('with-context');
+        expect(debugSpy.mock.calls[0]?.[1]).toHaveProperty('traceId');
+    });
+});

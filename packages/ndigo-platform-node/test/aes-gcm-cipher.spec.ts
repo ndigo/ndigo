@@ -70,6 +70,19 @@ describe('AESGCMCipher', () => {
             expect(AESGCMCipher.fromEnvironment(env)).toBeInstanceOf(AESGCMCipher);
             expect(() => AESGCMCipher.fromEnvironment({})).toThrow(new RegExp(NDIGO_SECRET_KEY));
         });
+
+        it('accepts base64url (unpadded) as well as standard base64', () => {
+            const raw = randomBytes(32);
+            const b64Url = raw.toString('base64url');
+            const b64 = raw.toString('base64');
+            expect(b64Url).not.toBe(b64);
+            expect(new AESGCMCipher(b64Url)).toBeInstanceOf(AESGCMCipher);
+            expect(new AESGCMCipher(b64)).toBeInstanceOf(AESGCMCipher);
+        });
+
+        it('treats an empty-string NDIGO_SECRET_KEY as not set (not a length error)', () => {
+            expect(() => AESGCMCipher.fromEnvironment({ [NDIGO_SECRET_KEY]: '' })).toThrow(/is not set/);
+        });
     });
 
     describe('known-answer tests (Wycheproof AES-256-GCM)', () => {

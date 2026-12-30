@@ -6,13 +6,16 @@
  * are concatenated and base64url-encoded (no padding) as one payload.
  *
  * Key discipline:
- * - `NDIGO_SECRET_KEY` is base64 of EXACTLY 32 bytes (AES-256). Malformed or
- *   wrong-length keys fail at construction (startup), never at first decrypt.
+ * - `NDIGO_SECRET_KEY` is base64 or base64url of EXACTLY 32 bytes (AES-256);
+ *   the decoder is Node's `base64url`, which also accepts the standard
+ *   `+`/`/`/`=` alphabet and ignores padding. Malformed or wrong-length keys
+ *   fail at construction (startup), never at first decrypt.
  * - Passphrases are rejected outright — no KDF footgun; a raw 256-bit key is
  *   the only accepted shape.
- * - Missing key: `fromEnvironment()` throws (fail-loud wiring); the *first*
- *   `{cipher:` value encountered at lookup throws naming the env var (no
- *   silent plaintext passthrough).
+ * - Missing key: `fromEnvironment()` throws (fail-loud wiring at the call
+ *   site) — treat an empty value as unset. With no decryptor wired, the
+ *   resolver fails open: marker-shaped values bind as literal plaintext with
+ *   a one-shot warning (SEC-10).
  *
  * Security properties:
  * - AEAD: GCM authenticates the ciphertext + AAD; tamper or wrong key →
@@ -39,7 +42,8 @@ import { createCipheriv, createDecipheriv, randomBytes, type CipherGCM, type Dec
 import { parseSecretMarker, SecretCipher } from '@ndigo/context';
 
 /**
- * The environment variable carrying the raw AES-256 key (base64, 32 bytes).
+ * The environment variable carrying the raw AES-256 key (base64 or base64url,
+ * 32 bytes).
  */
 export const NDIGO_SECRET_KEY = 'NDIGO_SECRET_KEY';
 
@@ -124,16 +128,17 @@ export class AESGCMCipher implements SecretCipher {
     /**
      * Creates a cipher over the given raw key.
      *
-     * @param key - Base64 encoding of exactly 32 bytes, or the raw 32-byte
-     * buffer/array. Any other length or non-base64 input fails loudly here.
+     * @param key - Base64 or base64url encoding of exactly 32 bytes, or the
+     * raw 32-byte buffer/array. Any other length or non-base64 input fails
+     * loudly here.
      * @throws When the key is not exactly 32 bytes.
      */
     constructor(key: string | Buffer | Uint8Array) {
         const raw = typeof key === 'string' ? Buffer.from(key, 'base64url') : Buffer.from(key);
         if (raw.length !== KEY_BYTES) {
             throw new IllegalStateError(
-                `${NDIGO_SECRET_KEY} must be base64 of exactly ${KEY_BYTES} bytes (AES-256); got ${raw.length} bytes. ` +
-                    'Use a raw random key, never a passphrase.'
+                `${NDIGO_SECRET_KEY} must be base64 or base64url of exactly ${KEY_BYTES} bytes (AES-256); ` +
+                    `got ${raw.length} bytes. Use a raw random key, never a passphrase.`
             );
         }
         this.#key = raw;
@@ -141,6 +146,10 @@ export class AESGCMCipher implements SecretCipher {
 
     /**
      * Creates a cipher from `NDIGO_SECRET_KEY` in the environment.
+     *
+     * The key may be base64 or base64url. An unset or empty-string value is
+     * reported as "not set"; a present but malformed value fails the 32-byte
+     * length check in the constructor.
      *
      * @param environment - The environment to read the key from (defaults to
      * `process.env`).
@@ -152,7 +161,7 @@ export class AESGCMCipher implements SecretCipher {
         if (!encoded) {
             throw new IllegalStateError(
                 `${NDIGO_SECRET_KEY} is not set — encrypted config values cannot be decrypted. ` +
-                    'Set it to base64 of exactly 32 bytes, or remove the {cipher:...} values.'
+                    'Set it to base64 or base64url of exactly 32 bytes, or remove the {cipher:...} values.'
             );
         }
         return new AESGCMCipher(encoded);

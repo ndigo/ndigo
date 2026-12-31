@@ -2,6 +2,7 @@
  */
 import { describe, test, expect } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DrizzleDataSource } from '../src/drizzle-data-source';
 import { loadMigrations, nextMigrationVersion, migrateOnBoot } from '../src/migration-loader';
@@ -99,5 +100,55 @@ describe('migrateOnBoot', () => {
                 rows: Array<Record<string, number>>;
             };
             expect(rows.map((row) => row.version)).toEqual([1]);
+        }));
+});
+
+describe('migrateOnBoot lease contention', () => {
+    const SLOW_MIGRATION = `export default {
+        version: 1,
+        description: 'slow',
+        up: async () => { await new Promise((resolve) => setTimeout(resolve, 120)); },
+    };`;
+
+    test('concurrent boots wait out a sibling lease and both succeed', () =>
+        withDir(async (dir) => {
+            await writeFile(join(dir, '0001-slow.mjs'), SLOW_MIGRATION);
+            const dbDir = await mkdtemp(join(tmpdir(), 'ndigo-boot-'));
+            const url = `file:${join(dbDir, 'app.db')}`;
+            const first = new DrizzleDataSource({ url, timeout: 100 });
+            const second = new DrizzleDataSource({ url, timeout: 100 });
+            try {
+                const [a, b] = await Promise.all([
+                    migrateOnBoot({ dataSource: first, dir }),
+                    migrateOnBoot({ dataSource: second, dir }),
+                ]);
+                expect(a.map((row) => row.state)).toEqual(['applied']);
+                expect(b.map((row) => row.state)).toEqual(['applied']);
+                const { rows } = await first.client.execute('SELECT COUNT(*) FROM "_ndigo_migrations"');
+                expect(Number(rows[0]?.[0])).toBe(1);
+            } finally {
+                await first.destroy();
+                await second.destroy();
+                await rm(dbDir, { recursive: true, force: true });
+            }
+        }));
+
+    test('skipIfLocked resolves without migrating while another boot holds the lease', () =>
+        withDir(async (dir) => {
+            await writeFile(join(dir, '0001-first.mjs'), MIGRATION_1);
+            const dataSource = new DrizzleDataSource({ url: ':memory:' });
+            await dataSource.client.execute(
+                `CREATE TABLE "_ndigo_migration_locks" (id INTEGER PRIMARY KEY CHECK (id = 1), holder TEXT NOT NULL, expires_at TEXT NOT NULL)`
+            );
+            await dataSource.client.execute(
+                `INSERT INTO "_ndigo_migration_locks" (id, holder, expires_at) VALUES (1, 'sibling', '9999-01-01T00:00:00.000Z')`
+            );
+            const status = await migrateOnBoot({ dataSource, dir, skipIfLocked: true });
+            expect(status.map((row) => row.state)).toEqual(['pending']);
+            // An explicit lockWaitMs: 0 keeps fail-fast semantics.
+            await expect(migrateOnBoot({ dataSource, dir, lockWaitMs: 0 })).rejects.toThrow(
+                /another migration run holds the lease/
+            );
+            await dataSource.destroy();
         }));
 });

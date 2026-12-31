@@ -32,6 +32,7 @@ export type {
     MigrateOptions,
     MigrationPlan,
     MigrationPlanEntry,
+    MigrationLeaseStatus,
 } from './drizzle-migrator';
 export { projectEntities, diffProjections, renderMigrationFile, renderSnapshot, readSnapshot } from './schema-snapshot';
 export type {

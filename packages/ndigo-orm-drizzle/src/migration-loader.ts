@@ -12,7 +12,8 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DrizzleMigrator } from './drizzle-migrator';
-import type { Migration, MigrationStatus } from './drizzle-migrator';
+import type { MigrateOptions, Migration, MigrationStatus } from './drizzle-migrator';
+import { DEFAULT_LOCK_TTL_MS } from './_migration-lease';
 import { DrizzleDataSource } from './drizzle-data-source';
 
 /** `0001-slug.ts` — the generated/scaffolded filename shape. */
@@ -110,14 +111,30 @@ export interface MigrateOnBootOptions {
     dataSource: DrizzleDataSource;
     /** The migrations directory (`db/migrations` by convention). */
     dir: string;
+    /** The migration lock's lease duration in milliseconds (default 60 000). */
+    lockTTLMs?: number;
+    /**
+     * Wait budget for a sibling boot's migration lease (default
+     * `lockTTLMs + 15 000`, e.g. 75 s with the default TTL). Concurrent boots
+     * therefore both succeed — one migrates, the other waits out the lease
+     * and re-reads the journal. Pass `0` to fail fast on contention.
+     */
+    lockWaitMs?: number;
+    /**
+     * Skip boot migrations (resolve without applying) when another runner
+     * holds the lease; takes precedence over `lockWaitMs`. Default `false`.
+     */
+    skipIfLocked?: boolean;
 }
 
 /**
  * Applies all pending migrations at boot, **failing closed**: any loader or
  * migration error throws before serving starts — a boot that skips pending
  * DDL would serve against a stale schema. Journal semantics are the runner's:
- * idempotent across restarts, one runner at a time (concurrent migrators
- * fail loud on the journal primary key).
+ * idempotent across restarts, one runner at a time. Concurrent boots wait out
+ * a sibling's lease by default (one migrates, the other waits then re-reads
+ * the journal); set `skipIfLocked` to resolve without migrating or
+ * `lockWaitMs: 0` to fail fast.
  *
  * @param options - The data source and migrations directory.
  * @returns The post-run migration status, for boot logs.
@@ -130,6 +147,14 @@ export interface MigrateOnBootOptions {
 export async function migrateOnBoot(options: MigrateOnBootOptions): Promise<MigrationStatus[]> {
     const migrations = await loadMigrations(options.dir);
     const migrator = new DrizzleMigrator(options.dataSource);
-    await migrator.migrate(migrations);
+    const migrateOptions: MigrateOptions = {
+        // Boots wait out a sibling's lease by default (one migrates, the other
+        // waits, then re-reads the journal); callers can pass 0 to fail fast
+        // or skipIfLocked to resolve without migrating.
+        lockWaitMs: options.lockWaitMs ?? (options.lockTTLMs ?? DEFAULT_LOCK_TTL_MS) + 15_000,
+        ...(options.lockTTLMs !== undefined ? { lockTTLMs: options.lockTTLMs } : {}),
+        ...(options.skipIfLocked !== undefined ? { skipIfLocked: options.skipIfLocked } : {}),
+    };
+    await migrator.migrate(migrations, migrateOptions);
     return migrator.status(migrations);
 }

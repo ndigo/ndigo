@@ -23,11 +23,16 @@ const LOGGER_BODY_SCHEMA = z.object({
  *
  * Payloads follow the actuator loggers endpoint: the index is
  * `{ levels, loggers: { <name>: { configuredLevel?, effectiveLevel } } }`,
- * a single logger is `{ configuredLevel?, effectiveLevel }` (404 when the
- * name was never requested), and a POST body of
- * `{"configuredLevel": "debug"}` sets a level while `{}` clears it back to
- * the global settings floor. Unknown level names are rejected 400 by the
- * body schema's enum.
+ * `levels` is the sorted vocabulary (`LOGGER_LEVEL_NAMES`: debug, error,
+ * fatal, info, off, trace, warn), a single logger is
+ * `{ configuredLevel?, effectiveLevel }` (404 when the name was never
+ * requested), and a POST body of `{"configuredLevel": "debug"}` sets a level
+ * while `{}` clears it back to the global settings floor. POST also answers
+ * 404 for an unknown name — it never creates an override for a logger the
+ * factory has not seen (`LoggerFactory.getLogger`/`getLogger` or a
+ * programmatic `LoggerFactory.setLevel` makes a name known). Unknown level
+ * names are rejected 422 by the validated body schema (the dispatcher's
+ * validation status, not 400 — 400 is reserved for unreadable JSON).
  *
  * @example
  * ```ts
@@ -134,9 +139,11 @@ export class LoggersController extends AsApplicationContextAware(Null) {
     }
 
     /**
-     * Sets or clears a logger's level. A body with
-     * `configuredLevel` sets a per-name override; an empty body clears it.
-     * Invalid level names fail validation with 400.
+     * Sets or clears a logger's level. A body with `configuredLevel` sets a
+     * per-name override; an empty body clears it. Invalid level names fail
+     * body validation with **422** (the dispatcher's validation status).
+     * Unknown logger names answer **404** (same as GET) and never create a
+     * new override.
      *
      * Named `updateLogger`, not `setLogger`: the aware processor duck-types
      * `setLogger` as the `LoggerAware` callback and would invoke it with a
@@ -149,7 +156,7 @@ export class LoggersController extends AsApplicationContextAware(Null) {
     @postMapping('/:name')
     @parameters({ name: pathVariable('name'), body: validatedBody(LOGGER_BODY_SCHEMA) })
     updateLogger(name: string, body: { configuredLevel?: string }) {
-        if (!this.#exposed()) {
+        if (!this.#exposed() || !LoggerFactory.hasLogger(name)) {
             return ResponseEntity.notFound();
         }
         const requested = body.configuredLevel;

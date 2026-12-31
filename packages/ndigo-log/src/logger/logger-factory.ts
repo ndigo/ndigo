@@ -418,9 +418,9 @@ export class LoggerFactory {
 
     /**
      * The logger names known to the factory — ever requested through
-     * {@link LoggerFactory.getLogger} plus any name with a level override
-     * (a `/loggers` POST names a logger without a handle) —
-     * sorted: the `/loggers` enumeration surface.
+     * {@link LoggerFactory.getLogger} plus any name with a programmatic level
+     * override ({@link LoggerFactory.setLevel}) — sorted: the `/loggers`
+     * enumeration surface.
      * @returns The known logger names.
      */
     public static loggerNames(): readonly string[] {

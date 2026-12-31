@@ -17,10 +17,12 @@ pnpm add @ndigo/locks
 
 Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12.
 
-The durable backend is optional and owned by the integration package:
-`@ndigo/redis` (`@ndigo/redis/locks` — `RedisLockDriver`). For same-origin
-coordination without Redis, `WebLocksLockDriver` uses `navigator.locks`
-(browsers and Node 26+).
+Durable backends are optional and owned by the integration packages:
+`@ndigo/redis` (`@ndigo/redis/locks` — `RedisLockDriver`) for multi-machine
+coordination, and `@ndigo/orm-drizzle` (`LibSQLLockDriver`) for multi-process
+apps sharing one SQLite/libSQL file on a host. For same-origin coordination
+without either, `WebLocksLockDriver` uses `navigator.locks` (browsers and
+Node 26+).
 
 ## Getting Started
 
@@ -43,7 +45,10 @@ if (lease === null) {
 }
 ```
 
-Multi node: register a `RedisLockDriver` entry (see [Distributed Locks](../../docs/guides/distributed-locks.md)); the same code coordinates across processes.
+Multi-process on one host: register a `LibSQLLockDriver` from
+`@ndigo/orm-drizzle` over the shared SQLite/libSQL file. Multi-node: register a
+`RedisLockDriver` entry (see [Distributed Locks](../../docs/guides/distributed-locks.md));
+the same code coordinates across processes.
 
 ## Usage
 

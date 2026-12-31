@@ -28,6 +28,14 @@ stale holder (its lease expired, another node acquired) can never touch a
 successor's lease. Expired leases are simply expired: no sweeper, no leader,
 no coordinator.
 
+**Fencing-token numbering is backend-defined but monotonic per key.** The
+durable drivers (`RedisLockDriver`, `LibSQLLockDriver`) persist a per-key
+counter starting at `1` — release, expiry takeover, and pruning never reset
+it. `InProcessLockDriver` issues from one process-global counter (so tokens
+are unique and monotonic, just not starting at `1` per key); `WebLocksLockDriver`
+uses a local token that is not a distributed fence. Code should compare
+tokens for equality/ordering rather than assume a first token's value.
+
 ## Single node: nothing to configure
 
 The default driver is in-process with a **process-wide lease table** — every
@@ -70,6 +78,40 @@ const lease = await locks.acquire('payroll-window', { ttlMs: 30_000 });
 
 Use it for browser-side coordination or a Redis-free Node dev/test path; use
 the Redis driver when coordination must cross machines.
+
+## Multi-process on one host: a shared SQLite file
+
+When several processes on one machine share a SQLite/libSQL file, register
+`LibSQLLockDriver` from `@ndigo/orm-drizzle` — one lease row per lock key with
+atomic claim, expiry takeover, and a per-key monotonic token:
+
+```ts
+import { LOCK_DRIVER } from '@ndigo/locks';
+import { LibSQLLockDriver } from '@ndigo/orm-drizzle';
+
+@configuration
+class LocksConfiguration {
+    @entry(LOCK_DRIVER)
+    lockDriver() {
+        // Or borrow the application client: new LibSQLLockDriver({ client: dataSource.client })
+        return new LibSQLLockDriver({ url: 'file:./app.db', namespace: 'prod' });
+    }
+}
+```
+
+- The lease table is `ndigo_locks` (created idempotently on first use;
+  provision it from a migration with `ndigoLocksStatements()` if you prefer).
+  It holds one row per physical key, including release tombstones, so tokens
+  stay monotonic across release/expiry.
+- Options: `client`/`ownsClient`, `url`/`authToken`, `namespace` (default
+  `'ndigo'`; keys are hex-encoded so namespaces never alias), `busyRetry`
+  (the shared event-loop-yielding `SQLITE_BUSY` retry policy), and `clock`
+  (tests). Acquisition is a single conditional `INSERT … ON CONFLICT DO UPDATE`
+  statement — two processes race safely without an explicit transaction.
+- Keep transactions on the shared file short; the driver retries
+  `SQLITE_BUSY` between attempts and yields to other writers.
+- `destroy()` tombstones only the leases this instance acquired (token-guarded)
+  and closes its own client.
 
 ## Multi node: one Redis connection
 

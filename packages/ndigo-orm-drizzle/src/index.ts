@@ -52,6 +52,8 @@ export type { LibSQLOutboxStoreInit } from './libsql-outbox-store';
 export { LibSQLSessionStore } from './libsql-session-store';
 export type { LibSQLSessionStoreInit } from './libsql-session-store';
 export { ndigoSessionsStatements } from './libsql-session-store';
+export { LibSQLLockDriver, ndigoLocksStatements } from './libsql-lock-driver';
+export type { LibSQLLockDriverInit } from './libsql-lock-driver';
 export { DEFAULT_SQLITE_BUSY_RETRY, isSqliteBusyError, withSqliteBusyRetry } from './sqlite-busy';
 export type { SqliteBusyRetryOptions, ResolvedSqliteBusyRetry } from './sqlite-busy';
 export { DrizzleEntityManager } from './drizzle-entity-manager';

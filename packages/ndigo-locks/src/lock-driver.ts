@@ -49,9 +49,14 @@ export interface LockAcquireOptions {
  */
 export interface LockHandle {
     /**
-     * Monotonic fence token for this acquisition (per lock key), starting
-     * at `1`. `renew`/`release`/`isHeld` succeed only while this handle's
-     * token is the current one.
+     * Monotonic fence token for this acquisition — strictly increasing
+     * across successive acquisitions of the same lock key and never reused.
+     * The starting value is backend-defined: drivers that persist a per-key
+     * counter (`RedisLockDriver`, `LibSQLLockDriver`) start at `1` and
+     * increment on every acquisition; `InProcessLockDriver` issues from a
+     * single process-global counter, so its values can be larger. In every
+     * case `renew`/`release`/`isHeld` succeed only while this handle's token
+     * is the current one.
      */
     readonly token: number;
     /**

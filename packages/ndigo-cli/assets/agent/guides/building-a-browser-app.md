@@ -58,7 +58,12 @@ The preset composes, it does not replace:
 - runs `beforeNavigate(app)`, then performs the first navigation:
   `initialPath` defaults to the path the URL already addresses, so a
   reload of `#/item/123` restores that route (`autoNavigate: false`
-  skips it and navigation becomes yours to drive).
+  skips it and navigation becomes yours to drive);
+- runs `afterNavigate(app, route)` after each committed navigation's view has
+  rendered (initial navigation, `router.navigate()`, `hashchange`/back-forward,
+  and `refresh`). Interceptor `postHandle`/`afterCompletion` run earlier,
+  around route commit and before the view renders, so use `afterNavigate` for
+  focus and page-title updates.
 
 **The no-hash default.** When the URL carries no hash, the first navigation
 goes to `/` (`currentHashPath()`). An app whose routes start at `/app` should
@@ -144,6 +149,32 @@ Route interceptors (`RouterInterceptor`: `preHandle` / `postHandle` /
 interceptors) ride the `interceptors` option; late registration goes
 through `app.router.addInterceptor(...)`.
 
+### Post-render navigation and focus
+
+`postHandle` and `afterCompletion` run during route commit, before the
+router callback renders the view. They are the right place for route-state
+updates (guards, diagnostics), not for DOM focus. For accessibility focus and
+page-title updates use the preset's `afterNavigate(app, route)` hook, which
+runs after `dispatcher.dispatch(route)` resolves and the view target has
+committed:
+
+```ts
+const app = await createWebApplication([AppConfiguration], {
+    afterNavigate: (app, route) => {
+        const container = app.viewTarget.container;
+        const target = container.querySelector<HTMLElement>('h1') ?? container.querySelector<HTMLElement>('main');
+        if (target) {
+            if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+            target.focus();
+        }
+        document.title = target?.textContent?.trim() || route.path;
+    },
+});
+```
+
+See [Accessibility](accessibility.md#5-ssr-hydration-and-islands) for the
+complete route-change focus guidance, including open shadow roots.
+
 ## 3. App-specific state and services
 
 Entries are plain entries; cross-entry reads go through `ContextToken`s so a
@@ -165,9 +196,10 @@ export class AppConfiguration {
 
 The preset's hooks cover the edges: `beforeNavigate` runs once the
 runtime is wired (tokens set) and before the first dispatch — the place
-for post-boot setup; `autoNavigate: false` plus `app.router.navigate(path)`
-gives programmatic navigation; `app.destroy` is the teardown (it is
-idempotent, and the router stops listening immediately).
+for post-boot setup; `afterNavigate` runs after every rendered navigation —
+the place for focus and title updates; `autoNavigate: false` plus
+`app.router.navigate(path)` gives programmatic navigation; `app.destroy` is
+the teardown (it is idempotent, and the router stops listening immediately).
 
 The preset's router callback returns the dispatcher's promise, so
 `await app.router.navigate(path)` resolves **after** the handler ran and

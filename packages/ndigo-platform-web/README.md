@@ -80,19 +80,37 @@ const app = await createWebApplication([AppConfiguration]);
 
 Options (`WebApplicationInit`):
 
-| Option           | Default                   | Meaning                                                                |
-| :--------------- | :------------------------ | :--------------------------------------------------------------------- |
-| `name`           | `'ndigo-web-application'` | Context name                                                           |
-| `root`           | `'#app'`                  | Element (or id, with or without `#`) the root view target renders into |
-| `eventMap`       | `{}`                      | DOM event → application event map bridged by the view target           |
-| `interceptors`   | `[]`                      | Router interceptors installed before the first navigation              |
-| `viewTargeters`  | `[]`                      | Ordered view targeters installed before strategy initialization        |
-| `initialPath`    | the hash path, else `'/'` | First navigation path                                                  |
-| `autoNavigate`   | `true`                    | Whether to perform the first navigation at all                         |
-| `beforeNavigate` | —                         | Runs after the runtime is wired and before the first navigation        |
-| `platform`       | `true`                    | Registers `WebAutoConfiguration`                                       |
-| `profiles`       | —                         | Active profiles                                                        |
-| `properties`     | —                         | Extra builder properties                                               |
+| Option           | Default                   | Meaning                                                                                                                                                            |
+| :--------------- | :------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`           | `'ndigo-web-application'` | Context name                                                                                                                                                       |
+| `root`           | `'#app'`                  | Element (or id, with or without `#`) the root view target renders into                                                                                             |
+| `eventMap`       | `{}`                      | DOM event → application event map bridged by the view target                                                                                                       |
+| `interceptors`   | `[]`                      | Router interceptors installed before the first navigation                                                                                                          |
+| `viewTargeters`  | `[]`                      | Ordered view targeters installed before strategy initialization                                                                                                    |
+| `initialPath`    | the hash path, else `'/'` | First navigation path                                                                                                                                              |
+| `autoNavigate`   | `true`                    | Whether to perform the first navigation at all                                                                                                                     |
+| `beforeNavigate` | —                         | Runs after the runtime is wired and before the first navigation                                                                                                    |
+| `afterNavigate`  | —                         | Runs after each committed navigation's view has rendered (`(app, route)`) — use for focus/title management; interceptors' `postHandle` run before the view renders |
+| `platform`       | `true`                    | Registers `WebAutoConfiguration`                                                                                                                                   |
+| `profiles`       | —                         | Active profiles                                                                                                                                                    |
+| `properties`     | —                         | Extra builder properties                                                                                                                                           |
+
+`afterNavigate(app, route)` is the post-render hook: it runs after the
+dispatcher's promise resolves (the view target has committed) for the initial
+navigation, programmatic navigation, `hashchange`/back-forward, and `refresh`.
+`RouterInterceptor.postHandle`/`afterCompletion` run earlier, around route
+commit and before the view renders, so use `afterNavigate` for route-change
+focus management and page-title updates:
+
+```ts
+const app = await createWebApplication([AppConfiguration], {
+    afterNavigate: (app, route) => {
+        const heading = app.viewTarget.container.querySelector<HTMLElement>('h1, main');
+        heading?.focus();
+        document.title = heading?.textContent?.trim() || route.path;
+    },
+});
+```
 
 **The hash path and the no-hash fallback.** The preset drives `HashRouter`, so routes live after `#`
 (`/app` is `#/app`). With no hash in the URL, the first navigation goes to `'/'` — an app whose routes

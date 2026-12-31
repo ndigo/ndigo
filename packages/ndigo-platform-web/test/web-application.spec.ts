@@ -157,6 +157,100 @@ describe('createWebApplication', () => {
         await new Promise((r) => setTimeout(r, 20));
     });
 
+    test('afterNavigate runs after the initial render and sees the committed view', async () => {
+        const order: string[] = [];
+        const app = await createWebApplication([WebTestConfiguration], {
+            autoNavigate: true,
+            initialPath: '/start',
+            beforeNavigate: (booted) => {
+                vi.spyOn(booted.dispatcher, 'dispatch').mockImplementation(async (route) => {
+                    order.push(`dispatch:${route.raw}`);
+                    await Promise.resolve();
+                    (booted.viewTarget.container as Element).innerHTML = '<h1>Start</h1>';
+                    order.push('render-committed');
+                });
+            },
+            afterNavigate: (booted, route) => {
+                order.push(`after:${route.raw}:${(booted.viewTarget.container as Element).innerHTML}`);
+            },
+        });
+        apps.push(app);
+
+        expect(order).toEqual(['dispatch:/start', 'render-committed', 'after:/start:<h1>Start</h1>']);
+    });
+
+    test('afterNavigate runs for programmatic navigation after the async render resolves', async () => {
+        const order: string[] = [];
+        const app = await boot({
+            afterNavigate: (_booted, route) => {
+                order.push(`after:${route.raw}`);
+            },
+        });
+        vi.spyOn(app.dispatcher, 'dispatch').mockImplementation(async (route) => {
+            order.push(`dispatch:${route.raw}`);
+            await Promise.resolve();
+            (app.viewTarget.container as Element).innerHTML = `<h1>${route.raw}</h1>`;
+        });
+
+        await app.router.navigate('/second');
+
+        expect(order).toEqual(['dispatch:/second', 'after:/second']);
+        expect((app.viewTarget.container as Element).innerHTML).toBe('<h1>/second</h1>');
+    });
+
+    test('interceptor postHandle/afterCompletion run before dispatch and afterNavigate runs after render', async () => {
+        const order: string[] = [];
+        const app = await boot({
+            interceptors: [
+                {
+                    postHandle: () => {
+                        order.push('postHandle');
+                    },
+                    afterCompletion: () => {
+                        order.push('afterCompletion');
+                    },
+                },
+            ],
+            afterNavigate: () => {
+                order.push('afterNavigate');
+            },
+        });
+        vi.spyOn(app.dispatcher, 'dispatch').mockImplementation(async () => {
+            order.push('dispatch/render');
+        });
+
+        await app.router.navigate('/ordered');
+
+        expect(order).toEqual(['postHandle', 'afterCompletion', 'dispatch/render', 'afterNavigate']);
+    });
+
+    test('afterNavigate runs for external hashchange navigation', async () => {
+        const order: string[] = [];
+        const app = await boot({
+            afterNavigate: (_booted, route) => {
+                order.push(route.raw);
+            },
+        });
+        vi.spyOn(app.dispatcher, 'dispatch').mockResolvedValue(undefined);
+
+        window.location.hash = '#/external';
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(order).toContain('/external');
+    });
+
+    test('afterNavigate is not called when a navigation is rejected', async () => {
+        const afterNavigate = vi.fn();
+        const app = await boot({
+            interceptors: [{ preHandle: () => false }],
+            afterNavigate,
+        });
+
+        await app.router.navigate('/blocked');
+
+        expect(afterNavigate).not.toHaveBeenCalled();
+    });
+
     test('installs the given interceptors on the router', async () => {
         const interceptor: RouterInterceptor = { preHandle: () => true };
         const addInterceptor = vi.spyOn(HashRouter.prototype, 'addInterceptor');

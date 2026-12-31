@@ -106,7 +106,11 @@ export interface AIModel {
 - `AIModel.info` supplies `provider` and `model` for telemetry and the
   rate-limit key.
 - Adapters declare tools but never execute them; `AIAgent` does.
-- `signal` on `AIStepRequest` / `AIObjectRequest` cancels the provider call.
+- `signal` on `AIStepRequest` / `AIObjectRequest` cancels the provider call;
+  the same signal passed to `AIAgent.run`/`stream` also aborts pending steps
+  and in-flight/queued tool calls promptly (tools receive it as
+  `AIToolCallContext.signal` and MCP tool handlers see it through
+  `requestSignalValue()`).
 - Typed failures surface before the provider is reached: `AIModelDisabledError`
   (rollout flag) and `AIRateLimitError` (`retryAfterMs`).
 - `@ndigo/ai-sdk` is the only package that imports the Vercel AI SDK; follow the
@@ -141,6 +145,14 @@ for await (const event of parseServerSentEvents(response.body)) {
 The generator's return value is the settled `AIRunResult` (final text, full
 conversation, every tool call/result, usage, and step count) when consumed
 manually; the SSE writer ignores it.
+
+A failure after streaming has started is represented by the shipped terminal
+`error` event (`{ type: 'error', problemType, status, detail }`); a failure
+before the first event propagates so an eager `ServerSentEventView` can render
+a non-200 problem document. Pass the request's `requestSignalValue()` as
+`signal` to the agent and pass the view options `{ eager: true, signal,
+headers: { 'X-Accel-Buffering': 'no' } }` (see the platform-node README) for
+pre-stream error documents, proxy-unbuffered SSE, and prompt cancellation.
 
 ## 6. One trace
 

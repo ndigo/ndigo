@@ -14,12 +14,14 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `AIAgent` — Drives one model through a bounded tool-calling loop.
+- `toAIStreamErrorEvent` — Maps an error to the shipped AIStreamErrorEvent payload.
 - `AIAgentInit` *(type)* — Agent construction options.
 - `AIAgentStream` *(type)* — The streaming run handle: an async generator of events whose return value is the settled AIRunResult.
 - `AIRateLimitOptions` *(type)* — Per-run rate-limit policy. The limiter is the shared `@ndigo/rate-limit` backend; the key defaults to `provider:model`.
 - `AIRolloutOptions` *(type)* — Model-rollout gate. The flag is evaluated as a boolean with a `false` default, so a broken or missing flag disables the model (fail closed).
 - `AIRunRequest` *(type)* — One agent run request.
 - `AIRunResult` *(type)* — The settled result of a run.
+- `AIStreamErrorEvent` *(type)* — Terminal event emitted when a streamed run fails after streaming started. `problemType`/`status` follow the framework's error classification (a client-classifi…
 - `AIStreamEvent` *(type)* — Incremental events from AIAgent.stream.
 - `AIModelDisabledError` — The model rollout flag evaluated to `false`, so the agent refused the call.
 - `AIRateLimitError` — The rate limiter refused the model call. The caller may retry after AIRateLimitError.retryAfterMs.
@@ -37,7 +39,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AIStepStream` *(type)* — A streaming model step. The generator returns the settled step once the provider stream ends.
 - `AIStepStreamEvent` *(type)* — Incremental step output. The agent forwards `text-delta` events and collects `tool-call` events; the generator's return value is the settled AIStepResult.
 - `AIServerSentEvent` *(type)* — One SSE frame produced from an AIStreamEvent.
-- `toServerSentEvents` — Maps agent events to `ServerSentEventView` frames.
+- `toServerSentEvents` — Maps agent events to `ServerSentEventView` frames. A mid-stream failure raised by the source (after at least one frame was emitted) becomes a terminal `error`…
 - `AIToolCallContext` *(type)* — Per-call context passed to AIToolSource.call. The `callId` is the model-assigned tool-call id and is recorded as `gen_ai.tool.call.id`; the source is recorded…
 - `AIToolDescriptor` *(type)* — One tool as reported by a source: the same shape as MCP `tools/list` entries (`name`, `description`, JSON Schema `inputSchema`).
 - `AIToolSource` *(type)* — A source of tools the agent may call. Implementations decide where tools live and how they execute; `MCPToolRegistry` is the canonical one.

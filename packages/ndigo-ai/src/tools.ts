@@ -37,6 +37,12 @@ export interface AIToolCallContext {
     readonly callId?: string;
     /** The invoking surface; the agent loop sets `agent`. */
     readonly source?: string;
+    /**
+     * The run's cancellation signal, when one was passed to the agent. Tool
+     * sources should forward it (for example onto the dispatched tool route's
+     * request signal) so in-flight tool work can stop promptly on abort.
+     */
+    readonly signal?: AbortSignal;
 }
 
 /**

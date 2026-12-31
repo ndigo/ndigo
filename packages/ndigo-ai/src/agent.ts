@@ -10,9 +10,9 @@ import type { FlagEvaluator } from '@ndigo/flags';
 import type { RateLimitPolicy, RateLimiter } from '@ndigo/rate-limit';
 import { AIModelDisabledError, AIRateLimitError } from './errors';
 import type { AIFinishReason, AIMessage, AITokenUsage, AIToolCall, AIToolResult } from './messages';
-import type { AIModel, AIObjectRequest, AIObjectResult, AIStepRequest, AIStepResult } from './model';
+import type { AIModel, AIObjectRequest, AIObjectResult, AIStepRequest, AIStepResult, AIStepStream } from './model';
 import type { AIToolDescriptor, AIToolSource } from './tools';
-import { IllegalStateError } from '@ndigo/core';
+import { IllegalStateError, likeClientProblem } from '@ndigo/core';
 
 /**
  * Per-run rate-limit policy. The limiter is the shared `@ndigo/rate-limit`
@@ -114,6 +114,64 @@ export interface AIRunResult {
 }
 
 /**
+ * Terminal event emitted when a streamed run fails after streaming started.
+ * `problemType`/`status` follow the framework's error classification (a
+ * client-classified error keeps its own values; unclassified failures map to
+ * `urn:ndigo:internal-error` / `500`). `detail` is a safe message, never a
+ * stack trace.
+ *
+ * @example
+ * ```ts
+ * const event: AIStreamErrorEvent = {
+ *     type: 'error',
+ *     problemType: 'urn:ndigo:internal-error',
+ *     status: 500,
+ *     detail: 'provider unavailable',
+ * };
+ * ```
+ */
+export interface AIStreamErrorEvent {
+    /** Discriminant. */
+    readonly type: 'error';
+    /** The framework problem type URI (client classification or `urn:ndigo:internal-error`). */
+    readonly problemType: string;
+    /** HTTP-style status code associated with the failure. */
+    readonly status: number;
+    /** Human-readable failure detail (never a stack trace). */
+    readonly detail: string;
+}
+
+/**
+ * Maps an error to the shipped {@link AIStreamErrorEvent} payload.
+ *
+ * @param error - The failure raised during streaming.
+ * @returns The safe error event.
+ *
+ * @example
+ * ```ts
+ * toAIStreamErrorEvent(new Error('provider unavailable'));
+ * // { type: 'error', problemType: 'urn:ndigo:internal-error', status: 500, detail: 'provider unavailable' }
+ * ```
+ */
+export function toAIStreamErrorEvent(error: unknown): AIStreamErrorEvent {
+    if (likeClientProblem(error)) {
+        return {
+            type: 'error',
+            problemType: error.problemType,
+            status: error.problemStatus.code,
+            detail: error.message,
+        };
+    }
+    const detail = error instanceof Error ? error.message : String(error);
+    return {
+        type: 'error',
+        problemType: 'urn:ndigo:internal-error',
+        status: 500,
+        detail: detail.length > 0 ? detail : 'AI stream failed',
+    };
+}
+
+/**
  * Incremental events from {@link AIAgent.stream}.
  *
  * @example
@@ -125,6 +183,7 @@ export type AIStreamEvent =
     | { readonly type: 'text-delta'; readonly text: string }
     | { readonly type: 'tool-call'; readonly call: AIToolCall }
     | { readonly type: 'tool-result'; readonly result: AIToolResult }
+    | AIStreamErrorEvent
     | { readonly type: 'finish'; readonly result: AIRunResult };
 
 /**
@@ -214,8 +273,10 @@ export class AIAgent {
      * @returns The settled run result.
      */
     async run(request: AIRunRequest): Promise<AIRunResult> {
-        await this.#enforcePolicy();
-        const tools = await this.#toolDefinitions();
+        throwIfAborted(request.signal);
+        await abortable(this.#enforcePolicy(), request.signal);
+        throwIfAborted(request.signal);
+        const tools = await abortable(this.#toolDefinitions(), request.signal);
         return this.#withSpan('chat', request, async (span) => {
             const messages: AIMessage[] = [...request.messages];
             const toolCalls: AIToolCall[] = [];
@@ -226,9 +287,14 @@ export class AIAgent {
             let steps = 0;
 
             while (steps < this.#maxSteps) {
+                throwIfAborted(request.signal);
                 steps += 1;
                 // eslint-disable-next-line no-await-in-loop -- each step depends on the previous tool results
-                const step = await this.#model.generateStep(this.#stepRequest(messages, tools, request));
+                const step = await abortable(
+                    this.#model.generateStep(this.#stepRequest(messages, tools, request)),
+                    request.signal
+                );
+                throwIfAborted(request.signal);
                 text = text.length === 0 ? step.text : `${text}\n${step.text}`;
                 finishReason = step.finishReason;
                 usage = addUsage(usage, step.usage);
@@ -240,8 +306,10 @@ export class AIAgent {
                 }
 
                 for (const call of step.toolCalls) {
+                    throwIfAborted(request.signal);
                     // eslint-disable-next-line no-await-in-loop -- tool results must be appended in call order
-                    const result = await this.#execute(call);
+                    const result = await this.#execute(call, request.signal);
+                    throwIfAborted(request.signal);
                     toolResults.push(result);
                     messages.push({ role: 'tool', toolCallId: call.id, name: call.name, output: result.output });
                 }
@@ -252,6 +320,7 @@ export class AIAgent {
                 }
             }
 
+            throwIfAborted(request.signal);
             setUsageAttributes(span, usage);
             span.setAttribute('gen_ai.response.finish_reasons', [finishReason]);
             return {
@@ -274,8 +343,10 @@ export class AIAgent {
      * @returns The event generator; consume it to completion.
      */
     async *stream(request: AIRunRequest): AIAgentStream {
-        await this.#enforcePolicy();
-        const tools = await this.#toolDefinitions();
+        throwIfAborted(request.signal);
+        await abortable(this.#enforcePolicy(), request.signal);
+        throwIfAborted(request.signal);
+        const tools = await abortable(this.#toolDefinitions(), request.signal);
         const span = this.#startSpan('chat', request);
         const spanContext = trace.setSpan(context.active(), span);
         const messages: AIMessage[] = [...request.messages];
@@ -285,31 +356,52 @@ export class AIAgent {
         let finishReason: AIFinishReason = 'other';
         let usage: AITokenUsage = {};
         let steps = 0;
+        let emitted = false;
+        let partialText = '';
+        let activeStepStream: AIStepStream | undefined;
 
         try {
             while (steps < this.#maxSteps) {
+                throwIfAborted(request.signal);
                 steps += 1;
+                partialText = '';
                 const stepStream = this.#model.streamStep(this.#stepRequest(messages, tools, request));
+                activeStepStream = stepStream;
                 let step: AIStepResult | undefined;
-                while (true) {
-                    // eslint-disable-next-line no-await-in-loop -- the provider stream is consumed in order
-                    const next = await context.with(spanContext, () => stepStream.next());
-                    if (next.done) {
-                        step = next.value;
-                        break;
+                try {
+                    while (true) {
+                        // eslint-disable-next-line no-await-in-loop -- the provider stream is consumed in order
+                        const next = await abortable(
+                            context.with(spanContext, () => stepStream.next()),
+                            request.signal
+                        );
+                        throwIfAborted(request.signal);
+                        if (next.done) {
+                            step = next.value;
+                            break;
+                        }
+                        emitted = true;
+                        if (next.value.type === 'text-delta') {
+                            partialText += next.value.text;
+                            yield { type: 'text-delta', text: next.value.text };
+                        } else {
+                            yield { type: 'tool-call', call: next.value.call };
+                        }
                     }
-                    if (next.value.type === 'text-delta') {
-                        yield { type: 'text-delta', text: next.value.text };
-                    } else {
-                        yield { type: 'tool-call', call: next.value.call };
-                    }
+                } catch (error) {
+                    closeIterator(stepStream);
+                    activeStepStream = undefined;
+                    throw error;
                 }
+                activeStepStream = undefined;
 
                 if (step === undefined) {
                     throw new IllegalStateError('model stream ended without a settled step');
                 }
 
+                throwIfAborted(request.signal);
                 text = text.length === 0 ? step.text : `${text}\n${step.text}`;
+                partialText = '';
                 finishReason = step.finishReason;
                 usage = addUsage(usage, step.usage);
                 appendAssistant(messages, step);
@@ -320,10 +412,13 @@ export class AIAgent {
                 }
 
                 for (const call of step.toolCalls) {
+                    throwIfAborted(request.signal);
                     // eslint-disable-next-line no-await-in-loop -- tool results must be appended in call order
-                    const result = await context.with(spanContext, () => this.#execute(call));
+                    const result = await context.with(spanContext, () => this.#execute(call, request.signal));
+                    throwIfAborted(request.signal);
                     toolResults.push(result);
                     messages.push({ role: 'tool', toolCallId: call.id, name: call.name, output: result.output });
+                    emitted = true;
                     yield { type: 'tool-result', result };
                 }
 
@@ -333,6 +428,7 @@ export class AIAgent {
                 }
             }
 
+            throwIfAborted(request.signal);
             setUsageAttributes(span, usage);
             span.setAttribute('gen_ai.response.finish_reasons', [finishReason]);
             const result: AIRunResult = { text, messages, toolCalls, toolResults, finishReason, usage, steps };
@@ -341,8 +437,28 @@ export class AIAgent {
         } catch (error) {
             span.recordException(toError(error));
             span.setStatus({ code: SpanStatusCode.ERROR });
+            if (request.signal?.aborted) {
+                throw abortReasonOf(request.signal);
+            }
+            if (emitted) {
+                const errorEvent = toAIStreamErrorEvent(error);
+                span.setAttribute('gen_ai.response.finish_reasons', ['error']);
+                yield errorEvent;
+                const resultText =
+                    partialText.length === 0 ? text : text.length === 0 ? partialText : `${text}\n${partialText}`;
+                return {
+                    text: resultText,
+                    messages,
+                    toolCalls,
+                    toolResults,
+                    finishReason: 'error',
+                    usage,
+                    steps,
+                };
+            }
             throw error;
         } finally {
+            if (activeStepStream !== undefined) closeIterator(activeStepStream);
             span.end();
         }
     }
@@ -401,14 +517,24 @@ export class AIAgent {
         };
     }
 
-    async #execute(call: AIToolCall): Promise<AIToolResult> {
+    async #execute(call: AIToolCall, signal?: AbortSignal): Promise<AIToolResult> {
+        throwIfAborted(signal);
         if (this.#tools === undefined) {
             return { callId: call.id, name: call.name, output: { error: `no tool source exposes '${call.name}'` } };
         }
         try {
-            const output = await this.#tools.call(call.name, call.input, { callId: call.id, source: 'agent' });
+            const output = await abortable(
+                this.#tools.call(call.name, call.input, {
+                    callId: call.id,
+                    source: 'agent',
+                    ...(signal === undefined ? {} : { signal }),
+                }),
+                signal
+            );
+            throwIfAborted(signal);
             return { callId: call.id, name: call.name, output };
         } catch (error) {
+            if (signal?.aborted) throw abortReasonOf(signal);
             return {
                 callId: call.id,
                 name: call.name,
@@ -445,6 +571,55 @@ export class AIAgent {
                 span.end();
             }
         });
+    }
+}
+
+/** Normalizes an aborted signal's reason into an Error. */
+function abortReasonOf(signal: AbortSignal): Error {
+    const reason: unknown = signal.reason;
+    if (reason instanceof Error) return reason;
+    const error = new Error(typeof reason === 'string' && reason.length > 0 ? reason : 'The operation was aborted.');
+    error.name = 'AbortError';
+    return error;
+}
+
+/** Throws the abort reason when the signal is already aborted. */
+function throwIfAborted(signal?: AbortSignal): void {
+    if (signal?.aborted) throw abortReasonOf(signal);
+}
+
+/** Races a promise against an abort signal without leaving unhandled rejections. */
+function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (signal === undefined) return promise;
+    if (signal.aborted) {
+        void promise.catch(() => undefined);
+        return Promise.reject(abortReasonOf(signal));
+    }
+    return new Promise<T>((resolve, reject) => {
+        const onAbort = (): void => reject(abortReasonOf(signal));
+        signal.addEventListener('abort', onAbort, { once: true });
+        promise.then(
+            (value) => {
+                signal.removeEventListener('abort', onAbort);
+                resolve(value);
+            },
+            (error: unknown) => {
+                signal.removeEventListener('abort', onAbort);
+                reject(error);
+            }
+        );
+    });
+}
+
+/** Requests cancellation of an underlying stream without blocking on it. */
+function closeIterator(iterator: AIStepStream): void {
+    try {
+        const result: unknown = iterator.return(undefined as never);
+        if (result !== null && typeof result === 'object' && 'catch' in result) {
+            void (result as Promise<unknown>).catch(() => undefined);
+        }
+    } catch {
+        // Closing an already-failed iterator must not mask the original error.
     }
 }
 

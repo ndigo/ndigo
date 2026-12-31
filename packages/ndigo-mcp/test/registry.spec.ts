@@ -104,6 +104,36 @@ describe('MCPToolRegistry', () => {
         expect((await on.listTools()).map((tool) => tool.name)).toEqual(['export_orders']);
     });
 
+    it('forwards a cancellation signal to the tool route and refuses already-aborted calls', async () => {
+        class Controller {
+            @toolMapping({ name: 'get_order', readOnly: true })
+            getOrder(): unknown {
+                return null;
+            }
+        }
+        let seen: AbortSignal | undefined;
+        const registry = MCPToolRegistry.from(
+            table([
+                {
+                    mapping: mapping('/orders/:id'),
+                    handlerMethod: handlerMethod(new Controller(), 'getOrder', [], (route) => {
+                        seen = route.attributes['requestSignal'] as AbortSignal | undefined;
+                        return { ok: true };
+                    }),
+                },
+            ])
+        );
+        const controller = new AbortController();
+
+        expect(await registry.call('get_order', { id: '1' }, { signal: controller.signal })).toEqual({ ok: true });
+        expect(seen).toBe(controller.signal);
+
+        const aborted = new AbortController();
+        const reason = new Error('stop tool');
+        aborted.abort(reason);
+        await expect(registry.call('get_order', { id: '1' }, { signal: aborted.signal })).rejects.toBe(reason);
+    });
+
     it('routes arguments through a synthetic Route', async () => {
         class Controller {
             @toolMapping({ name: 'get_order', readOnly: true })

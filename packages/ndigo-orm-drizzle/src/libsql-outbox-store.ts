@@ -324,9 +324,11 @@ export class LibSQLOutboxStore implements OutboxStore {
     }
 
     /**
-     * Number of unpublished entries.
+     * Number of unpublished entries — the relay delivery backlog. Published
+     * rows stay in `ndigo_outbox` until `prunePublished` and are not counted
+     * here, so 0 means the backlog is drained, not that the table is empty.
      *
-     * @returns The pending count.
+     * @returns The pending (unpublished) count.
      */
     async size(): Promise<number> {
         await this.#ensureReady();

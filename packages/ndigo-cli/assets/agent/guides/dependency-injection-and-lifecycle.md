@@ -81,6 +81,20 @@ pattern**: register the class and let the container construct it, or register a
 factory that returns it. The container does not care which shape produced the
 value; both are entries.
 
+**Resolving another entry from a factory method.** The `@configuration`
+instance is constructed directly and is **not** an entry — it receives no
+`applicationContext`, and `@entry` methods run during configuration parsing
+with no arguments. A factory therefore cannot call `context.getValue(...)`.
+Return an `ApplicationContextAware` entry instead and resolve from
+`this.applicationContext.getValue(TOKEN)` inside a method **after** injection
+(never in a constructor or field initializer; see §4). When a factory needs to
+pass an aware helper to another entry (for example a lazy publisher handed to
+an `OutboxRelay`), create the helper as a field on the configuration instance,
+register it with its own `@entry` so the container injects it, and pass the
+same instance to the other factory — resolution is lazy, so entry order does
+not matter. A complete outbox-relay wiring example is in
+[Background Jobs & Outbox](jobs-and-outbox.md), §4.
+
 ### Replacing an entry
 
 Registration is **last write wins**: a second `@entry` or `setValue` under the

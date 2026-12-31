@@ -63,6 +63,21 @@ as needed. The installed README is the offline contract for the element's
 attributes, events, methods, and keyboard/ARIA behavior; `ndigo ui view <item>`
 reads it without a registry or network connection.
 
+For an item that is not installed yet, `ndigo ui view <item> --registry <source>`
+prints its metadata, file targets, README markup contract, valid `data-variant`
+names (from the README table and CSS selectors), and the contents of any `.html`
+markup files. For example,
+`ndigo ui view app-shell --registry node_modules/@ndigo/ui/registry.json`
+streams the block markup without opening the package tree by hand; `--json`
+includes the markup under `files[].content` and the valid names under
+`variants`.
+
+Variant names are part of the markup contract, not free-form. A `data-variant`
+value with no matching CSS rule silently falls back to the component default:
+`nd-alert` accepts `info` (default), `success`, `warning`, and `danger` — there
+is no `error` variant, so use `danger` (or a field-level error summary) for
+errors. Check `ndigo ui view <item>` before inventing a variant name.
+
 External applications can use the shadcn channel directly. Configure the
 namespace in `components.json`:
 
@@ -180,6 +195,20 @@ is the first paint, and the element upgrades it in place. The island pattern
 still applies when the server and client models must match. For third-party
 libraries, keep the fallback derived from the same model so the swap is
 invisible.
+
+Server-rendered custom-element markup must already carry the accessible name
+and semantics that hydration would add. Zag spreads trigger ARIA props only on
+connect, so an `<nd-select>` trigger authored as
+`<button data-part="trigger" type="button">` has no accessible name at first
+paint. Give the trigger a server-side `aria-label` (and keep the visible
+`[data-part="label"]`) in the template:
+
+```html
+<button data-part="trigger" type="button" aria-label="Fruit">
+```
+
+Hydration enhances the name; it does not supply the first one. See
+[Accessibility](accessibility.md) for the SSR checklist.
 
 ## 7. Forms
 

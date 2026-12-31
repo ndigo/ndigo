@@ -1,23 +1,43 @@
 /**
  */
 // @vitest-environment jsdom
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { Constructable } from '@ndigo/core';
+import { AbstractWebComponent } from '../src/abstract-web-component';
 import { AsFormAssociated, FormAssociatedElement } from '../src/form-associated';
 
 class RatingInputElement extends AsFormAssociated(HTMLElement) {}
 customElements.define('rating-input', RatingInputElement);
 
-// `document.createElement('rating-input')` returns the generic HTMLElement
-// type, but the mixin extends it with the FormAssociatedElement surface plus
-// the FACE lifecycle callbacks (which the FormAssociatedElement interface
-// deliberately omits; they are only meaningful on a real element). Mirror
-// that full surface here so the specs can drive the callbacks directly.
-interface RatingInputInstance extends HTMLElement, FormAssociatedElement {
-    formResetCallback(): void;
-    formDisabledCallback(disabled: boolean): void;
-    formStateRestoreCallback(state: string | File | FormData | null, mode: 'restore' | 'autocomplete'): void;
+// The abstract base is accepted without a cast, and lifecycle overrides are
+// typed by FormAssociatedElement through the mixin's return type.
+class AbstractBasedInputElement extends AsFormAssociated(AbstractWebComponent) {
+    override attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
+        super.attributeChangedCallback(name, oldValue, newValue);
+    }
+
+    override formResetCallback(): void {
+        super.formResetCallback();
+    }
+
+    override formDisabledCallback(disabled: boolean): void {
+        super.formDisabledCallback(disabled);
+    }
+
+    override formStateRestoreCallback(state: string | File | FormData | null, mode: 'restore' | 'autocomplete'): void {
+        super.formStateRestoreCallback(state, mode);
+    }
+
+    render(): void {
+        this.setAttribute('data-rendered', '');
+    }
 }
+customElements.define('abstract-based-input', AbstractBasedInputElement);
+
+// `document.createElement('rating-input')` returns the generic HTMLElement
+// type; intersect it with the mixin's FormAssociatedElement surface so the
+// specs can drive the callbacks and validity API directly.
+type RatingInputInstance = HTMLElement & FormAssociatedElement;
 
 // The mixin's declared return type (Constructable<FormAssociatedElement> & T)
 // does not surface its static members, so expose them here for the specs that
@@ -42,6 +62,14 @@ class NoInternalsHost {
 
     setAttribute(name: string, value: string): void {
         this.#attributes[name] = value;
+    }
+
+    hasAttribute(name: string): boolean {
+        return name in this.#attributes;
+    }
+
+    removeAttribute(name: string): void {
+        delete this.#attributes[name];
     }
 }
 
@@ -193,5 +221,117 @@ describe('AsFormAssociated', () => {
 
         expect(element.hasAttribute('name')).toBe(false);
         expect(element.name).toBe('');
+    });
+
+    test('accepts an abstract base (AbstractWebComponent) and types lifecycle overrides', () => {
+        const element = document.createElement('abstract-based-input') as AbstractBasedInputElement;
+
+        expect(element).toBeInstanceOf(AbstractBasedInputElement);
+        element.render();
+        expect(element.hasAttribute('data-rendered')).toBe(true);
+        element.setAttribute('value', '4');
+        element.value = '8';
+        element.formResetCallback();
+        expect(element.value).toBe('4');
+    });
+
+    test('required reflects the attribute and contributes valueMissing', () => {
+        const element = createRatingInput();
+        expect(element.validity.valid).toBe(true);
+        expect(element.validationMessage).toBe('');
+        expect(element.required).toBe(false);
+
+        element.required = true;
+        expect(element.hasAttribute('required')).toBe(true);
+        expect(element.validity.valueMissing).toBe(true);
+        expect(element.validity.valid).toBe(false);
+        expect(element.validationMessage).toBe('Please fill out this field.');
+
+        let invalidEvents = 0;
+        element.addEventListener('invalid', () => {
+            invalidEvents += 1;
+        });
+        expect(element.checkValidity()).toBe(false);
+        expect(invalidEvents).toBe(1);
+
+        element.value = '5';
+        expect(element.validity.valid).toBe(true);
+        expect(element.validationMessage).toBe('');
+        expect(element.checkValidity()).toBe(true);
+
+        element.removeAttribute('required');
+        expect(element.required).toBe(false);
+    });
+
+    test('setValidity and setCustomValidity update flags, messages, and clear', () => {
+        const element = createRatingInput();
+
+        element.setValidity({ rangeUnderflow: true }, 'Pick at least one');
+        expect(element.validity.rangeUnderflow).toBe(true);
+        expect(element.validity.valid).toBe(false);
+        expect(element.validationMessage).toBe('Pick at least one');
+
+        element.setCustomValidity('Custom error');
+        expect(element.validity.customError).toBe(true);
+        expect(element.validity.rangeUnderflow).toBe(true);
+        expect(element.validationMessage).toBe('Custom error');
+
+        element.setCustomValidity('');
+        expect(element.validity.customError).toBe(false);
+        expect(element.validity.rangeUnderflow).toBe(true);
+        expect(element.validationMessage).toBe('Pick at least one');
+
+        element.setValidity({});
+        expect(element.validity.valid).toBe(true);
+        expect(element.validationMessage).toBe('');
+    });
+
+    test('mirrors validity into ElementInternals.setValidity when available', () => {
+        const element = createRatingInput();
+        const internals = element.internals;
+        expect(internals).toBeDefined();
+        if (!internals) return;
+
+        const setValidity = vi.fn();
+        Object.defineProperty(internals, 'setValidity', { configurable: true, value: setValidity });
+
+        const anchor = document.createElement('button');
+        element.setValidity({ badInput: true }, 'Bad value', anchor);
+        expect(setValidity).toHaveBeenLastCalledWith({ badInput: true }, 'Bad value', anchor);
+
+        element.setValidity({});
+        expect(setValidity).toHaveBeenLastCalledWith({});
+    });
+
+    test('reportValidity focuses the anchor and fires invalid in jsdom fallback', () => {
+        const element = createRatingInput();
+        const anchor = document.createElement('button');
+        document.body.append(anchor);
+        element.setValidity({ badInput: true }, 'Bad value', anchor);
+
+        let invalidEvents = 0;
+        element.addEventListener('invalid', () => {
+            invalidEvents += 1;
+        });
+
+        expect(element.reportValidity()).toBe(false);
+        expect(document.activeElement).toBe(anchor);
+        expect(invalidEvents).toBe(1);
+
+        element.setValidity({});
+        expect(element.reportValidity()).toBe(true);
+        anchor.remove();
+    });
+
+    test('disabled controls are barred from validation', () => {
+        const element = createRatingInput();
+        element.required = true;
+        expect(element.willValidate).toBe(true);
+        expect(element.checkValidity()).toBe(false);
+
+        element.formDisabledCallback(true);
+        expect(element.willValidate).toBe(false);
+        expect(element.checkValidity()).toBe(true);
+        expect(element.reportValidity()).toBe(true);
     });
 });

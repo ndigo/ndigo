@@ -103,17 +103,27 @@ A form control needs a programmatic name, a state, and a description:
   field after submit.
 
 FACE custom elements submit standard form data through
-`AsFormAssociated`, so the server path is unchanged. The mixin also handles
-`form.reset`, `<fieldset disabled>`, and browser autofill; expose `name` and
+`AsFormAssociated`, so the server path is unchanged. The mixin accepts abstract
+bases (`AbstractWebComponent`), handles `form.reset`, `<fieldset disabled>`,
+and browser autofill, and exposes the typed FACE lifecycle callbacks
+(`attributeChangedCallback`, `formResetCallback`, `formDisabledCallback`,
+`formStateRestoreCallback`) on `FormAssociatedElement`. Expose `name` and
 `value`, then let the platform do the rest.
 
 ```ts
-import { AbstractWebComponent } from '@ndigo/view-webcomponent';
-import { AsFormAssociated } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, AsFormAssociated } from '@ndigo/view-webcomponent';
 
 class RatingInput extends AsFormAssociated(AbstractWebComponent) {
     set model(model: { score: number }) {
         this.value = String(model.score);
+    }
+
+    validate(): void {
+        if (this.required && this.value === '') {
+            this.setValidity({ valueMissing: true }, 'Choose a rating', this);
+            return;
+        }
+        this.setValidity({});
     }
 
     render(): void {
@@ -121,6 +131,17 @@ class RatingInput extends AsFormAssociated(AbstractWebComponent) {
     }
 }
 ```
+
+For constraint validation, the mixin mirrors a native control:
+
+- `required` reflects the `required` attribute; when true and the live value is
+  empty, `validity.valueMissing` is reported with a default message.
+- `setValidity(flags, message, anchor?)` sets constraint flags (mirrored to
+  `ElementInternals.setValidity` when the host provides it; local state still
+  works under jsdom); `setCustomValidity(message)` adds/clears a custom error.
+- `validity` / `validationMessage` / `willValidate` expose the current state,
+  and `checkValidity()` / `reportValidity()` fire `invalid` (the fallback also
+  focuses the anchor) when invalid.
 
 Do not wrap a native input in a custom element just to style it. Use the native
 control when it already has the semantics; use FACE when the control is a real

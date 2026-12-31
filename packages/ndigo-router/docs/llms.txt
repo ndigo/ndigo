@@ -11,6 +11,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 - `RouteSegment` *(type)* — Represents a single segment within a route, including its name, associated data, and raw string value.
 - `Route` *(type)* — Represents a complete route, composed of multiple segments, along with its parameters, path, and associated data. It extends `ArrayLike<RouteSegment>` to allow…
+- `REQUEST_HEADERS_ATTRIBUTE` — Route attribute carrying the request headers as a lower-cased Node-style record. Platform adapters populate it when building a route so views and handlers read…
+- `getRequestHeaders` — Reads the request headers a platform adapter attached to the route.
+- `getRequestHeader` — Reads a single request header (case-insensitive) from the route.
 - `REQUEST_SIGNAL_ATTRIBUTE` — Route attribute carrying the request-scoped `AbortSignal`.
 - `getRequestSignal` — Reads the request-scoped `AbortSignal` a platform adapter attached.
 - `ACCEPT_LANGUAGE_ATTRIBUTE` — Route attribute carrying the raw `Accept-Language` header value. Platform adapters set it when building a route so language negotiation stays transport-agnosti…

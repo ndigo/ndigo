@@ -9,7 +9,7 @@ import { Readable } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { describe, expect, test } from 'vitest';
 import type { Route } from '@ndigo/router';
-import { getRequestSignal } from '@ndigo/router';
+import { getRequestHeader, getRequestHeaders, getRequestSignal } from '@ndigo/router';
 import type { NodeDispatcher } from '../src/node-dispatcher';
 import { getNodeRequest } from '../src/node-request';
 import { resolveHTTPRequestLimits } from '../src/http-request-limits';
@@ -95,6 +95,25 @@ describe('request-scoped AbortSignal', () => {
         expect(signal).toBeInstanceOf(AbortSignal);
         expect(signal?.aborted).toBe(false);
         expect(getNodeRequest(route)?.signal).toBe(signal);
+
+        gate.resolve();
+        await handling;
+    });
+
+    test('attaches the request headers to the route for transport-agnostic view access', async () => {
+        const { pipeline, gate, response } = harness();
+        const req = fakeRequest();
+        Object.assign(req, {
+            headers: { host: '127.0.0.1', accept: 'application/atom+xml', 'if-none-match': '"v1"' },
+        });
+
+        const handling = pipeline.handle(req, response as unknown as ServerResponse);
+        await gate.dispatched();
+        const route = gate.captured() as Route;
+
+        expect(getRequestHeaders(route)['accept']).toBe('application/atom+xml');
+        expect(getRequestHeader(route, 'If-None-Match')).toBe('"v1"');
+        expect(getRequestHeader(route, 'If-Modified-Since')).toBeNull();
 
         gate.resolve();
         await handling;

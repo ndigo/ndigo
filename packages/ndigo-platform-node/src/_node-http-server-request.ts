@@ -8,6 +8,7 @@ import {
     RouteSegment,
     ACCEPT_LANGUAGE_ATTRIBUTE,
     REQUESTED_THEME_ATTRIBUTE,
+    REQUEST_HEADERS_ATTRIBUTE,
     REQUEST_SIGNAL_ATTRIBUTE,
 } from '@ndigo/router';
 import { getDispatchError, getInterceptorDenial, getMethodNotAllowed } from '@ndigo/dispatcher';
@@ -146,6 +147,7 @@ export class NodeHTTPRequestPipeline {
                     [NODE_RESPONSE_ATTRIBUTE]: res,
                     [NODE_INCOMING_ATTRIBUTE]: req,
                     [REQUEST_SIGNAL_ATTRIBUTE]: request.signal,
+                    [REQUEST_HEADERS_ATTRIBUTE]: nodeRequest.headers,
                     [ACCEPT_LANGUAGE_ATTRIBUTE]: HTTPHeaders.ACCEPT_LANGUAGE.get(req.headers) ?? undefined,
                     [REQUESTED_THEME_ATTRIBUTE]: nodeRequest.cookies[THEME_COOKIE_NAME],
                 },

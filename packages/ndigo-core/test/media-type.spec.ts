@@ -75,6 +75,14 @@ describe('MediaType', () => {
         expect(applicationAtom).toBe('' + applicationAtomType);
     });
 
+    test('it should expose the registered Atom media type', () => {
+        expect(MediaTypes.APPLICATION_ATOM_XML).toBe(MediaType.registered('application', 'atom+xml'));
+        expect(MediaTypes.APPLICATION_ATOM_XML.toString()).toBe('application/atom+xml');
+        expect(MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8').toString()).toBe(
+            'application/atom+xml;charset=utf-8'
+        );
+    });
+
     test('it should support facets', () => {
         const applicationExcelType = new MediaType('application', 'vnd.ms-excel'),
             applicationExcel = 'application/vnd.ms-excel';

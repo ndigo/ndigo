@@ -17,6 +17,8 @@ export const APPLICATION_JSON = MediaType.registered('application', 'json');
  * is final; the representation is reversible in one diff.
  */
 export const APPLICATION_A2UI_JSON = MediaType.registered('application', 'a2ui+json');
+/** Well-known `application/atom+xml` media type. */
+export const APPLICATION_ATOM_XML = MediaType.registered('application', 'atom+xml');
 /** Well-known `application/pdf` media type. */
 export const APPLICATION_PDF = MediaType.registered('application', 'pdf');
 /** Well-known `application/problem+json` media type. */

@@ -101,4 +101,52 @@ describe('NodeEnvironment', () => {
                 .map((s) => s.name)
         ).toEqual(['source:0', 'systemEnvironment']);
     });
+
+    test('maps NDIGO_PROP_ aliases to dotted property keys', () => {
+        process.env.NDIGO_PROP_NOTIFICATIONS__WEBHOOK_URL = 'https://example.test/hook';
+        process.env.NDIGO_PROP_STATIC_FILES__HELP_DIR = '/srv/help';
+        process.env.NDIGO_PROP_STATIC_FILES__ASSETS_DIR = '/srv/assets';
+        process.env.NDIGO_PROP_DEBUG = 'true';
+        const env = new NodeEnvironment();
+
+        expect(env.getProperty('notifications.webhookUrl')).toBe('https://example.test/hook');
+        expect(env.getProperty('staticFiles.helpDir')).toBe('/srv/help');
+        expect(env.getProperty('staticFiles.assetsDir')).toBe('/srv/assets');
+        expect(env.getProperty('debug')).toBe('true');
+    });
+
+    test('accepts mixed-case camelCase alias segments verbatim', () => {
+        process.env.NDIGO_PROP_staticFiles__helpDir = '/camel';
+        const env = new NodeEnvironment();
+
+        expect(env.getProperty('staticFiles.helpDir')).toBe('/camel');
+    });
+
+    test('an explicit dotted env key wins over an alias for the same path', () => {
+        process.env['notifications.webhookUrl'] = 'exact';
+        process.env.NDIGO_PROP_NOTIFICATIONS__WEBHOOK_URL = 'alias';
+        const env = new NodeEnvironment();
+
+        expect(env.getProperty('notifications.webhookUrl')).toBe('exact');
+    });
+
+    test('refresh re-snapshots expanded aliases', () => {
+        process.env.NDIGO_PROP_STATIC_FILES__HELP_DIR = '/before';
+        const env = new NodeEnvironment();
+        process.env.NDIGO_PROP_STATIC_FILES__HELP_DIR = '/after';
+
+        expect(env.getProperty('staticFiles.helpDir')).toBe('/before');
+        env.refresh();
+        expect(env.getProperty('staticFiles.helpDir')).toBe('/after');
+    });
+
+    test('ignores malformed aliases with empty segments', () => {
+        process.env.NDIGO_PROP_ = 'empty';
+        process.env.NDIGO_PROP_STATIC_FILES____HELP = 'malformed';
+        const env = new NodeEnvironment();
+
+        expect(env.getProperty('staticFiles.helpDir')).toBeUndefined();
+        expect(env.getProperty('STATIC_FILES__HELP')).toBeUndefined();
+        expect(env.getProperty('NDIGO_PROP_STATIC_FILES____HELP')).toBe('malformed');
+    });
 });

@@ -8,6 +8,7 @@ import { RemotePropertySource, applyCustomizers, parseCommandLineArgs } from '@n
 import type { JSONObject } from '@ndigo/core';
 import { getEnv } from '@ndigo/util';
 import type { ApplicationSettings } from './_application-settings';
+import { warnOnShadowedPropertyOverrides } from './_environment-shadowing';
 
 /**
  * Splits a comma-separated profile list, trimming + dropping empties.
@@ -190,5 +191,9 @@ export async function prepareEnvironment(
         settings.configServerSource = new RemotePropertySource(env, settings.configServer);
         await settings.configServerSource.load();
     }
+    // Warn after every source is in place: a partial top-level object from a
+    // higher source (common with dotted env aliases/CLI keys) silently hides
+    // sibling keys in lower sources.
+    warnOnShadowedPropertyOverrides(env);
     return env;
 }

@@ -8,8 +8,9 @@
  * Routes and mappings default to the context's own registrations; explicit
  * inputs win.
  *
- * There is no `ndigo inspect` CLI ( defers it); the demo entry point that
- * prints a manifest is `pnpm --filter @ndigo/api inspect`.
+ * `ndigo inspect` (and `ndigo routes --json`) runs the app's `inspect` script,
+ * which prints this manifest; the demo entry point is
+ * `pnpm --filter @ndigo/api inspect`.
  *
  * @example
  * ```ts

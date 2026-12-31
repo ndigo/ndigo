@@ -219,7 +219,19 @@ export class AbstractDispatcher
                 return;
             }
 
-            const handlerAdapter: RouteHandlerAdapter = this.getHandlerAdapter(mappedHandler.handler);
+            // No mapping matched: the mapping strategy hands back an empty
+            // fallback chain so interceptor-only concerns could run. When no
+            // interceptor finalized it, treat it as an unhandled route — do
+            // NOT enter handler-adapter/error resolution (which would turn a
+            // pass-through OPTIONS preflight into a 500); the platform adapter
+            // writes its documented 404 fallback.
+            const handler = mappedHandler.handler;
+            if (handler === undefined || handler === null || Object.keys(handler).length === 0) {
+                await this._processDispatchResult(route, mappedHandler, null, null);
+                return;
+            }
+
+            const handlerAdapter: RouteHandlerAdapter = this.getHandlerAdapter(handler);
 
             mv = await handlerAdapter.handle(route, mappedHandler.handler);
             this.#applyDefaultViewName(route, mv);

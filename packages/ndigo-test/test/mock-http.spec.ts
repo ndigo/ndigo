@@ -181,14 +181,26 @@ describe('MockHTTP', () => {
         }
     });
 
-    test('unmatched OPTIONS mirrors the live adapter when no interceptor finalizes (IN-5)', async () => {
-        // Live-verified parity: against NodeHTTPServerAdapter +
-        // NodeAutoConfiguration the same request returns 500 — the last-resort
-        // error resolver finalizes the unmatched dispatch (a method-less chain
-        // has no handler adapter) before the adapter's 404 default can land.
-        const res = await mockHTTP.request({ method: 'OPTIONS', path: '/not/a/route' });
-        expect(res.response.status).toBe(500);
-        expect(res.json()).toMatchObject({ type: 'urn:ndigo:internal-error', status: 500 });
+    test('unmatched OPTIONS with a pass-through interceptor falls back to 404 (IN-5)', async () => {
+        const app = bootNodeApp([GreetingController]);
+        const mapping = app.context.getValue<RadixMetadataHandlerMapping>(HANDLER_MAPPING);
+        let preHandleCalls = 0;
+        mapping.interceptors.push({
+            preHandle() {
+                preHandleCalls += 1;
+                return true;
+            },
+            postHandle() {},
+            completeHandle() {},
+        });
+        try {
+            const res = await new MockHTTP(app).request({ method: 'OPTIONS', path: '/not/a/route' });
+            expect(preHandleCalls).toBe(1);
+            expect(res.response.status).toBe(404);
+            expect(res.json()).toMatchObject({ type: 'urn:ndigo:not-found', status: 404 });
+        } finally {
+            app.close();
+        }
     });
 
     test('unmatched OPTIONS with no error resolver falls back to the adapter 404 default (IN-5)', async () => {

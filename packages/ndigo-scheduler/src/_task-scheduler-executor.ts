@@ -58,12 +58,17 @@ export class TaskExecutor {
 
     async #execute(state: TaskState): Promise<void> {
         const { definition } = state;
+        const fireAt = state.lastStartedAt ?? this.#host.clock();
+        // A `oncePerFire` lock is retained until its TTL expires — never
+        // released after the run — so a sibling whose timer fires later sees
+        // the per-fire key still held and skips the same wall-clock fire.
+        const retainLease = definition.lockKey !== undefined && definition.oncePerFire === true;
         let lease: LockHandle | null = null;
         let runPromise: Promise<void> | undefined;
         let timedOut = false;
         try {
             if (definition.lockKey !== undefined) {
-                const acquisition = await this.#host.locks.acquire(definition);
+                const acquisition = await this.#host.locks.acquire(definition, fireAt);
                 lease = acquisition.lease;
                 if (lease === null) {
                     // Contended (or the wait budget expired): this fire is
@@ -81,7 +86,7 @@ export class TaskExecutor {
                     return;
                 }
             }
-            runPromise = Promise.resolve(definition.run(state.lastStartedAt ?? this.#host.clock()));
+            runPromise = Promise.resolve(definition.run(fireAt));
             if (definition.maxRunTimeMs === undefined) {
                 await runPromise;
             } else {
@@ -90,7 +95,9 @@ export class TaskExecutor {
         } catch (error) {
             this.#recordFailure(state, error);
         } finally {
-            if (timedOut && lease !== null && runPromise !== undefined) {
+            if (retainLease) {
+                // Retained per-fire claim: the lease expires by TTL.
+            } else if (timedOut && lease !== null && runPromise !== undefined) {
                 // The capped run is still going: keep the lease with it and
                 // release on settlement, so a successor fire cannot acquire
                 // the lock and run concurrently with the timed-out task.

@@ -225,6 +225,20 @@ describe('@ndigo/scheduler ScheduleRegistry', () => {
         lifecycleContext.close();
     });
 
+    test('passes oncePerFire through to the registered task definition', () => {
+        class Maintenance {
+            @scheduled({ cron: '0 * * * *', lock: 'maintenance', oncePerFire: true })
+            run(): void {
+                /* no-op */
+            }
+        }
+
+        context.setValue('maintenance', new Maintenance());
+        registry.scan(context, scheduler);
+        expect(registry.tasks[0]?.oncePerFire).toBe(true);
+        expect(registry.tasks[0]?.lockKey).toBe('maintenance');
+    });
+
     test('a lock resolver reads the lock name from the application context at scan time', () => {
         (context.environment as ConfigurableEnvironment).getPropertySources().addFirst('test', {
             'maintenance.lock': 'maintenance:archive',

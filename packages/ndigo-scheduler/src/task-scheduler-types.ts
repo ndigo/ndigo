@@ -32,9 +32,18 @@ export interface ScheduledTaskDefinition {
     /**
      * Distributed lock key: the scheduler acquires the named lock
      * before each run and releases it after (finally-style), so only one
-     * node executes this task at a time.
+     * node executes this task at a time. When {@link oncePerFire} is set, the
+     * actual key is `<lockKey>:fire:<fireInstantMs>` and it is retained until
+     * the lease TTL expires.
      */
     readonly lockKey?: string;
+    /**
+     * Retain the lock per fire (`<lockKey>:fire:<fireInstantMs>`, never
+     * released after the run) so the same wall-clock fire runs on at most one
+     * node — the sibling whose timer fires later sees the retained lease and
+     * skips. Requires `lockKey`.
+     */
+    readonly oncePerFire?: boolean;
     /**
      * How long to wait for a contended lock before skipping the fire
      * (ms; `0`/absent = skip immediately on contention).

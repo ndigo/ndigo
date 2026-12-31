@@ -57,11 +57,13 @@ export class TaskLockManager {
      * budget. Reports a skip when the key stays contended beyond `lockWaitMs`.
      *
      * @param definition - The task definition.
+     * @param fireAt - The fire instant (`oncePerFire` derives the per-fire key
+     *   `<lockKey>:fire:<fireAt.getTime()>` from it).
      * @returns The lease, or a skip when the fire is skipped.
      * @throws When `lockKey` is set but no lock driver is configured
      *   (fail-loud: running unguarded would defeat the feature).
      */
-    async acquire(definition: ScheduledTaskDefinition): Promise<LockAcquisition> {
+    async acquire(definition: ScheduledTaskDefinition, fireAt: Date): Promise<LockAcquisition> {
         const driver = this.#lockDriver();
         if (driver === null) {
             throw new FrameworkError(
@@ -76,7 +78,8 @@ export class TaskLockManager {
         const startedAt = this.#host.now().getTime();
         const budgetMs = definition.lockWaitMs ?? 0;
         const stepMs = Math.max(1, definition.lockWaitStepMs ?? this.#host.defaultWaitStepMs);
-        const key = definition.lockKey;
+        const key =
+            definition.oncePerFire === true ? `${definition.lockKey}:fire:${fireAt.getTime()}` : definition.lockKey;
         for (;;) {
             // oxlint-disable-next-line no-await-in-loop -- a contended-lock poll is inherently sequential: each probe must observe the previous wait
             const lease = await driver.acquire(key, { ttlMs });

@@ -359,6 +359,7 @@ export class ScheduleRegistry implements AsyncDestroyable {
                 lockWaitMs: raw.lockWaitMs,
                 lockWaitStepMs: raw.lockWaitStepMs,
                 lockTTLMs: raw.lockTTLMs,
+                oncePerFire: raw.oncePerFire,
                 // The fire instant (the `tick(now)` argument, or the timer's due time)
                 // is passed as the method's first argument for deterministic tasks.
                 run: (at: Date) => (method as Function).call(owner, at),

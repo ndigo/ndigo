@@ -3,7 +3,7 @@
 // @vitest-environment node
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { MetadataConfigApplicationContext } from '@ndigo/context';
-import { scheduled, TASK_SCHEDULER, TaskScheduler } from '@ndigo/scheduler';
+import { SCHEDULE_REGISTRY, ScheduleRegistry, scheduled, TASK_SCHEDULER, TaskScheduler } from '@ndigo/scheduler';
 import { NodeAutoConfiguration } from '../src/node-auto-configuration';
 
 /** A `@scheduled` entry registered before refresh ( demo shape). */
@@ -35,11 +35,11 @@ describe('NodeAutoConfiguration scheduler wiring', () => {
 
     test('provisions a taskScheduler and an auto-starting schedule registry', () => {
         expect(context.hasValue(TASK_SCHEDULER)).toBe(true);
-        expect(context.hasValue('scheduleRegistry')).toBe(true);
+        expect(context.hasValue(SCHEDULE_REGISTRY)).toBe(true);
 
-        const registry = context.getValue('scheduleRegistry');
-        const running = (registry as { isRunning?: boolean }).isRunning;
-        expect(running).toBe(true); // ManagedLifecycle auto-start on refresh
+        const registry = context.getValue<ScheduleRegistry>(SCHEDULE_REGISTRY);
+        expect(registry).toBeInstanceOf(ScheduleRegistry);
+        expect(registry.isRunning).toBe(true); // ManagedLifecycle auto-start on refresh
     });
 
     test('discovers the scheduled entry and runs it on demand', async () => {

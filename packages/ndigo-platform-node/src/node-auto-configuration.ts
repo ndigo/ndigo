@@ -5,7 +5,7 @@ import { configuration, entry } from '@ndigo/context';
 import { whenNode, createConversionService, type ConversionService } from '@ndigo/core';
 import { CACHE_MANAGER, MemoryCacheManager, type CacheManager } from '@ndigo/cache';
 import { DISPATCHER, AcceptHeaderLanguageResolver, AttributeThemeResolver } from '@ndigo/dispatcher';
-import { ScheduleRegistry, TaskScheduler } from '@ndigo/scheduler';
+import { SCHEDULE_REGISTRY, ScheduleRegistry, TaskScheduler } from '@ndigo/scheduler';
 import { InProcessLockDriver, LOCK_DRIVER, type LockDriver } from '@ndigo/locks';
 import { HTTP, HTTP_CLIENT } from '@ndigo/http';
 import {
@@ -126,7 +126,7 @@ export class NodeAutoConfiguration extends NodeAutoConfigurationBase {
      *
      * @returns The schedule registry.
      */
-    @entry()
+    @entry(SCHEDULE_REGISTRY)
     scheduleRegistry() {
         return new ScheduleRegistry();
     }

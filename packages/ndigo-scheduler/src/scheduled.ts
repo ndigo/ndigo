@@ -65,14 +65,27 @@ export function assertLockName(lock: unknown, where = '@scheduled'): string {
  * @returns The normalized lock fields; absent when `lock` is absent.
  * @throws On a malformed lock name or duration.
  */
-function resolveLockFields(spec: { lock?: unknown; lockWait?: unknown; lockWaitStep?: unknown; lockTTL?: unknown }): {
+function resolveLockFields(spec: {
+    lock?: unknown;
+    lockWait?: unknown;
+    lockWaitStep?: unknown;
+    lockTTL?: unknown;
+    oncePerFire?: unknown;
+}): {
     lockKey?: string;
     lockKeyResolver?: LockNameResolver;
     lockWaitMs?: number;
     lockWaitStepMs?: number;
     lockTTLMs?: number;
+    oncePerFire?: boolean;
 } {
-    const { lock, lockWait, lockWaitStep, lockTTL } = spec;
+    const { lock, lockWait, lockWaitStep, lockTTL, oncePerFire } = spec;
+    if (oncePerFire !== undefined && typeof oncePerFire !== 'boolean') {
+        throw new TypeError(`@scheduled: oncePerFire must be a boolean, got ${typeof oncePerFire}`);
+    }
+    if (oncePerFire === true && lock === undefined) {
+        throw new TypeError('@scheduled: oncePerFire requires a lock — declare lock (string or resolver) alongside it');
+    }
     if (lock === undefined) {
         return {};
     }
@@ -92,6 +105,7 @@ function resolveLockFields(spec: { lock?: unknown; lockWait?: unknown; lockWaitS
             ? { lockWaitStepMs: parseDurationValue(lockWaitStep, 'lockWaitStep', { positive: true }) }
             : {}),
         ...(lockTTL !== undefined ? { lockTTLMs: parseDurationValue(lockTTL, 'lockTTL', { positive: true }) } : {}),
+        ...(oncePerFire === true ? { oncePerFire: true } : {}),
     };
 }
 

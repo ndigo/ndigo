@@ -118,6 +118,15 @@ export interface CronScheduleSpec {
      * (at-least-once posture, like the job driver).
      */
     lockTTL?: DurationValue;
+    /**
+     * Retain a per-fire claim so the same wall-clock fire runs on at most one
+     * node: the lock key becomes `<lock>:fire:<fireInstantMs>` and is **not**
+     * released after the run (the lease expires by `lockTTL`). Requires
+     * `lock`. Use cron (identical fire instants across nodes) rather than
+     * `fixedRate`/`fixedDelay`, whose anchors are process-local. Default
+     * `false` (the lock is released in the run `finally`).
+     */
+    oncePerFire?: boolean;
 }
 
 /**
@@ -155,6 +164,8 @@ export interface IntervalScheduleSpec {
     lockWaitStep?: DurationValue;
     /** Lease duration for the acquired lock (default 60 s). */
     lockTTL?: DurationValue;
+    /** Retain a per-fire claim so the same wall-clock fire runs at most once (see cron spec). */
+    oncePerFire?: boolean;
 }
 
 /**
@@ -202,4 +213,10 @@ export interface NormalizedScheduledSpec {
     readonly lockWaitStepMs?: number;
     /** Lock lease duration in milliseconds. */
     readonly lockTTLMs?: number;
+    /**
+     * When `true`, the lock is retained per fire under
+     * `<lockKey>:fire:<fireInstantMs>` until its TTL expires instead of being
+     * released after the run.
+     */
+    readonly oncePerFire?: boolean;
 }

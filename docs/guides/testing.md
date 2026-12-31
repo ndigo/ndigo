@@ -368,6 +368,50 @@ The entry is imported through the module cache: a second boot in the same test
 file reuses the first one's module instance (and listeners). Call
 `vi.resetModules()` before each boot when tests need a fresh entry.
 
+### Form-associated components (FACE)
+
+jsdom 31 does not implement FACE form participation (`ElementInternals` lacks
+`setFormValue`/`setValidity`/`form`, `FormData` omits custom elements, and
+`form.reset()` does not call `formResetCallback`). `installFormAssociatedFixture`
+from `@ndigo/test` installs the missing behavior for a jsdom test file and
+returns a restore function:
+
+```ts
+// @vitest-environment jsdom
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { installFormAssociatedFixture } from '@ndigo/test';
+import '../src/rating-input'; // defines the FACE component
+
+let restore: () => void;
+beforeAll(() => {
+    restore = installFormAssociatedFixture();
+});
+afterAll(() => restore());
+
+test('FACE control participates in FormData and form.reset', () => {
+    const form = document.createElement('form');
+    form.innerHTML = '<rating-input name="rating" value="5"></rating-input>';
+    document.body.append(form); // connectedCallback binds the reset listener
+    const input = form.querySelector('rating-input') as HTMLElement & { value: string };
+
+    input.value = '9';
+    expect(new FormData(form).get('rating')).toBe('9');
+    expect([...form.elements]).toContain(input);
+
+    form.reset();
+    expect(input.value).toBe('5');
+    form.remove();
+});
+```
+
+The fixture adds `form`, `labels`, `setFormValue`, and `setValidity` to
+`ElementInternals`, wraps `FormData` and `form.elements` to include associated
+FACE elements, and restores the previous globals when the restore function
+runs. The mixin itself listens for the owning form's `reset` event, so reset
+works with or without the fixture once the element is connected; see
+[Accessibility](accessibility.md#face-controls-under-jsdom) for the browser
+release-gate note.
+
 ### Capturing logs
 
 The logger factory has a `memory` backend for tests: entries are captured with

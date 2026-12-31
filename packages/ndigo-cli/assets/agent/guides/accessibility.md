@@ -143,6 +143,11 @@ For constraint validation, the mixin mirrors a native control:
   and `checkValidity()` / `reportValidity()` fire `invalid` (the fallback also
   focuses the anchor) when invalid.
 
+`formResetCallback` also runs from the mixin's `reset` listener on the owning
+form, so `form.reset()` restores the authored default in browsers and jsdom.
+Under jsdom, install `installFormAssociatedFixture()` from `@ndigo/test` for
+`FormData`/validity participation (see [Testing](#7-testing)).
+
 Do not wrap a native input in a custom element just to style it. Use the native
 control when it already has the semantics; use FACE when the control is a real
 composite (rating, combobox, tag input).
@@ -225,6 +230,50 @@ A manual pass is still required for the things automation cannot see: screen
 reader announcements, focus order in context, zoom/reflow, and real contrast.
 Test with one desktop screen reader and one mobile screen reader before a public
 release.
+
+### FACE controls under jsdom
+
+jsdom 31 provides `attachInternals()` but not FACE form participation:
+`ElementInternals` lacks `setFormValue`/`setValidity`/`form`, `new FormData(form)`
+omits custom elements, `form.elements` excludes them, and `form.reset()` does
+not invoke `formResetCallback`. Install the fixture from `@ndigo/test` and
+append the form to `document.body` so the mixin's `connectedCallback` binds the
+reset listener:
+
+```ts
+// @vitest-environment jsdom
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { installFormAssociatedFixture } from '@ndigo/test';
+import '../src/rating-input'; // defines <rating-input> with AsFormAssociated
+
+let restore: () => void;
+beforeAll(() => {
+    restore = installFormAssociatedFixture();
+});
+afterAll(() => restore());
+
+test('rating input submits and resets', () => {
+    const form = document.createElement('form');
+    form.innerHTML = '<rating-input name="rating" value="5"></rating-input>';
+    document.body.append(form);
+    const input = form.querySelector('rating-input') as HTMLElement & { value: string };
+
+    input.value = '9';
+    expect(new FormData(form).get('rating')).toBe('9');
+    expect([...form.elements]).toContain(input);
+
+    form.reset(); // restores the authored default through the mixin
+    expect(input.value).toBe('5');
+
+    form.remove();
+});
+```
+
+The fixture adds `form`/`labels`/`setFormValue`/`setValidity` to
+`ElementInternals`, wraps `FormData` and `form.elements` to include associated
+FACE elements, and restores the original jsdom APIs when its restore function
+runs. Real browsers provide the native behavior; keep a browser probe for the
+release gate.
 
 ## 8. Pitfalls
 

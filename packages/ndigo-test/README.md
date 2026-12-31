@@ -205,6 +205,35 @@ what the live page reads — and restored on `close()`. The entry is a callback
 resolves from the test file through its bundler; a synchronous throw or a
 rejected import fails the test.
 
+### Testing FACE components under jsdom
+
+jsdom 31 implements `attachInternals()` without FACE form participation
+(`setFormValue`/`setValidity`/`form`, `FormData`, `form.elements` membership).
+`installFormAssociatedFixture()` fills that gap and returns a restore function;
+append the form to `document.body` so the mixin's `connectedCallback` binds its
+reset listener:
+
+```ts
+// @vitest-environment jsdom
+import { installFormAssociatedFixture } from '@ndigo/test';
+
+const restore = installFormAssociatedFixture();
+const form = document.createElement('form');
+form.innerHTML = '<rating-input name="rating" value="5"></rating-input>';
+document.body.append(form);
+const input = form.querySelector('rating-input') as HTMLElement & { value: string };
+input.value = '9';
+new FormData(form).get('rating'); // '9'
+form.reset(); // restores the authored default through the mixin
+restore();
+```
+
+The fixture adds `form`/`labels`/`setFormValue`/`setValidity` to
+`ElementInternals`, wraps `FormData` and `form.elements` to include associated
+FACE elements, and restores the original jsdom APIs on cleanup. See
+[Accessibility](../../docs/guides/accessibility.md#face-controls-under-jsdom)
+for the complete recipe.
+
 ### Not included
 
 - No browser for `MockHTTP` (use Playwright for E2E; `MockWebClient` for jsdom).
@@ -224,6 +253,7 @@ Complete generated reference (all exports): run `pnpm doc:api`.
 - **`SocketTestClient.connect(url, init?)`** — WebSocket test client whose handshake carries `headers`/`cookies`; `send()`, `nextMessage()`, `messages()`, `close()`, `closed`.
 - **`bootBrowserEntry(options)`** — installs server-rendered markup (document/body attributes included) and optional `fetch`/`EventSource`/`WebSocket` stubs, runs a hand-rolled browser entry, and returns the page with an idempotent `close()`.
 - **`bootWebApplication(sources, options?)`** — boots the real `createWebApplication` preset in jsdom (`markup`, `fetch`, `init`); returns the app, its `container`, and an idempotent `destroy()` that restores the page.
+- **`installFormAssociatedFixture()`** — jsdom FACE fixture: adds `form`/`labels`/`setFormValue`/`setValidity` to `ElementInternals`, includes FACE elements in `FormData`/`form.elements`, and returns a restore function.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).
 
 ## Development

@@ -1,4 +1,4 @@
-# Ndigo Utility
+# @ndigo/util
 
 > Zero-dependency Ndigo helpers: type guards, string utilities, environment access, and WebCrypto-backed tokens.
 
@@ -47,8 +47,8 @@ like({ then: Function }, thenable); // true — duck-type check
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 ## Development
 

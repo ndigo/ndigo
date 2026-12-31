@@ -1,4 +1,4 @@
-# Ndigo View WebComponent
+# @ndigo/view-webcomponent
 
 > Web Component rendering engine for Ndigo — turns `AbstractWebComponent` views into live custom elements with island hydration.
 
@@ -186,8 +186,8 @@ adapter (the planned UI SDK bridge) swaps in without changing the call sites.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **`AbstractWebComponent`** — base class with the `create`/`emit` lifecycle for component-backed views; acquire a shadow root with `ensureShadowRoot()` so a parser-created declarative root is adopted (not re-attached) at upgrade — the acquired root is cached, so a **closed** root is reused on later calls, and a mode mismatch throws instead of silently returning the wrong root
 - **Engine** — per-element mount logic, model binding, DOM target (`DOMElementViewTarget`), and event bridging to Ndigo signals

@@ -1,4 +1,4 @@
-# Ndigo Router
+# @ndigo/router
 
 > Routing primitives for Ndigo — route construction, feature routing, route partitions, and query/matrix-string helpers.
 
@@ -82,8 +82,8 @@ routeURL(route); // '/items;color=red?page=2&tag=a%20b'
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 ## Development
 

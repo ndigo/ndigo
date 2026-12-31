@@ -216,7 +216,7 @@ The warning is per class, never per call. On the standalone path there is no
 processor to notice, so `planFor(instance, rules)` is the equivalent check: it
 returns the plans that _would_ be compiled.
 
-## Weaving strategies
+### Weaving strategies
 
 | Strategy | Chosen when                                          | Identity preserved | Self-invocation advised |
 | -------- | ---------------------------------------------------- | ------------------ | ----------------------- |
@@ -235,7 +235,7 @@ anything — useful for a startup diagnostic.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live
 in [`src/index.ts`](src/index.ts).
 
 ## Development

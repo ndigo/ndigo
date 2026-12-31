@@ -77,7 +77,7 @@ performs its own `gracefulShutdown()` — the relayed signal drains it.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports:
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports:
 
 - `ClusterRunner` — the supervisor (`run()` / `stop()` / `abort()`).
 - `runCluster` — run-to-completion entry.

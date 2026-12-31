@@ -1,4 +1,4 @@
-# Ndigo Scheduler
+# @ndigo/scheduler
 
 > Node-only scheduling for Ndigo: declarative `@scheduled` tasks behind a declarative decorator shape.
 
@@ -199,7 +199,7 @@ must provide one or `ScheduleRegistry` fails before serving.
 
 ## API
 
-Complete generated reference (all exports): run `pnpm doc:api`.
+Complete generated reference (all exports): [`api/`](api/README.md) (run `pnpm doc:api`).
 
 - `@scheduled(spec)` — marks a method as a scheduled task
 - `resolveScheduledSpec(spec)` — normalize + validate a spec

@@ -1,4 +1,4 @@
-# Ndigo Platform Node
+# @ndigo/platform-node
 
 > Node.js HTTP argument resolvers, environment integration, and auto-configuration for @ndigo/dispatcher.
 
@@ -596,8 +596,8 @@ ResponseEntity.ok(body, {
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - `createNodeApplication(sources, options)` — boot, bind, and tear down
 - `createNodeContext(sources, options)` — boot without binding (the inspect-entry preset)

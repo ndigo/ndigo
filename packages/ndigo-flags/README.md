@@ -59,7 +59,16 @@ if (evaluation.value) {
 }
 ```
 
-## The SPI
+## Usage
+
+Declare gates on routes (`@whenFeature`, enforced by the platform's
+`FeatureGateRouteHandlerInterceptor`), check flags programmatically via the
+`FLAG_EVALUATOR` entry, or implement a custom provider behind the
+`FlagEvaluator` SPI. See [Feature Flags](../../docs/guides/feature-flags.md)
+for the full walk-through (config shapes, refresh semantics, the 404
+denial, vendor bridging).
+
+### The SPI
 
 ```ts
 interface FlagEvaluator {
@@ -84,7 +93,7 @@ interface FlagEvaluator {
   LaunchDarkly, …) through the same contract; app code never imports a
   vendor SDK.
 
-## The local provider
+### The local provider
 
 `PropertyFlagProvider` maps flag `name` → property `<namespace>.<name>`
 (default namespace `feature`). Boolean semantics mirror the
@@ -98,7 +107,7 @@ pass a targeting key to `evaluate` — the provider buckets the key
 the key from the client IP automatically; untargeted evaluations are
 closed unless the rollout is `1`.
 
-## Not in this package
+### Not in this package
 
 - Route enforcement lives in `@ndigo/platform-node`
   (`FeatureGateRouteHandlerInterceptor`).
@@ -110,24 +119,12 @@ closed unless the rollout is `1`.
   buckets on `targetingKey` only — richer rules belong to a targeting or
   vendor provider behind the SPI.
 
-ISC — see the repository license.
-
-## Usage
-
-Declare gates on routes (`@whenFeature`, enforced by the platform's
-`FeatureGateRouteHandlerInterceptor`), check flags programmatically via the
-`FLAG_EVALUATOR` entry, or implement a custom provider behind the
-`FlagEvaluator` SPI. See [Feature Flags](../../docs/guides/feature-flags.md)
-for the full walk-through (config shapes, refresh semantics, the 404
-denial, vendor bridging).
-
 ## API
 
 The public surface mirrors the SPI: `FlagEvaluator` / `FlagEvaluation`
 types, `FlagEvaluationContext`, `likeFlagEvaluator`,
 `validateFlagKey`, `PropertyFlagProvider`, `whenFeature` /
-`getWhenFeature` / `WHEN_FEATURE_KEY`, and `FLAG_EVALUATOR`. Generated
-reference: `api/`.
+`getWhenFeature` / `WHEN_FEATURE_KEY`, and `FLAG_EVALUATOR`. Generated reference: [`api/`](api/README.md).
 
 ## Development
 

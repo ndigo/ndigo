@@ -96,7 +96,7 @@ Each run opens `chat <model>` with the GenAI semantic-convention attributes
 
 ## API
 
-The generated API reference is available via `pnpm doc:api`.
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`).
 
 ## Development
 

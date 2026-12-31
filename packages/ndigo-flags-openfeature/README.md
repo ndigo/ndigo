@@ -77,7 +77,7 @@ its providers are set (`setProvider` / `setProviderAndWait`) and closed
 (`OpenFeature.close()`) by the app — this evaluator holds no resources and
 defines no `close()`.
 
-## Browser apps (the `./web` entry)
+### Browser apps (the `./web` entry)
 
 The `/web` entry maps the same SPI onto `@openfeature/web-sdk` for UI
 gating in SPAs:
@@ -105,7 +105,7 @@ providers re-concile via `onContextChange`. Domain-scoped clients
 (`{ domain }`) and explicit clients (`{ client }`) work exactly as on the
 server entry.
 
-## Evaluation telemetry
+### Evaluation telemetry
 
 `FeatureFlagTelemetryHook` emits one `feature_flag.evaluation` span per
 evaluation with the OpenTelemetry feature-flag semconv attributes —
@@ -127,7 +127,7 @@ your telemetry providers are wired (`@ndigo/telemetry-node` /
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`).
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`).
 
 ## Development
 

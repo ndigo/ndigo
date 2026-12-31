@@ -47,8 +47,8 @@ new WebSocketClientInstrumentation(); // socket outbound messages/bytes + delibe
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **Bootstrap** — `configureBrowserTelemetry()`
 - **Lifecycle** — `shutdownOnPageHide(handle)` (bfcache-safe shutdown on a real unload; the framework's own unload listeners are flush-only)

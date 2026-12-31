@@ -1,4 +1,4 @@
-# Ndigo Content
+# @ndigo/content
 
 > Content and theme abstractions for Ndigo — localized lookups, theme-aware rendering, and default-language fallback.
 
@@ -63,8 +63,8 @@ LanguageCode.for('en_us'); // null — invalid tags never become codes
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **Messages** — `MessageSource` contract, `DictionaryMessageSource` (in-memory, `{{name}}` interpolation, base-language then default fallback), and `MessageSourceAware` mixins/guards
 - **Sources** — `ContentSource`, `StaticContentSource` (exact → base → default language fallback), `CompositeContentSource`

@@ -59,19 +59,7 @@ the same code coordinates across processes.
 - `NodeAutoConfiguration` registers a `lockDriver` entry automatically
   (in-process default; replace with the Redis driver for multi-node).
 
-## API
-
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports:
-
-- `LockDriver` / `LockHandle` / `LockAcquireOptions` — the contract
-  (`acquire` is non-blocking; `renew`/`release` are token-checked).
-- `InProcessLockDriver` — the process-wide default.
-- `likeLockDriver` — structural guard for entries and options.
-- `LOCK_DRIVER` — the context token for entry resolution.
-- `LockDriverAware` / `AsLockDriverAware` / `likeLockDriverAware` — aware mixin
-  for components that receive a lock driver via the application context.
-
-## Driver parity notes
+### Driver parity notes
 
 - **Tokens are consecutive.** Only a successful `acquire` advances the
   per-key counter — a contended attempt returns `null` and burns nothing — so
@@ -88,6 +76,18 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports:
 - **Redis `EXISTS`-based acquire** treats an expired key as free (the TTL
   reaps it lazily), exactly matching the in-process table — a lapsed lease is
   simply gone, no sweeper.
+
+## API
+
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports:
+
+- `LockDriver` / `LockHandle` / `LockAcquireOptions` — the contract
+  (`acquire` is non-blocking; `renew`/`release` are token-checked).
+- `InProcessLockDriver` — the process-wide default.
+- `likeLockDriver` — structural guard for entries and options.
+- `LOCK_DRIVER` — the context token for entry resolution.
+- `LockDriverAware` / `AsLockDriverAware` / `likeLockDriverAware` — aware mixin
+  for components that receive a lock driver via the application context.
 
 ## Development
 

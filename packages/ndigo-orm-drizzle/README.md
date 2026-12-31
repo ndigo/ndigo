@@ -48,7 +48,9 @@ await em.persist(alice); // backfills alice.id (generated key)
 const found = await em.find(User, alice.id);
 ```
 
-## Filtered pages with predicates
+## Usage
+
+### Filtered pages with predicates
 
 `DrizzleRepository.findPage` accepts typed `where` predicates and evaluates
 them in SQL before `ORDER BY`, `LIMIT`, and the count query, so `totalElements`
@@ -112,7 +114,7 @@ const page = await repository.findPage({
 // page.content: matching rows; page.totalElements: matching count from SQL
 ```
 
-## Raw mapped SQL
+### Raw mapped SQL
 
 `DrizzleRepository.query(sql, params)` runs a parameterized statement and maps every row onto
 the entity through the same column codecs as other reads (dates to `Date`, `json` columns
@@ -126,7 +128,7 @@ It is the escape hatch for queries the predicate model cannot express (joins, ag
 returns the mapped rows only — no totals or limit wrapping; use `findPage` for paged reads
 with `totalElements`/`totalPages`.
 
-## Scalar filters and derived queries
+### Scalar filters and derived queries
 
 For equality with ordering and a per-method query, extend
 `DrizzleDerivedQueryRepository` and delegate the method name to `derive`, which
@@ -150,7 +152,7 @@ property is a declared entity column and every value is bound; a `null`
 argument compiles to `IS NULL` (`findByArchivedAt(null)`). Prefer
 `findPage` when the read needs paging, totals, or predicates.
 
-## Foreign-key enforcement
+### Foreign-key enforcement
 
 SQLite/libSQL enforces `FOREIGN KEY` constraints only with
 `PRAGMA foreign_keys = ON` per connection. The pinned `@libsql/client` 0.18.0
@@ -160,7 +162,7 @@ or pooled connection that does not set the pragma silently accepts orphans:
 check with `PRAGMA foreign_keys` and keep it on outside a transaction. See
 [ORM & Migrations](../../docs/guides/orm-and-migrations.md#foreign-key-enforcement).
 
-## Migrations
+### Migrations
 
 Two layers, both additive on the runner:
 
@@ -208,7 +210,7 @@ const migration: Migration = {
 export default migration;
 ```
 
-## Wire it into a Node application
+### Wire it into a Node application
 
 The application owns the data source lifecycle. Register it under the ORM's
 `DATA_SOURCE` token, then initialize the schema in the platform's
@@ -289,8 +291,6 @@ configuration) when a test needs persistence.
 The `apps/05-ndigo-api` demo uses a module-level lazy singleton instead of
 `beforeStart`; that works when the first controller call can initialize the
 source. Prefer `beforeStart` when the app must fail closed before serving.
-
-## Usage
 
 ### Repository contract
 
@@ -421,8 +421,8 @@ unless `ownsClient` transfers ownership.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 ## Development
 

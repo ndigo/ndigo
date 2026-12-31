@@ -78,8 +78,8 @@ nothing for it; JSON remains what clients with no preference get.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **`TOONView`** — a serializing view over `text/toon;charset=UTF-8`
 - **`toonViewResolver`** — a resolver serving `TOONView` for one logical view name

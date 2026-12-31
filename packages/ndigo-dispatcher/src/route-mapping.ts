@@ -45,9 +45,11 @@ export type RouteMappingConfiguration = RouteMappingValue & {
     queryParams?: string;
     /**
      * Comma-separated matrix-parameter expressions that must all match for this
-     * mapping to be selected.  Matrix parameters are per-path-segment key=value
-     * pairs (e.g. `/products/42;color=red`).  Supported syntax is identical to
-     * `params` above.
+     * mapping to be selected. Matrix parameters are per-path-segment key=value
+     * pairs (e.g. `/products/42;color=red`), but a condition has no segment
+     * selector: each expression matches when **any** route segment carries it
+     * (expressions may match on different segments). Supported syntax is
+     * identical to `queryParams` above; names and values are case-sensitive.
      */
     matrixParams?: string;
     /**

@@ -4,6 +4,7 @@
 import { describe, test, expect } from 'vitest';
 import { queryParamCondition, matrixParamCondition } from '../src/condition-builders';
 import { QueryParamExpression, QueryParamCondition } from '../src/query-param-condition';
+import { MatrixParamCondition } from '../src/matrix-param-condition';
 import { Route } from '@ndigo/router';
 
 const routeWith = (data: Record<string, unknown> | undefined): Route =>
@@ -38,6 +39,36 @@ describe('condition builders', () => {
         const condition = new QueryParamCondition(queryParamCondition('filter', 'all'));
         expect(condition.match(routeWith({ filter: 'all' }))).not.toBeNull();
         expect(condition.match(routeWith({ filter: 'other' }))).toBeNull();
+    });
+
+    test('names and values are case-sensitive with no case option', () => {
+        const query = new QueryParamCondition(queryParamCondition('Filter', 'All'));
+        expect(query.match(routeWith({ Filter: 'All' }))).not.toBeNull();
+        expect(query.match(routeWith({ filter: 'All' }))).toBeNull();
+        expect(query.match(routeWith({ Filter: 'all' }))).toBeNull();
+
+        const matrix = new MatrixParamCondition(matrixParamCondition('Color', 'Red'));
+        const route = {
+            path: '/products/42',
+            length: 1,
+            data: null,
+            0: { data: { Color: 'Red' } },
+        } as unknown as Route;
+        expect(matrix.match(route)).not.toBeNull();
+        const lowerName = {
+            path: '/products/42',
+            length: 1,
+            data: null,
+            0: { data: { color: 'Red' } },
+        } as unknown as Route;
+        const lowerValue = {
+            path: '/products/42',
+            length: 1,
+            data: null,
+            0: { data: { Color: 'red' } },
+        } as unknown as Route;
+        expect(matrix.match(lowerName)).toBeNull();
+        expect(matrix.match(lowerValue)).toBeNull();
     });
 
     test('rejects names and values that would change meaning', () => {

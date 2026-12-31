@@ -458,6 +458,73 @@ describe('RadixMetadataHandlerMapping', () => {
             expect(chain).toBeNull();
         });
 
+        test('matrixParams matches any segment of the route (documented all-segment scope)', () => {
+            @routeMapping('/incidents')
+            class IncidentsController {
+                @routeMapping({ value: '/:id', matrixParams: 'view=compact', private: false })
+                getIncident() {
+                    return 'incident';
+                }
+            }
+
+            const ctx = new GenericApplicationContext('test');
+            ctx.setValue('incidentsController', new IncidentsController());
+
+            const mapping = new RadixMetadataHandlerMapping();
+            mapping.setApplicationContext(ctx);
+            mapping.init();
+
+            const route: Route = { path: '/incidents/5', length: 2, data: {}, queryParams: null } as unknown as Route;
+            route[0] = { data: { view: 'compact' } } as unknown as RouteSegment;
+            route[1] = { data: null } as unknown as RouteSegment;
+            const chain = mapping.getHandler(route);
+            expect(chain).not.toBeNull();
+            expect(handlerOf(chain).method).toBe('getIncident');
+        });
+
+        test('method-mismatch candidates only include mappings that pass query/matrix filtering', () => {
+            @routeMapping('/incidents')
+            class IncidentsController {
+                @routeMapping({ value: '/', method: 'GET', queryParams: 'view=compact', private: false })
+                compact() {
+                    return [];
+                }
+
+                @routeMapping({ value: '/', method: 'GET', queryParams: 'view=full', private: false })
+                full() {
+                    return [];
+                }
+
+                @routeMapping({ value: '/', method: 'POST', private: false })
+                create() {
+                    return {};
+                }
+            }
+
+            const ctx = new GenericApplicationContext('test');
+            ctx.setValue('incidentsController', new IncidentsController());
+
+            const mapping = new RadixMetadataHandlerMapping();
+            mapping.setApplicationContext(ctx);
+            mapping.init();
+
+            const route: Route = {
+                path: '/incidents',
+                method: 'GET',
+                data: { view: 'bogus' },
+            } as unknown as Route;
+            expect(mapping.getHandler(route)).toBeNull();
+            expect(getMethodNotAllowed(route)).toBe('POST');
+
+            const noOtherMethod: Route = {
+                path: '/incidents',
+                method: 'POST',
+                data: {},
+            } as unknown as Route;
+            expect(mapping.getHandler(noOtherMethod)).not.toBeNull();
+            expect(getMethodNotAllowed(noOtherMethod)).toBeNull();
+        });
+
         test('handler selected when queryParams condition matches query string', () => {
             @routeMapping('/items')
             class ItemsController {

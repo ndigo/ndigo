@@ -23,6 +23,9 @@ import { MatrixParamExpression } from './matrix-param-condition';
 /**
  * Options shared by the condition builders.
  *
+ * Names and values are always compared **case-sensitively** (strict equality) —
+ * there is no case-insensitivity option; negation is the only builder option.
+ *
  * @example
  * ```ts
  * const options: ConditionBuilderInit = { negate: true };
@@ -68,7 +71,7 @@ function buildCondition(
  *
  * @param name - The parameter name.
  * @param value - The expected value, or omitted for a presence check.
- * @param init - Builder options (negation, case sensitivity).
+ * @param init - Builder options (negation only; names and values are always case-sensitive).
  * @returns The condition expression.
  *
  * @example
@@ -88,7 +91,7 @@ export function queryParamCondition(name: string, value?: string, init?: Conditi
  *
  * @param name - The parameter name.
  * @param value - The expected value, or omitted for a presence check.
- * @param init - Builder options (negation, case sensitivity).
+ * @param init - Builder options (negation only; names and values are always case-sensitive).
  * @returns The condition expression.
  *
  * @example

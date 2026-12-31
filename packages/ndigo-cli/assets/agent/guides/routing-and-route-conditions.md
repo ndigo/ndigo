@@ -147,14 +147,27 @@ getRedProduct() {
 | Condition     | Configuration               | Expression syntax                            |
 | ------------- | --------------------------- | -------------------------------------------- |
 | Query params  | `queryParams`               | `name`, `name=value`, `!name`, `name!=value` |
-| Matrix params | `matrixParams`              | same syntax, per path segment                |
+| Matrix params | `matrixParams`              | same syntax; matches any path segment        |
 | HTTP method   | `method` / verb decorator   | fixed by the decorator                       |
 | Access        | `private` (default `false`) | public vs private mapping                    |
 
 Multiple expressions are comma-separated and must **all** match. The builders
 (`queryParamCondition`, `matrixParamCondition`) produce the same strings with
-options for negation and case sensitivity. Conditions are part of the mapping
-identity: two handlers may share a path and differ by query/matrix/method.
+a negation option (`{ negate: true }`). Names and values are **always
+case-sensitive** (strict equality; a repeated key matches when any array
+element equals the expected value) — there is no case-insensitivity option.
+
+**Matrix condition scope.** Matrix parameters live on individual path segments
+(`/products/42;color=red` puts `color` on the `42` segment), but a `matrixParams`
+mapping condition has no segment selector: each expression matches when **any**
+route segment carries it, and multiple expressions may match on different
+segments. So `/incidents;view=compact/5` satisfies a `view=compact` condition on
+`/incidents/:id` even though the parameter is on the first segment. If a matrix
+parameter must belong to a specific segment, validate it in the handler (or use
+a query condition instead).
+
+Conditions are part of the mapping identity: two handlers may share a path and
+differ by query/matrix/method.
 
 ## 5. Precedence, 404, and 405
 
@@ -162,13 +175,55 @@ The Node dispatcher uses a radix tree plus a candidate list per canonical
 pattern:
 
 1. The tree finds the path node and extracts path params.
-2. Candidates for that pattern are filtered by query, matrix, and method
-   conditions.
-3. When several remain, the most specific mapping wins (`compareTo`); ties keep
-   the first registration.
-4. No path match → **404**. Path exists but no candidate accepts the method →
-   **405** with an `Allow` header (OPTIONS is exempt and reaches the
-   interceptors). No view for a resolved handler → **404**.
+2. Candidates for that pattern are filtered by **non-method** conditions
+   (query and matrix) first. A candidate that fails one of those is dropped
+   entirely — it never becomes a method-mismatch candidate and never
+   contributes to `Allow`.
+3. Among the candidates that pass query/matrix filtering, those that fail the
+   method condition are recorded as method-mismatch candidates; the rest are
+   method matches. When several method matches remain, the most specific
+   mapping wins (`compareTo`); ties keep the first registration.
+4. No path match → **404**. Path matches, but no candidate passes the
+   non-method conditions (all were dropped in step 2) → **404**. Path matches
+   and at least one candidate passes the non-method conditions, but none
+   accepts the request method → **405** with an `Allow` header listing the
+   methods of only those non-method-matching candidates (OPTIONS is exempt and
+   reaches the interceptors). No view for a resolved handler → **404**.
+
+**Why an unmatched query value can answer `405 Allow: POST`.** Because
+method-mismatch classification happens _after_ query/matrix filtering, a
+mapping with the same path but a **different** method and no failing query
+condition can be the last candidate standing:
+
+```ts
+@requestMapping('/incidents')
+class IncidentsController {
+    @getMapping({ value: '/', queryParams: 'view=compact' })
+    compact() {
+        return [];
+    }
+
+    @getMapping({ value: '/', queryParams: 'view=full' })
+    full() {
+        return [];
+    }
+
+    @postMapping('/')
+    create() {
+        return { created: true };
+    }
+}
+```
+
+`GET /incidents?view=bogus` fails both GET query conditions (dropped in step 2);
+the unconstrained `POST /incidents` passes the non-method conditions and fails
+only the method condition, so the server answers **405** with `Allow: POST` —
+not `404`. `Allow` lists methods of candidates that matched the path and the
+non-method conditions, not every method registered on the path. If no
+unconstrained other-method mapping existed, the same request would answer
+`404`. To keep unknown query values on `404`, register an unconstrained `GET`
+fallback (or add the same query guard to every method on that path) rather than
+relying on registration order.
 
 This is why two mappings on the same path are safe: differ by a condition and
 the dispatcher picks the right one deterministically. Do not rely on
@@ -217,8 +272,14 @@ router ([Building a Browser App](building-a-browser-app.md)).
   `@requestMapping`.
 - **Wildcards must be last.** `{*file}` cannot be followed by another segment.
 - **Conditions are ANDed.** A comma means "all", not "any".
-- **405 is not 404.** A method mismatch keeps the path and returns `Allow`;
-  do not add a catch-all handler that masks it.
+- **405 is not 404.** A method mismatch after non-method filtering keeps the
+  path and returns `Allow`; check which candidates survived query/matrix
+  filtering before assuming `Allow` lists every method on the path.
+- **Matrix conditions match any segment.** A `matrixParams` condition has no
+  segment selector; validate per-segment ownership in the handler when it
+  matters.
+- **Conditions are case-sensitive.** Names and values compare with strict
+  equality; there is no case-insensitive builder option.
 - **Trailing-slash spelling is normalized.** Do not register both spellings
   expecting different handlers.
 - **Access `private` is routing metadata, not authentication.** Role checks

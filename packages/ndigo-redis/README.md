@@ -39,7 +39,7 @@ ships six entry points:
 | `@ndigo/redis/locks`      | `RedisLockDriver`                   | `@ndigo/locks`                   |
 | `@ndigo/redis/rate-limit` | `RedisRateLimiter`                  | `@ndigo/rate-limit`              |
 
-The base dependency is pinned to `@redis/client` 6.3.0. No Redis modules,
+The base dependency is pinned to `@redis/client` 6.4.0. No Redis modules,
 cluster/sentinel topology or scheduler are provided. The root export loads
 only the Redis foundation, not the capability contracts.
 

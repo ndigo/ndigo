@@ -51,7 +51,7 @@ The status mapping is deterministic:
 | Unacceptable representation                            | 406                          |
 | Anything unhandled                                     | 500 (internals never leaked) |
 
-`ProblemTypes` in `@ndigo/platform-node` holds the `urn:ndigo:*` slugs. They are
+`ProblemTypes` in `@ndigo/http` holds the `urn:ndigo:*` slugs. They are
 placeholders; replace them with real HTTPS URIs before a public release.
 
 ## 2. Error lineage

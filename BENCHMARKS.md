@@ -54,7 +54,7 @@ published for those targets.
 | Node     | 26.14.0                                       |
 | pnpm     | 12.16.1                                       |
 | Governor | `performance`                                 |
-| Vitest   | 5.1.0                                         |
+| Vitest   | 5.1.2                                         |
 
 The artifact records the actual values for every run; this table is the
 committed reference class.

@@ -21,7 +21,7 @@ Ndigo gives TypeScript applications the structure of a server framework and the 
   linting
 - **Nx:** 24.0.4 (monorepo management)
 - **pnpm:** 12.16.1 (package manager)
-- **Vitest:** 5.1.0 (testing + `vitest bench` benchmarks)
+- **Vitest:** 5.1.2 (testing + `vitest bench` benchmarks)
 - **Vite:** 8.3.5 (bundler)
 
 ## Getting Started

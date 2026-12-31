@@ -65,7 +65,7 @@ npx eslint .
 oxlint .
 ```
 
-Custom rules are provided by `@ndigo/eslint-plugin` as oxlint-compatible JS plugins. The `eslint.config.mjs` file is no longer used.
+Custom rules are provided by `@ndigo/oxlint-plugin` (renamed from `@ndigo/eslint-plugin`) as oxlint-compatible JS plugins. The `eslint.config.mjs` file is no longer used.
 
 ---
 

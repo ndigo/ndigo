@@ -30,6 +30,11 @@
  *
  * Same options/dispose semantics as the sibling durable stores: owned
  * URL-created clients, borrowed injected clients unless `ownsClient`.
+ * By default construction starts schema provisioning eagerly (as before);
+ * pass `autoInitialize: false` to defer all SQL past `beforeStart`
+ * migrations/pragmas, then call `await outbox.initialize()` (or rely on the
+ * first operation outside a transaction). The DDL is idempotent and
+ * `SQLITE_BUSY` retried, so concurrent slots booting together are safe.
  */
 import type { Client } from '@libsql/client';
 import { createLibSQLClient } from './_libsql-client';
@@ -104,12 +109,33 @@ export interface LibSQLOutboxStoreInit extends LibSQLConnectionOptions {
     busyRetry?: SqliteBusyRetryOptions;
     /** Id factory override; defaults to `crypto.randomUUID`. */
     idFactory?: () => string;
+    /**
+     * Clock override (`() => epoch ms`) for `occurredAt`, claim-lease expiry,
+     * `publishedAt`, and prune cutoffs; defaults to `Date.now`. Lets lease
+     * expiry tests advance time deterministically instead of spying on
+     * `Date.now`.
+     */
+    clock?: () => number;
+    /**
+     * Whether construction starts schema provisioning eagerly (default
+     * `true`, the historical behavior). Set `false` when the store is wired
+     * during configuration instantiation and the table must wait for
+     * `beforeStart` migrations/pragmas: construction then performs no SQL and
+     * `await initialize()` provisions the table (operations before that
+     * still ensure lazily, but a lazy first use inside an open transaction
+     * would join — and roll back with — that transaction; call
+     * `initialize()` before transactional work).
+     */
+    autoInitialize?: boolean;
 }
 
 /**
- * Durable {@link OutboxStore} on libSQL. Every method awaits schema creation;
- * clients created by the store are owned, injected clients are borrowed by
- * default.
+ * Durable {@link OutboxStore} on libSQL. By default construction starts
+ * schema provisioning eagerly; with `autoInitialize: false` construction
+ * performs no SQL and {@link LibSQLOutboxStore.initialize} (idempotent)
+ * provisions the table when called, falling back to lazy ensure on first
+ * operation — safe under concurrent slots. Clients created by the store are
+ * owned, injected clients are borrowed by default.
  *
  * @example
  * ```ts
@@ -144,6 +170,7 @@ export class LibSQLOutboxStore implements OutboxStore {
     readonly #schema: SqliteSchemaReady;
     readonly #ownsClient: boolean;
     readonly #idFactory: () => string;
+    readonly #clock: () => number;
     #ready: Promise<void> | null = null;
     #disposed = false;
 
@@ -155,11 +182,32 @@ export class LibSQLOutboxStore implements OutboxStore {
         this.#client = init.client ?? createLibSQLClient(init);
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#idFactory = init.idFactory ?? randomUUID;
+        this.#clock = init.clock ?? Date.now;
         this.#retry = new SqliteBusyRetrier(init.busyRetry);
         this.#schema = new SqliteSchemaReady(this.#client, SCHEMA, this.#retry);
-        // Eager first attempt (construction-time provisioning); a failed
-        // attempt clears the schema memo so the next operation retries DDL.
-        this.#schema.start();
+        if (init.autoInitialize !== false) {
+            // Historical eager behavior: construction starts provisioning; a
+            // failed attempt clears the schema memo so the next operation
+            // retries DDL.
+            this.#schema.start();
+        }
+    }
+
+    /**
+     * Explicit, idempotent provisioning of the outbox table (and the
+     * in-place columns upgrade for pre-existing tables). Pair with
+     * `autoInitialize: false` to keep DDL out of the construction window and
+     * call this after `beforeStart` migrations and pool pragmas (before any
+     * transactional append); operations fall back to lazy ensure if you do
+     * not. Safe when concurrent slots initialize the same file:
+     * `CREATE TABLE IF NOT EXISTS` plus the shared event-loop-yielding
+     * `SQLITE_BUSY` retry.
+     *
+     * @returns A promise that resolves once the schema exists.
+     */
+    async initialize(): Promise<void> {
+        this.#assertOpen();
+        await this.#ensureReady();
     }
 
     /**
@@ -191,7 +239,7 @@ export class LibSQLOutboxStore implements OutboxStore {
             id: this.#idFactory(),
             type: input.type,
             payload: parseJobPayload(serializeJobPayload(input.payload)),
-            occurredAt: Date.now(),
+            occurredAt: this.#clock(),
             ...(input.maxAttempts !== undefined ? { maxAttempts: input.maxAttempts } : {}),
             ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
         };
@@ -226,7 +274,7 @@ export class LibSQLOutboxStore implements OutboxStore {
         if (!Number.isFinite(leaseMs) || leaseMs <= 0) {
             throw new TypeError(`outbox claim: leaseMs must be a positive number, got ${String(options.leaseMs)}`);
         }
-        const now = Date.now();
+        const now = this.#clock();
         const result = await this.#retry.execute(this.#client, {
             sql: `UPDATE ${TABLE}
                   SET lease_expires_at = ?
@@ -255,7 +303,7 @@ export class LibSQLOutboxStore implements OutboxStore {
         this.#assertOpen();
         await this.#retry.execute(this.#client, {
             sql: `UPDATE ${TABLE} SET published_at = ? WHERE id = ?`,
-            args: [Date.now(), id],
+            args: [this.#clock(), id],
         });
     }
 
@@ -270,7 +318,7 @@ export class LibSQLOutboxStore implements OutboxStore {
         this.#assertOpen();
         const result = await this.#retry.execute(this.#client, {
             sql: `DELETE FROM ${TABLE} WHERE published_at IS NOT NULL AND published_at <= ?`,
-            args: [Date.now() - olderThanMs],
+            args: [this.#clock() - olderThanMs],
         });
         return result.rowsAffected;
     }

@@ -260,8 +260,14 @@ call `start()` yourself — e.g. when the app's `startJobs` switch is off.
 ### A minimal outbox recipe
 
 1. **Entity** — nothing to declare. `LibSQLOutboxStore` owns its `ndigo_outbox`
-   table (created on construction) and must use the application data source's
-   client so it joins the open transaction.
+   table and must use the application data source's client so it joins the open
+   transaction. Construction starts the DDL eagerly by default; pass
+   `autoInitialize: false` to defer it past `beforeStart` migrations and pool
+   pragmas, then call `await outbox.initialize()` before transactional work
+   (a lazy first use inside an open transaction would join — and roll back
+   with — that transaction). Provisioning is idempotent (`CREATE TABLE IF NOT
+   EXISTS` + `SQLITE_BUSY` retry), so concurrent slots booting the same file
+   are safe.
 2. **Wiring** — construct the store and relay once; register them as entries
    if the container should close them.
 3. **Relay schedule** — call `relay.start()` after boot, or let the container
@@ -270,7 +276,9 @@ call `start()` yourself — e.g. when the app's `startJobs` switch is off.
    and set `retainPublishedMs` to prune history.
 4. **Deterministic test drain** — `await relay.tick()` is one asynchronous
    pass that returns how many entries were published; then drive the runner
-   with `runner.tick()` / `runner.drain()`.
+   with `runner.tick()` / `runner.drain()`. For lease-expiry tests pass
+   `clock: () => now` to `LibSQLOutboxStore` and a short `leaseMs` on the relay
+   or `claimPending` instead of spying on `Date.now`.
 
 ```ts
 // wiring

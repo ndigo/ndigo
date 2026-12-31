@@ -6,8 +6,8 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, test } from 'vitest';
-import { createClient } from '@libsql/client';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { createClient, type Client } from '@libsql/client';
 import { delay } from '@ndigo/util';
 import { JobHandlerRegistry, JobOutboxPublisher, JobQueue, JobRunner, OutboxRelay } from '@ndigo/jobs';
 import { DrizzleDataSource, DrizzleTransactionManager, LibSQLJobStore, LibSQLOutboxStore } from '../src/index';
@@ -96,6 +96,76 @@ describe('LibSQLOutboxStore', () => {
         expect(names).toEqual(expect.arrayContaining(['max_attempts', 'timeout_ms']));
         await store.destroy();
         client.close();
+    });
+
+    test('construction performs no SQL; initialize() provisions once and is idempotent', async () => {
+        const client = createClient({ url: ':memory:' });
+        const realBatch = client.batch.bind(client);
+        const realExecute = client.execute.bind(client);
+        let sqlCalls = 0;
+        vi.spyOn(client, 'batch').mockImplementation(((...args: Parameters<Client['batch']>) => {
+            sqlCalls += 1;
+            return realBatch(...args);
+        }) as Client['batch']);
+        vi.spyOn(client, 'execute').mockImplementation(((...args: Parameters<Client['execute']>) => {
+            sqlCalls += 1;
+            return realExecute(...args);
+        }) as Client['execute']);
+
+        const store = new LibSQLOutboxStore({ client, autoInitialize: false });
+        stores.push(store);
+        expect(sqlCalls).toBe(0);
+
+        await store.initialize();
+        expect(sqlCalls).toBeGreaterThan(0);
+        const afterFirst = sqlCalls;
+        await store.initialize();
+        expect(sqlCalls).toBe(afterFirst); // memoized — no second DDL batch
+
+        const entry = await store.append({ type: 'lazy.ok' });
+        expect(entry.type).toBe('lazy.ok');
+        await store.destroy();
+        client.close();
+    });
+
+    test('autoInitialize: false falls back to lazy provisioning on first operation', async () => {
+        const store = new LibSQLOutboxStore({ url: ':memory:', autoInitialize: false });
+        stores.push(store);
+        const entry = await store.append({ type: 'lazy.first' });
+        expect(entry.type).toBe('lazy.first');
+        expect(await store.size()).toBe(1);
+    });
+
+    test('clock option drives occurredAt, lease expiry, publishedAt, and prune cutoffs', async () => {
+        let now = 1000;
+        const store = new LibSQLOutboxStore({ url: ':memory:', clock: () => now });
+        stores.push(store);
+
+        const entry = await store.append({ type: 'lease.test' });
+        expect(entry.occurredAt).toBe(1000);
+        expect(await store.claimPending({ leaseMs: 100 })).toHaveLength(1);
+        expect(await store.claimPending({ leaseMs: 100 })).toHaveLength(0);
+        now = 1100; // exact lease expiry boundary
+        expect(await store.claimPending({ leaseMs: 100 })).toHaveLength(1);
+
+        now = 2000;
+        await store.markPublished(entry.id);
+        expect(await store.prunePublished(500)).toBe(0); // cutoff 1500 < publishedAt 2000
+        now = 2600; // cutoff 2100 >= publishedAt 2000
+        expect(await store.prunePublished(500)).toBe(1);
+    });
+
+    test('concurrent initialize() calls on one file are idempotent', async () => {
+        const directory = await mkdtemp(join(tmpdir(), 'ndigo-outbox-init-'));
+        directories.push(directory);
+        const url = `file:${join(directory, 'app.db')}`;
+        const first = new LibSQLOutboxStore({ url, autoInitialize: false });
+        const second = new LibSQLOutboxStore({ url, autoInitialize: false });
+        stores.push(first, second);
+
+        await Promise.all([first.initialize(), second.initialize()]);
+        await first.append({ type: 'shared' });
+        expect(await second.claimPending({ leaseMs: 1000 })).toHaveLength(1);
     });
 
     test('append validates its input', async () => {

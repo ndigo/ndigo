@@ -44,6 +44,24 @@ registry.registerFeature({
 registry.navigate('/todo/active'); // activates 'todo' and routes '/active'
 ```
 
+### Request headers on a route
+
+Platform adapters attach request headers to the route as a transport-neutral
+attribute. Read them with `getRequestHeaders(route)` or the case-insensitive
+`getRequestHeader(route, name)` — for example in a custom `ProducerView` that
+must inspect `Accept` or `If-None-Match` without importing a platform package:
+
+```ts
+import { PathRoute, getRequestHeader } from '@ndigo/router';
+
+const route = new PathRoute('/feed');
+const ifNoneMatch = getRequestHeader(route, 'If-None-Match');
+const accept = getRequestHeader(route, 'Accept');
+```
+
+Multi-value headers are joined with `", "`; `getRequestHeaders` returns an
+empty record when the host carries no request headers.
+
 ### Rebuilding the request URL
 
 `route.data` mixes matrix parameters (path segments) with query parameters, so

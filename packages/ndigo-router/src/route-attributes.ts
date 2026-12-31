@@ -1,7 +1,50 @@
 /**
  * Route attribute keys and helpers.
  */
+import { HTTPHeader, type HeaderRecord } from '@ndigo/http';
 import type { Route } from './route';
+
+const EMPTY_HEADERS: HeaderRecord = Object.freeze({});
+
+/**
+ * Route attribute carrying the request headers as a lower-cased Node-style
+ * record. Platform adapters populate it when building a route so views and
+ * handlers read headers without importing a platform package.
+ */
+export const REQUEST_HEADERS_ATTRIBUTE = 'requestHeaders';
+
+/**
+ * Reads the request headers a platform adapter attached to the route.
+ *
+ * @param route - The current route.
+ * @returns The header record, or an empty record when the platform did not
+ *   attach one.
+ *
+ * @example
+ * ```ts
+ * const headers = getRequestHeaders(route);
+ * console.log(headers['accept']);
+ * ```
+ */
+export const getRequestHeaders = (route: Route): HeaderRecord =>
+    (route.attributes?.[REQUEST_HEADERS_ATTRIBUTE] as HeaderRecord | undefined) ?? EMPTY_HEADERS;
+
+/**
+ * Reads a single request header (case-insensitive) from the route.
+ *
+ * Multi-value headers are joined with `", "`.
+ *
+ * @param route - The current route.
+ * @param name - The header name (for example `If-None-Match` or `Accept`).
+ * @returns The header value, or `null` when absent.
+ *
+ * @example
+ * ```ts
+ * const ifNoneMatch = getRequestHeader(route, 'If-None-Match');
+ * ```
+ */
+export const getRequestHeader = (route: Route, name: string): string | null =>
+    new HTTPHeader(name).get(getRequestHeaders(route));
 
 /**
  * Route attribute carrying the request-scoped `AbortSignal`.

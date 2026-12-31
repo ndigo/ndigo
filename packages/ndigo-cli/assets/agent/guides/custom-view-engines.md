@@ -29,7 +29,12 @@ EJS and Web Components are the two shipped engines; the same recipe applies to a
 
 A server-rendered page usually implements `ProducerView` (it owns the whole
 document); a client fragment or island implements `View` (it writes into a
-target). You can implement both on one class.
+target). You can implement both on one class. A `ProducerView` body is normally
+a complete string or `Uint8Array`; an async iterable body is optional and used
+only when the document streams. Read request headers with
+`getRequestHeader(route, 'If-None-Match')` (or `getRequestHeaders(route)`) from
+`@ndigo/router` instead of importing the Node request — views stay portable
+across Node and browser hosts.
 
 ```ts
 import type { ProducerView, RenderResult, View, ViewTarget } from '@ndigo/view';
@@ -212,8 +217,9 @@ producer target). Caveats:
 - Proxies must not buffer the response.
 - Hydration happens after the stream completes; keep the model script early.
 
-Streaming is an optimization, not a requirement. Start with `renderToString`
-and a static document; add streaming when the page is large enough to measure.
+Streaming is an optimization, not a requirement: `ProducerView` accepts a plain
+string body too. Start with `renderToString` and a static document; add
+streaming when the page is large enough to measure.
 
 ## 8. Testing
 
@@ -230,6 +236,14 @@ and a static document; add streaming when the page is large enough to measure.
 
 - **Only `View`/`ProducerView` is public.** Do not import React types into
   framework packages; the engine is an app concern.
+- **Read headers, not the platform request.** Use `getRequestHeader(route, name)`
+  or `getRequestHeaders(route)` from `@ndigo/router` instead of importing
+  `getNodeRequest`; the view stays portable and testable through `MockHTTP`.
+- **Declare media types explicitly.** Use `MediaTypes.*` (for example
+  `MediaTypes.APPLICATION_ATOM_XML`) or `MediaType.registered(type, subtype)`,
+  and set `mediaType` on `RenderResult`; set a `Content-Type` header only when
+  you need an exact spelling (the default `toString()` form is compact, e.g.
+  `application/atom+xml;charset=utf-8`).
 - **One resolver order.** Put the React resolver where its names are unique;
   a broad resolver masks EJS or Web Component views.
 - **Serialize safely.** Escape `<` in the model script; never inject raw user

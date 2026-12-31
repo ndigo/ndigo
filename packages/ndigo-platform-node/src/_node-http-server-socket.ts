@@ -18,7 +18,7 @@ import type { NodeHTTPServerAdapterInit } from './node-http-server-adapter-optio
 import { likeRolePrincipal, likeScopePrincipal } from './node-http-server-adapter-options.js';
 import { pumpFunction, socketAuthRequirements } from './_node-http-server-socket-support.js';
 import type { Route } from '@ndigo/router';
-import { ACCEPT_LANGUAGE_ATTRIBUTE, REQUESTED_THEME_ATTRIBUTE } from '@ndigo/router';
+import { ACCEPT_LANGUAGE_ATTRIBUTE, REQUESTED_THEME_ATTRIBUTE, REQUEST_HEADERS_ATTRIBUTE } from '@ndigo/router';
 import { NODE_REQUEST_ATTRIBUTE } from './node-request.js';
 import { HTTPHeaders } from '@ndigo/http';
 import { THEME_COOKIE_NAME } from './node-http-server-adapter-options.js';
@@ -95,6 +95,7 @@ export class NodeSocketDispatcher {
                 },
                 [ACCEPT_LANGUAGE_ATTRIBUTE]: HTTPHeaders.ACCEPT_LANGUAGE.get(sources.headers) ?? undefined,
                 [REQUESTED_THEME_ATTRIBUTE]: sources.cookies[THEME_COOKIE_NAME],
+                [REQUEST_HEADERS_ATTRIBUTE]: sources.headers,
             },
             length: 0,
         };

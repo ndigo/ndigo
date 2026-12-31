@@ -2,7 +2,7 @@
  * Node.js dispatcher extending the platform-independent `AbstractDispatcher` for server-side rendering.
  */
 import { AbstractDispatcher, ModelAndView, NoViewFoundError } from '@ndigo/dispatcher';
-import { Route } from '@ndigo/router';
+import { Route, getRequestHeaders } from '@ndigo/router';
 import { MediaTypes } from '@ndigo/core';
 import { HTTPHeaders } from '@ndigo/http';
 import { likeProducerView, likeView } from '@ndigo/view';
@@ -179,6 +179,10 @@ export class NodeDispatcher extends AbstractDispatcher {
      * @returns The negotiation request.
      */
     protected override getNegotiationRequest(route: Route): unknown {
+        const headers = getRequestHeaders(route);
+        if (Object.keys(headers).length > 0) {
+            return { ...route, headers };
+        }
         const nodeRequest = getNodeRequest(route);
         return nodeRequest?.headers ? { ...route, headers: nodeRequest.headers } : route;
     }

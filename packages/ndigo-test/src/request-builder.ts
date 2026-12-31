@@ -7,7 +7,13 @@
  */
 
 import { HTTPHeaders } from '@ndigo/http';
-import { Route, RouteSegment, ACCEPT_LANGUAGE_ATTRIBUTE, REQUESTED_THEME_ATTRIBUTE } from '@ndigo/router';
+import {
+    Route,
+    RouteSegment,
+    ACCEPT_LANGUAGE_ATTRIBUTE,
+    REQUESTED_THEME_ATTRIBUTE,
+    REQUEST_HEADERS_ATTRIBUTE,
+} from '@ndigo/router';
 import {
     NODE_REQUEST_ATTRIBUTE,
     NODE_RESPONSE_ATTRIBUTE,
@@ -202,6 +208,7 @@ export function buildRoute(request: MockRequest, responseSink: ResponseSink): Pr
             [NODE_RESPONSE_ATTRIBUTE]: responseSink,
             [ACCEPT_LANGUAGE_ATTRIBUTE]: HTTPHeaders.ACCEPT_LANGUAGE.get(headers) ?? undefined,
             [REQUESTED_THEME_ATTRIBUTE]: nodeRequest.cookies[THEME_COOKIE_NAME],
+            [REQUEST_HEADERS_ATTRIBUTE]: headers,
         },
         // The source type is wider than this consumer's contract; the assertion is confined to this boundary.
     } as unknown as Route;

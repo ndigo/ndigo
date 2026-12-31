@@ -6,6 +6,7 @@
  */
 // @vitest-environment node
 import { describe, test, expect } from 'vitest';
+import { getRequestHeader, getRequestHeaders } from '@ndigo/router';
 import { buildRoute, createMemoryResponse, type MockRequest } from '../src/index';
 
 describe('buildRoute query parity (IN-4)', () => {
@@ -65,5 +66,19 @@ describe('buildRoute request-builder fidelity (HTT-REV-015)', () => {
         const { sink } = createMemoryResponse();
         const { request } = buildRoute({ path: '/echo', method: 'POST', body: { value: 1 } }, sink);
         expect(request.headers['content-type']).toBe('application/json');
+    });
+
+    test('attaches normalized request headers to the route for view access', () => {
+        const { sink } = createMemoryResponse();
+        const { route } = buildRoute(
+            {
+                path: '/feed',
+                headers: { Accept: 'application/atom+xml', 'If-None-Match': '"v1"' },
+            },
+            sink
+        );
+
+        expect(getRequestHeaders(route)['accept']).toBe('application/atom+xml');
+        expect(getRequestHeader(route, 'if-none-match')).toBe('"v1"');
     });
 });

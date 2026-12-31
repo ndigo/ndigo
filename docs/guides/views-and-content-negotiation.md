@@ -45,10 +45,35 @@ class HealthView implements View {
 }
 ```
 
-`RenderResult` is `{ status, headers, body }`. A `ProducerView` is the same
-contract with a body that may be a stream/async iterable — SSE, file downloads,
-and progressive rendering use it. The dispatcher renders the returned view after
-the handler resolves; the platform adapter writes the result.
+`RenderResult` is `{ status, headers, body }`. The body may be a complete
+document string, raw bytes (`Uint8Array`), or an async iterable stream;
+streaming is optional. `ProducerView` is the whole-document contract (every
+serializing view implements it) — use an async iterable body when you need
+progressive output such as SSE, file downloads, or streamed rendering. The
+dispatcher renders the returned view after the handler resolves; the platform
+adapter writes the result.
+
+### Request headers in a view
+
+Read request headers from the route with `getRequestHeaders(route)` or
+`getRequestHeader(route, 'If-None-Match')` from `@ndigo/router` — no Node
+platform import is needed, so the view stays portable. The Node adapter and
+`MockHTTP` populate `route.attributes[REQUEST_HEADERS_ATTRIBUTE]`; browser routes
+carry no request headers unless an interceptor sets that attribute.
+
+```ts
+import { getRequestHeader, type Route } from '@ndigo/router';
+import type { ProducerView, RenderResult } from '@ndigo/view';
+
+class AtomFeedView implements ProducerView {
+    async renderTo(model: unknown, route: Route): Promise<RenderResult> {
+        const accept = getRequestHeader(route, 'Accept');
+        const ifNoneMatch = getRequestHeader(route, 'If-None-Match');
+        // ...build the feed document, using accept and ifNoneMatch as needed.
+        return { body: String(model ?? ''), headers: { 'Content-Type': 'application/atom+xml; charset=utf-8' } };
+    }
+}
+```
 
 ## 2. Handler returns
 
@@ -85,12 +110,42 @@ A `ResponseEntity` adds an explicit status and headers; the platform rewrites a
 | `CSVView`         | `text/csv`                 | Records from a model field (`{ records: 'rows' }`) |
 | `TextView`        | `text/plain`               | Plain string bodies                                |
 | `OctetStreamView` | `application/octet-stream` | Binary bodies                                      |
-| `ProducerView`    | caller-defined             | Streams/async iterables, SSE                       |
+| `ProducerView`    | caller-defined             | Complete document — string, bytes, or stream       |
 
-All serializing views expose their `mediaType`, which is what negotiation
-matches against. A view without a media type is a fallback, not a negotiation
-candidate. `ProducerView` is the streaming representation — its body is not
-buffered, so it backs SSE endpoints; see [WebSockets](websockets.md) and [Typed Service Clients & SSE](typed-service-clients-and-sse.md).
+All serializing views implement `ProducerView` and expose their `mediaType`,
+which is what negotiation matches against. A view without a media type is a
+fallback, not a negotiation candidate. A `ProducerView` body may be a complete
+string or `Uint8Array` (buffered) or an async iterable stream (SSE, progressive
+rendering); streaming is optional, not a requirement. See
+[WebSockets](websockets.md) and [Typed Service Clients & SSE](typed-service-clients-and-sse.md).
+
+### Media types and Content-Type formatting
+
+Use the `MediaTypes.*` constants for common types (`MediaTypes.APPLICATION_JSON`,
+`MediaTypes.TEXT_HTML`, `MediaTypes.APPLICATION_ATOM_XML`, …) and
+`MediaType.registered(type, subtype, parameters?)` for app-specific types.
+`registered` interns a process-lifetime `MediaType` and never returns `null`;
+use `MediaType.for(expression)` for untrusted header input because it returns
+`null` when the expression is invalid. Add a charset with `withCharset(...)`.
+
+`RenderResult.mediaType` is emitted as `Content-Type` using `toString()`: the
+canonical compact form with sorted parameters and no optional whitespace —
+`MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8')` becomes
+`application/atom+xml;charset=utf-8`. That is valid HTTP (the space after `;` is
+optional), and parameter values keep the case you pass (`utf-8` vs `UTF-8`). If a
+client or test expects a specific spelling such as
+`application/atom+xml; charset=utf-8`, set `Content-Type` explicitly on
+`RenderResult.headers`; an explicit header takes precedence over `mediaType`.
+`mediaType.toContentType()` adds a default charset for `text/*` and
+`application/json` when none is present.
+
+```ts
+import { MediaType, MediaTypes } from '@ndigo/core';
+
+const atom = MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8');
+const custom = MediaType.registered('application', 'vnd.acme+json', { version: '2' });
+const parsed = MediaType.for('application/atom+xml'); // nullable — for external values
+```
 
 `CSVView` takes its records from a named model field rather than the whole
 body: `new ModelAndView('report', { rows: data })` with

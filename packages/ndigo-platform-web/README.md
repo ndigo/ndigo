@@ -231,6 +231,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 [`src/index.ts`](src/index.ts), notably:
 
 - **Preset** — `createWebApplication`, `WebApplicationInit`, `WebApplication`
+- **Multi-region layouts** — `dispatchViewRegions(app, paths)` fans out guarded fragment routes from a layout route's `afterNavigate` hook without bypassing router interceptors
 - **Routers** — `HashRouter` (hash paths, the preset's router), `BrowserRouter` (History API)
 - **Runtime** — `WebAutoConfiguration`, `BrowserDispatcher`, `BrowserEnvironment`, `configureBrowserArgumentResolvers`, `configureArgumentValueConverterRegistry`
 - **Cookies & locale** — `Cookies`, `CookieLanguageResolver`, `CookieThemeResolver`, `changeLocale`, `currentLocale`

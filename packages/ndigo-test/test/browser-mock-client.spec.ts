@@ -3,9 +3,10 @@
 // @vitest-environment jsdom
 import { describe, test, beforeAll, afterAll, expect } from 'vitest';
 import { routeMapping, ModelAndView } from '@ndigo/dispatcher';
-import { WebComponentView } from '@ndigo/view-webcomponent';
+import { DOMElementViewTarget, NameViewTargeter, WebComponentView } from '@ndigo/view-webcomponent';
 import { configuration, entry } from '@ndigo/context';
 import type { ViewTarget, ViewTargeter } from '@ndigo/view';
+import { PathRoute } from '@ndigo/router';
 import { bootWebApp, MockWebClient } from '../src/index';
 
 /**
@@ -140,5 +141,36 @@ describe('MockWebClient with a view-targeter chain', () => {
 
     test('the error names the targeter chain as the likely destination', async () => {
         await expect(browser.dispatch('/account/settings')).rejects.toThrow(/view targeter/);
+    });
+});
+
+@configuration
+class TargeterConfiguration {
+    @entry()
+    viewTargeters(): ViewTargeter[] {
+        return [new NameViewTargeter({ panel: '#teardown-region' })];
+    }
+}
+
+describe('bootWebApp teardown', () => {
+    test('close destroys installed targeters and their cached targets', async () => {
+        document.body.innerHTML = '<div id="teardown-region"></div>';
+        const app = await bootWebApp([TargeterConfiguration]);
+        const targeter = app.dispatcher.viewTargeters[0] as NameViewTargeter;
+        const target = targeter.resolveViewTarget({
+            route: new PathRoute('/'),
+            viewName: 'panel',
+            view: null,
+            model: null,
+            language: 'en-US',
+        }) as DOMElementViewTarget;
+
+        expect(target).not.toBeNull();
+        expect(target.destroyed).toBe(false);
+
+        app.close();
+
+        expect(targeter.destroyed).toBe(true);
+        expect(target.destroyed).toBe(true);
     });
 });

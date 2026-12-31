@@ -7,7 +7,6 @@ import { PathRoute } from '@ndigo/router';
 import { AbstractRouter, RouterCallback } from '@ndigo/router';
 import { RingBuffer } from '@ndigo/core';
 import { RouterExecutionChain } from '@ndigo/router';
-import { MappedRouterInterceptor, RouterInterceptor } from '@ndigo/router';
 import type { RouterInit } from '@ndigo/router';
 import { commitRoute } from './_commit-route';
 
@@ -293,28 +292,5 @@ export class BrowserRouter extends AbstractRouter {
             },
             (error, failedRoute) => this.onError(error, failedRoute)
         );
-    }
-
-    /**
-     * Resolves matching interceptors for the given route.
-     *
-     * Mapped interceptors are matched with named-parameter support, and their
-     * parameters are bound onto the route before any phase runs.
-     *
-     * @param route - The route being navigated to.
-     * @returns The interceptors that apply to the route.
-     */
-    protected _resolveInterceptors(route: PathRoute): RouterInterceptor[] {
-        return this.interceptors.filter((interceptor) => {
-            if (interceptor instanceof MappedRouterInterceptor) {
-                const matches = interceptor.matchesRoute(route);
-                if (matches) {
-                    interceptor.resolveRouteParams(route);
-                }
-                return matches;
-            }
-
-            return true;
-        });
     }
 }

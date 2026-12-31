@@ -10,6 +10,7 @@ import {
 } from './router-interceptor';
 import { Route } from './route';
 import { PathRoute } from './path-route';
+import RouterExecutionChain from './router-execution-chain';
 import { getLogger } from '@ndigo/log';
 
 const logger = getLogger('ndigo-router:router');
@@ -218,6 +219,71 @@ export abstract class AbstractRouter implements Router, RouterInterceptorRegistr
         }
 
         return interceptor;
+    }
+
+    /**
+     * Runs the registered router interceptors for a candidate route without
+     * committing it or changing the current route, URL, or history.
+     *
+     * Used by multi-region composition: a layout route can dispatch fragment
+     * routes after navigation and still run the same `preHandle` guards (and
+     * `postHandle`/`afterCompletion` hooks) each fragment would get as a
+     * navigation. Rejections return `false` so the caller can skip the render.
+     *
+     * @param route - The candidate route (a `PathRoute` keeps its raw form).
+     * @returns `true` when every `preHandle` accepted the route.
+     *
+     * @example
+     * ```ts
+     * import { PathRoute } from '@ndigo/router';
+     *
+     * declare const router: { runRouteInterceptors(route: PathRoute): Promise<boolean> };
+     * const allowed = await router.runRouteInterceptors(new PathRoute('/dashboard'));
+     * console.log(allowed); // true when every preHandle accepted the route
+     * ```
+     */
+    async runRouteInterceptors(route: Route): Promise<boolean> {
+        const pathRoute = route instanceof PathRoute ? route : new PathRoute(route.raw || route.path),
+            chain = new RouterExecutionChain(this._resolveInterceptors(pathRoute));
+
+        try {
+            if ((await chain.applyPreHandle(pathRoute)) === false) {
+                return false;
+            }
+            await chain.applyPostHandle(pathRoute);
+            return true;
+        } catch (error) {
+            this.onError(error, pathRoute);
+            return false;
+        } finally {
+            try {
+                await chain.applyAfterCompletion(pathRoute);
+            } catch (error) {
+                this.onError(error, pathRoute);
+            }
+        }
+    }
+
+    /**
+     * Resolves matching interceptors for a route. Mapped interceptors are
+     * matched with named-parameter support and have their parameters bound
+     * before the interceptor phases run.
+     *
+     * @param route - The route being evaluated.
+     * @returns The interceptors that apply to the route.
+     */
+    protected _resolveInterceptors(route: PathRoute): RouterInterceptor[] {
+        return this.interceptors.filter((interceptor) => {
+            if (interceptor instanceof MappedRouterInterceptor) {
+                const matches = interceptor.matchesRoute(route);
+                if (matches) {
+                    interceptor.resolveRouteParams(route);
+                }
+                return matches;
+            }
+
+            return true;
+        });
     }
 
     /**

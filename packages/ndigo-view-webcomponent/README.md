@@ -60,7 +60,9 @@ selector function **declines** (the chain continues); selectors come from
 static configuration only — escape dynamic ids with `CSS.escape`/`idSelector`.
 Targets are cached per `selector + mount` (`element`, `shadow`, `iframe`) and
 destroyed on eviction or `destroyViewTargeters(targeters)`, which
-`createWebApplication` calls for you.
+`createWebApplication` calls for you. `clear(selector)` on a selector targeter
+releases one region's cached target without stopping the targeter; `destroy()`
+releases everything and stops resolving.
 
 ### Hydrating islands
 

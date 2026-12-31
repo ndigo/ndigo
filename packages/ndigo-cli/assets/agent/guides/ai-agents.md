@@ -123,21 +123,39 @@ export interface AIModel {
 `{ event, data }` envelope `ServerSentEventView` already understands.
 
 ```ts
+import { requestSignalValue } from '@ndigo/dispatcher';
+
 @postMapping('/api/chat')
-@parameters({ request: validatedBy(chatRequestSchema, bodyValue()) })
-chat(request: ChatRequest) {
+@parameters({
+    request: validatedBy(chatRequestSchema, bodyValue()),
+    signal: requestSignalValue(),
+})
+chat(request: ChatRequest, signal: AbortSignal) {
     return new ServerSentEventView(
-        toServerSentEvents(agent.stream({ messages: [{ role: 'user', content: request.prompt }] }))
+        toServerSentEvents(agent.stream({ messages: [{ role: 'user', content: request.prompt }], signal })),
+        {
+            headers: { 'X-Accel-Buffering': 'no' },
+            signal,
+            eager: true,
+        }
     );
 }
 ```
 
-Clients consume it with the existing reader:
+Clients consume it with the existing reader. A `fetch` response body is a
+`ReadableStream<Uint8Array>`, so decode it with `TextDecoderStream` (or pass the
+UTF-8 byte chunks directly — `parseServerSentEvents` accepts both strings and
+bytes):
 
 ```ts
-for await (const event of parseServerSentEvents(response.body)) {
+import { parseServerSentEvents } from '@ndigo/service';
+
+const body = response.body!.pipeThrough(new TextDecoderStream());
+for await (const event of parseServerSentEvents(body)) {
     if (event.event === 'text-delta') {
         write(event.data.text);
+    } else if (event.event === 'error') {
+        showError(event.data); // { type: 'error', problemType, status, detail }
     }
 }
 ```
@@ -160,6 +178,42 @@ Every run opens `chat <model>` with GenAI attributes; MCP tool executions are
 child spans with `gen_ai.tool.name` and `gen_ai.tool.call.id`. The demo exports
 traces to the console, so one request prints a single trace containing the root
 span and each tool span. Point `traceExporter` at OTLP in production.
+
+### Tracing an async generator
+
+`startActiveSpan` cannot wrap an async generator: its callback returns when the
+generator is created rather than when it finishes, and an active context does
+not stay active across a `yield`. `AIAgent.stream` therefore creates a span
+with `startSpan`, builds `spanContext = trace.setSpan(context.active(), span)`,
+runs every `iterator.next()` (and tool execution) inside
+`context.with(spanContext, ...)`, and ends the span in `finally`. Wrap a
+streaming service the same way so its inner spans nest under the stream's span:
+
+```ts
+import { context, SpanStatusCode, trace } from '@opentelemetry/api';
+
+async function* tracedStream<T, R>(name: string, source: AsyncGenerator<T, R, void>): AsyncGenerator<T, R, void> {
+    const span = trace.getTracer('my-app').startSpan(name);
+    const spanContext = trace.setSpan(context.active(), span);
+    try {
+        for (;;) {
+            const next = await context.with(spanContext, () => source.next());
+            if (next.done) return next.value;
+            yield next.value;
+        }
+    } catch (error) {
+        span.recordException(error as Error);
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        throw error;
+    } finally {
+        span.end();
+    }
+}
+```
+
+Passing `tracedStream('relay.copilot.summarize', agent.stream(...))` as the
+stream source makes the inner `chat <model>` and tool spans children of
+`relay.copilot.summarize` instead of siblings.
 
 ## 7. Limits, rollout, and resilience
 
@@ -220,6 +274,14 @@ Configuration lives under `ai.*`: `baseURL`, `model`, `apiKey`, `maxSteps`, and
 - `MockLanguageModelV4` from `ai/test` proves adapter mapping.
 - The demo's MCP smoke test lists `lookup_order` and `list_orders` with the same
   schemas the agent receives.
+- **Real HTTP SSE:** `MockHTTP` proves the pipeline in-process but buffers the
+  response, so it cannot show the first frame arriving before the run ends.
+  Boot the real server on an ephemeral port (`PORT=0`, since the Node preset
+  reads `PORT` before `server.port`), read `response.body` progressively, and
+  clean up a temp database directory after `app.close()` — see
+  [Testing § Real HTTP streaming](testing.md#real-http-streaming-sse-and-ephemeral-ports).
+  Use a deterministic fake `AIModel` that waits on a gate after its first
+  `text-delta` to assert incremental delivery reliably.
 
 ## See also
 

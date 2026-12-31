@@ -177,4 +177,30 @@ describe('parseServerSentEvents', () => {
         expect(seen[0]).toEqual({ event: 'tick', data: { n: 1 } });
         expect(seen[1]).toEqual({ event: 'tick', data: { n: 2 } });
     });
+
+    test('accepts UTF-8 byte chunks from a fetch response body, including split code points', async () => {
+        const bytes = new TextEncoder().encode('event: tick\ndata: {"msg":"héllo ✓"}\n\n');
+        async function* chunks(): AsyncGenerator<Uint8Array> {
+            for (const byte of bytes) {
+                yield Uint8Array.of(byte);
+            }
+        }
+        const events = [];
+        for await (const event of parseServerSentEvents(chunks())) {
+            events.push(event);
+        }
+        expect(events).toEqual([{ event: 'tick', data: { msg: 'héllo ✓' } }]);
+    });
+
+    test('a real fetch Response body parses through the byte-stream signature', async () => {
+        const response = new Response('event: tick\ndata: {"n":1}\n\n', {
+            headers: { 'content-type': 'text/event-stream' },
+        });
+        expect(response.body).not.toBeNull();
+        const events = [];
+        for await (const event of parseServerSentEvents(response.body as AsyncIterable<Uint8Array>)) {
+            events.push(event);
+        }
+        expect(events).toEqual([{ event: 'tick', data: { n: 1 } }]);
+    });
 });

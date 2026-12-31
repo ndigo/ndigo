@@ -93,7 +93,7 @@ for await (const tick of serviceClient(TickerAPI, new HTTP()).ticks()) {
 
 ### Parsing an event stream directly
 
-`parseServerSentEvents` turns an async iterable of decoded chunks into events; `ServerSentEventParser.feed()` / `.finish()` expose the same parsing incrementally when you own the read loop.
+`parseServerSentEvents` turns an async iterable of decoded chunks or UTF-8 byte chunks (such as a `fetch` response body) into events; `ServerSentEventParser.feed()` / `.finish()` expose the same parsing incrementally when you own the read loop.
 
 ```ts
 import { parseServerSentEvents } from '@ndigo/service';

@@ -198,22 +198,45 @@ export class ServerSentEventParser {
 /**
  * Parses an async chunk stream into Server-Sent Events.
  *
- * @param chunks - The decoded body chunks of the event stream.
+ * Chunks may be decoded strings or UTF-8 bytes (`fetch(response).body`),
+ * including multi-byte sequences split across chunks.
+ *
+ * @param chunks - The decoded or UTF-8 byte chunks of the event stream.
  * @returns An async iterable of parsed events, as they complete.
  *
  * @example
  * ```ts
- * for await (const event of parseServerSentEvents(chunks)) {
+ * for await (const event of parseServerSentEvents(response.body!)) {
  *     console.log(event.event, event.data);
  * }
  * ```
  */
-export async function* parseServerSentEvents(chunks: AsyncIterable<string>): AsyncGenerator<ServerSentEvent> {
+export async function* parseServerSentEvents(
+    chunks: AsyncIterable<string | Uint8Array>
+): AsyncGenerator<ServerSentEvent> {
     const parser = new ServerSentEventParser();
-    for await (const chunk of chunks) {
-        for (const event of parser.feed(chunk)) {
+    const decoder = new TextDecoder();
+    let hasPendingBytes = false;
+    const feedText = function* (text: string): Generator<ServerSentEvent> {
+        if (text.length === 0) return;
+        for (const event of parser.feed(text)) {
             yield event;
         }
+    };
+    for await (const chunk of chunks) {
+        if (typeof chunk === 'string') {
+            if (hasPendingBytes) {
+                hasPendingBytes = false;
+                yield* feedText(decoder.decode());
+            }
+            yield* feedText(chunk);
+        } else {
+            hasPendingBytes = true;
+            yield* feedText(decoder.decode(chunk, { stream: true }));
+        }
+    }
+    if (hasPendingBytes) {
+        yield* feedText(decoder.decode());
     }
     for (const event of parser.finish()) {
         yield event;

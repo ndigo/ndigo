@@ -210,6 +210,80 @@ Pass `multipartLimits` to the `MockHTTP` constructor to exercise the parser's li
 (`new MockHTTP(app, { multipartLimits: { maxFileSize: 1024 } })`); a breach surfaces as
 the same `413` problem the live adapter writes.
 
+### Real HTTP streaming (SSE) and ephemeral ports
+
+`MockHTTP` runs in-process and completes the response before returning, so it
+cannot prove the first SSE frame reaches the client before the stream ends. For
+incremental framing, boot the real Node server and read `response.body`
+progressively.
+
+`createNodeApplication` reads `PORT` before configured `server.port`
+properties, so `port: 0` alone is not enough when the shell exports `PORT` —
+set `PORT=0` for an OS-assigned port, read the bound port from `app.port`, and
+restore the environment in `afterAll`. Disable signal handlers
+(`shutdown: false`) and disable config-file discovery (`configFiles: false`)
+for isolation, and use a temp directory for file/SQLite state that is removed
+only after `app.close()`:
+
+```ts
+// @vitest-environment node
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createNodeApplication, type NodeApplication } from '@ndigo/platform-node';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { AppConfiguration } from '../src/app-configuration';
+
+describe('SSE over real HTTP', () => {
+    let app: NodeApplication;
+    let baseUrl: string;
+    let dataDir: string;
+    let previousPort: string | undefined;
+
+    beforeAll(async () => {
+        dataDir = mkdtempSync(join(tmpdir(), 'my-app-test-'));
+        previousPort = process.env.PORT;
+        process.env.PORT = '0'; // NodeAutoConfiguration reads PORT before server.port
+        app = await createNodeApplication([AppConfiguration], {
+            shutdown: false,
+            configFiles: false,
+            properties: { 'db.path': join(dataDir, 'test.db') }, // ephemeral state
+        });
+        baseUrl = `http://127.0.0.1:${app.port}`;
+    });
+
+    afterAll(async () => {
+        await app.close(); // server + context before removing temp files
+        if (previousPort === undefined) delete process.env.PORT;
+        else process.env.PORT = previousPort;
+        rmSync(dataDir, { recursive: true, force: true });
+    });
+
+    test('the first SSE frame arrives before the run finishes', async () => {
+        const response = await fetch(`${baseUrl}/api/chat`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ prompt: 'hello' }),
+        });
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toContain('text/event-stream');
+        expect(response.headers.get('x-accel-buffering')).toBe('no');
+
+        const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+        const first = await reader.read();
+        expect(first.done).toBe(false);
+        expect(first.value).toContain('event: text-delta');
+        await reader.cancel(); // closes the socket; the requestSignalValue() source aborts
+    });
+});
+```
+
+To make incremental arrival deterministic, inject a fake `AIModel` (or fake
+agent) whose generator yields its first `text-delta` and then waits on a test
+gate before yielding the rest; the client can assert the first frame before
+releasing the gate. `reader.cancel()` also exercises client-disconnect
+cancellation through `requestSignalValue()`.
+
 ## 3. Browser applications
 
 For browser apps (jsdom), `bootWebApp` (async) wires the real

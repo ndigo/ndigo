@@ -37,3 +37,4 @@ export { MemoryViewTarget } from './memory-view-target';
 export type { CapturedRender } from './memory-view-target';
 export { delay, installSynchronousAnimationFrames } from './timing';
 export { installFormAssociatedFixture } from './form-associated-fixture';
+export { AXE_JSDOM_OPTIONS, axe, runAxe } from './axe';

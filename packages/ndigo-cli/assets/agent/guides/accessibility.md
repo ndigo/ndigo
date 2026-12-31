@@ -207,24 +207,39 @@ own tests. A component that fails a gate is not made accessible by a wrapper.
 
 Two layers, both required:
 
-1. **Automated axe** — run `axe-core` over a fixture per component/surface.
-   In jsdom, disable `color-contrast` and `region` (no layout); run the full
-   rule set in a real browser or Playwright for the release gate.
+1. **Automated axe** — run `runAxe` from `@ndigo/test` over a fixture per
+   component/surface. `@ndigo/test` bundles `axe-core` (no separate package or
+   capability install is needed; the app templates already depend on
+   `@ndigo/test`, and the consumer mirror ships its tarball). `runAxe` disables
+   the layout-dependent `color-contrast` and `region` rules for jsdom; run the
+   full rule set in a real browser or Playwright for the release gate.
 2. **Explicit behavior tests** — focus moves, Escape restores, arrows navigate,
    typeahead selects, invalid fields link to errors, the skip link targets
    `<main>`. These are assertions, not screenshots.
 
 ```ts
-import axe from 'axe-core';
+// @vitest-environment jsdom
+import { expect, test } from 'vitest';
+import { runAxe } from '@ndigo/test';
 
-const results = await axe.run(root, {
-    rules: {
-        'color-contrast': { enabled: false }, // jsdom has no layout
-        region: { enabled: false },
-    },
+test('the screen is axe-clean', async () => {
+    document.body.innerHTML = `
+        <main>
+            <h1>Incidents</h1>
+            <button type="button">New incident</button>
+        </main>
+    `;
+    const results = await runAxe(document.body);
+    expect(results.violations).toEqual([]);
 });
-expect(results.violations).toEqual([]);
 ```
+
+`runAxe(context, options)` merges option overrides over the jsdom defaults
+(including per-rule overrides); `import { axe } from '@ndigo/test'` exposes the
+underlying `axe-core` engine when a test needs a custom reporter or real-browser
+run. The app templates list `axe-core` directly too, so a custom fixture can
+also use the native `axe-core` API; apps that only depend on `@ndigo/test` get
+it transitively through the harness export.
 
 A manual pass is still required for the things automation cannot see: screen
 reader announcements, focus order in context, zoom/reflow, and real contrast.

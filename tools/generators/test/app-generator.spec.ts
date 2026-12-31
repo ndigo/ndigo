@@ -208,7 +208,11 @@ describe('app generator', () => {
                 '@tsmetadata/polyfill',
             ])
         );
-        expect(manifest.devDependencies).toEqual({ '@ndigo/test': '~0.0.1', tsx: 'catalog:' });
+        expect(manifest.devDependencies).toEqual({
+            '@ndigo/test': '~0.0.1',
+            'axe-core': 'catalog:',
+            tsx: 'catalog:',
+        });
         // The app gate's description fallback must clear the 25-char minimum.
         expect(manifest.description.length).toBeGreaterThanOrEqual(25);
         expect(manifest.description).not.toMatch(/^ndigo\s+\w+$/i);

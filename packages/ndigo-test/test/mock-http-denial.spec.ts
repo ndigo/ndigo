@@ -64,7 +64,7 @@ describe('MockHTTP interceptor-denial parity (IN-1)', () => {
         }
     });
 
-    test('an AuthRouteGuard-shaped 401 finalizes as 401 + WWW-Authenticate: Bearer', async () => {
+    test('an AuthRouteGuard-shaped 401 finalizes as 401 + WWW-Authenticate: Bearer and carries the body fields', async () => {
         const { app, mockHTTP } = bootGuarded(() => denialOf(401, { body: { error: 'Unauthorized' } }));
         try {
             const res = await mockHTTP.get('/secure/resource').exec();
@@ -74,6 +74,26 @@ describe('MockHTTP interceptor-denial parity (IN-1)', () => {
                 type: 'urn:ndigo:unauthorized',
                 title: 'Unauthorized',
                 status: 401,
+                error: 'Unauthorized',
+            });
+        } finally {
+            app.close();
+        }
+    });
+
+    test('a custom denial body appears on a 403 problem document', async () => {
+        const { app, mockHTTP } = bootGuarded(() =>
+            denialOf(403, { body: { error: 'management access denied', reason: 'missing-role' } })
+        );
+        try {
+            const res = await mockHTTP.get('/secure/resource').exec();
+            expect(res.response.status).toBe(403);
+            expect(res.json()).toMatchObject({
+                type: 'urn:ndigo:forbidden',
+                title: 'Forbidden',
+                status: 403,
+                error: 'management access denied',
+                reason: 'missing-role',
             });
         } finally {
             app.close();

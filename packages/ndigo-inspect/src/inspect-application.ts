@@ -9,6 +9,7 @@ import type { ApplicationContext } from '@ndigo/context';
 import { DISPATCHER } from '@ndigo/dispatcher';
 import { collectConfig } from './config';
 import { collectJobs } from './jobs';
+import { collectManagement } from './management';
 import { collectMappings } from './mappings';
 import { collectRoutes } from './routes';
 import { like } from '@ndigo/util/types';
@@ -61,6 +62,7 @@ export function inspectApplication(input: InspectInput): InspectManifest {
     // (`=== undefined`, never `??`), so the null-rejection contract holds.
     const routes = input.routes === undefined ? contextRoutes(context) : input.routes;
     const mappings = input.mappings === undefined ? contextMappings(context) : input.mappings;
+    const management = collectManagement(context);
     return {
         version: 1,
         generatedAt: input.now ?? new Date().toISOString(),
@@ -69,6 +71,7 @@ export function inspectApplication(input: InspectInput): InspectManifest {
         mappings: collectMappings(mappings),
         config: collectConfig(input.configurationClasses ?? [], context.environment),
         jobs: collectJobs(input.jobs),
+        ...(management === undefined ? {} : { management }),
     };
 }
 

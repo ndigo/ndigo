@@ -6,7 +6,8 @@ import { Route } from '@ndigo/router';
 /**
  * The outcome of a denied `preHandle`. `statusCode` is the HTTP status the
  * platform adapter finalizes; `body` is a JSON-safe payload (never internal
- * detail); `redirect` optionally names a client-side redirect target.
+ * detail) folded into the finalized problem document; `redirect` optionally
+ * names a client-side redirect target.
  *
  * @example
  * ```ts
@@ -16,7 +17,13 @@ import { Route } from '@ndigo/router';
 export interface InterceptorDenial {
     /** HTTP status code for the finalized denial response (default `403`). */
     readonly statusCode?: number;
-    /** JSON-safe response body. Callers receive only this — never stack traces. */
+    /**
+     * JSON-safe body fields merged into the finalized problem document (RFC
+     * 9457 members/extension members). The HTTP status and a known status
+     * `title` — plus the registered `type` on `401`/`403` — stay
+     * framework-owned. Never include stack traces or internal detail. Ignored
+     * for redirect and `<= 399` denials (which carry no body).
+     */
     readonly body?: Record<string, unknown>;
     /** Optional redirect target for browser denials. */
     readonly redirect?: string;

@@ -9,6 +9,30 @@ import { finalizeInterceptorDenial, type DenialResponseWriter } from '../src/fin
  * line — `writeHead` would throw `ERR_HTTP_HEADERS_SENT`. The socket must be
  * destroyed instead.
  */
+/** Captures the status, headers, and JSON body written to a denial writer. */
+function capture() {
+    let status: number | undefined;
+    let headers: Record<string, string | string[]> | undefined;
+    let body: string | undefined;
+    const res: DenialResponseWriter = {
+        writableEnded: false,
+        destroyed: false,
+        writeHead(code, writtenHeaders) {
+            status = code;
+            headers = writtenHeaders;
+        },
+        end(chunk) {
+            body = typeof chunk === 'string' ? chunk : undefined;
+        },
+    };
+    return {
+        res,
+        status: () => status,
+        headers: () => headers,
+        json: () => JSON.parse(body ?? 'null') as Record<string, unknown>,
+    };
+}
+
 describe('finalizeInterceptorDenial', () => {
     test('writes the problem document when headers have not been sent', () => {
         const res: DenialResponseWriter = {
@@ -25,6 +49,59 @@ describe('finalizeInterceptorDenial', () => {
             expect.objectContaining({ 'Content-Type': 'application/problem+json' })
         );
         expect(res.end).toHaveBeenCalled();
+    });
+
+    test('folds a custom body into the 401 problem document and keeps WWW-Authenticate: Bearer', () => {
+        const captured = capture();
+
+        finalizeInterceptorDenial(captured.res, {
+            statusCode: 401,
+            body: { error: 'management access denied', detail: 'token expired' },
+        });
+
+        expect(captured.status()).toBe(401);
+        expect(captured.headers()?.['WWW-Authenticate']).toBe('Bearer');
+        expect(captured.json()).toEqual({
+            type: 'urn:ndigo:unauthorized',
+            title: 'Unauthorized',
+            status: 401,
+            error: 'management access denied',
+            detail: 'token expired',
+        });
+    });
+
+    test('a 403 body appears, while canonical problem fields stay framework-owned', () => {
+        const captured = capture();
+
+        finalizeInterceptorDenial(captured.res, {
+            statusCode: 403,
+            body: { error: 'not allowed', title: 'custom title', status: 200, type: 'urn:custom' },
+        });
+
+        expect(captured.status()).toBe(403);
+        expect(captured.json()).toEqual({
+            type: 'urn:ndigo:forbidden',
+            title: 'Forbidden',
+            status: 403,
+            error: 'not allowed',
+        });
+    });
+
+    test('another 4xx body folds into the about:blank problem at the denial status', () => {
+        const captured = capture();
+
+        finalizeInterceptorDenial(captured.res, {
+            statusCode: 404,
+            body: { error: 'gate closed', detail: 'feature disabled' },
+        });
+
+        expect(captured.status()).toBe(404);
+        expect(captured.json()).toEqual({
+            status: 404,
+            title: 'Not Found',
+            error: 'gate closed',
+            detail: 'feature disabled',
+        });
     });
 
     test('destroys an already-streaming response instead of throwing after headers', () => {

@@ -241,6 +241,36 @@ describe('--json on application and diagnostics commands', () => {
         expect(document(result)).toEqual({ routes: MANIFEST.routes });
     });
 
+    it('includes the manifest management exposure block in routes output', async () => {
+        const dir = join(base, 'app-management');
+        mkdirSync(join(dir, 'logs'), { recursive: true });
+        const management = {
+            endpoints: [
+                { id: 'health', path: '/health', exposed: true },
+                { id: 'info', path: '/info', exposed: false },
+            ],
+        };
+        const routes = [...MANIFEST.routes, { name: 'info.index', path: '/info' }];
+        writeFileSync(
+            join(dir, 'package.json'),
+            JSON.stringify({
+                name: 'fixture-management',
+                type: 'module',
+                private: true,
+                scripts: { inspect: 'node inspect.mjs' },
+            })
+        );
+        writeFileSync(
+            join(dir, 'inspect.mjs'),
+            `process.stdout.write(${JSON.stringify(JSON.stringify({ ...MANIFEST, routes, management }))});\n`
+        );
+
+        const json = await runCli(['routes', '--json', dir]);
+        expect(document(json)).toEqual({ routes, management });
+        const toon = await runCli(['routes', '--toon', dir]);
+        expect(decode(toon.out)).toEqual({ routes, management });
+    });
+
     it('accepts --json on inspect (which always prints the manifest JSON)', async () => {
         const plain = await runCli(['inspect', appDir]);
         const withFlag = await runCli(['inspect', '--json', appDir]);

@@ -46,8 +46,11 @@ export {
     managementSchema,
     readManagementSettings,
     resolveExposure,
+    resolveExposureState,
 } from './management-properties';
-export type { ManagementEndpointId, ManagementProperties } from './management-properties';
+export type { ManagementEndpointExposure, ManagementEndpointId, ManagementProperties } from './management-properties';
+export { MANAGEMENT_EXPOSURE } from './management-exposure';
+export type { ManagementExposure } from './management-exposure';
 export {
     attachManagementGuard,
     guardedEndpointIds,

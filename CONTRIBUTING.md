@@ -204,8 +204,9 @@ sections (`scripts/check-manifests.mjs` — CI, `pnpm manifest:check`):
    `scripts/check-manifests.mjs` — the single source of truth): `@ndigo/oxlint-plugin
    → oxlint` (plugin contract), `@ndigo/telemetry-node → ws` (host-provided
    types), `@ndigo/platform-node → swagger-ui-dist` (asset-only docs UI),
-   `@ndigo/redis → @ndigo/cache`/`@ndigo/factory`/`@ndigo/socket` (node-only
-   capability subpaths), and `@ndigo/boot → @toon-format/toon` (optional).
+   `@ndigo/redis → @ndigo/cache`/`@ndigo/factory`/`@ndigo/jobs`/`@ndigo/locks`/`@ndigo/rate-limit`/`@ndigo/socket`
+   (optional package-level capability contracts), and
+   `@ndigo/boot → @toon-format/toon` (optional).
    Any new peer needs a deliberate decision + allowlist entry in the checker.
 
 **Rule of thumb:** if a package cannot run right after `npm install <pkg>`,

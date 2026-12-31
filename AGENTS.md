@@ -352,15 +352,16 @@ This convention is detailed in **STYLE_GUIDE.md Section 3.8**; the per-category 
     - **Cross-Package (`@ndigo/*`):** Framework dependencies go in
       `dependencies` with the workspace version range (e.g. `"@ndigo/core":
       "~0.0.1"`) — Angular/Nest-style self-contained published graph.
-      **Optional capability drivers** — subpath entry points that integrate a
-      _sibling_ contract package the consumer may not use — declare that
-      contract as a `peerDependencies` entry instead (canonical example:
-      `@ndigo/redis` root depends on `@ndigo/core`/`@ndigo/log`, while its
-      `/cache`, `/jobs`, `/locks`, `/rate-limit`, `/pubsub` subpaths peer-depend
-      on `@ndigo/cache`, `@ndigo/jobs`, `@ndigo/locks`, `@ndigo/rate-limit`,
-      `@ndigo/socket` respectively). Do not add a `peerDependencies` entry for a
-      hard framework dependency, and do not duplicate `dependencies` entries
-      into `devDependencies` — `auto-install-peers=true` plus workspace linking
+      **Optional capability drivers** — packages that integrate a _sibling_
+      contract package the consumer may not use — declare those contracts as
+      optional `peerDependencies` entries at the package root, not per subpath
+      (canonical example: `@ndigo/redis` root depends on `@ndigo/core`/`@ndigo/log`,
+      and declares optional package-level peers on `@ndigo/cache`,
+      `@ndigo/factory`, `@ndigo/jobs`, `@ndigo/locks`, `@ndigo/rate-limit`, and
+      `@ndigo/socket`; `PEER_ALLOWLIST` in `scripts/check-manifests.mjs` is the
+      source of truth). Do not add a `peerDependencies` entry for a hard
+      framework dependency, and do not duplicate `dependencies` entries into
+      `devDependencies` — `auto-install-peers=true` plus workspace linking
       resolves both kinds inside the monorepo.
 
 ### Internal vs Public Modules

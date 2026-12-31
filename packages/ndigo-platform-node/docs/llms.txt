@@ -178,6 +178,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `CORSRouteHandlerInterceptor` — A RouteHandlerInterceptor enforcing the configured CORS policy on the Node HTTP pipeline: preflights are short-circuited with 204 and actual responses receive…
 - `SecurityHeadersRouteHandlerInterceptorInit` *(type)* — Configuration for the security-headers interceptor.
 - `SecurityHeadersRouteHandlerInterceptor` — A RouteHandlerInterceptor that attaches the security-header set on every HTTP response: Helmet middlewares built at construction and invoked against the route'…
+- `ServerSentEventViewInit` *(type)* — Options accepted by ServerSentEventView.
 - `ServerSentEventView` — A producing view that streams an async-iterable event source as `text/event-stream`, one SSE frame per yielded value.
 - `OpenAPIDocsAutoConfigurationInit` *(type)* — Options for OpenAPIDocsAutoConfiguration.
 - `ResolvedOpenAPIDocsInit` *(type)* — Resolved docs options (defaults applied). `uiPath` is normalized to a trailing-slash form so `{uiPath}{*file}` concatenation is clean.

@@ -1,4 +1,4 @@
-# Ndigo Telemetry
+# @ndigo/telemetry
 
 > Isomorphic OpenTelemetry core for Ndigo — tracing, metrics, and logging with zero platform installation weight.
 
@@ -73,8 +73,8 @@ use the same rules through `interceptMethods(instance, rules)`.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **Logging** — `getLogger`, logger abstraction with threshold filtering
 - **Metrics** — `FeatureMetricAggregator`, `@counted`/`CountedMethodInterceptor`, the metric snapshot model and provider stack (`registerMetricSnapshotProvider` / `unregisterMetricSnapshotProvider` / `getMetricSnapshotProvider`, merged newest-first), and the Prometheus-text / JSON renderers the management `/metrics` endpoint serves — exposition names carry the Prometheus unit suffix (`prometheusUnitSuffix`, toggle with `PrometheusTextOptions.unitSuffixes`)

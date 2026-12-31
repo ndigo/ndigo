@@ -55,23 +55,7 @@ every process counts against the **same** budgets.
   resolved through the trusted-proxy walk — the interceptor owns
   the key, the limiter owns the counters.
 
-## API
-
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports:
-
-- `RateLimiter` / `RateLimitPolicy` / `RateLimitResult` — the contract
-  (`consume` accounts one request; `retryAfterMs` is the `Retry-After`
-  basis).
-- `FixedWindowRateLimiter` — the process-local default; bounded memory
-  with deterministic oldest-bucket eviction (SEC-2).
-- `validateRateLimitPolicy` — shared decoration/call-time validation.
-- `likeRateLimiter` — structural guard for entries and options.
-- `RateLimiterAware` / `AsRateLimiterAware` / `likeRateLimiterAware` — aware mixin
-  for components that receive a rate limiter via the application context.
-- `RATE_LIMITER` — the context token for entry resolution
-  (`NodeAutoConfiguration.rateLimiter()` registers under it).
-
-## Driver parity notes
+### Driver parity notes
 
 - **One budget per (window, key)**, every backend. The window is part of
   the counter key, so two routes with different windows on the same client
@@ -85,6 +69,22 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports:
   per instance; the platform's single default mapping exports one entry, so
   one process shares one budget. More than one process — or multiple
   mappings with separate limiters — needs the Redis driver.
+
+## API
+
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports:
+
+- `RateLimiter` / `RateLimitPolicy` / `RateLimitResult` — the contract
+  (`consume` accounts one request; `retryAfterMs` is the `Retry-After`
+  basis).
+- `FixedWindowRateLimiter` — the process-local default; bounded memory
+  with deterministic oldest-bucket eviction (SEC-2).
+- `validateRateLimitPolicy` — shared decoration/call-time validation.
+- `likeRateLimiter` — structural guard for entries and options.
+- `RateLimiterAware` / `AsRateLimiterAware` / `likeRateLimiterAware` — aware mixin
+  for components that receive a rate limiter via the application context.
+- `RATE_LIMITER` — the context token for entry resolution
+  (`NodeAutoConfiguration.rateLimiter()` registers under it).
 
 ## Development
 

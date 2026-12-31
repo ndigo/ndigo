@@ -1,4 +1,4 @@
-# Ndigo Dispatcher
+# @ndigo/dispatcher
 
 > Platform-independent request dispatch for Ndigo: maps routes to handlers, binds parameters, runs interceptors, resolves errors, renders views.
 
@@ -47,9 +47,8 @@ Handlers match on route conditions (matrix params, query params, patterns), run 
 
 Route conditions and `RouteMappingInfo` implement the core
 `ResultMatcher<Route, Result>` contract: `match(route)` returns a narrowed result
-or `null`. Use that result directly; there is no separate boolean matching pass.
-The former `getMatchingCondition` method has been removed. Custom conditions must
-implement `match` instead. Context-dependent `compareTo(other, route)` is unchanged.
+or `null`. Use that result directly; custom conditions implement `match`.
+Context-dependent `compareTo(other, route)` is unchanged.
 
 `RouteMappingInfo` exposes read models for introspection: `patterns()`,
 `method()`, `queryParams()`, `matrixParams()`, and the explicit `name` /
@@ -59,8 +58,8 @@ and are the recommended way to distinguish same-path conditioned variants.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **Decorators** — `@requestMapping`, `@getMapping`, `@socketMapping`, `@parameters`
 - **Parameter helpers** — `pathVariable`, `queryValue`, `bodyValue`, `attributeValue`, `requestSessionValue`; converters `asNumber`, `asJson`, `asUUID`

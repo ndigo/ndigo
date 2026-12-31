@@ -153,7 +153,7 @@ is read from `originOf` — no value is ever read or decrypted.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in [`src/index.ts`](src/index.ts).
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in [`src/index.ts`](src/index.ts).
 
 - `inspectApplication(input)` — build an `InspectManifest` from a context
 - `collectJobs(source)` — the job-handler enumeration

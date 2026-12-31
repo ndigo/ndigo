@@ -1,4 +1,4 @@
-# Ndigo Factory
+# @ndigo/factory
 
 > Inversion-of-control container and scope strategies for Ndigo — powers dependency injection in the application context.
 
@@ -60,8 +60,8 @@ cleanup, and an entry the container owns should not also be bound with
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 ## Development
 

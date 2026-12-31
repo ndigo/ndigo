@@ -1,4 +1,4 @@
-# Ndigo Core
+# @ndigo/core
 
 > Foundational primitives, contracts, and utilities for Ndigo.
 
@@ -143,8 +143,8 @@ stops on `false`. Both exclude the starting node unless `inclusive` is true.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 ## Development
 

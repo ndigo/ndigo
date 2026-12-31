@@ -1,4 +1,4 @@
-# Ndigo ORM
+# @ndigo/orm
 
 > Repository and data mapper persistence abstractions for Ndigo — entities, columns, constraints, and Zod schema derivation backed by in-memory or SQL adapters.
 
@@ -118,8 +118,8 @@ pick up the new field's default.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 ### Asynchronous repository consumers
 

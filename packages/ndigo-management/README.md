@@ -50,8 +50,8 @@ const app = new ApplicationBuilder([ManagementAutoConfiguration]).run();
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - `HealthRegistry` — `register/unregister/checkAll`; `HealthIndicator` interface.
 - `InfoRegistry` — `register/unregister/collect`; `InfoContributor` interface.

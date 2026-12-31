@@ -1,4 +1,4 @@
-# Ndigo Context
+# @ndigo/context
 
 > Application context for Ndigo: dependency container, configuration decorators, property sources, environment, and resource/event infrastructure.
 
@@ -73,8 +73,8 @@ loggers in the same request.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **Application context** — `ApplicationContext`, `MetadataConfigApplicationContext`
 - **Configuration decorators** — `@configuration`, `@entry()`, `@environment`, `@configurationProperties`; profile gates via `@whenProfile` (`@ndigo/core`)

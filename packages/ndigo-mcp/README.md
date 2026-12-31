@@ -193,7 +193,7 @@ HTTP spans nest under it.
 
 ## API
 
-The generated API reference is available via `pnpm doc:api`.
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`).
 
 ## Development
 

@@ -1,4 +1,4 @@
-# Ndigo Boot
+# @ndigo/boot
 
 > Application startup for Ndigo — profile-aware bootstrapping, typed config binding, and environment auto-configuration.
 
@@ -79,8 +79,8 @@ working and follows the same factory settings.
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 ## Development
 

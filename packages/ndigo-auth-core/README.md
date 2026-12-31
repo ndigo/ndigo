@@ -86,8 +86,8 @@ const encoder = new DelegatingPasswordEncoder({ scrypt: new ScryptPasswordEncode
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **Types** — `Principal`, `AuthResult`, `AuthenticationState`, `AuthAdapter`
 - **Classes** — `AnonymousPrincipal`, `AuthRegistry`

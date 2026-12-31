@@ -1,4 +1,4 @@
-# Ndigo HTTP
+# @ndigo/http
 
 > Fetch-based HTTP client for Ndigo — interceptor system, body transforms, and a type-safe HTTP vocabulary.
 
@@ -42,8 +42,8 @@ const api = HTTP.create({
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **Client** — `HTTP.create(...)` static factory
 - **Interceptors** — timeout, content-type, response-class, cache, trace-header (lifecycle hooks: `preInit`, `preRequest`, `postResponse`, `postError`, `postComplete`)

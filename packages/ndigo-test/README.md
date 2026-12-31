@@ -264,7 +264,7 @@ runs with the full rule set.
 
 ## API
 
-Complete generated reference (all exports): run `pnpm doc:api`.
+Complete generated reference (all exports): [`api/`](api/README.md) (run `pnpm doc:api`).
 
 - **`bootNodeApp(sources: Function[], options?: BootNodeAppOptions): NdigoTestApp`** — boots a real `MetadataConfigApplicationContext` with `NodeAutoConfiguration`, wires the handler mapping + dispatcher. Returns `{ context, dispatcher, close }`. `options.processors` is the test-side equivalent of `ApplicationBuilder.processors(...)`, which is how a suite advises entries with `@ndigo/advice` rules.
 - **`bootNodeAppWithHooks(sources, options?): Promise<NdigoTestApp>`** — boots like `bootNodeApp`, then awaits `options.beforeStart(context)` (the `createNodeApplication` seam), closing the app if the hook throws.

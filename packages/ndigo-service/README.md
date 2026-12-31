@@ -1,4 +1,4 @@
-# Ndigo Service
+# @ndigo/service
 
 > Service-layer abstractions for Ndigo: typed service clients, server-sent event streams, and service registration.
 
@@ -108,6 +108,8 @@ for await (const event of parseServerSentEvents(chunks())) {
 ```
 
 ## API
+
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in [`src/index.ts`](src/index.ts). see the [package index](../../API.md).
 
 The installed package ships `docs/llms.txt` (the export index) and `lib/`
 (compiled ESM plus declarations). Primary exports:

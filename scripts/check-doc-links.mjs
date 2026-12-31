@@ -7,7 +7,9 @@
  * markdown links and verifies that every relative target exists and every
  * `#anchor` fragment resolves to a heading (GitHub-style slug). External
  * URLs are skipped (no network); generated trees (api/, dist/, lib/,
- * node_modules/) are not walked.
+ * node_modules/) are not walked, and links into on-demand generated API
+ * output (`API.md`, `packages/<pkg>/api/`) are skipped because they exist only
+ * after `pnpm doc:api`.
  *
  * Catches: renamed/moved files, wrong relative depth, wrong link dates,
  * and heading anchors that no longer exist. On every published markdown file
@@ -23,7 +25,7 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, normalize, resolve } from 'node:path';
+import { dirname, join, normalize, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -100,6 +102,17 @@ const files = collectMarkdownFiles();
 const broken = [];
 let linkCount = 0;
 let siteRouteCount = 0;
+let generatedLinkCount = 0;
+
+/**
+ * On-demand generated API output is gitignored and absent in a fresh clone:
+ * the root `API.md` index and each package's `api/` tree. Their freshness is
+ * verified by `pnpm doc:api`, not by this relative-link gate.
+ */
+const isGeneratedDocTarget = (path) => {
+    const rel = relative(root, path).split('\\').join('/');
+    return rel === 'API.md' || /^packages\/[^/]+\/api\//.test(rel);
+};
 
 /**
  * Root-relative targets are routes on the published documentation site, not
@@ -277,6 +290,10 @@ for (const file of files) {
             broken.push(`${file} -> ${target} (outside repo root)`);
             continue;
         }
+        if (isGeneratedDocTarget(resolved)) {
+            generatedLinkCount++;
+            continue;
+        }
         const stat = statOrNull(resolved);
         if (stat === null || (!stat.isDirectory() && !stat.isFile())) {
             broken.push(`${file} -> ${target} (missing)`);
@@ -373,7 +390,7 @@ if (broken.length > 0 || internalRefs.length > 0 || residue.length > 0) {
     process.exit(1);
 }
 console.log(
-    `docs link check: ${files.length} files, ${linkCount} relative links, ${siteRouteCount} site routes; ` +
+    `docs link check: ${files.length} files, ${linkCount} relative links (${generatedLinkCount} generated-doc), ${siteRouteCount} site routes; ` +
         `${publishedDocCount} published docs (${conceptPageCount} concepts) and ${sourceFiles.length} package sources ` +
         `free of internal record IDs and stripping residue — OK`
 );

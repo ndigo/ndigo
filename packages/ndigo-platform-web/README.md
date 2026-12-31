@@ -1,4 +1,4 @@
-# Ndigo Platform Web
+# @ndigo/platform-web
 
 > Browser-specific platform integrations for Ndigo — argument resolvers, converters, and cookie helpers.
 
@@ -227,7 +227,7 @@ class AccountController {
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
 [`src/index.ts`](src/index.ts), notably:
 
 - **Preset** — `createWebApplication`, `WebApplicationInit`, `WebApplication`

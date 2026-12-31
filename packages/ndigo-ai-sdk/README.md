@@ -58,7 +58,7 @@ No package imports `ai` directly. Add `ai` to `INTEGRATION_LAYER_MAP` in
 
 ## API
 
-The generated API reference is available via `pnpm doc:api`.
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`).
 
 ## Development
 

@@ -1,4 +1,4 @@
-# Ndigo View
+# @ndigo/view
 
 > View contracts, view targets, and content-negotiation resolution for Ndigo — the contract layer between controllers and their representations.
 
@@ -176,8 +176,8 @@ const attribute = serializeModel({ items: [] }); // HTML-escaped JSON for data-n
 
 ## API
 
-The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in
-[`src/index.ts`](src/index.ts);
+The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
+[`src/index.ts`](src/index.ts).
 
 - **View contracts** — `View`, `AbstractView`, `ProducerView` (a render produces `{ status, headers, body }`)
 - **Serializing views** — `AbstractSerializingView` family: `JSONView`, `CSVView` (`columns`, `records`, `delimiter`, and a `format` cell-projection hook), `TextView`, `OctetStreamView`

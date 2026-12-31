@@ -161,19 +161,41 @@ export async function runAppSupervised(
 ): Promise<ClusterRunResult> {
     const resolved = appScriptCommand(dir, scriptKey, hint);
     const env = { ...resolved.env };
-    // `port` is the BASE for the cluster's per-slot PORT derivation
+    const size = options.cluster ?? 1;
+    // `basePort` is the BASE for the cluster's per-slot PORT derivation
     // (slot 0 = port, slot N = port + N), exactly as the supervisor
     // documents. Passing it as `basePort` (not a flat `env.PORT`) is what
     // lets ClusterRunner's #spawnSlot derive distinct ports per slot; a
     // flat env.PORT would give every slot the same port and they would
-    // collide on it.
+    // collide on it. When clustered without --port, derive the base from
+    // PORT (the env equivalent) and fall back to 3000, so every slot still
+    // gets a distinct port. Single-slot runs keep the old behavior (no
+    // forced PORT unless --port was given).
+    const basePort = resolveBasePort(options.port, env, size);
     return runCluster({
-        size: options.cluster ?? 1,
+        size,
         command: resolved.argv,
         cwd: resolved.cwd,
         env,
-        basePort: options.port,
+        basePort,
     });
+}
+
+function resolveBasePort(explicit: number | undefined, env: Record<string, string>, size: number): number | undefined {
+    if (explicit !== undefined) {
+        return explicit;
+    }
+    if (size <= 1) {
+        return undefined;
+    }
+    const raw = env.PORT;
+    if (raw !== undefined && raw.trim() !== '') {
+        const parsed = Number(raw);
+        if (Number.isSafeInteger(parsed) && parsed > 0) {
+            return parsed;
+        }
+    }
+    return 3000;
 }
 
 /**

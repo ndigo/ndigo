@@ -156,6 +156,48 @@ if (slot !== '0') {
         expect(alive).toBe(false);
     }, 20_000);
 
+    test('force-kill reaches the whole process group — a signal-ignoring grandchild is not orphaned', async () => {
+        const marker = freshMarker('tree');
+        const grandchildCode = "process.on('SIGTERM', () => {}); setTimeout(() => {}, 60000);";
+        const script = `
+const { spawn } = require('node:child_process');
+const { writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const dir = process.env.CLUSTER_MARKER_DIR;
+const grandchild = spawn(process.execPath, ['-e', ${JSON.stringify(grandchildCode)}], { stdio: 'ignore' });
+writeFileSync(join(dir, 'grandchild.pid'), String(grandchild.pid));
+process.on('SIGTERM', () => { writeFileSync(join(dir, 'child.signal'), 'x'); });
+setTimeout(() => {}, 60000);
+`;
+        const runner = new ClusterRunner({
+            size: 1,
+            command: [process.execPath, '-e', script],
+            env: { CLUSTER_MARKER_DIR: marker },
+            shutdownTimeoutMs: 120,
+            log: () => undefined,
+        });
+        const running = runner.run();
+        await waitFor(
+            () =>
+                existsSync(join(marker, 'grandchild.pid')) &&
+                readFileSync(join(marker, 'grandchild.pid'), 'utf8') !== ''
+        );
+        const grandchildPid = Number(readFileSync(join(marker, 'grandchild.pid'), 'utf8'));
+
+        await runner.stop();
+        const result = await running;
+        expect(result.reason).toBe('stopped');
+        expect(existsSync(join(marker, 'child.signal'))).toBe(true); // SIGTERM reached the child first
+        await waitFor(() => {
+            try {
+                kill(grandchildPid, 0);
+                return false;
+            } catch {
+                return true;
+            }
+        });
+    }, 20_000);
+
     test('runCluster validates options without spawning', () => {
         expect(() => {
             void runCluster({ size: 0, command: [process.execPath, '-e', childScript(0)] });

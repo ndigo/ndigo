@@ -33,19 +33,46 @@ export const PROCESS_SIGNAL_HOST: ClusterSignalHost = {
 
 /**
  * Default spawner — `node:child_process` with inherited stdio (children
- * share the parent console) and the process id as the child handle.
+ * share the parent console). On POSIX the child is spawned as its own
+ * process-group leader (`detached: true`) and `signal`/`kill` target the
+ * whole group (`process.kill(-pid, …)`), so a wrapper process such as `tsx`
+ * does not leave its Node grandchild orphaned. The runner passes the merged
+ * environment (already overlaid with slot variables); it is used as-is.
  */
 export const PROCESS_SPAWNER: ClusterSpawner = (options) => {
+    const grouped = process.platform !== 'win32';
     const child = spawn(options.command[0] ?? '', options.command.slice(1), {
         cwd: options.cwd,
-        env: { ...process.env, ...options.env },
+        env: options.env,
         stdio: 'inherit',
+        detached: grouped,
     });
+    const signalTree = (signal: NodeJS.Signals): void => {
+        const pid = child.pid;
+        if (pid === undefined) {
+            return;
+        }
+        if (grouped) {
+            try {
+                process.kill(-pid, signal);
+                return;
+            } catch (error) {
+                if ((error as NodeJS.ErrnoException).code === 'ESRCH') {
+                    return; // group already gone
+                }
+            }
+        }
+        try {
+            child.kill(signal);
+        } catch {
+            // already gone
+        }
+    };
     let exitPromise: Promise<number> | undefined;
     return {
         pid: child.pid ?? 0,
-        signal: (signalName) => child.kill(signalName),
-        kill: () => child.kill('SIGKILL'),
+        signal: signalTree,
+        kill: () => signalTree('SIGKILL'),
         waitForExit: () => {
             if (child.exitCode !== null) {
                 return Promise.resolve(child.exitCode);

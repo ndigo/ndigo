@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Route } from '@ndigo/router';
+import { PathRoute, Route } from '@ndigo/router';
 import type { ViewTargetingContext } from '@ndigo/view';
 import { AttributeViewTargeter } from '../src/attribute-view-targeter';
 import { DOMElementViewTarget } from '../src/engine';
@@ -183,27 +183,37 @@ describe('RouteViewTargeter', () => {
         document.body.replaceChildren();
     });
 
-    it('matches glob patterns in declaration order', () => {
+    it('matches slash-less glob patterns against real PathRoute paths in declaration order', () => {
         mount('sidebar');
         mount('app');
-        const targeter = new RouteViewTargeter({ '/report/**': '#sidebar', '/**': '#app' });
+        const targeter = new RouteViewTargeter({ 'report/**': '#sidebar', '**': '#app' });
 
-        expect(targeter.resolveViewTarget(context({ route: route('/report/q1') }))).not.toBeNull();
-        const fallback = targeter.resolveViewTarget(context({ route: route('/other') })) as DOMElementViewTarget;
+        const sidebar = targeter.resolveViewTarget(context({ route: new PathRoute('/report/q1') }));
+        expect(((sidebar as DOMElementViewTarget).container as Element).id).toBe('sidebar');
+        const fallback = targeter.resolveViewTarget(context({ route: new PathRoute('/other') }));
+        expect(((fallback as DOMElementViewTarget).container as Element).id).toBe('app');
+        const root = targeter.resolveViewTarget(context({ route: new PathRoute('/') }));
+        expect(((root as DOMElementViewTarget).container as Element).id).toBe('app');
+    });
 
-        expect((fallback.container as Element).id).toBe('app');
+    it('does not match a leading-slash pattern because PathRoute strips the leading slash', () => {
+        mount('sidebar');
+        const targeter = new RouteViewTargeter({ '/report/**': '#sidebar' });
+
+        expect(new PathRoute('/report/q1').path).toBe('report/q1');
+        expect(targeter.resolveViewTarget(context({ route: new PathRoute('/report/q1') }))).toBeNull();
     });
 
     it('declines when no pattern matches', () => {
-        const targeter = new RouteViewTargeter({ '/report/**': '#sidebar' });
+        const targeter = new RouteViewTargeter({ 'report/**': '#sidebar' });
 
-        expect(targeter.resolveViewTarget(context({ route: route('/other') }))).toBeNull();
+        expect(targeter.resolveViewTarget(context({ route: new PathRoute('/other') }))).toBeNull();
     });
 
     it('declines a pattern whose selector is missing', () => {
-        const targeter = new RouteViewTargeter({ '/report/**': '#nowhere' });
+        const targeter = new RouteViewTargeter({ 'report/**': '#nowhere' });
 
-        expect(targeter.resolveViewTarget(context({ route: route('/report') }))).toBeNull();
+        expect(targeter.resolveViewTarget(context({ route: new PathRoute('/report') }))).toBeNull();
     });
 });
 

@@ -48,7 +48,7 @@ cd apps/08-ndigo-views && pnpm dev
     1. `NameViewTargeter` — logical name → region (`shell`/`footer` →
        `#app`/`#site-footer`); the map form treats the name as a lookup key,
        never selector text.
-    2. `RouteViewTargeter` — route glob → region (`/report` → `#sidebar`)
+    2. `RouteViewTargeter` — route glob → region (`report` → `#sidebar`)
        through the router's path-pattern matcher.
        First non-`null` target wins; when neither matches, the dispatcher falls
        back to the registered `viewTarget` (`#app` in the real app, an in-memory

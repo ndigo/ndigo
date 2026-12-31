@@ -3,7 +3,7 @@ import '@tsmetadata/polyfill';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 import { bootWebApp, installSynchronousAnimationFrames } from '@ndigo/test';
 import type { BrowserTestApp } from '@ndigo/test';
-import type { Route } from '@ndigo/router';
+import { PathRoute } from '@ndigo/router';
 import { ViewsAppConfiguration } from '../src/views-app-configuration';
 import { ViewsTargetingConfiguration } from '../src/views-targeting-configuration';
 
@@ -30,16 +30,7 @@ describe('ndigo-views centralized targeting demo', () => {
      * assertion: here the chain is expected to place output in the DOM, so the
      * fallback target legitimately stays empty.
      */
-    const dispatch = (path: string): Promise<void> =>
-        app.dispatcher.dispatch({
-            length: 0,
-            id: crypto.randomUUID(),
-            path,
-            raw: path,
-            data: {},
-            params: null,
-            attributes: {},
-        } as unknown as Route);
+    const dispatch = (path: string): Promise<void> => app.dispatcher.dispatch(new PathRoute(path));
 
     beforeEach(async () => {
         document.body.innerHTML = '<div id="app"></div><aside id="sidebar"></aside><footer id="site-footer"></footer>';

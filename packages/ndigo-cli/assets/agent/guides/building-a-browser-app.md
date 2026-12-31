@@ -107,7 +107,7 @@ import { NameViewTargeter, RouteViewTargeter } from '@ndigo/view-webcomponent';
 await createWebApplication([AppConfiguration], {
     viewTargeters: [
         new NameViewTargeter({ shell: '#app', footer: '#site-footer' }),
-        new RouteViewTargeter({ '/report/**': '#sidebar' }),
+        new RouteViewTargeter({ 'report/**': '#sidebar' }),
     ],
 });
 ```

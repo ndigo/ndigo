@@ -409,7 +409,7 @@ export abstract class AbstractHandlerMethodMapping<T extends RouteMappingInfo>
      *
      * Reads `routeMapping` metadata from both the method and the containing class,
      * constructs {@link QueryParamCondition} and {@link MatrixParamCondition} from the
-     * `params` and `matrixParams` fields respectively, and merges class-level and
+     * `queryParams` and `matrixParams` fields respectively, and merges class-level and
      * method-level mappings when both are present.
      *
      * @param method - The method name to inspect.

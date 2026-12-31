@@ -110,6 +110,17 @@ describe('CORSRouteHandlerInterceptor (server side)', () => {
         }
     });
 
+    test('unmatched OPTIONS with a pass-through interceptor falls back to 404', async () => {
+        const { base, close } = await boot({ allowedOrigins: [] });
+        try {
+            const res = await fetch(`${base}/not/a/route`, { method: 'OPTIONS' });
+            expect(res.status).toBe(404);
+            expect(await res.json()).toMatchObject({ type: 'urn:ndigo:not-found', status: 404 });
+        } finally {
+            await close();
+        }
+    });
+
     test('preflight OPTIONS short-circuits with 204 and allow headers', async () => {
         const { base, close } = await boot({
             allowedOrigins: ['https://app.example.com'],

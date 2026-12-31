@@ -8,7 +8,7 @@ repository: how to install, validate, change a package, and prepare a release.
 - **Monorepo**: pnpm workspaces (`packages/*`, `apps/*`) with Nx task
   orchestration. Every package is `@ndigo/<name>` under `packages/ndigo-<name>`.
 - **Packages are strictly typed**: TypeScript `strict` is enabled in every
-  package (see Task 9 remediation). Public API changes must keep declarations
+  package. Public API changes must keep declarations
   `any`-free where the contract is public.
 - **Package boundaries are enforced**:
     - `@ndigo/boot` is platform-neutral — never import `@ndigo/platform-node` or

@@ -4,7 +4,7 @@ Some work does not need to finish before the response: sending a receipt, genera
 
 **Use for:** side effects that can finish after the response — email, thumbnails, webhooks, third-party sync.
 
-**Not for:** work the response depends on; keep it inline. Use [scheduling](/guides/scheduling/) for time-based runs and [distributed locks](/guides/distributed-locks/) when only one node should execute.
+**Not for:** work the response depends on; keep it inline. Use [scheduling](scheduling.md) for time-based runs and [distributed locks](distributed-locks.md) when only one node should execute.
 
 `@ndigo/jobs` provides the `JobDriver` contract, worker execution, and the transactional outbox. Jobs are Node-only.
 

@@ -1,7 +1,7 @@
 # AD-37: Trusted proxy client-IP resolution
 
 **Date:** 2026-09-28
-**Status:** Ratified — implementation in
+**Status:** Accepted — implementation in
 `docs/plans/2026-09-28_TRUSTED_PROXY.md`
 **Closes:** the "Trusted-proxy / client-IP handling" Tier-2 gap in
 `docs/audits/2026-09-13_FRAMEWORK_GAP_ANALYSIS.md`

@@ -1,7 +1,7 @@
 # AD-09: Server push (SSE/WebSocket) — transport for the hybrid topology
 
 **Date:** 2026-09-05
-**Status:** Implemented (SSE-first landed 2026-09-06 — see follow-up below); WebSocket remains opt-in, gated on a bidirectional consumer
+**Status:** Accepted — SSE-first landed 2026-09-06 (see follow-up below); WebSocket remains opt-in, gated on a bidirectional consumer
 
 ## Background
 

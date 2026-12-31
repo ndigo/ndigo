@@ -107,8 +107,8 @@ D-3); the `create-*` bin stays a thin wrapper for discovery.
 Revisit trigger: the 1.0 publish lands (issue #10). Until then, Phase B stays
 a plan, not an implementation.
 
-**Timing superseded (AD-92, 2026-11-05):** Phase B is pulled forward to ship
-_with_ the 1.0 release rather than after it — the entrypoint presets (AD-90)
+**Timing superseded ([AD-92](2026-11-05_AD92_CREATE_NDIGO_APP_AT_1_0.md), 2026-11-05):** Phase B is pulled forward to ship
+_with_ the 1.0 release rather than after it — the entrypoint presets ([AD-90](2026-11-05_AD90_APPLICATION_LIFECYCLE_PRESETS.md))
 are now settled, so the scaffold lands on the same defaults as the in-repo
 apps. The package is built and validated in-repo now (dev mode via
 `--local`); the publish event is unchanged.

@@ -3,8 +3,7 @@
 > **Archived** — this decision is fully superseded and retained for history. See the superseding ADR linked below.
 
 **Date:** 2026-03-08
-**Status:** Superseded — superseded by AD-07
-[AD-07](../2026-09-05_AD07_ZOD_VALIDATION.md) (2026-09-05); the packages it
+**Status:** Superseded — [AD-07](../2026-09-05_AD07_ZOD_VALIDATION.md) (2026-09-05); the packages it
 governed (`ndigo-validate`, `ndigo-model`) were deleted 2026-09-05.
 
 ## Context

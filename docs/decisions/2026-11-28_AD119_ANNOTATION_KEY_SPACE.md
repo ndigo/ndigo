@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-28
 **Status:** Accepted
-**See also:** AD-118 (annotation declaration primitives — D-8 superseded here), AD-109 (annotation/advice model), AD-110 (annotation execution runtime)
+**See also:** [AD-118](2026-11-28_AD118_ANNOTATION_DECLARATION_PRIMITIVES.md) (annotation declaration primitives — D-8 superseded here), [AD-109](2026-11-19_AD109_ANNOTATION_ADVICE_MODEL.md) (annotation/advice model), [AD-110](2026-11-20_AD110_ANNOTATION_EXECUTION_RUNTIME.md) (annotation execution runtime)
 **Refs:** #838 (this decision); plan `docs/plans/2026-11-28_ANNOTATION_KEY_SPACE.md`
 
 ---

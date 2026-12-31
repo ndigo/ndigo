@@ -1,7 +1,7 @@
 # AD-07: Zod as the canonical runtime-schema primitive
 
 **Date:** 2026-09-05
-**Status:** Executed — all 7 migration steps landed 2026-09-05
+**Status:** Accepted — all 7 migration steps landed 2026-09-05
 
 ## Background
 

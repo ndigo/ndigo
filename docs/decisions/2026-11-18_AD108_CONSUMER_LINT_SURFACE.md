@@ -1,10 +1,10 @@
 # AD-108: the consumer lint surface (preset, scaffold wiring, de-hardcoded rules, rule conventions)
 
 **Date:** 2026-11-18
-**Status:** Implemented (2026-11-18).
+**Status:** Accepted (2026-11-18).
 
-**Related:** AD-86 (superseded in part — D4 and the #117 amendment),
-AD-04 (browser boundary).
+**Related:** [AD-86](2026-10-31_AD86_LINT_RULE_SURFACE.md) (superseded in part — D4 and the #117 amendment),
+[AD-04](2026-05-27_AD04_BROWSER_BOUNDARY_PLATFORM_WEB.md) (browser boundary).
 
 ## Context
 

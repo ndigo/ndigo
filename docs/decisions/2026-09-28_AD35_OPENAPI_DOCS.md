@@ -1,7 +1,7 @@
 # AD-35: OpenAPI / API documentation
 
 **Date:** 2026-09-28
-**Status:** Ratified — implementation in `docs/plans/2026-09-28_OPENAPI_AND_MANAGEMENT_HARDENING.md`
+**Status:** Accepted — implementation in `docs/plans/2026-09-28_OPENAPI_AND_MANAGEMENT_HARDENING.md`
 **Supersedes:** the `OpenAPI / API docs` row of the framework gap analysis
 (`docs/audits/2026-09-13_FRAMEWORK_GAP_ANALYSIS.md` §2.1 —
 the last remaining Tier-1 gap) and the "OpenAPI generation — post-1.0" note in

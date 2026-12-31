@@ -1,7 +1,7 @@
 # AD-107: Skills authoring — the standalone `ndigo-skills` repository
 
 **Date:** 2026-11-18
-**Status:** Implemented (2026-11-18).
+**Status:** Accepted (2026-11-18).
 
 **Related:** AD-96 (agent and LLM integration, D-2/D-6/D-7), AD-98 (agent
 content generation, archived into AD-96).
@@ -91,7 +91,7 @@ track the framework version; only skills moved.
 
 ## See Also
 
-- AD-96 — umbrella record; this supersedes D-2 for skills only (their authored
+- [AD-96](2026-11-10_AD96_LLM_AGENT_INTEGRATION.md) — umbrella record; this supersedes D-2 for skills only (their authored
   source), and leaves D-6 (ship with the CLI) and D-7 (no harness matrix)
   intact.
 - AD-98 — the original generation split.

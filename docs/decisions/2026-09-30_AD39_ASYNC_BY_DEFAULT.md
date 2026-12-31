@@ -1,7 +1,7 @@
 # AD-39: Async by default — no `-Async` suffix
 
 **Date:** 2026-09-30
-**Status:** Ratified — implemented in `2026-09-30_ASYNC_BY_DEFAULT` changeset.
+**Status:** Accepted — implemented in `2026-09-30_ASYNC_BY_DEFAULT` changeset.
 **Closes:** the naming drift identified in the `@ndigo/content` `ContentSource`
 sync/async split (`AsyncContentSource`, `getContentAsync`).
 

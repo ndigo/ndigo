@@ -44,6 +44,7 @@
     "@ndigo/router": "~0.0.1",
     "@ndigo/util": "~0.0.1",
     "@ndigo/view": "~0.0.1",
+    "axe-core": "catalog:",
     "ws": "catalog:"
   },
   "sideEffects": false,

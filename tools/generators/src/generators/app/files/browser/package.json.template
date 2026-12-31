@@ -24,6 +24,7 @@
     "devDependencies": {
         "@ndigo/test": "~0.0.1",
         "@tsmetadata/polyfill": "catalog:",
+        "axe-core": "catalog:",
         "vite": "catalog:"
     }
 }

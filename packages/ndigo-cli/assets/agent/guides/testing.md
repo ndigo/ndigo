@@ -412,6 +412,28 @@ works with or without the fixture once the element is connected; see
 [Accessibility](accessibility.md#face-controls-under-jsdom) for the browser
 release-gate note.
 
+### Accessibility checks (axe-core)
+
+`@ndigo/test` bundles `axe-core` and exports `runAxe(context, options?)` with
+jsdom-safe defaults (`color-contrast` and `region` disabled because jsdom has
+no layout). No separate accessibility dependency is required in an app that
+already depends on `@ndigo/test`:
+
+```ts
+// @vitest-environment jsdom
+import { expect, test } from 'vitest';
+import { runAxe } from '@ndigo/test';
+
+test('screen is axe-clean', async () => {
+    document.body.innerHTML = '<main><h1>Incidents</h1><button type="button">New</button></main>';
+    expect((await runAxe(document.body)).violations).toEqual([]);
+});
+```
+
+`import { axe } from '@ndigo/test'` exposes the underlying engine for custom
+reporter options or real-browser/Playwright runs; see
+[Accessibility](accessibility.md#7-testing) for the full release-gate policy.
+
 ### Capturing logs
 
 The logger factory has a `memory` backend for tests: entries are captured with

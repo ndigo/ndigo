@@ -234,6 +234,28 @@ FACE elements, and restores the original jsdom APIs on cleanup. See
 [Accessibility](../../docs/guides/accessibility.md#face-controls-under-jsdom)
 for the complete recipe.
 
+### Accessibility checks with axe-core
+
+`@ndigo/test` bundles `axe-core` and exports `runAxe(context, options?)` plus
+the underlying `axe` engine. `runAxe` disables the layout-dependent
+`color-contrast` and `region` rules for jsdom; option `rules` merge over those
+defaults. Apps that already depend on `@ndigo/test` need no extra package.
+
+```ts
+// @vitest-environment jsdom
+import { expect, test } from 'vitest';
+import { runAxe } from '@ndigo/test';
+
+test('screen is axe-clean', async () => {
+    document.body.innerHTML = '<main><h1>Incidents</h1><button type="button">New</button></main>';
+    const results = await runAxe(document.body);
+    expect(results.violations).toEqual([]);
+});
+```
+
+Use `import { axe } from '@ndigo/test'` for custom reporters or real-browser
+runs with the full rule set.
+
 ### Not included
 
 - No browser for `MockHTTP` (use Playwright for E2E; `MockWebClient` for jsdom).
@@ -254,6 +276,7 @@ Complete generated reference (all exports): run `pnpm doc:api`.
 - **`bootBrowserEntry(options)`** — installs server-rendered markup (document/body attributes included) and optional `fetch`/`EventSource`/`WebSocket` stubs, runs a hand-rolled browser entry, and returns the page with an idempotent `close()`.
 - **`bootWebApplication(sources, options?)`** — boots the real `createWebApplication` preset in jsdom (`markup`, `fetch`, `init`); returns the app, its `container`, and an idempotent `destroy()` that restores the page.
 - **`installFormAssociatedFixture()`** — jsdom FACE fixture: adds `form`/`labels`/`setFormValue`/`setValidity` to `ElementInternals`, includes FACE elements in `FormData`/`form.elements`, and returns a restore function.
+- **`runAxe(context, options?)` / `axe` / `AXE_JSDOM_OPTIONS`** — accessibility checks over `axe-core` with jsdom-safe rule defaults; `axe` is the underlying engine for custom runs.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).
 
 ## Development

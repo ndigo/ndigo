@@ -20,6 +20,7 @@
     },
     "devDependencies": {
         "@ndigo/test": "~0.0.1",
+        "axe-core": "catalog:",
         "tsx": "catalog:"
     }
 }

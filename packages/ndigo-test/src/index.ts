@@ -36,3 +36,4 @@ export type { BrowserEntryOptions, BrowserEntryPage } from './browser-entry';
 export { MemoryViewTarget } from './memory-view-target';
 export type { CapturedRender } from './memory-view-target';
 export { delay, installSynchronousAnimationFrames } from './timing';
+export { installFormAssociatedFixture } from './form-associated-fixture';

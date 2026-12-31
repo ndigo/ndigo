@@ -16,6 +16,10 @@ class AbstractBasedInputElement extends AsFormAssociated(AbstractWebComponent) {
         super.attributeChangedCallback(name, oldValue, newValue);
     }
 
+    override formAssociatedCallback(form: HTMLFormElement | null): void {
+        super.formAssociatedCallback(form);
+    }
+
     override formResetCallback(): void {
         super.formResetCallback();
     }
@@ -129,7 +133,7 @@ describe('AsFormAssociated', () => {
 
     test('writes value without throwing on ARIA-only ElementInternals (jsdom has no setFormValue)', () => {
         const element = createRatingInput();
-        // jsdom 30 exposes ARIA-only internals: `setFormValue` (FACE submission)
+        // jsdom 31 exposes ARIA-only internals: `setFormValue` (FACE submission)
         // is absent, so the guarded write is a silent no-op.
         expect(typeof element.internals?.setFormValue).not.toBe('function');
 
@@ -148,10 +152,13 @@ describe('AsFormAssociated', () => {
         if ([...form.elements].includes(element)) {
             // FACE-capable host: the element is a form control and its value
             // serializes into standard form data like a native field.
+            expect(element.form).toBe(form);
             expect(new FormData(form).get('rating')).toBe('5');
         } else {
-            // jsdom 30: no form association, so the element is not a control.
-            expect(element.form).toBeNull();
+            // jsdom 31: no form participation, so FormData omits the element,
+            // but the mixin's `form` getter still resolves the ancestor form.
+            expect(element.form).toBe(form);
+            expect(new FormData(form).get('rating')).toBeNull();
         }
     });
 
@@ -167,8 +174,8 @@ describe('AsFormAssociated', () => {
 
     test('formResetCallback restores the default value and re-publishes it (HI-3)', () => {
         // jsdom-only claim: the restored value/default are asserted here;
-        // `setFormValue` is absent in jsdom, so the re-publication to FormData
-        // is only observable in the Chromium probe.
+        // `setFormValue` is absent without the FACE fixture, so FormData
+        // publication is covered by the fixture and Chromium probes.
         const element = createRatingInput();
         element.setAttribute('value', '5');
         element.value = '9';
@@ -188,10 +195,56 @@ describe('AsFormAssociated', () => {
         expect(element.value).toBe('');
     });
 
+    test('form.reset() restores the default through the owning form reset listener', () => {
+        const form = document.createElement('form');
+        const element = createRatingInput();
+        element.name = 'rating';
+        element.setAttribute('value', '5');
+        element.value = '9';
+        form.append(element);
+        document.body.append(form);
+
+        try {
+            // jsdom's form.reset() dispatches the reset event but does not call
+            // FACE callbacks; the mixin's listener performs the restore.
+            form.reset();
+
+            expect(element.value).toBe('5');
+            expect(element.defaultValue).toBe('5');
+        } finally {
+            form.remove();
+        }
+    });
+
+    test('a detached element drops the old form reset listener and reconnects to a new form', () => {
+        const first = document.createElement('form');
+        const second = document.createElement('form');
+        const element = createRatingInput();
+        element.setAttribute('value', '4');
+        first.append(element);
+        document.body.append(first, second);
+
+        try {
+            element.value = '8';
+            first.reset();
+            expect(element.value).toBe('4');
+
+            second.append(element);
+            element.value = '8';
+            first.reset();
+            expect(element.value).toBe('8');
+            second.reset();
+            expect(element.value).toBe('4');
+        } finally {
+            first.remove();
+            second.remove();
+        }
+    });
+
     test('reflects the platform disabled state to data-ndigo-disabled', () => {
         // jsdom-only claim: jsdom implements no FACE disabled semantics, so the
         // callback is invoked directly; the platform-driven invocation
-        // (`<fieldset disabled>`) is verified in the Chromium probe.
+        // (`<fieldset disabled>`) is verified in browser probes.
         const element = createRatingInput();
         expect(element.disabled).toBe(false);
 

@@ -175,6 +175,15 @@ export interface FormAssociatedElement {
      */
     attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void;
 
+    /**
+     * FACE callback: tracks form-owner changes so the mixin can listen for the
+     * owning form's `reset` event (and stay portable on jsdom, where the
+     * platform does not invoke `formResetCallback`).
+     *
+     * @param form - The new owning form, or `null` when disassociated.
+     */
+    formAssociatedCallback(form: HTMLFormElement | null): void;
+
     /** FACE callback: restores the default value when the owning form resets. */
     formResetCallback(): void;
 
@@ -200,10 +209,13 @@ export interface FormAssociatedElement {
  *
  * The degradation is deliberate and documented: evergreen browsers provide
  * `attachInternals()` for form-associated custom elements, while SSR (no DOM)
- * and ARIA-only `ElementInternals` shims (e.g. jsdom 30, which lacks
- * `setFormValue`) either have no method or reject the call. In that case the
+ * and ARIA-only `ElementInternals` implementations (jsdom 31 has
+ * `attachInternals()`, but its internals lack `setFormValue`, `setValidity`,
+ * and `form`) either have no method or reject the call. In that case the
  * element still reflects `name`/`value`, but nothing is submitted — form
- * participation is a progressive enhancement, never a hard failure.
+ * participation is a progressive enhancement, never a hard failure. Tests
+ * under jsdom can install `installFormAssociatedFixture()` from `@ndigo/test`
+ * for form participation; see the accessibility guide.
  */
 function acquireInternals(element: HTMLElement): ElementInternals | undefined {
     if (typeof element.attachInternals !== 'function') {
@@ -251,10 +263,16 @@ function acquireInternals(element: HTMLElement): ElementInternals | undefined {
  *
  * | Callback                   | When the platform invokes it                     | Effect                                             |
  * | :------------------------- | :----------------------------------------------- | :------------------------------------------------- |
- * | `attributeChangedCallback` | `value` attribute set/removed (incl. SSR parse)  | records the default; publishes it unless dirty     |
+ * | `attributeChangedCallback` | `value`/`required` attribute set/removed         | records the default; updates required validity      |
+ * | `formAssociatedCallback`   | form owner attached/changed                      | rebinds the form `reset` listener                   |
  * | `formResetCallback`        | owning form `reset()`                            | restores the default value, re-`setFormValue`      |
  * | `formDisabledCallback`     | a `<fieldset disabled>` ancestor toggles         | sets `disabled`, reflects `data-ndigo-disabled`     |
  * | `formStateRestoreCallback` | browser restore / autofill                       | adopts a string state as the live value            |
+ *
+ * `formResetCallback` also runs from the mixin's own `reset` listener on the
+ * owning form, so `form.reset()` restores the default in jsdom too (where the
+ * platform does not invoke FACE callbacks). Browsers may call the callback
+ * twice; the restore is idempotent.
  *
  * Assigning `value` calls `setFormValue`; the property never reflects back to
  * the attribute, so there is no feedback loop. Once `.value` has been assigned,
@@ -323,6 +341,12 @@ export const AsFormAssociated = <T extends AbstractConstructable<HTMLElement>>(
         #validationMessage = '';
         /** Last state mirrored into `ElementInternals.setValidity` (avoids repeat calls). */
         #publishedValidity = '';
+        #form: HTMLFormElement | null = null;
+        #handleFormReset = (event: Event): void => {
+            if (!event.defaultPrevented) {
+                this.formResetCallback();
+            }
+        };
 
         // oxlint-disable-next-line no-explicit-any -- TS2545: mixin constructor must be exactly (...args: any[]).
         constructor(...args: any[]) {
@@ -334,7 +358,66 @@ export const AsFormAssociated = <T extends AbstractConstructable<HTMLElement>>(
         }
 
         get form(): HTMLFormElement | null {
-            return this.#internals?.form ?? null;
+            return this.#internals?.form ?? this.#closestForm();
+        }
+
+        /**
+         * Locates the nearest ancestor form when the host's `ElementInternals`
+         * has no `form` (jsdom degradation). Browser hosts use `internals.form`,
+         * which also honors the `form` attribute.
+         */
+        #closestForm(): HTMLFormElement | null {
+            return typeof this.closest === 'function' ? this.closest('form') : null;
+        }
+
+        /**
+         * Attaches/detaches the owning form's `reset` listener. Called from
+         * `connectedCallback`, `disconnectedCallback`, and
+         * `formAssociatedCallback`; rebinding the same form is a no-op.
+         */
+        #bindForm(form: HTMLFormElement | null): void {
+            if (form === this.#form) {
+                return;
+            }
+            this.#form?.removeEventListener('reset', this.#handleFormReset);
+            this.#form = form;
+            form?.addEventListener('reset', this.#handleFormReset);
+        }
+
+        /**
+         * Tracks the owning form on connect so jsdom tests (which do not run
+         * FACE association callbacks) still get working `reset` restoration.
+         */
+        connectedCallback(): void {
+            (
+                superclass as unknown as {
+                    prototype: { connectedCallback?: () => void };
+                }
+            ).prototype.connectedCallback?.call(this);
+            this.#bindForm(this.form);
+        }
+
+        /**
+         * Detaches the `reset` listener when the element leaves the DOM.
+         */
+        disconnectedCallback(): void {
+            (
+                superclass as unknown as {
+                    prototype: { disconnectedCallback?: () => void };
+                }
+            ).prototype.disconnectedCallback?.call(this);
+            this.#bindForm(null);
+        }
+
+        /**
+         * Tracks form-owner changes (the platform callback) by rebinding the
+         * `reset` listener. In browsers this also works when a form is linked
+         * through the `form` attribute.
+         *
+         * @param form - The new owning form, or `null` when disassociated.
+         */
+        formAssociatedCallback(form: HTMLFormElement | null): void {
+            this.#bindForm(form);
         }
 
         get name(): string {
@@ -548,7 +631,9 @@ export const AsFormAssociated = <T extends AbstractConstructable<HTMLElement>>(
         /**
          * Restores the default value when the owning form is reset (HI-3) and
          * re-publishes it through `setFormValue`, so the next submission
-         * carries the reset value instead of the stale one.
+         * carries the reset value instead of the stale one. The mixin listens
+         * to the owning form's `reset` event, so this runs in jsdom too (and
+         * may run twice in browsers; both calls are idempotent).
          */
         formResetCallback(): void {
             // A reset restores the default and clears the dirty flag, as the

@@ -68,14 +68,20 @@ function toolOf(handlerMethod: RouteHandlerMethod): { name: string; readOnly: bo
 /**
  * Expand one registered mapping into rows — one per pattern it claims.
  */
+function conditionExpressions(
+    condition: { readonly expressions?: Iterable<{ toString(): string }> } | undefined
+): string[] {
+    return [...(condition?.expressions ?? [])].map((expression) => expression.toString());
+}
+
 function mappingsFor(info: RouteMappingInfo, handlerMethod: RouteHandlerMethod): InspectMapping[] {
     const patterns = info.patterns ? info.patterns() : [...(info.patternsCondition?.patterns ?? [])];
     if (patterns.length === 0) return [];
 
     const method = info.method ? info.method() : info.methodCondition?.method;
-    const queryParams = info.queryParams ? info.queryParams() : [];
-    const matrixParams = info.matrixParams ? info.matrixParams() : [];
-    const explicitName = info.explicitName ?? '';
+    const queryParams = info.queryParams ? info.queryParams() : conditionExpressions(info.queryCondition);
+    const matrixParams = info.matrixParams ? info.matrixParams() : conditionExpressions(info.matrixCondition);
+    const explicitName = typeof info.explicitName === 'string' ? info.explicitName : '';
     const handler: InspectHandler = { class: classNameOf(handlerMethod.handler), method: handlerMethod.method };
     const parameters = parameterRows(handlerMethod);
     const socket = isSocketHandler(handlerMethod);

@@ -35,6 +35,53 @@ function classNameOf(handler: unknown): string {
     return name !== undefined && name.length > 0 ? name : 'Object';
 }
 
+/** Structural (older/duck-typed) RouteMappingInfo view used for fallback reads. */
+interface StructuralMappingInfo {
+    readonly patterns?: () => string[];
+    readonly patternsCondition?: { readonly patterns?: Iterable<string> };
+    readonly method?: () => string | undefined;
+    readonly methodCondition?: { readonly method?: string };
+    readonly queryParams?: () => string[];
+    readonly queryCondition?: { readonly expressions?: Iterable<{ toString(): string }> };
+    readonly matrixParams?: () => string[];
+    readonly matrixCondition?: { readonly expressions?: Iterable<{ toString(): string }> };
+    readonly explicitName?: string;
+}
+
+/** Reads a mapping's patterns through the public read model or structural fallback. */
+function patternsOf(info: RouteMappingInfo): string[] {
+    const structural = info as unknown as StructuralMappingInfo;
+    if (typeof structural.patterns === 'function') return structural.patterns();
+    return [...(structural.patternsCondition?.patterns ?? [])];
+}
+
+/** Reads a mapping's method through the public read model or structural fallback. */
+function methodOf(info: RouteMappingInfo): HTTPMethod | undefined {
+    const structural = info as unknown as StructuralMappingInfo;
+    if (typeof structural.method === 'function') return structural.method() as HTTPMethod | undefined;
+    return structural.methodCondition?.method as HTTPMethod | undefined;
+}
+
+/** Reads a mapping's query-condition expressions. */
+function queryParamsOf(info: RouteMappingInfo): string[] {
+    const structural = info as unknown as StructuralMappingInfo;
+    if (typeof structural.queryParams === 'function') return structural.queryParams();
+    return [...(structural.queryCondition?.expressions ?? [])].map((expression) => expression.toString());
+}
+
+/** Reads a mapping's matrix-condition expressions. */
+function matrixParamsOf(info: RouteMappingInfo): string[] {
+    const structural = info as unknown as StructuralMappingInfo;
+    if (typeof structural.matrixParams === 'function') return structural.matrixParams();
+    return [...(structural.matrixCondition?.expressions ?? [])].map((expression) => expression.toString());
+}
+
+/** Reads an explicit mapping name, or `''` when derived/structural. */
+function explicitNameOf(info: RouteMappingInfo): string {
+    const name = (info as unknown as StructuralMappingInfo).explicitName;
+    return typeof name === 'string' ? name : '';
+}
+
 /** The handler class and method label used in generation diagnostics. */
 function handlerLabelOf(handlerMethod: RouteHandlerMethod): string {
     return `${classNameOf(handlerMethod.handler)}.${handlerMethod.method}`;
@@ -104,7 +151,7 @@ export class OpenAPISpecGenerator {
 
         for (const mapping of mappings) {
             for (const [info, handlerMethod] of mapping.getHandlerMethods()) {
-                const httpMethod = info.method();
+                const httpMethod = methodOf(info);
                 if (httpMethod === undefined) continue; // methodless catch-alls
                 if (info.accessCondition?.access === 'private') continue;
 
@@ -112,9 +159,9 @@ export class OpenAPISpecGenerator {
                 if (docs?.hidden) continue;
                 if (options.include !== undefined && !options.include(mapping, handlerMethod)) continue;
 
-                const queryParams = info.queryParams();
-                const matrixParams = info.matrixParams();
-                for (const pattern of info.patterns()) {
+                const queryParams = queryParamsOf(info);
+                const matrixParams = matrixParamsOf(info);
+                for (const pattern of patternsOf(info)) {
                     const path = translatePath(pattern);
                     if (path === null) continue;
                     if (options.excludePaths?.includes(path)) continue;
@@ -126,7 +173,7 @@ export class OpenAPISpecGenerator {
                         path,
                         queryParams.join(','),
                         matrixParams.join(','),
-                        info.explicitName,
+                        explicitNameOf(info),
                         classNameOf(handlerMethod.handler),
                         handlerMethod.method,
                     ].join('\u0000');
@@ -239,7 +286,8 @@ export class OpenAPISpecGenerator {
         if (operation.operationId === undefined) operation.operationId = fallbackOperationId;
         const operationId = operation.operationId;
         operation['x-ndigo-handler'] = { class: classNameOf(handlerMethod.handler), method: handlerMethod.method };
-        if (info.explicitName !== '') operation['x-ndigo-mappingName'] = info.explicitName;
+        const explicitName = explicitNameOf(info);
+        if (explicitName !== '') operation['x-ndigo-mappingName'] = explicitName;
         if (docs?.responses !== undefined && Object.keys(docs.responses).length > 0) {
             // Declared responses REPLACE the implicit `200 OK` — the handler's
             // own set is authoritative.
@@ -267,9 +315,9 @@ export class OpenAPISpecGenerator {
 
         // Framework conditions the OpenAPI model cannot express are carried
         // as x-ndigo extensions instead of silently dropped.
-        const matrixParams = info.matrixParams();
+        const matrixParams = matrixParamsOf(info);
         if (matrixParams.length > 0) operation['x-ndigo-matrixParams'] = matrixParams;
-        const queryParams = info.queryParams();
+        const queryParams = queryParamsOf(info);
         if (queryParams.length > 0) operation['x-ndigo-queryParams'] = queryParams;
 
         const parameters: OpenAPIParameter[] = [];

@@ -4,12 +4,14 @@
  */
 import { trace } from '@opentelemetry/api';
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { ApplicationError } from '@ndigo/core';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
     AIAgent,
     AIModelDisabledError,
     AIRateLimitError,
+    toAIStreamErrorEvent,
     type AIMessage,
     type AIModel,
     type AIModelInfo,
@@ -19,10 +21,24 @@ import {
     type AIStepResult,
     type AIStepStream,
     type AIStepStreamEvent,
+    type AIStreamEvent,
     type AIToolCall,
     type AIToolSource,
 } from '../src';
 import { toServerSentEvents } from '../src';
+
+/** Rejects if a promise does not settle within `ms` (turns a hang into a test failure). */
+async function withDeadline<T>(promise: Promise<T>, ms = 500): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`did not settle within ${ms}ms`)), ms);
+    });
+    try {
+        return await Promise.race([promise, timeout]);
+    } finally {
+        if (timer !== undefined) clearTimeout(timer);
+    }
+}
 
 const INFO: AIModelInfo = { provider: 'test', model: 'scripted' };
 
@@ -253,6 +269,250 @@ describe('AIAgent', () => {
 
         expect(frames.map((frame) => frame.event)).toEqual(['text-delta', 'finish']);
         expect(frames[0]?.data).toEqual({ type: 'text-delta', text: 'hello' });
+    });
+
+    it('emits a shipped error event for a mid-stream failure after partial output', async () => {
+        class FailingStreamModel implements AIModel {
+            readonly info = INFO;
+            readonly requests: AIStepRequest[] = [];
+            async generateStep(): Promise<AIStepResult> {
+                throw new Error('provider exploded');
+            }
+            async *streamStep(request: AIStepRequest): AIStepStream {
+                this.requests.push(request);
+                yield { type: 'text-delta', text: 'partial' } satisfies AIStepStreamEvent;
+                throw new Error('provider exploded');
+            }
+            async generateObject<T>(): Promise<AIObjectResult<T>> {
+                throw new Error('unused');
+            }
+        }
+        const model = new FailingStreamModel();
+        const agent = new AIAgent({ model });
+
+        const iterator = agent.stream({ messages: [{ role: 'user', content: 'hi' }] });
+        const events: AIStreamEvent[] = [];
+        let settled: unknown;
+        while (true) {
+            // eslint-disable-next-line no-await-in-loop -- stream events are consumed in order
+            const next = await iterator.next();
+            if (next.done) {
+                settled = next.value;
+                break;
+            }
+            events.push(next.value);
+        }
+
+        expect(events).toEqual([
+            { type: 'text-delta', text: 'partial' },
+            { type: 'error', problemType: 'urn:ndigo:internal-error', status: 500, detail: 'provider exploded' },
+        ]);
+        expect(settled).toMatchObject({ text: 'partial', finishReason: 'error' });
+
+        const frames = [];
+        for await (const frame of toServerSentEvents(agent.stream({ messages: [{ role: 'user', content: 'hi' }] }))) {
+            frames.push(frame);
+        }
+        expect(frames.map((frame) => frame.event)).toEqual(['text-delta', 'error']);
+        expect(frames[1]?.data).toEqual({
+            type: 'error',
+            problemType: 'urn:ndigo:internal-error',
+            status: 500,
+            detail: 'provider exploded',
+        });
+    });
+
+    it('maps client-classified streaming failures to their problem type and status', async () => {
+        const classified = new ApplicationError('upstream refused', {
+            disposition: 'client',
+            problemStatus: { code: 502, text: 'Bad Gateway' },
+            problemType: 'urn:ndigo:upstream-refused',
+        });
+        class ThrowingStreamModel implements AIModel {
+            readonly info = INFO;
+            constructor(
+                private readonly error: unknown,
+                private readonly yieldFirst: boolean
+            ) {}
+            async generateStep(): Promise<AIStepResult> {
+                throw this.error;
+            }
+            async *streamStep(): AIStepStream {
+                if (this.yieldFirst) yield { type: 'text-delta', text: 'first' } satisfies AIStepStreamEvent;
+                throw this.error;
+            }
+            async generateObject<T>(): Promise<AIObjectResult<T>> {
+                throw this.error;
+            }
+        }
+        const agent = new AIAgent({ model: new ThrowingStreamModel(classified, true) });
+
+        const events: AIStreamEvent[] = [];
+        for await (const event of agent.stream({ messages: [{ role: 'user', content: 'hi' }] })) {
+            events.push(event);
+        }
+        expect(events).toEqual([
+            { type: 'text-delta', text: 'first' },
+            { type: 'error', problemType: 'urn:ndigo:upstream-refused', status: 502, detail: 'upstream refused' },
+        ]);
+        expect(toAIStreamErrorEvent(classified)).toEqual({
+            type: 'error',
+            problemType: 'urn:ndigo:upstream-refused',
+            status: 502,
+            detail: 'upstream refused',
+        });
+    });
+
+    it('propagates a failure before the first event (so an eager view can render a problem document)', async () => {
+        class PreStreamFailureModel implements AIModel {
+            readonly info = INFO;
+            async generateStep(): Promise<AIStepResult> {
+                throw new Error('before any event');
+            }
+            async *streamStep(): AIStepStream {
+                yield* [] as AIStepStreamEvent[];
+                throw new Error('before any event');
+            }
+            async generateObject<T>(): Promise<AIObjectResult<T>> {
+                throw new Error('before any event');
+            }
+        }
+        const agent = new AIAgent({ model: new PreStreamFailureModel() });
+        const frames: unknown[] = [];
+
+        await expect(
+            (async () => {
+                for await (const frame of toServerSentEvents(
+                    agent.stream({ messages: [{ role: 'user', content: 'hi' }] })
+                )) {
+                    frames.push(frame);
+                }
+            })()
+        ).rejects.toThrow('before any event');
+        expect(frames).toEqual([]);
+    });
+
+    it('converts a throwing source into a terminal error frame once SSE started', async () => {
+        const frames = [];
+        async function* source(): AsyncGenerator<AIStreamEvent, void, void> {
+            yield { type: 'text-delta', text: 'hello' };
+            throw new Error('source failed');
+        }
+        for await (const frame of toServerSentEvents(source())) {
+            frames.push(frame);
+        }
+
+        expect(frames.map((frame) => frame.event)).toEqual(['text-delta', 'error']);
+        expect(frames[1]?.data).toEqual({
+            type: 'error',
+            problemType: 'urn:ndigo:internal-error',
+            status: 500,
+            detail: 'source failed',
+        });
+    });
+
+    it('aborts a pending model stream promptly and throws the abort reason', async () => {
+        class HangingModel implements AIModel {
+            readonly info = INFO;
+            async generateStep(): Promise<AIStepResult> {
+                return new Promise<AIStepResult>(() => undefined);
+            }
+            async *streamStep(): AIStepStream {
+                yield { type: 'text-delta', text: 'first' } satisfies AIStepStreamEvent;
+                await new Promise<never>(() => undefined);
+                return step('never');
+            }
+            async generateObject<T>(): Promise<AIObjectResult<T>> {
+                throw new Error('unused');
+            }
+        }
+        const controller = new AbortController();
+        const model = new HangingModel();
+        const agent = new AIAgent({ model });
+        const iterator = agent.stream({ messages: [{ role: 'user', content: 'hi' }], signal: controller.signal });
+
+        await expect(iterator.next()).resolves.toEqual({ done: false, value: { type: 'text-delta', text: 'first' } });
+        const reason = new Error('cancelled by caller');
+        controller.abort(reason);
+
+        await expect(withDeadline(iterator.next())).rejects.toBe(reason);
+    });
+
+    it('aborts promptly during an in-flight tool call and skips queued tool calls', async () => {
+        const secondTool: AIToolCall = { id: 'call-2', name: 'lookup', input: { id: 'b' } };
+        const model = new ScriptedModel([step('', [CALL, secondTool])]);
+        const started = Promise.withResolvers<void>();
+        class HangingTools implements AIToolSource {
+            readonly calls: string[] = [];
+            observedSignal: AbortSignal | undefined;
+            listTools(): Promise<readonly { name: string; inputSchema: Record<string, unknown> }[]> {
+                return Promise.resolve([{ name: 'lookup', inputSchema: { type: 'object' } }]);
+            }
+            call(name: string, _args?: Record<string, unknown>, context?: { signal?: AbortSignal }): Promise<unknown> {
+                this.calls.push(name);
+                this.observedSignal = context?.signal;
+                started.resolve();
+                return new Promise<unknown>(() => undefined);
+            }
+        }
+        const tools = new HangingTools();
+        const controller = new AbortController();
+        const reason = new Error('abort tool');
+        const agent = new AIAgent({ model, tools });
+
+        const events: AIStreamEvent[] = [];
+        let caught: unknown;
+        const consuming = (async () => {
+            try {
+                for await (const event of agent.stream({
+                    messages: [{ role: 'user', content: 'go' }],
+                    signal: controller.signal,
+                })) {
+                    events.push(event);
+                }
+            } catch (error) {
+                caught = error;
+            }
+        })();
+
+        await started.promise;
+        expect(tools.calls).toEqual(['lookup']);
+        expect(tools.observedSignal).toBe(controller.signal);
+        expect(events.filter((event) => event.type === 'tool-call')).toHaveLength(2);
+
+        controller.abort(reason);
+        await withDeadline(consuming);
+
+        expect(caught).toBe(reason);
+        // The second (queued) call never ran.
+        expect(tools.calls).toEqual(['lookup']);
+        expect(events.some((event) => event.type === 'tool-result')).toBe(false);
+    });
+
+    it('stops AIAgent.run promptly when aborted during a pending model call', async () => {
+        const started = Promise.withResolvers<void>();
+        class HangingModel implements AIModel {
+            readonly info = INFO;
+            async generateStep(): Promise<AIStepResult> {
+                started.resolve();
+                return new Promise<AIStepResult>(() => undefined);
+            }
+            async *streamStep(): AIStepStream {
+                yield* [] as AIStepStreamEvent[];
+                return step('never');
+            }
+            async generateObject<T>(): Promise<AIObjectResult<T>> {
+                throw new Error('unused');
+            }
+        }
+        const controller = new AbortController();
+        const agent = new AIAgent({ model: new HangingModel() });
+        const pending = agent.run({ messages: [{ role: 'user', content: 'hi' }], signal: controller.signal });
+        await started.promise;
+        const reason = new Error('cancelled run');
+        controller.abort(reason);
+
+        await expect(withDeadline(pending)).rejects.toBe(reason);
     });
 
     it('generates a schema-validated object through the model', async () => {

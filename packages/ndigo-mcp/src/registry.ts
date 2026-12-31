@@ -14,7 +14,7 @@ import {
     type HandlerMethodArgumentResolver,
 } from '@ndigo/dispatcher';
 import { NODE_REQUEST_ATTRIBUTE, ResponseEntity, type NodeRequest } from '@ndigo/platform-node';
-import type { Route } from '@ndigo/router';
+import { REQUEST_SIGNAL_ATTRIBUTE, type Route } from '@ndigo/router';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { MCPToolDeniedError } from './errors.js';
 import {
@@ -39,6 +39,11 @@ export interface ToolCallContext {
     readonly callId?: string;
     /** The invoking transport, recorded as `gen_ai.tool.call.source`. */
     readonly source?: string;
+    /**
+     * Cancellation signal for the call. Forwarded to the handler route's
+     * request signal (`requestSignalValue()`) so in-flight tool work can stop.
+     */
+    readonly signal?: AbortSignal;
 }
 
 /**
@@ -254,8 +259,10 @@ export class MCPToolRegistry {
             },
             async (span) => {
                 try {
+                    if (context.signal?.aborted) throw abortReasonOf(context.signal);
                     await this.#enforceCallPolicy(tool, args, context);
-                    const route = toolRoute(tool, args);
+                    if (context.signal?.aborted) throw abortReasonOf(context.signal);
+                    const route = toolRoute(tool, args, context.signal);
                     return redactSecrets(normalizeResult(await tool.handlerMethod.invoke(route)), tool);
                 } catch (error) {
                     if (error instanceof MCPToolDeniedError) {
@@ -430,7 +437,7 @@ function assignDotted(target: Record<string, unknown>, key: string, value: unkno
     node[segments[segments.length - 1]] = value;
 }
 
-function toolRoute(tool: RegisteredTool, args: Record<string, unknown>): Route {
+function toolRoute(tool: RegisteredTool, args: Record<string, unknown>, signal?: AbortSignal): Route {
     const pattern = [...(tool.info.patternsCondition?.patterns ?? [])][0];
     if (pattern === undefined) {
         throw new IllegalStateError(`tool '${tool.descriptor.name}' has no route pattern`);
@@ -474,6 +481,7 @@ function toolRoute(tool: RegisteredTool, args: Record<string, unknown>): Route {
         cookies,
         session: {},
         remoteAddress: 'mcp',
+        ...(signal === undefined ? {} : { signal }),
     };
     // `Route` is ArrayLike<RouteSegment>; argument resolvers read only
     // `data`, `params`, and `attributes`, so a zero-length route is enough.
@@ -485,9 +493,21 @@ function toolRoute(tool: RegisteredTool, args: Record<string, unknown>): Route {
         data: args as Record<string, unknown>,
         params,
         method: tool.info.methodCondition?.method,
-        attributes: { [NODE_REQUEST_ATTRIBUTE]: nodeRequest },
+        attributes: {
+            [NODE_REQUEST_ATTRIBUTE]: nodeRequest,
+            ...(signal === undefined ? {} : { [REQUEST_SIGNAL_ATTRIBUTE]: signal }),
+        },
         // The source type is wider than this consumer's contract; the assertion is confined to this boundary.
     } as unknown as Route;
+}
+
+/** Normalizes an aborted signal's reason into an Error. */
+function abortReasonOf(signal: AbortSignal): Error {
+    const reason: unknown = signal.reason;
+    if (reason instanceof Error) return reason;
+    const error = new Error(typeof reason === 'string' && reason.length > 0 ? reason : 'The operation was aborted.');
+    error.name = 'AbortError';
+    return error;
 }
 
 function fillPath(pattern: string, args: Record<string, unknown>, params: Record<string, string>): string {

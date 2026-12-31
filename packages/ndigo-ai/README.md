@@ -38,10 +38,24 @@ Streaming yields the same events framed for SSE:
 import { AIAgent, toServerSentEvents } from '@ndigo/ai';
 import { ServerSentEventView } from '@ndigo/platform-node';
 
-async function streamReply(agent: AIAgent) {
-    return new ServerSentEventView(toServerSentEvents(agent.stream({ messages: [{ role: 'user', content: 'Hi' }] })));
+async function streamReply(agent: AIAgent, signal?: AbortSignal) {
+    return new ServerSentEventView(
+        toServerSentEvents(agent.stream({ messages: [{ role: 'user', content: 'Hi' }], signal })),
+        { headers: { 'X-Accel-Buffering': 'no' }, signal, eager: true }
+    );
 }
 ```
+
+- **Mid-stream failures** — once streaming has started, `AIAgent.stream`
+  emits a terminal `{ type: 'error', problemType, status, detail }` event
+  (returning a partial result with `finishReason: 'error'`) instead of
+  rejecting; `toServerSentEvents` also converts a throwing source into an
+  `event: error` frame. Failures before the first event still propagate so an
+  eager `ServerSentEventView` can render a non-200 problem document.
+- **Cancellation** — `signal` aborts pending model calls, stream reads, and
+  tool executions promptly (the signal is passed to tools as
+  `AIToolCallContext.signal` and aborts the loop between steps and queued
+  tools).
 
 ## Usage
 
@@ -54,6 +68,7 @@ async function streamReply(agent: AIAgent) {
 | `AIStepResult`       | Text, tool calls, finish reason, token usage for one step. |
 | `AIToolSource`       | `listTools()` + `call()`; satisfied by `MCPToolRegistry`.  |
 | `AIAgent`            | Bounded multi-step loop, telemetry, limits, rollout gate.  |
+| `AIStreamErrorEvent` | Terminal mid-stream failure event (safe problem payload).  |
 | `toServerSentEvents` | Maps agent events to `{ event, data }` frames.             |
 
 ### Policies

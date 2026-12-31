@@ -19,12 +19,14 @@
  */
 export {
     AIAgent,
+    toAIStreamErrorEvent,
     type AIAgentInit,
     type AIAgentStream,
     type AIRateLimitOptions,
     type AIRolloutOptions,
     type AIRunRequest,
     type AIRunResult,
+    type AIStreamErrorEvent,
     type AIStreamEvent,
 } from './agent';
 export { AIModelDisabledError, AIRateLimitError } from './errors';

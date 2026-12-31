@@ -13,6 +13,14 @@ const logger = getLogger('ndigo-boot:application');
 /**
  * Derives the entry name from a class name (`ServerConfig` →
  * `serverConfig` — the repo's `@entry()` `serverConfig()` idiom).
+ *
+ * @param className - The class name to convert.
+ * @returns The lower camelCase entry name.
+ *
+ * @example
+ * ```ts
+ * camelCaseName('ServerConfig'); // 'serverConfig'
+ * ```
  */
 export function camelCaseName(className: string): string {
     // Lowercase a leading run of uppercase letters, preserving the last
@@ -33,6 +41,14 @@ export function camelCaseName(className: string): string {
  * Rebinding is installed once for the active class set; closing the
  * application or the context detaches both listeners so neither stays
  * reachable through the environment.
+ *
+ * @example
+ * ```ts
+ * import { ApplicationRefreshScope } from '@ndigo/boot';
+ *
+ * const scope = new ApplicationRefreshScope();
+ * scope.detach();
+ * ```
  */
 export class ApplicationRefreshScope {
     #environment: ConfigurableEnvironment | null = null;

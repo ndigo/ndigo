@@ -109,6 +109,8 @@ let detachUnloadListeners: (() => void) | undefined;
  * Metric reader that collects the SDK's metrics on demand — the test seam's
  * pull side (no periodic push, no exporter). Call {@link InMemoryMetricReader.read}
  * for the current `ResourceMetrics`.
+ *
+ * @internal
  */
 export class InMemoryMetricReader extends MetricReader {
     protected async onShutdown(): Promise<void> {

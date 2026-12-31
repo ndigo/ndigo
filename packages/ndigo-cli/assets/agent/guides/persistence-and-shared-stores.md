@@ -178,7 +178,7 @@ serving, and all consumers connect before `server.start`.
 
 Details — delivery semantics (live at-most-once, no replay/reconnect/global
 ordering), echo suppression, Redis limits, stop/shutdown ordering, and
-deployment policy — are in [STOMP & Cross-Node Fan-Out, cross-node live fan-out](stomp.md#2-cross-node-live-fan-out-opt-in).
+deployment policy — are in [STOMP & Cross-Node Fan-Out](stomp.md#3-cross-node-live-fan-out-opt-in).
 
 ## 5. Shutdown ordering
 

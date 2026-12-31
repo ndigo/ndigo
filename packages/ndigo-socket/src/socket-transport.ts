@@ -45,6 +45,7 @@ export interface WebSocketTransportInit {
  * ```ts
  * import { createWebSocketTransport, WebSocketClient } from '@ndigo/socket';
  *
+ * const token = 'session-token';
  * // `transportFactory` defaults to exactly this — override it for tests:
  * const client = new WebSocketClient('wss://host/ws/chat', {
  *     transportFactory: (url) => createWebSocketTransport(url),

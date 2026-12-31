@@ -21,7 +21,7 @@ const { defineProperty } = Reflect;
  * const resolver = new SimpleMappingErrorResolver('error/default');
  * resolver.errorMappings.set('NoHandlerFoundError', 'error/404');
  *
- * const result = resolver.resolveError(route, null, new NoHandlerFoundError(route));
+ * const result = await resolver.resolveError(route, null, new NoHandlerFoundError(route));
  * console.log(result?.viewName); // 'error/404'
  * ```
  */

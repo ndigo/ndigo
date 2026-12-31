@@ -144,11 +144,11 @@ describe('ndigo-telemetry-lab HTTP surface', () => {
 
             expect(res.response.status).toBe(200);
             const body = res.text();
-            expect(body).toContain('# TYPE work.requests.get counter');
-            expect(body).toContain(`work.requests.get{feature="${LAB_FEATURE}"} 7`);
-            expect(body).toContain('# TYPE http.server.request.duration_seconds_count counter');
-            expect(body).toContain('http.server.request.duration_seconds_count{http.request.method="GET"} 2');
-            expect(body).toContain('# TYPE http.server.request.duration_seconds_sum gauge');
+            expect(body).toContain('# TYPE work_requests_get counter');
+            expect(body).toContain(`work_requests_get{feature="${LAB_FEATURE}"} 7`);
+            expect(body).toContain('# TYPE http_server_request_duration_seconds_count counter');
+            expect(body).toContain('http_server_request_duration_seconds_count{http_request_method="GET"} 2');
+            expect(body).toContain('# TYPE http_server_request_duration_seconds_sum gauge');
         } finally {
             unregisterMetricSnapshotProvider();
         }

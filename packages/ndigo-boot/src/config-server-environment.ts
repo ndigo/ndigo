@@ -96,6 +96,7 @@ export interface ConfigServerFromEnvironmentOptions {
  * ```ts
  * import { ApplicationBuilder, configServerFromEnvironment } from '@ndigo/boot';
  *
+ * class AppConfig {}
  * const builder = new ApplicationBuilder([AppConfig]);
  * const configServer = configServerFromEnvironment();
  * if (configServer) builder.configServer(configServer);

@@ -130,6 +130,9 @@ function toText(data: RawData): string {
  *
  * @example
  * ```ts
+ * import { bootNodeApp, SocketTestClient, startNodeServer } from '@ndigo/test';
+ *
+ * class EchoConfiguration {}
  * const app = bootNodeApp([EchoConfiguration], { properties: { 'server.port': 0 } });
  * const server = await startNodeServer(app);
  * const socket = await SocketTestClient.connect(`ws://${server.origin}/ws/echo`, {
@@ -140,6 +143,8 @@ function toText(data: RawData): string {
  * console.log(await socket.nextMessage()); // 'echo:hello'
  * socket.close();
  * console.log((await socket.closed).code); // 1000
+ * await server.close();
+ * app.close();
  * ```
  */
 export class SocketTestClient {

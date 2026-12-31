@@ -104,7 +104,7 @@ POST /lab/reset   upstream back to ok, counters zeroed, clock reset
             "failures": 3,
             "failFast": 0,
             "upstreamAttempts": 12,
-            "lastError": { "name": "IllegalStateError", "message": "…" },
+            "lastError": { "name": "ServiceClientError", "message": "…" },
         },
         "direct": {
             "calls": 0,
@@ -182,10 +182,9 @@ interceptMethods(serviceClient(UpstreamAPI, HTTP.create({ baseURL: UPSTREAM_ORIG
   in-process dispatcher in tests — the same seam, no socket.
 - **The failure path is the documented one.** `HTTP.request` never throws a
   transport failure (it resolves `ResponseError` _values_), so the exception the
-  policies observe is the service client's response-schema validation —
-  `IllegalStateError` — exactly the boundary recorded for v1. A failing
-  upstream answers with an `{ error, … }` body, which the declared
-  `responseSchema` rejects.
+  policies observe is the service client's `ServiceClientError` (still an
+  `IllegalStateError`) — exactly the boundary recorded for v1. The failing
+  upstream answers `503`, which the client classifies as a status failure.
 - **`@ndigo/management`** gets a custom `HealthIndicator` reading the breaker
   projection; **`@ndigo/telemetry`**'s `FeatureMetricAggregator` gets one counter
   per observed event plus breaker gauges, and `/metrics` merges them into the
@@ -251,7 +250,7 @@ call 2 -> 502
 call 3 -> 502
 
 $ curl -s http://127.0.0.1:3080/lab/state | jq -c '{upstreamCalls: .upstream.calls, circuit: .circuits[0], consumer: .consumer.resilient}'
-{"upstreamCalls":12,"circuit":{"method":"data","state":"open","failures":0,"openedAt":1791386410672,"remainingMs":1493,"openCount":1,"probeCount":0},"consumer":{"calls":4,"successes":1,"failures":3,"failFast":0,"upstreamAttempts":12,"lastError":{"name":"IllegalStateError","message":"Service 'upstream-lab' response validation failed: value: Invalid input: expected string, received undefined, servedAt: Invalid input: expected string, received undefined"}}}
+{"upstreamCalls":12,"circuit":{"method":"data","state":"open","failures":0,"openedAt":1791386410672,"remainingMs":1493,"openCount":1,"probeCount":0},"consumer":{"calls":4,"successes":1,"failures":3,"failFast":0,"upstreamAttempts":12,"lastError":{"name":"ServiceClientError","message":"Service 'upstream-lab' answered 503"}}}
 
 $ curl -s -w '\n[%{http_code}]\n' http://127.0.0.1:3080/consumer/data   # fail fast, upstream untouched
 {"status":503,"type":"urn:ndigo:service-unavailable","title":"Service Unavailable","detail":"circuit open for 'UpstreamAPI.data' — failing fast (reset in 1488 ms)","ok":false,"path":"resilient","policy":"retry+circuitBreaker","failFast":true,"upstreamAttempts":0,"error":{"name":"CircuitOpenError","message":"circuit open for 'UpstreamAPI.data' — failing fast (reset in 1488 ms)"}}
@@ -261,7 +260,7 @@ $ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3080/health   # brea
 503
 
 $ curl -s http://127.0.0.1:3080/consumer/direct | jq -c '{path, policy, upstreamAttempts, error: .error.name}'   # bypass
-{"path":"direct","policy":"none","upstreamAttempts":1,"error":"IllegalStateError"}
+{"path":"direct","policy":"none","upstreamAttempts":1,"error":"ServiceClientError"}
 
 $ curl -s -X POST http://127.0.0.1:3080/lab/clock -H 'content-type: application/json' -d '{"advanceMs":2000}' | jq -c '{offsetMs: .clock.offsetMs, circuit: .circuits[0].state}'
 {"offsetMs":2000,"circuit":"open"}
@@ -348,7 +347,7 @@ the weave → HTTP → upstream → validation round trip. The cases cover:
 | boot health        | `/health` `200` with the `circuit-breakers` component `UP`                              |
 | upstream modes     | `ok` body, `error` problem document, `lastStatus`                                       |
 | transient recovery | `fail=2` → `200` with `upstreamAttempts: 3`, circuit still closed                       |
-| retry exhaustion   | `502`, `IllegalStateError` naming the validation failure, `upstreamAttempts: 3`         |
+| retry exhaustion   | `502`, `ServiceClientError` naming the upstream 503, `upstreamAttempts: 3`              |
 | breaker opens      | three failing passes → `open`, `breaker.opened: 1`, gauge `2`, `/health` `503`          |
 | fail fast          | `503` `CircuitOpenError`, `upstreamAttempts: 0`, upstream counter unchanged             |
 | reset window       | advancing half the window still fails fast                                              |

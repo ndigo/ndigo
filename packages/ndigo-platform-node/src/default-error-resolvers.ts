@@ -23,14 +23,13 @@ import { NodeParameterBindingErrorResolver } from './parameter-binding-error-res
  *
  * @example
  * ```ts
+ * import { MetadataErrorResolver } from '@ndigo/dispatcher';
  * import { createDefaultErrorResolvers } from '@ndigo/platform-node';
  *
- * @entry()
- * errorResolvers() {
- *     return createDefaultErrorResolvers().map((resolver) =>
- *         resolver instanceof MetadataErrorResolver ? new RelayMetadataErrorResolver() : resolver
- *     );
- * }
+ * class MyMetadataErrorResolver extends MetadataErrorResolver {}
+ * const resolvers = createDefaultErrorResolvers().map((resolver) =>
+ *     resolver instanceof MetadataErrorResolver ? new MyMetadataErrorResolver() : resolver
+ * );
  * ```
  */
 export function createDefaultErrorResolvers(): RouteErrorResolver[] {

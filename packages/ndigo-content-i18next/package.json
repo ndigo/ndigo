@@ -16,7 +16,7 @@
   },
   "types": "lib/index.d.ts",
   "scripts": {
-    "build:lib": "tsc -b tsconfig.build.json",
+    "build:lib": "tsc -b tsconfig.build.json && node ../../scripts/fix-lib-esm.mjs .",
     "test": "vitest run --config ../../vitest.config.ts"
   },
   "keywords": [

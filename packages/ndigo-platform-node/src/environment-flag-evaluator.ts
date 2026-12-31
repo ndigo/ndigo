@@ -99,6 +99,14 @@ export class EnvironmentFlagEvaluator extends AsApplicationContextAware(Null) im
         ctx?: FlagEvaluationContext
     ): Promise<FlagEvaluation<T>>;
 
+    /**
+     * Implements both evaluation overloads against the environment provider.
+     *
+     * @param flag - The flag key.
+     * @param defaultValue - The value returned when the flag is absent or fails.
+     * @param ctx - Optional evaluation context.
+     * @returns The evaluation result.
+     */
     async evaluate<T extends FlagValue>(
         flag: string,
         defaultValue: T,

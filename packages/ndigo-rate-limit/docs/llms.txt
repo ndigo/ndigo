@@ -9,7 +9,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 
 ## Public exports
 
-- `likeRateLimiter` — Structural type guard for RateLimiter — used where an entry or option is resolved by shape instead of the "context-tokens".RATE_LIMITER token.
+- `likeRateLimiter` — Structural type guard for RateLimiter — used where an entry or option is resolved by shape instead of the `RATE_LIMITER` token.
 - `likeRateLimiterAware` — Tests whether a value looks like rate-limiter-aware state.
 - `AsRateLimiterAware` — Mixes rate-limiter awareness into a base class.
 - `validateRateLimitPolicy` — Validates a RateLimitPolicy — shared by the `@rateLimit` decorator (decoration-time) and every limiter (call-time).

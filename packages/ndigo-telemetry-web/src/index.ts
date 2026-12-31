@@ -21,6 +21,7 @@ export {
     configureBrowserTelemetry,
     configureBrowserTelemetryForTests,
     shutdownOnPageHide,
+    InMemoryMetricReader,
     type BrowserTelemetryConfig,
     type BrowserTelemetryHandle,
     type BrowserTelemetryTestExports,

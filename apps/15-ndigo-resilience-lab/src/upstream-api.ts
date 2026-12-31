@@ -18,10 +18,10 @@ import {
 } from './lab-policy';
 
 /**
- * The response schema the client validates. A failing upstream answers with an
- * `{ error, … }` body, which this schema rejects — so the failure surfaces as
- * the service layer's `IllegalStateError` (`HTTP.request` never
- * throws transport failures, the schema-validating client is the real throw).
+ * The response schema the client validates. A failing upstream answers with a
+ * `503` problem document, which the service client classifies as a status
+ * failure — surfacing as `ServiceClientError` (`HTTP.request` never throws
+ * transport failures, the schema-validating client is the real throw).
  */
 export const UpstreamPayload = z.object({
     /** Constant success marker. */

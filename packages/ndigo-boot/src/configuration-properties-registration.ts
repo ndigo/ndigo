@@ -33,7 +33,11 @@ import { isConfigurationProperties, resolveConfigurationProperties } from './con
  * @example
  * ```ts
  * import { registerConfigurationProperties } from '@ndigo/boot';
+ * import type { ConfigurableApplicationContext } from '@ndigo/context';
  *
+ * class ServerConfig {}
+ * class NotificationConfig {}
+ * declare const context: ConfigurableApplicationContext;
  * // After refreshing a context yourself (test harnesses):
  * registerConfigurationProperties(context, [ServerConfig, NotificationConfig]);
  * ```

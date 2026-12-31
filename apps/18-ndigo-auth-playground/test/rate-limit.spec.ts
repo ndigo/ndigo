@@ -5,9 +5,10 @@
  * enforced by the platform's fixed-window limiter keyed on the **client
  * address**: the sixth attempt inside the window is denied as a `429` problem
  * document with `Retry-After`, another address keeps its own budget, and both
- * credential endpoints share one budget per address (the key is the address, not
- * the route). Routes without the metadata — here `/auth/me` — are untouched: the
- * interceptor is a metadata gate, so registering it changed no other route.
+ * credential endpoints each keep their own per-address budget (the key is the
+ * matched route pattern plus the address). Routes without the metadata — here
+ * `/auth/me` — are untouched: the interceptor is a metadata gate, so registering
+ * it changed no other route.
  */
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -79,17 +80,16 @@ describe('mode 4 — login rate limiting', () => {
         expect(Number(blocked.response.headers['retry-after'])).toBeGreaterThan(0);
     });
 
-    test('both credential endpoints share one budget per client address', async () => {
-        // The limiter's key is the address (documented in guide 26 §5), not the
-        // route — a brute-force attacker cannot multiply the budget by rotating
-        // between the cookie and the JWT login.
+    test('credential endpoints keep separate budgets per client address', async () => {
+        // The limiter keys by matched route pattern + address: exhausting the
+        // cookie login must not drain the JWT login budget for the same peer.
         for (let index = 0; index < LOGIN_RATE_LIMIT.limit; index += 1) {
             // oxlint-disable-next-line no-await-in-loop -- exhausting the shared bucket requires sequential attempts.
             const res = await attempt(SHARED_PEER);
             expect(res.response.status).toBe(401);
         }
-        const firstJwtAttempt = await attempt(SHARED_PEER, 'demo', '/jwt/login');
-        expect(firstJwtAttempt.response.status).toBe(429);
+        const firstJwtAttempt = await attempt(SHARED_PEER, 'wrong', '/jwt/login');
+        expect(firstJwtAttempt.response.status).toBe(401);
     });
 
     test('routes without @rateLimit metadata are not limited', async () => {

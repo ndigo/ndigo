@@ -58,6 +58,7 @@ const TOP_LEVEL = [
 const DB_COMMANDS = ['generate', 'list', 'migrate', 'new', 'pull', 'push', 'rollback', 'seed', 'status', 'studio'];
 const UI_COMMANDS = ['add', 'catalog', 'init', 'list', 'mcp', 'validate', 'view'];
 const AI_COMMANDS = ['check', 'init', 'update'];
+const SECRETS_COMMANDS = ['encrypt', 'keygen'];
 
 interface Result {
     readonly code: number;
@@ -157,6 +158,7 @@ describe('ndigo commands --json', () => {
             ...DB_COMMANDS.map((name) => `db ${name}`),
             ...UI_COMMANDS.map((name) => `ui ${name}`),
             ...AI_COMMANDS.map((name) => `ai ${name}`),
+            ...SECRETS_COMMANDS.map((name) => `secrets ${name}`),
         ].sort();
         expect(index.commands.map((entry) => entry.command).sort()).toEqual(expected);
     });

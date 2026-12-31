@@ -18,6 +18,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `DOMElementViewTarget` — View target implementation that renders into a host DOM node.
 - `ShadowRootViewTarget` — A view target that renders into a shadow root.
 - `IframeViewTarget` — A view target that renders into the document of a same-origin `<iframe>`.
+- `AbstractConstructable` *(type)*
 - `FormAssociatedElement` *(type)* — The form-participation surface produced by AsFormAssociated.
 - `AsFormAssociated` — Marks a custom element as form-associated (FACE) and bridges its value into native form submission through `ElementInternals`.
 - `tagMapping` — Registers a custom element name and stores it in decorator metadata.

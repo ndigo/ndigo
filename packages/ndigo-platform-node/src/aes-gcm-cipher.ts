@@ -15,7 +15,7 @@
  * - Missing key: `fromEnvironment()` throws (fail-loud wiring at the call
  *   site) — treat an empty value as unset. With no decryptor wired, the
  *   resolver fails open: marker-shaped values bind as literal plaintext with
- *   a one-shot warning (SEC-10).
+ *   a one-shot warning.
  *
  * Security properties:
  * - AEAD: GCM authenticates the ciphertext + AAD; tamper or wrong key →

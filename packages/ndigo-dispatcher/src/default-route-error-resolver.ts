@@ -35,7 +35,7 @@ const logger = getLogger('ndigo-dispatcher:route-error-resolver');
  * const route = new PathRoute('/missing');
  * const resolver = new DefaultRouteErrorResolver();
  *
- * const result = resolver.resolveError(route, null, new NoHandlerFoundError(route));
+ * const result = await resolver.resolveError(route, null, new NoHandlerFoundError(route));
  * console.log(result?.viewName); // 'error/framework'
  * ```
  */

@@ -48,7 +48,7 @@ export const MODE_CATALOG: readonly ModeEntry[] = [
         title: `4 · Login rate limiting (${LOGIN_RATE_LIMIT.limit}/${LOGIN_RATE_LIMIT.windowMs / 60_000} min per address)`,
         endpoints: ['POST /auth/login', 'POST /jwt/login'],
         demonstrates:
-            'The @rateLimit metadata on both credential endpoints, enforced by the platform fixed-window limiter: the sixth attempt inside the window answers 429 + Retry-After as a urn:ndigo:rate-limited problem, while other addresses keep their own budget.',
+            'The @rateLimit metadata on both credential endpoints, enforced by the platform fixed-window limiter: the sixth attempt inside the window answers 429 + Retry-After as a urn:ndigo:rate-limited problem, while other addresses and the sibling credential route keep their own separate budgets.',
     },
     {
         id: 'durable-sessions',

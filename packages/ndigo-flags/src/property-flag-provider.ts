@@ -259,6 +259,14 @@ export class PropertyFlagProvider implements FlagEvaluator {
         ctx?: FlagEvaluationContext
     ): Promise<FlagEvaluation<T>>;
 
+    /**
+     * Implements both evaluation overloads against the property reader.
+     *
+     * @param flag - The flag name to evaluate.
+     * @param defaultValue - The value returned when the flag is absent or fails.
+     * @param ctx - Optional evaluation context supplying the targeting key.
+     * @returns The evaluated value plus the reason and any rollout metadata.
+     */
     async evaluate<T extends FlagValue>(
         flag: string,
         defaultValue: T,

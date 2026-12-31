@@ -244,7 +244,10 @@ function inputSchemaOf(handlerMethod: RouteHandlerMethod): JSONSchema {
 }
 
 function zodSchema(schema: z.ZodType<unknown>): JSONSchema {
-    const converted = z.toJSONSchema(schema, { target: 'draft-2020-12' }) as JSONSchema;
+    // Tool arguments are request input, matching the OpenAPI request-side
+    // projection (`io: 'input'`): defaults/coercions are optional and unknown
+    // keys stay permitted at the schema layer.
+    const converted = z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input' }) as JSONSchema;
     const { $schema: _schema, ...embedded } = converted;
     return embedded;
 }

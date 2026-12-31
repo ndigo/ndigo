@@ -44,8 +44,10 @@ const SCHEMA: readonly string[] = [
  *
  * @example
  * ```ts
+ * import type { Client } from '@libsql/client';
  * import { ndigoLocksStatements } from '@ndigo/orm-drizzle';
  *
+ * declare const client: Client;
  * for (const sql of ndigoLocksStatements()) await client.execute(sql);
  * ```
  */

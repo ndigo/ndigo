@@ -234,7 +234,7 @@ destination (`authorize` on the broker).
 The upgrade-time authenticator (`socketRequestAuthenticator` entry or the
 `HTTPServer` `authenticate` option) runs on the upgrade HTTP request and
 returns the attribute bag merged into `session.attributes` — the
-[WebSockets guide](websockets.md) §5 carries the authenticator and cookie
+[WebSockets](websockets.md) §5 carries the authenticator and cookie
 wiring. Mark the STOMP endpoint `@authenticated` (dispatch enforces it
 before the handler runs):
 

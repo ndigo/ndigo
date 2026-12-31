@@ -146,7 +146,20 @@ export class PartitionRouter extends AbstractRouter {
      * @returns `true` if a mounted route handled the navigation, `false` otherwise.
      */
     navigate(target: string): boolean;
+    /**
+     * Navigates to the route, forwarding its request context to the matched
+     * child route with the partition prefix stripped from the path.
+     *
+     * @param target - The route to forward.
+     * @returns `true` if a mounted route handled the navigation, `false` otherwise.
+     */
     navigate(target: Route): boolean;
+    /**
+     * Implements both navigation overloads.
+     *
+     * @param target - The path to navigate to, or the route to forward.
+     * @returns `true` if a mounted route handled the navigation, `false` otherwise.
+     */
     navigate(target: string | Route): boolean {
         const incoming = typeof target === 'string' ? undefined : target;
         const path = incoming === undefined ? (target as string) : incoming.path;

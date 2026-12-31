@@ -46,6 +46,11 @@ export const DEFAULT_SQLITE_BUSY_RETRY: ResolvedSqliteBusyRetry = Object.freeze(
  * @param options - The caller's retry options, or `undefined` for defaults.
  * @returns The resolved policy.
  * @throws When `attempts` is not a positive integer or `delayMs` is negative/non-finite.
+ *
+ * @example
+ * ```ts
+ * resolveSqliteBusyRetry({ attempts: 10, delayMs: 20 }); // { attempts: 10, delayMs: 20 }
+ * ```
  */
 export function resolveSqliteBusyRetry(options: SqliteBusyRetryOptions | undefined): ResolvedSqliteBusyRetry {
     if (options === undefined) {
@@ -72,6 +77,11 @@ export function resolveSqliteBusyRetry(options: SqliteBusyRetryOptions | undefin
  *
  * @param error - The thrown value.
  * @returns `true` when the failure is transient lock contention.
+ *
+ * @example
+ * ```ts
+ * isSqliteBusyError(new Error('SQLITE_BUSY: database is locked')); // true
+ * ```
  */
 export function isSqliteBusyError(error: unknown): boolean {
     if (error === null || typeof error !== 'object') {
@@ -95,6 +105,11 @@ export function isSqliteBusyError(error: unknown): boolean {
  * @param retry - The resolved retry policy.
  * @returns The operation's result.
  * @throws The last failure when retries exhaust or the error is not busy.
+ *
+ * @example
+ * ```ts
+ * const value = await withSqliteBusyRetry(() => client.execute('SELECT 1'));
+ * ```
  */
 export async function withSqliteBusyRetry<T>(
     operation: () => Promise<T>,
@@ -120,6 +135,8 @@ export async function withSqliteBusyRetry<T>(
  * Retries the libSQL client operations shared by the stores. One instance per
  * store wraps `execute`, `batch`, and arbitrary multi-step operations (e.g.
  * `append`'s conflict fallback).
+ *
+ * @internal
  *
  * @example
  * ```ts
@@ -176,6 +193,14 @@ export class SqliteBusyRetrier {
  * attempt starts eagerly (preserving construction-time provisioning), but a
  * failed attempt is NOT sticky: the memo clears so the next operation retries
  * the DDL instead of rejecting forever.
+ *
+ * @internal
+ *
+ * @example
+ * ```ts
+ * const schema = new SqliteSchemaReady(client, ['CREATE TABLE IF NOT EXISTS events (id TEXT)'], retry);
+ * await schema.ensure();
+ * ```
  */
 export class SqliteSchemaReady {
     readonly #client: Client;

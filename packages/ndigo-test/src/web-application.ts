@@ -84,11 +84,11 @@ export interface WebApplicationTestApp {
  * ```ts
  * // @vitest-environment jsdom
  * import { bootWebApplication } from '@ndigo/test';
- * import '../src/app-view'; // side effect: registers the custom element
  *
+ * class AppConfiguration {}
  * const harness = await bootWebApplication([AppConfiguration], { init: { initialPath: '/app' } });
  * await harness.router.navigate('/app/items/42');
- * expect(harness.container.innerHTML).toContain('42');
+ * if (!harness.container.innerHTML.includes('42')) throw new Error('missing item');
  * harness.destroy();
  * ```
  */

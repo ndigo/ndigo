@@ -55,7 +55,7 @@ export interface RouteErrorResolver {
  *     }
  * }
  *
- * const result = new FallbackResolver().resolveError({} as Route, null, new Error('boom'));
+ * const result = await new FallbackResolver().resolveError({} as Route, null, new Error('boom'));
  * console.log(result?.viewName); // 'error/default'
  * ```
  */
@@ -141,16 +141,20 @@ export abstract class AbstractRouteErrorResolver implements RouteErrorResolver {
  *
  * @example
  * ```ts
- * import { AbstractHandlerMethodErrorResolver, ModelAndView } from '@ndigo/dispatcher';
+ * import { AbstractHandlerMethodErrorResolver, ModelAndView, type RouteHandlerMethod } from '@ndigo/dispatcher';
  * import { Route } from '@ndigo/router';
  *
  * class MethodErrorResolver extends AbstractHandlerMethodErrorResolver {
- *     protected _resolveHandlerMethodError(): ModelAndView | null {
+ *     protected async _resolveHandlerMethodError(
+ *         _route: Route,
+ *         _handlerMethod: RouteHandlerMethod,
+ *         _error: Error
+ *     ): Promise<ModelAndView | null> {
  *         return new ModelAndView('error/method');
  *     }
  * }
  *
- * const result = new MethodErrorResolver().resolveError({} as Route, null, new Error('boom'));
+ * const result = await new MethodErrorResolver().resolveError({} as Route, null, new Error('boom'));
  * console.log(result?.viewName); // 'error/method'
  * ```
  */

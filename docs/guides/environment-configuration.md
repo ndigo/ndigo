@@ -48,20 +48,31 @@ Ndigo resolves configuration from property sources, applies profiles and placeho
 
 Sources are **named and ordered** — higher wins:
 
-| Source             | Name                | How it's set                                                                                              |
-| ------------------ | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Command line       | `commandLine`       | `app.run('--server.port=9000', '--debug')`                                                                |
-| Builder properties | `boot`              | `builder.properties({ server: { port: 8080 } })`                                                          |
-| Process env        | `systemEnvironment` | `process.env` (snapshot at construction)                                                                  |
-| Config server      | `configServer`      | `builder.configServer({ url, pollMs })` or `builder.configServerFromEnvironment()` — remote JSON (see §9) |
-| `.env` file        | `dotenv`            | reserved slot — **not auto-loaded** (no built-in reader; user-supplied, see below)                        |
-| Config files       | `application`       | `./config/application.json` + profile variants (`.toon` opt-in, see below)                                |
-| Defaults           | `defaults`          | `builder.defaults({...})` (always present, lowest)                                                        |
+| Source             | Name                | How it's set                                                                                                                  |
+| ------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Command line       | `commandLine`       | `app.run('--server.port=9000', '--debug')`                                                                                    |
+| Builder properties | `boot`              | `builder.properties({ server: { port: 8080 } })`                                                                              |
+| Process env        | `systemEnvironment` | `process.env` (snapshot at construction)                                                                                      |
+| Config server      | `configServer`      | `builder.configServer({ url, pollMs })` or `builder.configServerFromEnvironment()` — remote JSON (see §9)                     |
+| `.env` file        | `dotenv`            | reserved slot — **not auto-loaded** (no built-in reader; user-supplied, see below)                                            |
+| Config files       | `application`       | `./config/application.json` + profile variants (`.toon` opt-in, see below); locations overridable via `NDIGO_CONFIG_LOCATION` |
+| Defaults           | `defaults`          | `builder.defaults({...})` (always present, lowest)                                                                            |
 
 `dotenv` is a **reserved slot** in the documented chain (`PRECEDENCE` in
 `@ndigo/boot`), not an auto-loaded source: nothing reads `.env` today. A stack that needs `.env` values
 can parse the file in an environment customizer (§6) and register the values
 as a named source in the reserved slot.
+
+**Config-file locations (`NDIGO_CONFIG_LOCATION`).** The loader probes
+`./config/` then `./` for `application.json` (or `.toon` when the format
+allows it; JSON wins a same-name collision) and the `application-<profile>`
+variants — first present file wins, no cross-location merge. Set
+`NDIGO_CONFIG_LOCATION` to a comma-separated directory list to replace that
+default search path (e.g. `NDIGO_CONFIG_LOCATION=./etc/` for a temp or
+deployment config directory); a location may carry `optional:` or `required:`
+prefixes (`required:./etc/` fails boot when absent), and `NDIGO_CONFIG_IMPORT`
+loads additional explicit files in order. `StandardConfigFileLoader` accepts
+the same list as a `locations` option when wiring the builder directly.
 
 `getProperty('server.port')` consults this order; `originOf('server')` tells
 you _which source won_ (the observability payoff). Origin tracking is a

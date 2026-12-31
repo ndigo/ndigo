@@ -2,6 +2,10 @@
  */
 import { describe, test, expect, beforeEach } from 'vitest';
 import { delay } from '@ndigo/util';
+import { AsApplicationContextAware, MetadataConfigApplicationContext, configuration, entry } from '@ndigo/context';
+import { Null } from '@ndigo/core';
+import { JOB_QUEUE } from '../src/context-tokens';
+import type { OutboxEntry, OutboxPublisher } from '../src/outbox';
 import { InProcessJobDriver } from '../src/in-process-job-driver';
 import { JobQueue } from '../src/job-queue';
 import { JobOutboxPublisher } from '../src/outbox';
@@ -233,5 +237,69 @@ describe('JobOutboxPublisher + OutboxRelay', () => {
             /not an OutboxStore/
         );
         expect(() => new OutboxRelay({ store: makeStore().store, publisher: {} as never })).toThrow(/publish/);
+    });
+});
+
+describe('@configuration wiring', () => {
+    test('an aware publisher entry resolves JOB_QUEUE lazily regardless of config registration order', async () => {
+        const driver = new InProcessJobDriver();
+
+        class ContextJobPublisher extends AsApplicationContextAware(Null) implements OutboxPublisher {
+            async publish(entry: OutboxEntry): Promise<void> {
+                const context = this.applicationContext;
+                if (context === undefined || context === null) {
+                    throw new Error('publisher used before context injection');
+                }
+                await new JobOutboxPublisher(context.getValue(JOB_QUEUE)).publish(entry);
+            }
+        }
+
+        // Outbox config registered FIRST: the publisher entry receives its
+        // context while JOB_QUEUE does not exist yet — lazy resolution on
+        // publish is what makes the wiring order-independent.
+        @configuration
+        class OutboxConfiguration {
+            readonly store = new InProcessOutboxStore({ idFactory: () => 'entry-1' });
+            readonly publisher = new ContextJobPublisher();
+
+            @entry()
+            outbox() {
+                return this.store;
+            }
+
+            @entry()
+            outboxPublisher() {
+                return this.publisher;
+            }
+
+            @entry()
+            outboxRelay() {
+                return new OutboxRelay({ store: this.store, publisher: this.publisher, autoStart: false });
+            }
+        }
+
+        @configuration
+        class QueueConfiguration {
+            @entry(JOB_QUEUE)
+            queue() {
+                return new JobQueue({ driver });
+            }
+        }
+
+        const context = new MetadataConfigApplicationContext('outbox-config');
+        context.register(OutboxConfiguration);
+        context.register(QueueConfiguration);
+        context.refresh();
+        try {
+            const store = context.getValue<InProcessOutboxStore>('outbox');
+            const relay = context.getValue<OutboxRelay>('outboxRelay');
+            expect(relay.isAutoStartup).toBe(false);
+            await store.append({ type: 'order.placed', payload: { id: 'o1' } });
+            expect(await relay.tick()).toBe(1);
+            const [job] = await driver.claim({ limit: 1, leaseMs: 1000 });
+            expect(job).toMatchObject({ type: 'order.placed', payload: { id: 'o1' } });
+        } finally {
+            context.close();
+        }
     });
 });

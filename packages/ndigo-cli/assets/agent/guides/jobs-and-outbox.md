@@ -195,33 +195,106 @@ losing it on a crash. The outbox removes both: record the side effect in the
 same transaction, publish it afterwards.
 
 ```ts
-import { LibSQLOutboxStore } from '@ndigo/orm-drizzle';
+import { DrizzleTransactionManager, LibSQLOutboxStore } from '@ndigo/orm-drizzle';
 import { JobOutboxPublisher, OutboxRelay, JOB_QUEUE } from '@ndigo/jobs';
 
-const outbox = new LibSQLOutboxStore({ client: dataSource.client }); // same client!
+const outbox = new LibSQLOutboxStore({
+    client: dataSource.client, // SAME client as the data source
+    autoInitialize: false,
+});
+await outbox.initialize(); // after migrations/pool pragmas
 const relay = new OutboxRelay({
     store: outbox,
     publisher: new JobOutboxPublisher(context.getValue(JOB_QUEUE)),
 });
 relay.start(); // or register the relay and let the container auto-start it
 
-class OrderService {
-    transactionManager: TransactionManager;
+// Manager-started transaction: append joins the same boundary.
+const transactions = new DrizzleTransactionManager(dataSource);
+await transactions.run(async () => {
+    await saveOrder(order);
+    await outbox.append({ type: 'order.placed', payload: { id: order.id } });
+    // commit ⇒ the relay publishes; throw ⇒ neither survives
+});
+```
 
-    @transactional()
-    async placeOrder(order: Order): Promise<void> {
-        await this.#repo.save(order);
-        await outbox.append({ type: 'order.placed', payload: { id: order.id } });
-        // commit ⇒ the relay publishes; throw ⇒ neither survives
+`DrizzleTransactionManager.run()` opens an interactive transaction (`client.transaction('write')`)
+and binds it to the callback's async context; `outbox.append()` on the same
+client routes its `INSERT` into that open boundary. A nested `run()` joins the
+outer transaction instead of starting a second one, and a throw rolls back
+both the business write and the outbox row.
+
+The advised `@transactional` decorator is the annotation-driven equivalent —
+the instance has to be advised for the boundary to exist: register a rule
+pairing `hasAnnotation(transactionalMethod)` with
+`TransactionalMethodInterceptor` on the builder, or use `interceptMethods` for
+a hand-built service ([Resilience & Retries](method-interception-and-resilience.md), §7). Both paths use the
+same manager/client routing.
+
+### Wiring a relay from a `@configuration` class
+
+`@configuration` instances are constructed directly and are **not entries** —
+they receive no `applicationContext`, and `@entry` factory methods take no
+arguments, so `context.getValue(JOB_QUEUE)` cannot be called inside a factory.
+The pattern is an **`ApplicationContextAware` entry**: resolve other entries
+from `this.applicationContext.getValue(TOKEN)` inside a method (never a
+constructor or field initializer). For the relay, register the aware publisher
+as its own entry so the container injects it, and pass the same instance to the
+relay entry:
+
+```ts
+import { AsApplicationContextAware, configuration, entry } from '@ndigo/context';
+import { Null } from '@ndigo/core';
+import { JOB_QUEUE, JobOutboxPublisher, OutboxRelay, type OutboxEntry, type OutboxPublisher } from '@ndigo/jobs';
+import { DATA_SOURCE } from '@ndigo/orm';
+import { DrizzleDataSource, LibSQLOutboxStore } from '@ndigo/orm-drizzle';
+
+class ContextJobPublisher extends AsApplicationContextAware(Null) implements OutboxPublisher {
+    async publish(entry: OutboxEntry): Promise<void> {
+        const context = this.applicationContext;
+        if (context === undefined || context === null) {
+            throw new Error('ContextJobPublisher used before context injection');
+        }
+        await new JobOutboxPublisher(context.getValue(JOB_QUEUE)).publish(entry);
+    }
+}
+
+@configuration
+class OutboxConfiguration {
+    readonly #dataSource = new DrizzleDataSource({ url: 'file:./app.db' });
+    // Same client as the data source → appends join the transaction boundary.
+    readonly #outbox = new LibSQLOutboxStore({ client: this.#dataSource.client, autoInitialize: false });
+    readonly #publisher = new ContextJobPublisher();
+
+    @entry(DATA_SOURCE)
+    dataSource() {
+        return this.#dataSource;
+    }
+
+    @entry()
+    outbox() {
+        return this.#outbox;
+    }
+
+    // Registered as an entry → the container injects its applicationContext.
+    @entry()
+    outboxPublisher() {
+        return this.#publisher;
+    }
+
+    @entry()
+    outboxRelay() {
+        return new OutboxRelay({ store: this.#outbox, publisher: this.#publisher, autoStart: false });
     }
 }
 ```
 
-The `@transactional()` instance has to be advised for the boundary to exist —
-register a rule pairing `hasAnnotation(transactionalMethod)` with
-`TransactionalMethodInterceptor` on the builder, or use `interceptMethods` for a
-hand-built service ([Resilience & Retries](method-interception-and-resilience.md), §7). A nested `@transactional` call joins the open
-boundary rather than opening a second one.
+Because `ContextJobPublisher` resolves `JOB_QUEUE` lazily inside `publish()`,
+entry registration order does not matter: the publisher's context is injected
+when its entry is configured, and by first publish/relay-start the queue entry
+exists. Call `await outbox.initialize()` from `beforeStart` after migrations
+(see the recipe below). For a generic look at the aware pattern, see
+[Dependency Injection & Lifecycle](dependency-injection-and-lifecycle.md), §2.
 
 **Construction is the wiring.** `LibSQLOutboxStore` joins the caller's
 transaction because it writes through the _same_ libSQL client the
@@ -279,6 +352,14 @@ call `start()` yourself — e.g. when the app's `startJobs` switch is off.
    with `runner.tick()` / `runner.drain()`. For lease-expiry tests pass
    `clock: () => now` to `LibSQLOutboxStore` and a short `leaseMs` on the relay
    or `claimPending` instead of spying on `Date.now`.
+5. **What `outbox.size()` measures** — only **unpublished** rows
+   (`published_at IS NULL`, the relay backlog). `markPublished` stamps a row
+   as published but does not delete it; published rows remain in
+   `ndigo_outbox` until `relay`'s `retainPublishedMs` pruning runs or you call
+   `await outbox.prunePublished(ageMs)`. So `size() === 0` after a relay pass
+   means the backlog is drained, **not** that the table is empty — assert
+   pruning with the number `prunePublished` returns (or a direct table count),
+   never with `size()`.
 
 ```ts
 // wiring
@@ -297,7 +378,7 @@ await orderService.placeOrder(order); // appends inside the transaction
 expect(await relay.tick()).toBe(1); // publish
 expect(await runner.tick()).toBe(1); // claim
 await runner.drain(); // execute the handler
-expect(await outbox.size()).toBe(0);
+expect(await outbox.size()).toBe(0); // backlog drained — published rows remain until pruned
 ```
 
 A crash between the domain commit and the enqueue is now safe: the entry

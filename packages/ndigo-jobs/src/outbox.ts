@@ -87,7 +87,8 @@ export interface OutboxClaimOptions {
  *
  * Publication is at-least-once: a claimed entry becomes claimable again after
  * its lease expires (crashed relay, failed publish), so consumers subscribe
- * idempotently.
+ * idempotently. Publishing is terminal for relaying but retains the row until
+ * `prunePublished` — `size()` counts only unpublished entries.
  *
  * @example
  * ```ts
@@ -114,7 +115,9 @@ export interface OutboxStore extends AsyncDestroyable {
     claimPending(options?: OutboxClaimOptions): Promise<OutboxEntry[]>;
 
     /**
-     * Marks an entry as published (terminal for relaying; may be retained).
+     * Marks an entry as published (terminal for relaying). The row is
+     * retained — it is no longer counted by {@link OutboxStore.size} and
+     * stays in storage until {@link OutboxStore.prunePublished}.
      *
      * @param id - The entry identifier.
      */
@@ -129,9 +132,12 @@ export interface OutboxStore extends AsyncDestroyable {
     prunePublished(olderThanMs: number): Promise<number>;
 
     /**
-     * Number of unpublished entries.
+     * Number of **unpublished** entries — the relay delivery backlog.
+     * Published rows are retained until {@link OutboxStore.prunePublished}
+     * and are not counted here (so `size() === 0` means "nothing left to
+     * publish", not "the table is empty").
      *
-     * @returns The pending count.
+     * @returns The pending (unpublished) count.
      */
     size(): Promise<number>;
 

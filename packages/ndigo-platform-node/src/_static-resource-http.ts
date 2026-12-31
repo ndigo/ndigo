@@ -125,16 +125,20 @@ export function ifRangeMatches(
         return null;
     }
     const candidate = ifRange.trim();
-    // An entity-tag validator (quoted or weak `W/"..."`): strong compare.
+    // An entity-tag validator (quoted or weak `W/"..."`): If-Range requires
+    // strong comparison (RFC 7233 §3.2), so a weak tag never matches.
     if (candidate.startsWith('"') || candidate.startsWith('W/')) {
-        const tag = candidate.replace(/^W\//, '').trim();
-        return result.etag !== undefined && tag === result.etag;
+        if (candidate.startsWith('W/')) {
+            return false;
+        }
+        return result.etag !== undefined && candidate === result.etag;
     }
     // Otherwise it is an RFC 1123 HTTP-date: the range stands only when the
-    // current representation is at least as new as the client's validator.
+    // representation has not been modified since the client's date
+    // (`mtime <= date`). An older date means the partial copy is stale.
     if (result.mtimeMs !== undefined) {
         const since = Date.parse(candidate);
-        return Number.isFinite(since) && Math.floor(result.mtimeMs / 1000) >= Math.floor(since / 1000);
+        return Number.isFinite(since) && Math.floor(result.mtimeMs / 1000) <= Math.floor(since / 1000);
     }
     return false;
 }

@@ -315,10 +315,44 @@ describe('StaticResourceHandler — Range (D-4)', () => {
         expect(res.headers['content-range']).toBe(`bytes 0-3/${body.length}`);
     });
 
+    test('weak If-Range ETag is ignored by strong comparison → full 200', async () => {
+        const etag = String((await serve('/app.js')).headers['etag']);
+        const res = await serve('/app.js', undefined, 'GET', {
+            range: 'bytes=0-3',
+            'if-range': `W/${etag}`,
+        });
+        expect(res.status).toBe(200);
+        expect(res.headers['content-range']).toBeUndefined();
+        expect((res.body as Buffer).toString('utf-8')).toBe(body);
+    });
+
     test('stale If-Range ETag → full 200, never a misaligned 206 (COR-20)', async () => {
         const res = await serve('/app.js', undefined, 'GET', {
             range: 'bytes=0-3',
             'if-range': '"deadbeef-deadbeef"',
+        });
+        expect(res.status).toBe(200);
+        expect(res.headers['content-range']).toBeUndefined();
+        expect((res.body as Buffer).toString('utf-8')).toBe(body);
+    });
+
+    test('fresh If-Range HTTP-date keeps the 206 (mtime <= date)', async () => {
+        const lastModified = String((await serve('/app.js')).headers['last-modified']);
+        const res = await serve('/app.js', undefined, 'GET', {
+            range: 'bytes=0-3',
+            'if-range': lastModified,
+        });
+        expect(res.status).toBe(206);
+        expect(res.headers['content-range']).toBe(`bytes 0-3/${body.length}`);
+        expect((res.body as Buffer).toString('utf-8')).toBe(body.slice(0, 4));
+    });
+
+    test('stale If-Range HTTP-date → full 200', async () => {
+        const lastModified = String((await serve('/app.js')).headers['last-modified']);
+        const stale = new Date(Date.parse(lastModified) - 60_000).toUTCString();
+        const res = await serve('/app.js', undefined, 'GET', {
+            range: 'bytes=0-3',
+            'if-range': stale,
         });
         expect(res.status).toBe(200);
         expect(res.headers['content-range']).toBeUndefined();

@@ -60,6 +60,13 @@ when an on-disk file literally contains them.
 | Precompressed  | `<file>.br` / `<file>.gz` twins served when `Accept-Encoding` negotiates (q-values, ties prefer `br`); text-ish types always send `Vary: Accept-Encoding`, even when the original is served. Image/font/binary types never negotiate. |
 | Body streaming | Files stream from disk with stat-derived `Content-Length`; conditional GETs and HEAD are answered from metadata alone — the file is never opened.                                                                                     |
 
+`If-Range` follows RFC 7233 §3.2: a range is honored only when the validator
+is still current. Entity-tags use strong comparison — a weak `W/"..."` value is
+ignored and returns the full `200`. With an HTTP-date, the representation must
+not have been modified since that date (`mtime <= date`); a date older than the
+file means the client's partial copy is stale, so the server returns the full
+`200` instead of a misaligned `206`.
+
 ETags and `If-None-Match` handling in this table are for files on disk. For
 per-request generated representations (Atom feeds, JSON endpoints), use
 `conditionalGet` from `@ndigo/view`: it derives a strong ETag from the body and

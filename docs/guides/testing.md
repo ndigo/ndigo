@@ -159,8 +159,10 @@ expect(res.response.headers['content-type']).toContain('application/json');
 
 Because the real interceptor chain runs, denials behave exactly as they do over
 HTTP: a guard's `denialOf(403)` yields the `403` `application/problem+json`
-document, a `401` adds the `WWW-Authenticate: Bearer` challenge, and a
-`redirect` denial yields `302` + `Location`.
+document, a `401` adds the `WWW-Authenticate: Bearer` challenge, a denial
+`body`'s fields appear in that problem document (`denialOf(403, { body: { error:
+'not allowed' } })` adds `error: 'not allowed'`), and a `redirect` denial
+yields `302` + `Location`.
 
 Render-phase failures are finalized the same way as the live adapter, so a
 view-resolution or negotiation error produces its real status and problem

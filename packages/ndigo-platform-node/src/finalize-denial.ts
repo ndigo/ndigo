@@ -40,6 +40,10 @@ export interface DenialResponseWriter extends ProblemResponseWriter {
  * documents with registered types; other `4xx/5xx` denials are an
  * about:blank problem at the given status; a status `<= 399` (CORS
  * preflight `204`, browser redirects) writes headers with no body.
+ * `denial.body` is folded into the problem document: its fields become
+ * problem members/extension members while the status and a known status
+ * `title` (and the registered `type` on `401`/`403`) stay framework-owned —
+ * never internal detail such as stack traces.
  * An already-finalized response (`writableEnded`/`destroyed`) is left alone;
  * one whose headers were already flushed cannot carry a status line, so its
  * socket is destroyed rather than attempting `writeHead`.
@@ -76,10 +80,12 @@ export function finalizeInterceptorDenial(res: DenialResponseWriter, denial: Int
         res.end();
         return;
     }
+    const body = denial.body ?? {};
     if (statusCode === 401) {
         writeProblem(
             res,
             {
+                ...body,
                 type: ProblemTypes.unauthorized,
                 title: 'Unauthorized',
                 status: 401,
@@ -90,6 +96,7 @@ export function finalizeInterceptorDenial(res: DenialResponseWriter, denial: Int
     }
     if (statusCode === 403) {
         writeProblem(res, {
+            ...body,
             type: ProblemTypes.forbidden,
             title: 'Forbidden',
             status: 403,
@@ -98,7 +105,8 @@ export function finalizeInterceptorDenial(res: DenialResponseWriter, denial: Int
     }
     const statusText = ResponseStatus.for(statusCode)?.text;
     writeProblem(res, {
+        ...body,
         status: statusCode,
-        title: statusText,
+        ...(statusText === undefined ? {} : { title: statusText }),
     });
 }

@@ -188,6 +188,42 @@ export interface InspectJobSource {
 }
 
 /**
+ * One management endpoint's effective exposure state.
+ *
+ * @example
+ * ```ts
+ * const value: InspectManagementEndpoint = { id: 'health', path: '/health', exposed: true };
+ * ```
+ */
+export interface InspectManagementEndpoint {
+    /** The endpoint id (`health`, `metrics`, `info`, `loggers`, `env`, `configprops`). */
+    id: string;
+    /** The endpoint's root path (`/health`, `/info`, …). */
+    path: string;
+    /** Whether the endpoint is served; disabled endpoints answer `404` per request. */
+    exposed: boolean;
+}
+
+/**
+ * The management surface's effective exposure state. Present only when the
+ * context publishes a management exposure source (`ManagementAutoConfiguration`
+ * is registered). Disabled endpoints' routes remain listed in `routes` because
+ * they stay registered and are gated per request — `exposed` says whether the
+ * endpoint actually serves.
+ *
+ * @example
+ * ```ts
+ * const value: InspectManagement = {
+ *     endpoints: [{ id: 'health', path: '/health', exposed: true }],
+ * };
+ * ```
+ */
+export interface InspectManagement {
+    /** Every management endpoint, sorted by id then path. */
+    endpoints: InspectManagementEndpoint[];
+}
+
+/**
  * The deterministic, versioned application manifest.
  *
  * @example
@@ -210,6 +246,11 @@ export interface InspectManifest {
     config: InspectConfigEntry[];
     /** Registered job handlers, sorted by type; the handler function is never carried. */
     jobs: InspectJob[];
+    /**
+     * Management endpoint exposure, sorted by id then path; omitted when no
+     * management exposure source is published on the context.
+     */
+    management?: InspectManagement;
 }
 
 /**

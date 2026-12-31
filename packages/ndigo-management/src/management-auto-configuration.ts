@@ -59,6 +59,7 @@ import { EnvironmentController } from './environment-controller';
 import { ConfigurationPropertiesController } from './configuration-properties-controller';
 import { endpointPath, MANAGEMENT_ENDPOINT_IDS } from './management-properties';
 import { resolveManagementGuardPaths, scopeGuardToPaths } from './management-guard-paths';
+import { MANAGEMENT_EXPOSURE, ManagementExposureProvider, type ManagementExposure } from './management-exposure';
 
 /**
  * Auto-configuration for management endpoints.
@@ -252,6 +253,19 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
     @entry()
     configurationPropertiesController(): ConfigurationPropertiesController {
         return new ConfigurationPropertiesController(this.#configurationClasses, this.#exposure);
+    }
+
+    /**
+     * The effective management endpoint exposure snapshot, published under
+     * {@link MANAGEMENT_EXPOSURE} for introspection: `@ndigo/inspect` reads it
+     * to report `management.endpoints` (and `ndigo routes --json` includes it)
+     * without booting the app's HTTP surface.
+     *
+     * @returns The exposure snapshot provider.
+     */
+    @entry(MANAGEMENT_EXPOSURE)
+    managementExposure(): ManagementExposure {
+        return new ManagementExposureProvider(this.#exposure);
     }
 
     /**

@@ -3,7 +3,7 @@
  */
 // @vitest-environment node
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
-import { type ConfigurableEnvironment, MetadataConfigApplicationContext } from '@ndigo/context';
+import { type ConfigurableEnvironment, MetadataConfigApplicationContext, StandardEnvironment } from '@ndigo/context';
 import { NodeAutoConfiguration, NodeDispatcher, NodeHTTPServerAdapter } from '@ndigo/platform-node';
 import {
     registerMetricSnapshotProvider,
@@ -11,7 +11,13 @@ import {
     type MetricSnapshot,
 } from '@ndigo/telemetry';
 import { ManagementAutoConfiguration } from '../src/management-auto-configuration';
-import { readManagementSettings, resolveExposure, MANAGEMENT_ENDPOINT_IDS } from '../src/management-properties';
+import {
+    readManagementSettings,
+    resolveExposure,
+    resolveExposureState,
+    MANAGEMENT_ENDPOINT_IDS,
+} from '../src/management-properties';
+import { MANAGEMENT_EXPOSURE, type ManagementExposure } from '../src/management-exposure';
 
 const NEW_ENDPOINTS = ['/info', '/loggers', '/env', '/configprops'];
 
@@ -74,6 +80,65 @@ describe('resolveExposure', () => {
         expect([...resolveExposure(['*'], ['env', 'bogus'])].sort()).toEqual(
             MANAGEMENT_ENDPOINT_IDS.filter((id) => id !== 'env').sort()
         );
+    });
+});
+
+describe('resolveExposureState', () => {
+    test('reports every endpoint sorted by id with the default posture', () => {
+        expect(resolveExposureState(undefined)).toEqual([
+            { id: 'configprops', path: '/configprops', exposed: false },
+            { id: 'env', path: '/env', exposed: false },
+            { id: 'health', path: '/health', exposed: true },
+            { id: 'info', path: '/info', exposed: false },
+            { id: 'loggers', path: '/loggers', exposed: false },
+            { id: 'metrics', path: '/metrics', exposed: true },
+        ]);
+    });
+
+    test('reads the config section and lets programmatic options win', () => {
+        const environment = new StandardEnvironment([
+            { management: { endpoints: { exposure: { include: ['loggers', 'env'], exclude: ['env'] } } } },
+        ]);
+        const exposed = (rows: ReturnType<typeof resolveExposureState>): string[] =>
+            rows.filter((row) => row.exposed).map((row) => row.id);
+        expect(exposed(resolveExposureState(environment))).toEqual(['loggers']);
+        // The programmatic include wins; an omitted exclude still inherits the
+        // config section's exclusion (each option overrides per field).
+        expect(exposed(resolveExposureState(environment, { include: ['*'] }))).toEqual([
+            'configprops',
+            'health',
+            'info',
+            'loggers',
+            'metrics',
+        ]);
+        expect(exposed(resolveExposureState(environment, { include: ['*'], exclude: [] }))).toEqual([
+            'configprops',
+            'env',
+            'health',
+            'info',
+            'loggers',
+            'metrics',
+        ]);
+        expect(exposed(resolveExposureState(environment, { include: ['*'], exclude: ['env'] }))).not.toContain('env');
+    });
+
+    test('ManagementAutoConfiguration publishes the effective exposure under MANAGEMENT_EXPOSURE', async () => {
+        const { context, adapter } = await boot(managementWith({ exposure: { include: ['*'], exclude: ['env'] } }));
+        try {
+            const exposure = context.getValue<ManagementExposure>(MANAGEMENT_EXPOSURE);
+            expect(exposure.endpoints.find((row) => row.id === 'env')).toEqual({
+                id: 'env',
+                path: '/env',
+                exposed: false,
+            });
+            expect(exposure.endpoints.find((row) => row.id === 'info')?.exposed).toBe(true);
+            // Structural readers (e.g. @ndigo/inspect) use the token description key.
+            // oxlint-disable-next-line @ndigo/no-string-token-lookup -- verify the published structural key
+            const structural = context.getValue<ManagementExposure>('managementExposure');
+            expect(structural.endpoints).toEqual(exposure.endpoints);
+        } finally {
+            await adapter.close();
+        }
     });
 });
 
@@ -171,7 +236,7 @@ describe('exposure gating', () => {
             }
         });
 
-        test('the new endpoints are not registered at all', async () => {
+        test('the new endpoints are not served (their registered routes answer 404)', async () => {
             for (const path of NEW_ENDPOINTS) {
                 // oxlint-disable-next-line no-await-in-loop -- isolated requests; assertions stay independent.
                 const res = await fetch(`${booted.base}${path}`);

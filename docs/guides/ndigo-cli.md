@@ -35,7 +35,7 @@ Built on `@stricli/core` as an embedded library — commands, typed flags, `--he
 | `ndigo verify`    | declared checks + `doctor`; `--full` adds typecheck/test/lint (`--capability`, `--json`); boots the app (its `inspect`/`mcp` scripts) against its configured database | `ndigo verify --capability agent-surface`                                                                                       |
 | `ndigo clean`     | (CLI-owned: `dist`/`lib`/`.nx`/`coverage`; `--dryRun` previews, `--force` removes)                                                                                    | `ndigo clean --force`                                                                                                           |
 | `ndigo inspect`   | `scripts.inspect` (the printer; always JSON, `--json` accepted)                                                                                                       | `ndigo inspect ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api)`                               |
-| `ndigo routes`    | `scripts.inspect`; `--json` emits the route list                                                                                                                      | `ndigo routes ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --json`                         |
+| `ndigo routes`    | `scripts.inspect`; `--json` emits the route list plus `management` exposure when present                                                                              | `ndigo routes ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --json`                         |
 | `ndigo logs`      | (CLI-owned: tails `logs/app.log`; `--follow`, `--lines`, `--file`)                                                                                                    | `ndigo logs --follow`                                                                                                           |
 | `ndigo mcp`       | serves the app manifest, diagnostics, and logs over stdio MCP (`--readOnly`, `--live`)                                                                                | `ndigo mcp ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --readOnly`                        |
 
@@ -203,7 +203,9 @@ on stdout, diagnostics on stderr, exit codes unchanged, and human output
 untouched without the flag. `doctor` and `info` return `{ ok, exitCode, rows,
 failures, … }`; `logs` returns one snapshot (and rejects `--follow`);
 `config list` returns `{ entries }`; `env` returns `{ file, entries, missing,
-ok }`; `routes` returns `{ routes }`; `lint`, `typecheck`, and `db status`
+ok }`; `routes` returns `{ routes, management? }` (the optional `management`
+exposure block is the manifest's `management.endpoints` state); `lint`,
+`typecheck`, and `db status`
 return `{ target, exitCode, stdout, stderr }`; `openapi` emits the document
 itself; `commands` returns the full index; `docs` returns the guide list or one
 guide body with its published URL; `ui catalog` returns the A2UI catalog.

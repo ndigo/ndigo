@@ -124,7 +124,11 @@ The exposure/guard vocabulary is exported from `@ndigo/management` for this:
 `MANAGEMENT_ENDPOINT_IDS`, `ManagementEndpointId`, `endpointPath`,
 `resolveExposure`, `isEndpointExposed`, `DEFAULT_EXPOSURE`,
 `readManagementSettings`, `managementSchema`, `resolveManagementGuardPaths`,
-`scopeGuardToPaths`, and `attachManagementGuard`.
+`scopeGuardToPaths`, and `attachManagementGuard`. `resolveExposureState`
+returns every endpoint's effective `{ id, path, exposed }` row (programmatic
+override winning over the config section), and `ManagementAutoConfiguration`
+publishes that snapshot on the context under `MANAGEMENT_EXPOSURE`
+(`managementExposure`).
 
 > **Glob root caveat.** `MappedRouteHandlerInterceptor` matches include
 > patterns with `URLGlobPathMatcher`: `/info/**` matches `/info/jobs` but
@@ -133,6 +137,26 @@ The exposure/guard vocabulary is exported from `@ndigo/management` for this:
 > (`resolveManagementGuardPaths`/`scopeGuardToPaths`) match a root path and
 > every descendant — use them for the management surface instead of raw
 > glob patterns.
+
+### Inspecting exposure: `ndigo inspect` and `ndigo routes --json`
+
+Management controllers register their routes once and enforce exposure **per
+request** (a disabled endpoint answers `404`), so the route list contains every
+management route regardless of exposure. To make the real state explicit:
+
+- When `ManagementAutoConfiguration` is registered, the manifest carries an
+  additive optional `management` slice:
+  `{ "endpoints": [{ "id": "health", "path": "/health", "exposed": true }, …] }`,
+  sorted by id. Every known endpoint appears, with `exposed: false` for
+  endpoints that answer `404`.
+- `ndigo inspect` prints the manifest (including `management`);
+  `ndigo routes --json` (and `--toon`) emits `{ "routes": …, "management": … }`
+  when the manifest publishes the slice, so the always-listed management routes
+  are read alongside their effective exposure. Apps without management omit the
+  key.
+- The snapshot is computed lazily against the environment and the
+  auto-configuration's programmatic exposure override (defaults are
+  `health` + `metrics`), matching what the controllers enforce.
 
 ## 2. `/metrics` — the merged metric plane
 

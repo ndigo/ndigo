@@ -43,6 +43,8 @@ export type {
     InspectJob,
     InspectJobHandlerLike,
     InspectJobSource,
+    InspectManagement,
+    InspectManagementEndpoint,
     InspectManifest,
     InspectManifestVersion,
     InspectMapping,

@@ -247,3 +247,51 @@ export function isEndpointExposed(
         options?.exclude ?? settings.endpoints.exposure.exclude
     ).has(id);
 }
+
+/**
+ * One management endpoint's effective exposure state.
+ *
+ * @example
+ * ```ts
+ * const state: ManagementEndpointExposure = { id: 'health', path: '/health', exposed: true };
+ * ```
+ */
+export interface ManagementEndpointExposure {
+    /** The endpoint id (`health`, `metrics`, `info`, `loggers`, `env`, `configprops`). */
+    readonly id: ManagementEndpointId;
+    /** The endpoint's root path (`/health`, `/info`, …). */
+    readonly path: string;
+    /** Whether the endpoint is served; disabled endpoints answer `404`. */
+    readonly exposed: boolean;
+}
+
+/**
+ * Computes the effective exposure state of every management endpoint:
+ * programmatic `options` win over the `management.*` source section, defaults
+ * apply, and the rows are sorted by endpoint id for deterministic output.
+ * Every endpoint is reported, including disabled ones (their routes stay
+ * registered and answer `404` per request).
+ *
+ * @param environment - The application environment (may be undefined pre-injection).
+ * @param options - The programmatic exposure override.
+ * @returns All endpoint states, sorted by id.
+ *
+ * @example
+ * ```ts
+ * resolveExposureState(undefined, { include: ['*'], exclude: ['env'] });
+ * // [{ id: 'configprops', path: '/configprops', exposed: true }, …]
+ * ```
+ */
+export function resolveExposureState(
+    environment: Environment | undefined,
+    options?: { include?: string[]; exclude?: string[] }
+): ManagementEndpointExposure[] {
+    const settings = readManagementSettings(environment);
+    const exposed = resolveExposure(
+        options?.include ?? settings.endpoints.exposure.include,
+        options?.exclude ?? settings.endpoints.exposure.exclude
+    );
+    return [...MANAGEMENT_ENDPOINT_IDS]
+        .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
+        .map((id) => ({ id, path: ENDPOINT_PATHS[id], exposed: exposed.has(id) }));
+}

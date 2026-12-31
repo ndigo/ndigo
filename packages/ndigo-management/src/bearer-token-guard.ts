@@ -33,8 +33,10 @@ export interface BearerTokenGuardInit {
      */
     readonly extractAuthorization?: (route: Route) => string | null | undefined;
     /**
-     * JSON-safe body for a 401 denial (default `{ error: 'Unauthorized' }`).
-     * Returned through `denialOf(401, { body })`.
+     * JSON-safe body fields for a 401 denial (default `{ error: 'Unauthorized' }`).
+     * Returned through `denialOf(401, { body })`; the platform finalizer folds
+     * them into the 401 problem document (its canonical `type`/`title`/`status`
+     * stay framework-owned).
      */
     readonly unauthorizedBody?: Record<string, unknown>;
 }

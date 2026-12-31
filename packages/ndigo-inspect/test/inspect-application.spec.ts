@@ -293,6 +293,43 @@ describe('inspectApplication', () => {
         expect(manifest.app.profiles).toEqual(['dev', 'prod', 'test']);
     });
 
+    test('reports management endpoint exposure when the context publishes a source', () => {
+        const context = {
+            name: 'management-app',
+            environment: { activeProfiles: ['dev'] },
+            getValue: (key: string) =>
+                key === 'managementExposure'
+                    ? {
+                          get endpoints() {
+                              return [
+                                  { id: 'metrics', path: '/metrics', exposed: true },
+                                  { id: 'health', path: '/health', exposed: true },
+                                  { id: 'env', path: '/env', exposed: false },
+                                  { id: 'malformed' },
+                              ];
+                          },
+                      }
+                    : undefined,
+        } as unknown as ApplicationContext;
+
+        const manifest = inspectApplication({ context, now: FIXED_NOW });
+
+        expect(manifest.management).toEqual({
+            endpoints: [
+                { id: 'env', path: '/env', exposed: false },
+                { id: 'health', path: '/health', exposed: true },
+                { id: 'metrics', path: '/metrics', exposed: true },
+            ],
+        });
+    });
+
+    test('omits management when the context publishes no exposure source', () => {
+        const manifest = inspectApplication({ context: contextWith(), now: FIXED_NOW });
+
+        expect(manifest.management).toBeUndefined();
+        expect('management' in manifest).toBe(false);
+    });
+
     test('rejects a null mapping source with a typed FrameworkError naming the accepted shapes', () => {
         expect(() =>
             inspectApplication({

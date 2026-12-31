@@ -63,6 +63,9 @@ context.close();
     ],
     "config": [{ "key": "server.port", "type": "number", "origin": "boot", "hasValue": true }],
     "jobs": [{ "type": "email.send", "name": "outbox.flush", "maxAttempts": 3 }],
+    "management": {
+        "endpoints": [{ "id": "health", "path": "/health", "exposed": true }],
+    },
 }
 ```
 
@@ -118,6 +121,17 @@ carried, so the manifest stays printable and diffable. Omit `jobs` to inspect
 none. `@ndigo/inspect` takes no dependency on the jobs package — the source is
 read structurally.
 
+### Management exposure
+
+When the context publishes the `managementExposure` entry (registered by
+`@ndigo/management`'s `ManagementAutoConfiguration`), the manifest carries an
+additive optional `management` slice with one `{ id, path, exposed }` row per
+management endpoint, sorted by id. Disabled endpoints answer `404` per request
+even though their routes stay registered and listed in `routes` — `exposed:
+false` identifies them. The source is read structurally (`{ endpoints }`), so
+this package takes no dependency on `@ndigo/management`; contexts without
+management omit the slice. Apps without management are unchanged.
+
 ### Configuration
 
 Declared keys come from `@ndigo/context`'s `declaredConfigurationProperties()`
@@ -133,7 +147,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 
 - `inspectApplication(input)` — build an `InspectManifest` from a context
 - `collectJobs(source)` — the job-handler enumeration
-- `InspectManifest` + companions — the manifest type model
+- `InspectManifest` + companions — the manifest type model (`InspectManagement` / `InspectManagementEndpoint` describe the optional management exposure slice)
 - `InspectInput` / `RouteSource` / `MappingSource` / `InspectJobSource` — the accepted inputs
 
 ## Development

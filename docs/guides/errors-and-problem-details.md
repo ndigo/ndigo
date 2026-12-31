@@ -205,7 +205,11 @@ Two failure families deserve their own shape:
   app expects a different envelope, translate the issues in the first resolver.
 - **Auth** — `AuthRouteGuard` denials are `401`/`403` problem documents; a
   handler can also return a `ResponseEntity<ProblemDetails>` directly. Keep
-  `WWW-Authenticate` on 401 and `Allow` on 405.
+  `WWW-Authenticate` on 401 and `Allow` on 405. `InterceptorDenial.body` fields
+  are folded into the finalized problem document (status, known title, and the
+  registered `type` on 401/403 stay framework-owned; other fields, including
+  `detail`, ship as members/extension members) — use it for a guard's
+  machine-readable payload, never stack traces.
 
 A handler that wants full control over a success/failure response returns
 `new ResponseEntity(body, status, headers)`. The `ResponseEntityView` rewrites
@@ -219,7 +223,9 @@ RFC 9457 reserved five (`type`, `title`, `status`, `detail`, `instance`) plus
 Ndigo's `errors` ships in the document — `incidentId`, `currentStatus`, and
 friends render through both problem paths (`writeProblem` and the
 `ResponseEntityView` lane), with the same `Cache-Control: no-store` and
-`Vary: Accept` headers.
+`Vary: Accept` headers. `InterceptorDenial.body` follows the same routing:
+its non-canonical fields become extension members of the finalized denial
+problem document.
 
 A **typed problem payload should be a type alias**, not an interface: the
 index signature is only satisfied implicitly by object-literal types, so an

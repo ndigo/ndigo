@@ -133,6 +133,42 @@ describe('ContentNegotiationViewResolver.resolveViewName', () => {
         ).rejects.toBeInstanceOf(NotAcceptableError);
     });
 
+    test('addViewResolver extends a cached name and clears candidate aggregation', async () => {
+        const json = view(MediaTypes.APPLICATION_JSON);
+        const atom = view(MediaTypes.APPLICATION_ATOM_XML);
+        const resolver = new ContentNegotiationViewResolver(
+            mappingManager(
+                new Map([
+                    ['json', MediaTypes.APPLICATION_JSON],
+                    ['atom', MediaTypes.APPLICATION_ATOM_XML],
+                ])
+            )
+        );
+        resolver.viewResolvers = [staticResolver(json)];
+        await expect(resolver.resolveViewName('report', '', { headers: { accept: 'application/json' } })).resolves.toBe(
+            json
+        );
+
+        resolver.addViewResolver(staticResolver(atom));
+
+        await expect(
+            resolver.resolveViewName('report', '', { headers: { accept: 'application/atom+xml' } })
+        ).resolves.toBe(atom);
+    });
+
+    test('addViewResolver initializes the delegate list when it was unset', async () => {
+        const json = view(MediaTypes.APPLICATION_JSON);
+        const resolver = new ContentNegotiationViewResolver({
+            resolveMediaTypes: () => [MediaTypes.APPLICATION_JSON],
+        } as unknown as ContentNegotiationManager);
+
+        resolver.addViewResolver(staticResolver(json));
+
+        await expect(resolver.resolveViewName('report', '', { headers: { accept: 'application/json' } })).resolves.toBe(
+            json
+        );
+    });
+
     test('bounds the candidate cache, evicting the oldest names (VIEW-2)', async () => {
         const resolveViewName = vi.fn(async (): Promise<View | null> => view(MediaTypes.APPLICATION_JSON));
         const resolver = new ContentNegotiationViewResolver({

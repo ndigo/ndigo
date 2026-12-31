@@ -31,6 +31,7 @@ export * from './view-target.js';
 export * from './string-view-target.js';
 export * from './view-targeter.js';
 export * from './producer-view.js';
+export * from './conditional-get.js';
 export * from './abstract-serializing-view.js';
 export * from './json-view.js';
 export * from './a2ui-view.js';

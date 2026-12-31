@@ -46,6 +46,44 @@ describe('writeRenderResult headers', () => {
         expect(sink.writeHead).toHaveBeenCalledWith(200, { 'Set-Cookie': cookies });
         expect(sink.end).toHaveBeenCalledWith('ok');
     });
+
+    test('suppresses and closes bodies for bodyless statuses (204, 304, 1xx)', async () => {
+        for (const status of [101, 204, 304]) {
+            const sink = new BackpressureSink();
+            let closed = false;
+            const body = {
+                [Symbol.asyncIterator]: () => ({
+                    next: async () => ({ done: false, value: 'never' }),
+                    return: async () => {
+                        closed = true;
+                        return { done: true, value: undefined };
+                    },
+                }),
+            };
+
+            // eslint-disable-next-line no-await-in-loop -- sequential assertions per status
+            await writeRenderResult(sink as unknown as ServerResponse, { status, headers: {}, body });
+
+            expect(sink.writeHead).toHaveBeenCalledWith(status, {});
+            expect(sink.write).not.toHaveBeenCalled();
+            expect(sink.end).toHaveBeenCalledWith();
+            expect(closed).toBe(true);
+        }
+    });
+
+    test('suppresses the body for HEAD requests', async () => {
+        const sink = new BackpressureSink();
+
+        await writeRenderResult(
+            sink as unknown as ServerResponse,
+            { headers: { 'Content-Type': 'text/html' }, body: '<h1>hi</h1>' },
+            { method: 'HEAD' }
+        );
+
+        expect(sink.writeHead).toHaveBeenCalledWith(200, { 'Content-Type': 'text/html' });
+        expect(sink.write).not.toHaveBeenCalled();
+        expect(sink.end).toHaveBeenCalledWith();
+    });
 });
 
 describe('writeRenderResult backpressure', () => {

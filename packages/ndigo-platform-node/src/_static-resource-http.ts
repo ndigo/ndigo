@@ -5,6 +5,7 @@
 import type { ServerResponse } from 'node:http';
 import { MediaType, MediaTypes } from '@ndigo/core';
 import { IF_MODIFIED_SINCE, IF_NONE_MATCH, IF_RANGE } from '@ndigo/http';
+import { ifNoneMatchMatches } from '@ndigo/view';
 import type { StaticResourceResult } from './static-resource-resolver.js';
 
 /** Default `Cache-Control` for successful responses. */
@@ -36,17 +37,7 @@ export function isNotModified(
 ): boolean {
     const ifNoneMatch = IF_NONE_MATCH.get(headers);
     if (ifNoneMatch !== null) {
-        const etag = result.etag;
-        if (!etag) {
-            return false;
-        }
-        for (const candidate of ifNoneMatch.split(',')) {
-            const tag = candidate.trim().replace(/^W\//, '');
-            if (tag === '*' || tag === etag) {
-                return true;
-            }
-        }
-        return false;
+        return result.etag !== undefined && ifNoneMatchMatches(ifNoneMatch, result.etag);
     }
     const ifModifiedSince = IF_MODIFIED_SINCE.get(headers);
     if (ifModifiedSince !== null && result.mtimeMs !== undefined) {

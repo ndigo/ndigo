@@ -4,7 +4,7 @@ Most apps serve something from disk: images, downloads, a built SPA, or generate
 
 **Use for:** files that exist at build or deploy time — assets, downloads, prebuilt frontends.
 
-**Not for:** user uploads or per-request generated content; use a route handler ([Building a Node API](building-a-node-api.md), [Multipart & File Upload](multipart-and-file-upload.md)) or object storage for those.
+**Not for:** user uploads or per-request generated content; use a route handler ([Building a Node API](building-a-node-api.md), [Multipart & File Upload](multipart-and-file-upload.md)) or object storage for those. For generated feeds/pages that still need ETag/304 caching, use `conditionalGet` from `@ndigo/view` — see [Views & Content Negotiation](views-and-content-negotiation.md#conditional-get-for-dynamic-views) §4.
 
 `@ndigo/platform-node` exposes this through `StaticResourceHandler`, with two entry points: the ready-made `/static/{*file}` controller, or a `StaticFileView` on any route you choose.
 
@@ -59,6 +59,14 @@ when an on-disk file literally contains them.
 | Ranges         | `Accept-Ranges: bytes`; single `bytes=a-b` / `bytes=a-` / `bytes=-n` → `206` + `Content-Range`; unsatisfiable → `416` + `Content-Range: bytes */N`; malformed or multi-range → plain `200`; a stale `If-Range` cancels the range.     |
 | Precompressed  | `<file>.br` / `<file>.gz` twins served when `Accept-Encoding` negotiates (q-values, ties prefer `br`); text-ish types always send `Vary: Accept-Encoding`, even when the original is served. Image/font/binary types never negotiate. |
 | Body streaming | Files stream from disk with stat-derived `Content-Length`; conditional GETs and HEAD are answered from metadata alone — the file is never opened.                                                                                     |
+
+ETags and `If-None-Match` handling in this table are for files on disk. For
+per-request generated representations (Atom feeds, JSON endpoints), use
+`conditionalGet` from `@ndigo/view`: it derives a strong ETag from the body and
+returns a bodyless `304` on a weak `If-None-Match` match — see
+[Views & Content Negotiation](views-and-content-negotiation.md#conditional-get-for-dynamic-views)
+§4. The Node response writer suppresses bodies for `304`, `204`, `1xx`, and
+`HEAD` for both paths.
 
 Failures keep the framework's problem+json contract: `403` (containment
 escape, unknown extension, size cap), `404` (missing file), `405` (method),

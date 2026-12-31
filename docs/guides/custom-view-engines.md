@@ -162,18 +162,37 @@ export class ReactViewResolver implements ViewResolver {
 }
 ```
 
-Register it in the app's view chain, before or after EJS/Web Components:
+Register it in the app's view chain. Two entry forms are supported:
 
 ```ts
-import { ViewResolverComposite } from '@ndigo/view';
+import { ViewResolverComposite, type ViewResolver } from '@ndigo/view';
 
+// Single entry — one resolver or a composite wrapping the chain.
 @entry()
 viewResolver() {
     return new ViewResolverComposite([new ReactViewResolver(pages), new EJSViewResolver({ prefix: 'views/' })]);
 }
+
+// Collection entry — preferred for multiple resolvers; queried in order.
+@entry()
+viewResolvers(): ViewResolver[] {
+    return [new ReactViewResolver(pages), new EJSViewResolver({ prefix: 'views/' })];
+}
 ```
 
-`ViewResolverComposite` queries delegates in order and returns the first match.
+Use only one form: two `viewResolver` entries are last-write-wins, and if both
+keys exist the collection wins. In either form the first resolver returning a
+view wins; `null` passes the name to the next resolver, and a resolver that
+claims a name shadows everything after it.
+
+`ContentNegotiationViewResolver` aggregates its own `viewResolvers` delegates
+once per `(name, language)` and throws 406 when none matches, so a later
+top-level resolver cannot extend one of its names. Add the representation to
+that resolver instead — include it in `resolver.viewResolvers` at composition
+time or call `resolver.addViewResolver(atomResolver)` (which clears the cached
+candidates); see
+[Extending a negotiated representation](views-and-content-negotiation.md#extending-a-negotiated-representation).
+
 The dispatcher only sees the `View`/`ProducerView`; no dispatcher change is
 needed for a new engine.
 
@@ -244,6 +263,10 @@ streaming when the page is large enough to measure.
   and set `mediaType` on `RenderResult`; set a `Content-Type` header only when
   you need an exact spelling (the default `toString()` form is compact, e.g.
   `application/atom+xml;charset=utf-8`).
+- **Cache dynamic documents with conditional GET.** Feed a generated document
+  through `conditionalGet(route, result)` from `@ndigo/view` to derive/validate
+  an ETag and return a bodyless 304 when `If-None-Match` matches — see
+  [Views & Content Negotiation](views-and-content-negotiation.md#conditional-get-for-dynamic-views) §4.
 - **One resolver order.** Put the React resolver where its names are unique;
   a broad resolver masks EJS or Web Component views.
 - **Serialize safely.** Escape `<` in the model script; never inject raw user

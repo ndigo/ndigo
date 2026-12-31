@@ -3,7 +3,9 @@
  */
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { createClient, Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
+import { createLibSQLClient } from './_libsql-client';
+import type { LibSQLConnectionOptions } from './libsql-connection-options';
 import type { Destroyable } from '@ndigo/factory';
 import { drizzle as createDrizzle, LibSQLDatabase } from 'drizzle-orm/libsql';
 import { Constructable } from '@ndigo/core';
@@ -35,11 +37,16 @@ function ensureFileDirectory(url: string): void {
  * const value = {} as DrizzleDataSourceInit;
  * ```
  */
-export interface DrizzleDataSourceInit {
-    /** libSQL connection URL; defaults to `:memory:`. */
-    url?: string;
-    /** Optional libSQL auth token. */
-    authToken?: string;
+export interface DrizzleDataSourceInit extends LibSQLConnectionOptions {
+    /**
+     * A pre-built libSQL client to wrap instead of creating one (borrowed by
+     * default; set `ownsClient` to transfer ownership). `url`/`authToken`/
+     * `timeout`/`concurrency` are ignored when a client is provided except
+     * that `url` feeds the `url` getter when supplied.
+     */
+    client?: Client;
+    /** Transfer ownership of an injected client; defaults to false. */
+    ownsClient?: boolean;
 }
 
 /**
@@ -79,6 +86,7 @@ export class DrizzleDataSource implements Destroyable {
     readonly #client: Client;
     readonly #db: LibSQLDatabase;
     readonly #url: string;
+    readonly #ownsClient: boolean;
     #initialized = false;
     #destroyed = false;
     /** Entity classes whose tables this source has provisioned. */
@@ -86,12 +94,19 @@ export class DrizzleDataSource implements Destroyable {
 
     constructor(init: DrizzleDataSourceInit = {}) {
         this.#url = init.url ?? ':memory:';
-        ensureFileDirectory(this.#url);
+        this.#ownsClient = init.client === undefined || init.ownsClient === true;
+        let base: Client;
+        if (init.client !== undefined) {
+            base = init.client;
+        } else {
+            ensureFileDirectory(this.#url);
+            base = createLibSQLClient(init);
+        }
         // The raw client is pooled (`@libsql/client` 0.18 gives every statement
         // its own connection), so everything built on it — the Drizzle database
         // and every store handed `client` — goes through the scoped wrapper that
         // routes statements into an open transaction.
-        this.#client = new TransactionScopedClient(createClient({ url: this.#url, authToken: init.authToken }));
+        this.#client = new TransactionScopedClient(base);
         this.#db = createDrizzle(this.#client);
     }
 
@@ -117,15 +132,18 @@ export class DrizzleDataSource implements Destroyable {
 
     /**
      * Container teardown: closes the pooled libSQL client (and the file handle
-     * behind a `file:` URL). Idempotent, so a graceful shutdown and a scope
-     * exit can both call it.
+     * behind a `file:` URL) when the client is owned; a borrowed client (an
+     * injected `client` without `ownsClient`) stays open. Idempotent, so a
+     * graceful shutdown and a scope exit can both call it.
      */
     async destroy(): Promise<void> {
         if (this.#destroyed) {
             return;
         }
         this.#destroyed = true;
-        this.#client.close();
+        if (this.#ownsClient) {
+            this.#client.close();
+        }
     }
 
     /**

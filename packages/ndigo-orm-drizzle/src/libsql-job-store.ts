@@ -18,7 +18,9 @@
  * through it (`DrizzleTransactionManager`); run the worker on its own client
  * when both are in the same process.
  */
-import { createClient, type Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
+import { createLibSQLClient } from './_libsql-client';
+import type { LibSQLConnectionOptions } from './libsql-connection-options';
 import { SqliteBusyRetrier, SqliteSchemaReady, type SqliteBusyRetryOptions } from './sqlite-busy';
 import { randomUUID } from 'node:crypto';
 import type { ClaimOptions, JobId, JobRecord, JobRequest } from '@ndigo/jobs';
@@ -76,7 +78,7 @@ type Row = [
  * const value = {} as LibSQLJobStoreInit;
  * ```
  */
-export interface LibSQLJobStoreInit {
+export interface LibSQLJobStoreInit extends LibSQLConnectionOptions {
     /**
      * A borrowed libsql client (reuse an existing connection — including an
      * application's transactional data-source client). Disposal leaves it
@@ -85,10 +87,6 @@ export interface LibSQLJobStoreInit {
     client?: Client;
     /** Transfer ownership of an injected client; defaults to false. */
     ownsClient?: boolean;
-    /** LibSQL URL (`'file:jobs.db'`, `':memory:'`, remote `libsql://` URL). */
-    url?: string;
-    /** Authentication token for remote libsql servers. */
-    authToken?: string;
     /**
      * Retry policy for transient SQLite busy/locked contention
      * (`SQLITE_BUSY`): event-loop-yielding pauses between attempts (default
@@ -147,7 +145,7 @@ export class LibSQLJobStore implements JobDriver {
      *   client (url defaults to `':memory:'`, matching `DrizzleDataSource`).
      */
     constructor(init: LibSQLJobStoreInit = {}) {
-        this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#client = init.client ?? createLibSQLClient(init);
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#idFactory = init.idFactory ?? randomUUID;
         this.#retry = new SqliteBusyRetrier(init.busyRetry);

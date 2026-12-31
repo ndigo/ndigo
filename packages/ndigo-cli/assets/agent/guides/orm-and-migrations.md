@@ -228,6 +228,39 @@ hand-written table rebuild, follow SQLite's recipe: turn it off around the
 rebuild, then re-enable it and run `PRAGMA foreign_key_check` before trusting
 the result.
 
+### Connection options and the connection pool
+
+`DrizzleDataSource` and every libSQL store (`LibSQLJobStore`,
+`LibSQLOutboxStore`, `LibSQLQueueMessageStore`, `LibSQLSessionStore`,
+`LibSQLLockDriver`) accept the shared `LibSQLConnectionOptions`:
+
+| Option                  | Meaning                                                                                                                                                                                                              |
+| :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url` / `authToken`     | libSQL URL (`file:`, `:memory:`, remote) and auth token.                                                                                                                                                             |
+| `timeout`               | Native busy timeout (ms) for local `file:` databases. libSQL applies it to **every** connection in its pool, including connections opened later for transactions. Default `0` (fail immediately with `SQLITE_BUSY`). |
+| `concurrency`           | Connection-pool cap (libSQL default `20`; `0` disables the cap). Also the concurrent-request limit. Lower it for embedded deployments sharing one file.                                                              |
+| `client` / `ownsClient` | (`DrizzleDataSource` and stores) hand in a pre-built `@libsql/client` instead of creating one; borrowed by default, `ownsClient: true` transfers ownership so teardown closes it.                                    |
+
+libSQL opens a pool of up to 20 connections for a `file:` URL and evaluates
+`PRAGMA` statements **per connection** — a pragma issued on one connection is
+not seen by connections opened later. The native `timeout` option is the
+supported per-pool way to configure the busy timeout; there is no need to open
+20 parallel connections and run `PRAGMA busy_timeout` on each. Keep `timeout`
+small (0–100 ms): the native wait is synchronous and blocks the Node event
+loop. The stores retry `SQLITE_BUSY` in JavaScript with an event-loop-yielding
+pause (`busyRetry`).
+
+```ts
+// One option applies the busy timeout to every pooled connection, and caps the pool.
+const dataSource = new DrizzleDataSource({
+    url: 'file:./data/app.db',
+    timeout: 100,
+    concurrency: 4,
+});
+
+const jobs = new LibSQLJobStore({ url: 'file:./data/app.db', timeout: 100, concurrency: 4 });
+```
+
 ## 3. Running migrations at boot (`migrations.runOnBoot`)
 
 `@ndigo/orm-drizzle` exports `migrateOnBoot({ dataSource, dir })`: loads the

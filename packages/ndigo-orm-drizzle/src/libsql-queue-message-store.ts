@@ -42,7 +42,9 @@
  * closes only owned clients and rejects later store operations; it does not
  * drain pending writes. Stop and drain the broker before disposing the store.
  */
-import { createClient, type Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
+import { createLibSQLClient } from './_libsql-client';
+import type { LibSQLConnectionOptions } from './libsql-connection-options';
 import { SqliteBusyRetrier, SqliteSchemaReady, type SqliteBusyRetryOptions } from './sqlite-busy';
 import { IllegalStateError } from '@ndigo/core';
 import type { QueueMessageStore, StoredQueueMessage, STOMPBody } from '@ndigo/socket';
@@ -75,7 +77,7 @@ const SELECT_COLUMNS = 'destination, id, message_id, body, body_kind, headers, s
  * const value = {} as LibSQLQueueMessageStoreInit;
  * ```
  */
-export interface LibSQLQueueMessageStoreInit {
+export interface LibSQLQueueMessageStoreInit extends LibSQLConnectionOptions {
     /**
      * A borrowed libsql client (reuse an existing connection). Disposal
      * leaves it open unless `ownsClient` explicitly transfers ownership.
@@ -83,10 +85,6 @@ export interface LibSQLQueueMessageStoreInit {
     client?: Client;
     /** Transfer ownership of an injected client; defaults to false. */
     ownsClient?: boolean;
-    /** LibSQL URL (`'file:queues.db'`, `':memory:'`, remote `libsql://` URL). */
-    url?: string;
-    /** Authentication token for remote libsql servers. */
-    authToken?: string;
     /**
      * Retry policy for transient SQLite busy/locked contention
      * (`SQLITE_BUSY`): event-loop-yielding pauses between attempts (default
@@ -142,7 +140,7 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
      *   client (url defaults to `':memory:'`, matching `DrizzleDataSource`).
      */
     constructor(init: LibSQLQueueMessageStoreInit = {}) {
-        this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#client = init.client ?? createLibSQLClient(init);
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#retry = new SqliteBusyRetrier(init.busyRetry);
         this.#schema = new SqliteSchemaReady(this.#client, SCHEMA, this.#retry);

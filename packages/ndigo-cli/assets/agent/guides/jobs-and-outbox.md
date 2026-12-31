@@ -160,6 +160,12 @@ immediate failure — is ideal) and let the framework retry in JavaScript:
 - Tune or disable the policy per store with `busyRetry`:
   `new LibSQLJobStore({ url, busyRetry: { attempts: 10, delayMs: 20 } })`
   (`attempts: 1` disables retries).
+- The stores (and `DrizzleDataSource`) also take the shared libSQL connection
+  options: `timeout` sets the native busy timeout on **every** pooled connection
+  (libSQL's default pool is 20 connections; a per-connection `PRAGMA` does not
+  reach connections opened later), and `concurrency` caps the pool size —
+  e.g. `new LibSQLJobStore({ url: 'file:./jobs.db', timeout: 100, concurrency: 4 })`.
+  Keep `timeout` small for the event-loop reason above.
 - Schema initialization is recoverable: a transient failure is retried within
   the same call when busy, and a failed schema batch clears its memo so the
   next operation re-runs the DDL instead of rejecting forever.

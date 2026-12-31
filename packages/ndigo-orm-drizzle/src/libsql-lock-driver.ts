@@ -16,7 +16,9 @@
  * uses the shared event-loop-yielding `SQLITE_BUSY` retry from
  * `withSqliteBusyRetry`.
  */
-import { createClient, type Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
+import { createLibSQLClient } from './_libsql-client';
+import type { LibSQLConnectionOptions } from './libsql-connection-options';
 import { FrameworkError } from '@ndigo/core';
 import type { LockAcquireOptions, LockDriver, LockHandle } from '@ndigo/locks';
 import { SqliteBusyRetrier, SqliteSchemaReady, type SqliteBusyRetryOptions } from './sqlite-busy';
@@ -59,7 +61,7 @@ export function ndigoLocksStatements(): readonly string[] {
  * const options: LibSQLLockDriverInit = { url: 'file:./app.db', namespace: 'prod' };
  * ```
  */
-export interface LibSQLLockDriverInit {
+export interface LibSQLLockDriverInit extends LibSQLConnectionOptions {
     /**
      * A borrowed libsql client (reuse an application's client). Borrowed by
      * default; transfer ownership with `ownsClient`.
@@ -67,10 +69,6 @@ export interface LibSQLLockDriverInit {
     client?: Client;
     /** Transfer ownership of an injected client; defaults to false. */
     ownsClient?: boolean;
-    /** LibSQL URL (`'file:locks.db'`, `':memory:'`, remote `libsql://` URL). */
-    url?: string;
-    /** Authentication token for remote libsql servers. */
-    authToken?: string;
     /**
      * Namespace isolating independent lock spaces sharing one database
      * (default `'ndigo'`). Keys are hex-encoded, so a key can never alias
@@ -144,7 +142,7 @@ export class LibSQLLockDriver implements LockDriver {
                 `LibSQLLockDriver: namespace must be a non-empty [A-Za-z0-9._:-] string, got ${JSON.stringify(namespace)}`
             );
         }
-        this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#client = init.client ?? createLibSQLClient(init);
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#retry = new SqliteBusyRetrier(init.busyRetry);
         this.#schema = new SqliteSchemaReady(this.#client, SCHEMA, this.#retry);

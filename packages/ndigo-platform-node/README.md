@@ -169,7 +169,10 @@ streaming transports redirect selected renders without forking the dispatcher.
 
 `ResponseEntity`, producing views (`renderTo`), plain JSON returns, and a
 `ModelAndView` with neither a view nor a name are complete documents written
-before the shared pipeline — they never construct a target. See
+before the shared pipeline — they never construct a target. Their response
+writer suppresses bodies for `204`/`304`/`1xx` results and `HEAD` requests
+(closing a streamed body instead of consuming it); pair it with `conditionalGet`
+from `@ndigo/view` for dynamic ETag/304 caching. See
 [View Targeting](../../docs/guides/view-targeting.md) for targeting on Node.
 
 ### Server-Sent Events

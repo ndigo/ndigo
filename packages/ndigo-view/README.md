@@ -85,6 +85,30 @@ const { body } = await view.renderTo({ rows: [{ title: 'Incident 1', tags: ['a',
 // 'title,tags\r\nIncident 1,a|b'
 ```
 
+### Conditional GET for dynamic views
+
+`conditionalGet(route, result)` derives a strong SHA-256 ETag from a complete
+string or `Uint8Array` body (or takes an explicit `etag` for streams), adds the
+`ETag` header, and returns a bodyless `304` when the route's `If-None-Match`
+weakly matches (lists, `W/` prefixes, `*`) on a `GET`/`HEAD` `200` response.
+`deriveETag` and `ifNoneMatchMatches` are exported for custom validators.
+
+```ts
+import { MediaTypes } from '@ndigo/core';
+import { conditionalGet, type ProducerView, type RenderResult } from '@ndigo/view';
+import type { Route } from '@ndigo/router';
+
+class AtomFeedView implements ProducerView {
+    async renderTo(model: unknown, route: Route): Promise<RenderResult> {
+        return conditionalGet(route, {
+            mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
+            headers: { 'Cache-Control': 'no-cache' },
+            body: renderAtomFeed(model),
+        });
+    }
+}
+```
+
 ### Choosing where a view lands
 
 A `ViewTarget` is the destination; a `ViewTargeter` chooses it per render pass.
@@ -132,7 +156,7 @@ views.
 
 ### Performance
 
-Candidate aggregation is cached per (view name, language) — the `Promise.all` over delegate resolvers runs once per name, not per request. Only the media type selection reads the current request.
+Candidate aggregation is cached per (view name, language) — the `Promise.all` over delegate resolvers runs once per name, not per request. Only the media type selection reads the current request. To extend a name that a `ContentNegotiationViewResolver` already serves, call `resolver.addViewResolver(nextResolver)`: it appends the delegate and clears the candidate cache so the new representation participates on the next resolution.
 
 ### Islands on the client
 
@@ -157,9 +181,10 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 
 - **View contracts** — `View`, `AbstractView`, `ProducerView` (a render produces `{ status, headers, body }`)
 - **Serializing views** — `AbstractSerializingView` family: `JSONView`, `CSVView` (`columns`, `records`, `delimiter`, and a `format` cell-projection hook), `TextView`, `OctetStreamView`
+- **Conditional GET** — `conditionalGet`, `deriveETag`, `ifNoneMatchMatches` for dynamic documents
 - **View targets** — `ViewTarget` abstraction for fragment rendering (DOM, HTTP response, `StringViewTarget` string capture)
 - **View targeting** — `ViewTargeter` contract, ordered `ViewTargeterComposite`, `FixedViewTargeter`, `likeViewTarget`
-- **Resolution** — `ContentNegotiationManager` + strategies, `ContentNegotiationViewResolver`, path-based resolvers with per-name caching, `IslandViewResolver`/`IslandView`
+- **Resolution** — `ContentNegotiationManager` + strategies, `ContentNegotiationViewResolver` (with `addViewResolver` to extend cached names), path-based resolvers with per-name caching, `IslandViewResolver`/`IslandView`
 - **Island first paint** — `IslandView` accepts trusted `shadowHtml` (author/design-system markup, never user input) rendered as a Declarative Shadow DOM `<template shadowrootmode="open">`, so the first paint shows real content before any script runs
 - **Browser-safe islands** — the `@ndigo/view/islands` entry exports `serializeModel`, `parseModel`, `isValidCustomElementName`, and `customElementNamePattern` without the view graph
 

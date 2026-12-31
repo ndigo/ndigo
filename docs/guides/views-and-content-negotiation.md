@@ -311,6 +311,48 @@ last one. Declare one method per route.
 `PatternsRouteCondition.fileExtensions` does not make the dispatcher resolve
 `/report.csv` to a `/report` mapping.
 
+### Conditional GET for dynamic views
+
+Static files get ETag/304 handling from `StaticResourceHandler`
+([Static Files](static-files.md)); dynamic views get the same behavior from
+`conditionalGet` in `@ndigo/view`. It derives a strong ETag from a complete
+string or `Uint8Array` body (SHA-256), exposes it as `ETag`, compares the
+route's `If-None-Match` header with RFC 9110 weak comparison (comma lists,
+`W/` prefixes, `*`), and returns a `304` result with an empty body when a
+`GET`/`HEAD` request matches a `200` response. Response headers such as
+`Cache-Control` and `Vary` are preserved on the `304` (minus `Content-Length`),
+so put cache headers on `RenderResult.headers`.
+
+The helper reads request headers through `getRequestHeader`, so a view needs no
+Node imports. A streamed body (`AsyncIterable`) cannot be hashed without
+buffering — pass an explicit `etag` in that case, or use `ifNoneMatchMatches`
+directly with an application-chosen version tag. `deriveETag` and
+`ifNoneMatchMatches` are exported alongside `conditionalGet` for custom
+validators.
+
+```ts
+import { MediaTypes } from '@ndigo/core';
+import { conditionalGet, type ProducerView, type RenderResult } from '@ndigo/view';
+import type { Route } from '@ndigo/router';
+
+class AtomFeedView implements ProducerView {
+    async renderTo(model: unknown, route: Route): Promise<RenderResult> {
+        return conditionalGet(route, {
+            mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
+            headers: { 'Cache-Control': 'no-cache', Vary: 'Accept' },
+            body: renderAtomFeed(model),
+        });
+    }
+}
+```
+
+`conditionalGet` only converts matching `GET`/`HEAD` `200` responses to `304`;
+other methods and non-`200` results keep their body and still advertise the
+ETag. The Node response writer suppresses bodies for `304`, `204`, `1xx`, and
+`HEAD` requests (closing a streamed body rather than consuming it), so a `304`
+result never sends representation bytes — on the live server or through
+`MockHTTP`.
+
 ## 5. The resolver chain
 
 A view resolver maps a logical name to a view. The platform composes them:
@@ -327,12 +369,21 @@ Name resolution is cached per `(name, language)`; only the media-type choice is
 per request. Resolvers map/load views — they never register components. A Web
 Component's `customElements.define` remains the module's own side effect.
 
-### Composed resolver chains
+### Registering resolvers: single vs collection
 
-Register the chain as **one** `viewResolvers()` collection entry: the composite
-walks it in order and the **first resolver returning a view wins**; `null`
-passes the name on. The namespace is flat across view technologies, so a
-resolver that claims a name shadows everything after it.
+An application configuration registers its chain in one of two entry forms:
+
+- `@entry() viewResolvers(): ViewResolver[]` — the **collection** form, preferred
+  when there are multiple resolvers. The dispatcher queries the returned array
+  in order: the **first resolver returning a view wins**; `null` passes the
+  name on.
+- `@entry() viewResolver()` — the **single** form, for one resolver or a
+  `ViewResolverComposite` that already wraps the chain.
+
+Two `viewResolver` entries are last-write-wins, so keep the chain in one entry.
+If both keys are present the collection wins; do not split resolvers between
+the two forms. The namespace is flat across view technologies, so a resolver
+that claims a name shadows everything after it.
 
 Path-based resolvers such as `EJSViewResolver` claim **every** name while
 their `viewNames` allow-list is `null` — they build a path and only fail at
@@ -350,6 +401,42 @@ viewResolvers() {
 
 Adding a page owned by a later resolver means extending the earlier resolver's
 allow-list, not just adding the template.
+
+### Extending a negotiated representation
+
+`ContentNegotiationViewResolver` aggregates candidate views from its own
+`viewResolvers` delegates once per `(name, language)` pair and caches the
+aggregation (bounded FIFO). When candidates exist but none matches the accepted
+media types it throws `NotAcceptableError` (406) instead of returning `null`,
+and when one matches it returns it immediately. Either way, a resolver placed
+after the content-negotiating resolver in the top-level chain never extends
+that logical name.
+
+To add a representation for a negotiated name, add a resolver for that name to
+the **same** `ContentNegotiationViewResolver`:
+
+```ts
+import type { ViewResolver } from '@ndigo/view';
+
+const atomReport: ViewResolver = {
+    resolveViewName: async (name) => (name === 'report' ? new AtomReportView() : null),
+};
+
+// During composition, alongside the JSON/CSV candidates:
+resolver.viewResolvers = [jsonReport, csvReport, atomReport];
+
+// Or later (for example from a capability module): appends the delegate and
+// clears the cached candidate aggregation.
+resolver.addViewResolver(atomReport);
+```
+
+`addViewResolver(...resolvers)` appends delegates and clears the candidate
+cache, so names that were already resolved pick up the new representation on
+their next resolution. A direct push onto `resolver.viewResolvers` after a name
+has been resolved stays cached until the entry is evicted; configure those
+before the first resolution. A top-level resolver placed **before** the
+content-negotiating resolver can fully own a name, but it cannot add a
+representation to a name the negotiated resolver serves.
 
 ## 6. EJS, TOON, and Web Components
 

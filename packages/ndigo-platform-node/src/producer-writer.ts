@@ -6,11 +6,20 @@ import type { ResponseHeaders } from '@ndigo/http';
 import { RenderResult } from '@ndigo/view';
 import { waitForDrainOrClose } from './_response-backpressure.js';
 
+/** Statuses that forbid a response body (RFC 9110 §6.4.1, §15.3.5, §15.4.5). */
+const isBodylessStatus = (status: number): boolean =>
+    status === 204 || status === 304 || (status >= 100 && status < 200);
+
 /**
  * Writes a {@link RenderResult} to an HTTP response.
  *
+ * Bodies are suppressed for bodyless statuses (`204`, `304`, `1xx`) and for
+ * `HEAD` requests (pass `options.method`); a streaming body is closed rather
+ * than consumed.
+ *
  * @param res - The response to write to; a no-op when absent or already sent.
  * @param result - The response document.
+ * @param options - Request context for body suppression (`method`).
  * @returns A promise that resolves once written.
  *
  * @example
@@ -18,7 +27,11 @@ import { waitForDrainOrClose } from './_response-backpressure.js';
  * writeRenderResult();
  * ```
  */
-export async function writeRenderResult(res: ServerResponse | undefined, result: RenderResult): Promise<void> {
+export async function writeRenderResult(
+    res: ServerResponse | undefined,
+    result: RenderResult,
+    options: { method?: string } = {}
+): Promise<void> {
     if (!res || res.headersSent) {
         return;
     }
@@ -27,7 +40,8 @@ export async function writeRenderResult(res: ServerResponse | undefined, result:
     if (headers['Content-Type'] === undefined && result.mediaType) {
         headers['Content-Type'] = result.mediaType.toString();
     }
-    res.writeHead(result.status ?? 200, headers);
+    const status = result.status ?? 200;
+    res.writeHead(status, headers);
     // Deliver headers now — a streaming body (e.g. SSE) must not hold the
     // response open waiting for its first frame. Guarded: mock responses may
     // not implement the flush.
@@ -36,6 +50,20 @@ export async function writeRenderResult(res: ServerResponse | undefined, result:
     }
 
     const { body } = result;
+    if (isBodylessStatus(status) || options.method === 'HEAD') {
+        if (typeof body !== 'string' && !(body instanceof Uint8Array)) {
+            const iterator = body[Symbol.asyncIterator]();
+            if (typeof iterator.return === 'function') {
+                try {
+                    await iterator.return();
+                } catch {
+                    // Body cleanup failure must not fail an already-finalized response.
+                }
+            }
+        }
+        res.end();
+        return;
+    }
     if (typeof body === 'string') {
         res.end(body);
         return;

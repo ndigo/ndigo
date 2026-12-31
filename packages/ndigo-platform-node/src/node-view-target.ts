@@ -82,7 +82,9 @@ export class HTTPResponseViewTarget implements ViewTarget {
         // Delegates to ResponseEntityView so entity serialization (notably
         // the 4xx/5xx problem+json shape) has a single implementation.
         if (isResponseEntity(model)) {
-            await writeRenderResult(this.#response, await new ResponseEntityView().renderTo(model, route));
+            await writeRenderResult(this.#response, await new ResponseEntityView().renderTo(model, route), {
+                method: route.method,
+            });
             return;
         }
 

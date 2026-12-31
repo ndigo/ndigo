@@ -93,7 +93,7 @@ export class NodeDispatcher extends AbstractDispatcher {
 
         // ResponseEntity — produce a full response document.
         if (isResponseEntity(mv)) {
-            await writeRenderResult(res, await new ResponseEntityView().renderTo(mv, route));
+            await writeRenderResult(res, await new ResponseEntityView().renderTo(mv, route), { method: route.method });
             return true;
         }
 
@@ -101,7 +101,7 @@ export class NodeDispatcher extends AbstractDispatcher {
         // stateful producing view for THIS request — stream its response
         // document. (View-method return handling parity.)
         if (likeProducerView(mv)) {
-            await writeRenderResult(res, await mv.renderTo(null, route));
+            await writeRenderResult(res, await mv.renderTo(null, route), { method: route.method });
             return true;
         }
 
@@ -109,20 +109,28 @@ export class NodeDispatcher extends AbstractDispatcher {
         // it as a JSON response document. A bare view instance is a render
         // result, not JSON, so it falls through to the shared pipeline.
         if (!(mv instanceof ModelAndView) && !likeView(mv) && mv != null) {
-            await writeRenderResult(res, {
-                headers: { [HTTPHeaders.CONTENT_TYPE.name]: String(MediaTypes.APPLICATION_JSON) },
-                body: JSON.stringify(mv),
-            });
+            await writeRenderResult(
+                res,
+                {
+                    headers: { [HTTPHeaders.CONTENT_TYPE.name]: String(MediaTypes.APPLICATION_JSON) },
+                    body: JSON.stringify(mv),
+                },
+                { method: route.method }
+            );
             return true;
         }
 
         // A ModelAndView with neither a view nor a name has nothing to render
         // into — Node's documented divergence is to serialize the model.
         if (mv instanceof ModelAndView && !mv.hasView) {
-            await writeRenderResult(res, {
-                headers: { [HTTPHeaders.CONTENT_TYPE.name]: String(MediaTypes.APPLICATION_JSON) },
-                body: JSON.stringify(mv.model ?? {}),
-            });
+            await writeRenderResult(
+                res,
+                {
+                    headers: { [HTTPHeaders.CONTENT_TYPE.name]: String(MediaTypes.APPLICATION_JSON) },
+                    body: JSON.stringify(mv.model ?? {}),
+                },
+                { method: route.method }
+            );
             return true;
         }
 
@@ -167,7 +175,7 @@ export class NodeDispatcher extends AbstractDispatcher {
      * @returns `true` — the document was written and rendering is complete.
      */
     protected override async renderDocument(view: ProducerView, model: unknown, route: Route): Promise<boolean> {
-        await writeRenderResult(getNodeResponse(route), await view.renderTo(model, route));
+        await writeRenderResult(getNodeResponse(route), await view.renderTo(model, route), { method: route.method });
         return true;
     }
 

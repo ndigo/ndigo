@@ -57,7 +57,9 @@ export class ContentNegotiationViewResolver implements ViewResolver {
      */
     defaultViews!: View[];
     /**
-     * The delegate resolvers queried after negotiation.
+     * The delegate resolvers aggregated into the candidate list. Configure
+     * before the first resolution, or append through {@link addViewResolver}
+     * to also clear the cached candidates.
      */
     viewResolvers!: ViewResolver[];
 
@@ -65,8 +67,8 @@ export class ContentNegotiationViewResolver implements ViewResolver {
      * Candidate views per logical view name + language. Candidate aggregation
      * (the `Promise.all` over every delegate resolver) is request-independent
      * — only the final negotiation passes are per-request — so each name is
-     * aggregated once and reused. Delegates must be configured before the
-     * first resolution.
+     * aggregated once and reused. Use {@link addViewResolver} to extend the
+     * delegates after first resolution (it clears this cache).
      *
      * Bounded FIFO ({@link BoundedCache}): view names are request-derived
      * (`route.path`), so an unauthenticated scanner would otherwise grow this
@@ -82,6 +84,28 @@ export class ContentNegotiationViewResolver implements ViewResolver {
      */
     constructor(manager: ContentNegotiationManager) {
         this.contentNegotiationManager = manager;
+    }
+
+    /**
+     * Appends delegate resolvers and clears cached candidate aggregation, so
+     * a representation added after a name was first resolved participates on
+     * the next resolution.
+     *
+     * @param resolvers - The delegate resolvers to append.
+     * @returns This resolver, for chaining.
+     *
+     * @example
+     * ```ts
+     * resolver.addViewResolver({
+     *     resolveViewName: async (name) => (name === 'report' ? new AtomView() : null),
+     * });
+     * ```
+     */
+    addViewResolver(...resolvers: ViewResolver[]): this {
+        this.viewResolvers ??= [];
+        this.viewResolvers.push(...resolvers);
+        this.#candidates.clear();
+        return this;
     }
 
     /**

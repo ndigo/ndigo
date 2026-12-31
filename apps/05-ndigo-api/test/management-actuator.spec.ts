@@ -6,6 +6,7 @@
 // @vitest-environment node
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { ApplicationBuilder } from '@ndigo/boot';
+import { LoggerFactory } from '@ndigo/log';
 import { NodeAutoConfiguration, NodeDispatcher, NodeHTTPServerAdapter } from '@ndigo/platform-node';
 import { ManagementConfiguration } from '../src/management-configuration';
 import { NodeAppConfiguration } from '../src/node-app-configuration';
@@ -17,6 +18,7 @@ describe('actuator parity demo', () => {
     let adapter: NodeHTTPServerAdapter;
 
     beforeAll(async () => {
+        LoggerFactory.getLogger(LOGGER_NAME); // known logger for the POST level check
         const context = await new ApplicationBuilder([
             NodeAutoConfiguration,
             ManagementConfiguration,

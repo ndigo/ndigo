@@ -5,6 +5,7 @@
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { MetadataConfigApplicationContext } from '@ndigo/context';
 import { NodeAutoConfiguration, NodeDispatcher, NodeHTTPServerAdapter } from '@ndigo/platform-node';
+import { LoggerFactory } from '@ndigo/log';
 import { ManagementAutoConfiguration } from '../src/management-auto-configuration';
 
 const LEVEL = 'mgmt-spec.logger';
@@ -20,6 +21,7 @@ describe('LoggersController', () => {
     let adapter: NodeHTTPServerAdapter;
 
     beforeAll(async () => {
+        LoggerFactory.getLogger(LEVEL); // mark the name known for GET/POST
         const context = new MetadataConfigApplicationContext('loggers-endpoint');
         context.register(NodeAutoConfiguration);
         context.register(ExposedManagement);
@@ -53,6 +55,19 @@ describe('LoggersController', () => {
 
     test('an unknown logger answers 404', async () => {
         expect((await fetch(`${base}/loggers/mgmt-spec.never`)).status).toBe(404);
+    });
+
+    test('POST an unknown logger answers 404 and creates no override', async () => {
+        const unknown = 'mgmt-spec.never.posted';
+        const res = await fetch(`${base}/loggers/${unknown}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ configuredLevel: 'warn' }),
+        });
+        expect(res.status).toBe(404);
+        expect(LoggerFactory.hasLogger(unknown)).toBe(false);
+        expect(LoggerFactory.configuredLevel(unknown)).toBeUndefined();
+        expect((await fetch(`${base}/loggers/${unknown}`)).status).toBe(404);
     });
 
     test('POST sets a level; GET reflects it; {} clears it', async () => {

@@ -282,15 +282,20 @@ posture `/configprops` codifies.
 
 Payloads follow the actuator endpoint:
 
-- `GET /loggers` → `{ levels, loggers }` where `levels` is the canonical
-  vocabulary (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `off`) and
-  each known logger is `{ configuredLevel?, effectiveLevel }`.
+- `GET /loggers` → `{ levels, loggers }` where `levels` is the sorted
+  vocabulary (`debug`, `error`, `fatal`, `info`, `off`, `trace`, `warn` — the
+  `LOGGER_LEVEL_NAMES` order) and each known logger is
+  `{ configuredLevel?, effectiveLevel }`. A name is known once a logger
+  handle was requested (`LoggerFactory.getLogger`/`getLogger`, including
+  module loggers) or a programmatic `LoggerFactory.setLevel` set an override.
 - `GET /loggers/<name>` → the same document for one logger; `404` for names
   the framework has never used.
 - `POST /loggers/<name>` with `{"configuredLevel": "warn"}` sets a per-name
-  threshold; `{}` clears it back to the global settings floor. Unknown level
-  names are rejected by the body schema (`422` — the dispatcher's
-  validation status, not the reference framework's `400`, which the engine reserves for unreadable JSON).
+  threshold; `{}` clears it back to the global settings floor. An unknown
+  name answers `404` exactly like GET and never creates an override. Unknown
+  level names are rejected by the body schema (`422` — the dispatcher's
+  validation status, not the reference framework's `400`, which the engine
+  reserves for unreadable JSON).
 
 Levels are **runtime, process-local state**: they apply to every handle for
 the name (including ones handed out before the change), survive global

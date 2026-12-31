@@ -177,13 +177,24 @@ from `@ndigo/view` for dynamic ETag/304 caching. See
 
 ### Static files
 
-`StaticController` serves `/static/{*file}` from `STATIC_DIR` or `./public`.
-`StaticFileView` mounts files on any route; `mountPath` strips the route prefix
-so an arbitrary directory can be served at a custom prefix without a path shim:
+`StaticController` maps `GET`/`HEAD` on `/static/{*file}` from `STATIC_DIR` or
+`./public`. `StaticFileView` mounts files on any route; `mountPath` strips the
+route prefix so an arbitrary directory can be served at a custom prefix without
+a path shim:
 
 ```ts
 import { resolve } from 'node:path';
-import { StaticFileView } from '@ndigo/platform-node';
+import { StaticController, StaticFileView } from '@ndigo/platform-node';
+
+new StaticController(resolve('dist'), {
+    cacheControl: 'public, max-age=3600', // null omits the header
+    indexNames: ['index.html'],
+    listDirectories: false,
+    spaFallback: true, // { includeFileExtensions: true } to rewrite dotted paths
+    maxFileSizeBytes: 0, // 0 = unlimited
+    serveDotfiles: false, // .well-known is always exempt
+    mimeTypes: { '.map': 'application/json' },
+});
 
 new StaticFileView(resolve('downloads'), { mountPath: '/downloads' });
 ```
@@ -191,9 +202,48 @@ new StaticFileView(resolve('downloads'), { mountPath: '/downloads' });
 `StaticFileView.render` writes the Node response directly, so its target
 argument is optional. Direct controllers can call
 `new StaticResourceHandler(base).handle(route, file)` with the dispatcher's
-real route to keep problem `instance` paths accurate. See the
-[static-files guide](../../docs/guides/static-files.md) for the full HTTP
-semantics and options.
+real route to keep problem `instance` paths accurate. `StaticResourceResolver`
+exposes the same resolution without HTTP (`resolve(path, options)` returns an
+`ok`/`forbidden`/`not-found`/`internal-error` result).
+
+Static HTTP semantics:
+
+- **Methods:** `StaticController` answers `GET`/`HEAD` (HEAD is implicit on the
+  GET mapping); other methods on the path are rejected by the dispatcher with
+  `405` and `Allow: GET`.
+  `OPTIONS` is dispatched for CORS preflight (a preflight interceptor answers
+  `204`); if nothing finalizes it, an unmatched `OPTIONS` returns `404`.
+  Direct `StaticResourceHandler.handle()` calls return `405` for every
+  non-`GET`/`HEAD` method, including `OPTIONS`.
+- **MIME allowlist:** `.html`, `.htm`, `.css`, `.js`, `.mjs`, `.json`, `.png`,
+  `.jpg`, `.jpeg`, `.gif`, `.svg`, `.ico`, `.webp`, `.woff`, `.woff2`, `.ttf`,
+  `.txt`, `.xml`, `.pdf`, `.wasm`. Unknown extensions → `403`. Add or override
+  types with `mimeTypes` (keys case-insensitive, leading dot optional); `.map`,
+  `.md`, and `.webmanifest` are excluded by default — drop sourcemaps from the
+  deployed directory or opt in explicitly.
+- **Cache and validators:** default `Cache-Control: public, max-age=3600`;
+  strong ETag `"<hex size>-<hex mtime>"` per encoding and `Last-Modified`;
+  `If-None-Match` wins over `If-Modified-Since` → `304`. Ranges: single
+  `bytes=` → `206`, unsatisfiable → `416`, malformed/multi-range → `200`.
+  `If-Range` uses strong ETag comparison (weak tags are ignored → `200`) and
+  HTTP-date freshness `mtime <= date` (older dates → `200`).
+- **Precompressed:** `<file>.br`/`<file>.gz` twins for `.html`, `.htm`, `.css`,
+  `.js`, `.mjs`, `.json`, `.svg`, `.xml`, `.txt` when `Accept-Encoding`
+  negotiates (q-values, `br` wins ties); `Vary: Accept-Encoding` is sent.
+- **SPA fallback:** a missing path on an HTML-accepting `GET`/`HEAD` (no
+  `Accept` or `*/*` qualifies; `application/json` does not) serves the base
+  index and extends `Vary` with `Accept`. Missing paths whose final segment has
+  a file extension stay `404` unless
+  `spaFallback: { includeFileExtensions: true }`.
+- **Directory and path safety:** index files resolve per `indexNames`; listing
+  is opt-in and HTML-escaped. Dotfile segments → `403` unless `serveDotfiles`
+  (`.well-known` exempt). Paths are never percent-decoded:
+  `%2e%2e%2f...` is a literal missing name → `404`, `..%2f...` is a dotfile
+  segment → `403`, literal `..` reaching the resolver fails containment →
+  `403`; the HTTP URL layer collapses literal dot segments before routing.
+
+See the [static-files guide](../../docs/guides/static-files.md) for the full
+semantics, option table, traversal matrix, and examples.
 
 ### Server-Sent Events
 

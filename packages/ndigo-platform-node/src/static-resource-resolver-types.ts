@@ -1,8 +1,17 @@
 /**
  * Public contracts for static-resource resolution.
  */
+import type { MediaType } from '@ndigo/core';
+
 /** Outcome kinds for a static-resource lookup. */
 export type StaticResourceKind = 'forbidden' | 'not-found' | 'internal-error' | 'ok';
+
+/**
+ * Extension-to-media-type overrides merged over the built-in static MIME
+ * allowlist. Keys are matched case-insensitively with or without a leading
+ * dot; values are `MediaType` instances or raw content-type strings.
+ */
+export type StaticMimeTypes = Readonly<Record<string, MediaType | string>>;
 
 /** Content-Encoding of a precompressed variant. */
 export type StaticEncoding = 'br' | 'gzip';
@@ -65,4 +74,9 @@ export interface StaticResolveOptions {
      * exposing every hidden file.
      */
     serveDotfiles?: boolean;
+    /**
+     * Extra or overriding extension-to-media-type entries merged over the
+     * built-in allowlist (for example `{ '.map': 'application/json' }`).
+     */
+    mimeTypes?: StaticMimeTypes;
 }

@@ -77,7 +77,7 @@ in `@ndigo/orm-drizzle` skims the directory, imports the modules, and orders
 by the **exported** version through the unchanged `orderedMigrations`
 (filenames are cosmetic; renames break nothing). Code-composed `Migration[]`
 remains fully supported — both forms coexist, versions unique across both.
-AD-30 D-1's "no file scanning in v1" is superseded **for this generated path
+[AD-30](2026-09-26_AD30_ORM_MIGRATIONS.md) D-1's "no file scanning in v1" is superseded **for this generated path
 only**; the runner internals are untouched (zero AD-30 churn). A
 `db:new`-style scaffold rather than one `migrations.ts` compose file:
 per-version files are independent review units and don't collide under

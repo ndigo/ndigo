@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-10
 **Status:** Accepted — umbrella record for AD-97..AD-101. Superseded in part
-by AD-107 (D-2: skills are authored in the standalone `ndigo-skills`
+by [AD-107](2026-11-18_AD107_SKILLS_AUTHORING.md) (D-2: skills are authored in the standalone `ndigo-skills`
 repository and vendored as a pinned snapshot). Amended by
 [AD-114](2026-11-23_AD114_AGENT_CAPABILITIES.md): the audiences are named
 _authoring agents_ and _runtime agents_.

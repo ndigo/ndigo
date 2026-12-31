@@ -346,13 +346,16 @@ Root-level documentation uses all caps; dated documentation uses an ISO 8601 dat
 ❌ 2025-01-23-DEPENDENCIES.md     // Wrong: hyphen separator
 ```
 
-**Format:** `YYYY-MM-DD_DESCRIPTION.md`
+**Format:** `YYYY-MM-DD_DESCRIPTION.md` for migrations and reference notes, and
+`YYYY-MM-DD_AD##_TITLE.md` for numbered architecture entries.
 
 Where:
 
 - `YYYY-MM-DD` - ISO 8601 date with hyphens
 - `_` - Underscore separator (consistent with UPPER_SNAKE_CASE)
 - `DESCRIPTION` - ALL_CAPS with underscores for multi-word phrases
+- `AD##_TITLE` - the architecture entry number and short uppercase title
+  (e.g. `2026-11-28_AD119_ANNOTATION_KEY_SPACE.md`)
 
 **Living Documentation (Stable Slug):**
 
@@ -367,7 +370,7 @@ Docs updated in place rather than frozen by date use a stable kebab-case slug wi
 ❌ docs/guides/2026-10-06-testing.md   // Wrong: living docs do not carry a date
 ```
 
-Guide files use a bare kebab-case slug (`slug.md`); `docs/architecture/` and the root documents use the same convention. See [Contributing](./CONTRIBUTING.md) for which directories are dated (history) and which are living (updated in place).
+Guide files use a bare kebab-case slug (`slug.md`); `docs/architecture/` and the root documents use the same convention. See [Docs README](./docs/README.md#conventions) for which directories are dated (history) and which are living (updated in place).
 
 ---
 

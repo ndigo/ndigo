@@ -9,6 +9,7 @@ Design rationale and subsystem maps for Ndigo — the "why" behind the code. Gui
 - [decorators.md](./decorators.md) — the decorator catalog, metadata, performance, and custom-decorator guidance.
 - [environment-design-notes.md](./environment-design-notes.md) — internal design notes for the configuration model (repo-only; the public page is [environment.md](./environment.md)).
 - [package-map.md](./package-map.md) — the hand-maintained package table with layer, platform, and runtime dependencies (repo-only; the public inventory is generated on the site).
+- [capabilities.md](./capabilities.md) — capability catalog: what an application can install and the package each capability wires.
 - [security.md](./security.md) — the security posture: trust boundaries (browser → proxy → node → backends), the defense-in-depth layer map, and the standards behind them.
 - [security-design-notes.md](./security-design-notes.md) — internal notes for the resolved security tensions and the pre-release problem-type caveat (repo-only; the public page is [security.md](./security.md)).
 - [agent-first.md](./agent-first.md) — the agent-first architecture for application developers: one declaration projected into endpoints, API docs, and MCP tools; authoring vs runtime agents; capabilities as the installable unit; and executable verification.

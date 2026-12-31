@@ -1,7 +1,7 @@
 # AD-86: `packages/` is the consumer surface — repo-only lint rules live in root `src/`
 
 **Date:** 2026-10-31
-**Status:** Accepted
+**Status:** Superseded in part — D4 and the #117 amendment superseded by [AD-108](2026-11-18_AD108_CONSUMER_LINT_SURFACE.md) (2026-11-18)
 **Deciders:** Framework owner (pre-1.0 lint surface review — issue #50)
 
 ---
@@ -96,7 +96,7 @@ de-hardcoded for app repos (#116); the package ships six rules until then.
 **Resolved (2026-11-18, #116 / AD-108):** both rules rejoin the public
 plugin as `no-raw-console` (`{ methods? }`) and `no-browser-globals`
 (`{ extraGlobals? }`), layout-blind — the path logic moves to root-config
-`overrides`. AD-86 D4 is superseded by AD-108.
+`overrides`. AD-86 D4 is superseded by [AD-108](2026-11-18_AD108_CONSUMER_LINT_SURFACE.md).
 
 ### D3 — Root `src/` hosts repo-only cross-package concerns; the internal plugin is uncompiled TS
 
@@ -122,9 +122,9 @@ hardcoded `@ndigo/*` package lists), the `recommended` preset, and
 `ndigo init` wiring are separate issues. This ADR fixes the boundary; it does
 not ship the consumer artifact.
 
-**Superseded in part (2026-11-18, #116 / AD-108):** the consumer surface is
+**Superseded in part (2026-11-18, #116 / [AD-108](2026-11-18_AD108_CONSUMER_LINT_SURFACE.md)):** the consumer surface is
 now shipped — `@ndigo/oxlint-plugin` ships 8 rules, `recommended` preset,
-`ndigo lint init`, scaffold wiring. AD-86 D4 is superseded by AD-108.
+`ndigo lint init`, scaffold wiring. AD-86 D4 is superseded by [AD-108](2026-11-18_AD108_CONSUMER_LINT_SURFACE.md).
 
 ## Consequences
 

@@ -1,7 +1,7 @@
 # AD-102: TOON as an opt-in representation — `@ndigo/view-toon`, the prompt encoder, and a narrowed D-3
 
 **Date:** 2026-11-10
-**Status:** Accepted — supersedes **AD-66 D-3 in part** (the "no TOON in HTTP
+**Status:** Accepted — supersedes **[AD-66](2026-10-05_AD66_TOON_OPTIN_SUPPORT.md) D-3 in part** (the "no TOON in HTTP
 views" clause and the absolute `.toon` extension-mapping ban, both narrowed to
 _framework defaults_). AD-66 D-1, D-2, and D-4 remain in force unchanged, as do
 every other D-3 boundary: storage, SSE, WebSocket/STOMP, mock-http, external
@@ -103,7 +103,7 @@ the constant and this package are the entire rename surface pre-1.0.
   decision set recorded the same day; the next free number is 102, and the
   in-issue references (#348) were filed as "AD-96" before that range was
   visible on `main`.
-- **Companion records:** [ADR-66](2026-10-05_AD66_TOON_OPTIN_SUPPORT.md)
+- **Companion records:** [AD-66](2026-10-05_AD66_TOON_OPTIN_SUPPORT.md)
   (amended authoring-format decision),
   [AD-101](archive/2026-11-10_AD101_A2UI_ADOPTION.md) (the A2UI adoption this record
   aligns the representation policy with),

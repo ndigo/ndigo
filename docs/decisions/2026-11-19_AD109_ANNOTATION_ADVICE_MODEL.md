@@ -210,7 +210,7 @@ for any container-reachable capability must also show its by-hand form.
   not a consistency cleanup.
 - One weaver per stage removes the double-proxy class of bugs (and the
   `wovenBy` provenance API that existed to detect it).
-- AD-42 D-1/D-3/D-6 are superseded; AD-42 D-2/D-4/D-5/D-7 survive in adapted
+- [AD-42](2026-10-03_AD42_METHOD_INTERCEPTION.md) D-1/D-3/D-6 are superseded; [its](2026-10-03_AD42_METHOD_INTERCEPTION.md) D-2/D-4/D-5/D-7 survive in adapted
   form. AD-83's category 8 is renamed **Bindings & exposures** (editorial; the
   role taxonomy is otherwise unchanged).
 

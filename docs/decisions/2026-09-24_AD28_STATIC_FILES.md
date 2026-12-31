@@ -103,7 +103,7 @@ cleanly: **no-argument `routeValue()` binds the whole `Route`** (the
 injection form the docstring always promised), and a named call binds a
 `Route` property (`routeValue('path')` / `'method'` / `'id'`, plus
 `attributes` — matching `attributeValue`). The other `ROUTE` factories
-(`pathValue()`, `methodValue()`) are untouched. This supersedes AD-27 D-5's
+(`pathValue()`, `methodValue()`) are untouched. This supersedes [AD-27](2026-09-24_AD27_ARGUMENT_BINDING.md) D-5's
 "ROUTE untouched" freeze _for this signature only_.
 
 ### D-9 — Non-goals

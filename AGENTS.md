@@ -498,6 +498,7 @@ docs/
 ├── decisions/      # Architecture decision records (ADRs)
 ├── guides/         # How-to guides (bare kebab-case slug)
 ├── architecture/   # Living architecture topics
+├── lint/           # Consumer oxlint rule reference pages
 └── (root guides)   # ARCHITECTURE.md, STYLE_GUIDE.md, etc.
 ```
 

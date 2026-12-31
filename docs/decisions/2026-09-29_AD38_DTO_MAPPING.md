@@ -1,7 +1,7 @@
 # AD-38: DTO conversion — schema targets in ConversionService
 
 **Date:** 2026-09-29
-**Status:** Ratified — implementation in
+**Status:** Accepted — implementation in
 `docs/plans/2026-09-29_DTO_MAPPING.md`
 (two implementation amendments below).
 **Closes:** the "DTO/object mapping" (DTO = data transfer object) Tier-2 gap in

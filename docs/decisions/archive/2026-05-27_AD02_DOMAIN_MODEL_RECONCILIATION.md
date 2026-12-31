@@ -3,8 +3,7 @@
 > **Archived** — this decision is fully superseded and retained for history. See the superseding ADR linked below.
 
 **Date:** 2026-05-27
-**Status:** Superseded — superseded by AD-07 (2026-09-05)
-(2026-05-28); **superseded by AD-07 (2026-09-05)** — `ndigo-model` retired,
+**Status:** Superseded — [AD-07](../2026-09-05_AD07_ZOD_VALIDATION.md) (2026-09-05): `ndigo-model` retired,
 `ndigo-domain` archived, validation unified on Zod.
 
 ## Context
@@ -44,7 +43,7 @@ source.
 
 - Wave 5 shipped the domain component lifecycle against `ndigo-model`
   constraints (2026-05-28).
-- The reconciliation was superseded within one 1.0 cycle: AD-07 unified
+- The reconciliation was superseded within one 1.0 cycle: [AD-07](../2026-09-05_AD07_ZOD_VALIDATION.md) unified
   validation on Zod, deleting both `ndigo-model` and `ndigo-validate`, and
   the domain layer was archived 2026-09-05. This ADR records the
   intermediate decision and why it was replaced — the "pure data shape

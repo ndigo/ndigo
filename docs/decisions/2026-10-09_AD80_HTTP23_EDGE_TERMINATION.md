@@ -1,13 +1,11 @@
 # AD-80: HTTP/2–3 — edge termination is the supported pattern
 
 **Date:** 2026-10-09
-**Status:** Superseded in part — superseded in part by AD-81
-[AD-81](2026-10-09_AD81_NATIVE_HTTP2.md) — D-3's optioned native-h2 work
-was executed the same day as an opt-in TLS mode; D-1/D-2 (edge
-termination as the default posture) remain current. Originally: Accepted,
-executed 2026-10-09 (guide 01 §8 and the `HTTPServer` TSDoc notes updated
-at execution; plan GAP-12 closed) — GAP-12 of
-`docs/plans/2026-10-07_CODE_REVIEW_AND_MITIGATION.md` §6, Wave-6 watch track
+**Status:** Superseded in part — superseded in part by [AD-81](2026-10-09_AD81_NATIVE_HTTP2.md) — D-3's optioned native-h2 work
+was executed the same day as an opt-in TLS mode; D-1/D-2 (edge termination as
+the default posture) remain current. Originally: Accepted, executed 2026-10-09
+(guide GAP-12 of `docs/plans/2026-10-07_CODE_REVIEW_AND_MITIGATION.md` §6,
+Wave-6 watch track).
 **Deciders:** Framework owner
 
 ---

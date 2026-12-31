@@ -2,7 +2,8 @@
 
 This directory organizes all project documentation by category. Docs-as-code:
 everything lives in the repo, reviewed in PRs, formatted by oxfmt, and
-referenced from the ADR index.
+referenced from the ADR index. Maintainer-local trees (`docs/plans/`,
+`docs/audits/`, and `docs/reference/`) are gitignored and are not published.
 
 ## Categories
 

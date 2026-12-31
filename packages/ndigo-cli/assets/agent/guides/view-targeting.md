@@ -19,6 +19,7 @@ the browser differ.
 - Choose between centralized and decentralized placement, deliberately.
 - Compose an ordered `viewTargeters` chain and predict which entry wins.
 - Use the name, route, and attribute targeters safely.
+- Configure mounts, event bridging, route attributes, and jsdom tests.
 - Fill several regions from one layout route without bypassing guards.
 - Know how targets are cached, evicted, and destroyed.
 - Rely on the platform defaults — and replace them when needed.
@@ -76,7 +77,7 @@ Decision guide:
 
 The pipeline makes the decentralized choice cheap rather than merely possible:
 a realized view skips the resolver chain, and an explicit target skips the
-targeter chain. Supporting both models must not tax the other — see §8 for the
+targeter chain. Supporting both models must not tax the other — see §9 for the
 Node fast paths that guarantee it.
 
 Reference demos: [apps/01-ndigo-hello](https://github.com/ndigo/ndigo/tree/main/apps/01-ndigo-hello)
@@ -186,9 +187,10 @@ Guidelines:
   `isConnected` is checked when the target is created.
 - **Targeters select destination, not representation.** Do not encode
   negotiation logic in a targeter; that is a resolver's job ([Views & Content Negotiation](views-and-content-negotiation.md) §4).
-- **Mounts:** all three accept `{ mount: 'element' | 'shadow' | 'iframe' }` and
-  an `eventMap`, delegating to `DOMElementViewTarget`, `ShadowRootViewTarget`,
-  and `IframeViewTarget`.
+- **Mounts:** all three accept `{ mount: 'element' | 'shadow' | 'iframe' }`,
+  `eventMap`, and `document` options, delegating to `DOMElementViewTarget`,
+  `ShadowRootViewTarget`, and `IframeViewTarget`. These options are per
+  targeter instance — see §6 for composition, event, attribute, and test rules.
 
 ## 5. Ownership, caching, and teardown
 
@@ -222,7 +224,194 @@ once per event map/context (a commit does not rebind them), and consecutive
 identical markup commits are no-ops backed by a bounded parsed-markup cache.
 Explicit `setEventMap`/`setApplicationContext` calls always re-bind.
 
-## 6. Multi-region layouts
+## 6. Targeter options, events, attributes, and testing
+
+### Options are constructor-wide per targeter instance
+
+All three selector targeters build on `SelectorViewTargeter`, whose options
+are fixed for one targeter instance:
+
+| Option     | Type                                | Meaning                                                                                   |
+| :--------- | :---------------------------------- | :---------------------------------------------------------------------------------------- |
+| `mount`    | `'element' \| 'shadow' \| 'iframe'` | Destination node kind. Defaults to `'element'`.                                           |
+| `eventMap` | `Record<string, string>`            | DOM event name → application context event name, bridged by the target. Defaults to `{}`. |
+| `document` | `Document`                          | Document searched for selectors. Defaults to the global `document`.                       |
+
+`RouteViewTargeter` also takes `pathMatcher` (`PathMatcher`, default
+`URLGlobPathMatcher`). `{ mount, eventMap, document }` belong to the targeter,
+not to individual map entries: every selector in one `NameViewTargeter`,
+`RouteViewTargeter`, or `AttributeViewTargeter` uses the same mount, event map,
+and document. To mix element, shadow, and iframe regions, create one targeter
+per mount/event-map pair and order them in the chain:
+
+```ts
+const targeters = [
+    new NameViewTargeter({ shell: '#app', footer: '#site-footer' }),
+    new NameViewTargeter({ signals: '#signals-host' }, { mount: 'shadow', eventMap: { 'panel:ping': 'signals:ping' } }),
+    new RouteViewTargeter(
+        { 'preview/**': '#preview-frame' },
+        { mount: 'iframe', eventMap: { 'preview:ping': 'preview:ping' } }
+    ),
+];
+```
+
+Each instance keeps its own `selector + mount` cache, so separate targeters are
+also separate teardown units.
+
+### Event bridging
+
+`eventMap` maps DOM event names to application context event names. A target
+binds one listener per mapped event on its **host node** — the element for
+`element`, the open `ShadowRoot` for `shadow`, and the iframe document body for
+`iframe` — and calls `applicationContext.emit(contextEventName, event.detail)`
+when that listener fires. The listener is on the host, not on descendants, so:
+
+- The DOM event must bubble to the host: dispatch it with `bubbles: true`.
+- Events that must cross a shadow boundary also need `composed: true`.
+- The payload is `event.detail`, forwarded unchanged; use `CustomEvent` (or an
+  event that carries `detail`). Other event properties are not copied.
+- Only mapped event names are forwarded. Listeners bind once per target and are
+  released by `clear(selector?)`, `destroy()`, or app teardown.
+
+```ts
+button.dispatchEvent(new CustomEvent('panel:ping', { detail: { id: 7 }, bubbles: true, composed: true }));
+// the application context receives 'signals:ping' with { id: 7 }
+```
+
+### Two route attributes
+
+The route's `attributes` bag carries two different targeting keys — do not
+confuse the target with the selector:
+
+| Key                                                       | Source                  | Value                                           | Effect                                                                                                                                                       |
+| :-------------------------------------------------------- | :---------------------- | :---------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VIEW_TARGET_ATTRIBUTE` (`'__dispatch:viewTarget'`)       | `@ndigo/dispatcher`     | A `ViewTarget` (`prepare` / `commit` / `clear`) | Precedence step 2: beats the whole targeter chain. Validated with `likeViewTarget`; a non-target (such as a selector string) is ignored and logged at debug. |
+| `'viewTarget'` (default; configurable `attribute` option) | `AttributeViewTargeter` | A non-empty selector string                     | One chain entry's selector. Absent, empty, non-string, malformed, missing-host, or detached values decline to the next targeter.                             |
+
+Setting the selector key has no effect unless `AttributeViewTargeter` is in the
+chain; setting `VIEW_TARGET_ATTRIBUTE` bypasses the chain entirely. Configure
+the selector key with `new AttributeViewTargeter({ attribute: 'region' })`.
+
+### Handler-set route attributes
+
+A handler receives the route (`@parameters({ route: routeValue() })`) and can
+set `route.attributes.viewTarget` (or `VIEW_TARGET_ATTRIBUTE`) before returning.
+View-target resolution runs after the handler returns, so the attribute is
+already present when the chain — or the `VIEW_TARGET_ATTRIBUTE` precedence step
+— reads it. Interceptors can set it earlier; either way the same rules apply.
+
+```ts
+@routeMapping('/settings')
+class SettingsController {
+    @getMapping('/')
+    @parameters({ route: routeValue() })
+    settings(route: Route) {
+        route.attributes.viewTarget = '#settings-panel';
+        return new ModelAndView('settings');
+    }
+}
+```
+
+### DOM-only imports
+
+`@ndigo/view-webcomponent` is a DOM module: importing its barrel evaluates
+classes that extend `HTMLElement` (for example `AbstractWebComponent`), so it
+cannot be imported in Node/SSR code where `HTMLElement` does not exist. Keep the
+targeters in browser-only entry/configuration modules. `createWebApplication`
+itself lazy-imports `@ndigo/view-webcomponent` after it starts in the DOM; do
+not pull the targeters into a universal configuration module shared with a Node
+build.
+
+### Attribute selector safety
+
+`AttributeViewTargeter` runs the route-attribute value through
+`document.querySelector` (or the configured `document`); an invalid selector is
+caught, logged at debug, and declined. Route attributes are per-dispatch data,
+so never copy untrusted request/query text into `viewTarget`. Use a static
+allowlist: map a trusted region key to a fixed selector constant, or, for a
+dynamic id, build the selector with `idSelector(value)` / `CSS.escape` and
+validate the value first. Selector syntax must never come straight from a
+request.
+
+```ts
+const REGION_SELECTORS = { alerts: '#alerts', overview: '#overview' } as const;
+
+const selector = REGION_SELECTORS[regionKey]; // fixed allowlist, not interpolation
+if (selector) {
+    route.attributes.viewTarget = selector;
+}
+```
+
+### Preset vs configuration `viewTargeters` precedence
+
+The context chain has one precedence: a `viewTargeters` collection wins over a
+single `viewTargeter` entry, which wins over the platform default. In a browser
+app, `createWebApplication(sources, { viewTargeters })` sets that context value
+**after** the configuration entries run and **before** `dispatcher.initStrategies`
+reads it. Therefore:
+
+- If `init.viewTargeters` is present and non-empty, it **replaces** any
+  `@entry() viewTargeters()` chain from configuration (they are not merged).
+- If the option is omitted or empty, the configuration entry chain (or the
+  platform default) stays installed.
+- Mixing both is syntactically fine but the preset option wins; choose one
+  deliberately and inspect `app.viewTargeters` for the installed result.
+
+### jsdom shadow and iframe recipe
+
+Run the test file with `// @vitest-environment jsdom`. For a shadow-mount
+targeter, the host element gets an open shadow root; its content is visible via
+`host.shadowRoot`, not the light DOM. For an iframe-mount targeter, jsdom 31
+creates an `about:blank` iframe whose `contentDocument` is available as soon as
+it is appended, so `prepare()` resolves without waiting for `load`; content
+commits into `iframe.contentDocument.body`.
+
+```ts
+// @vitest-environment jsdom
+import { describe, expect, test } from 'vitest';
+import type { ApplicationContext } from '@ndigo/context';
+import { createWebApplication } from '@ndigo/platform-web';
+import { NameViewTargeter } from '@ndigo/view-webcomponent';
+
+describe('multi-region targets', () => {
+    test('shadow and iframe mounts render and bridge events', async () => {
+        document.body.innerHTML = '<div id="signals-host"></div><iframe id="preview-frame"></iframe>';
+        const events: { name: string; detail: unknown }[] = [];
+        const targeters = [
+            new NameViewTargeter(
+                { signals: '#signals-host' },
+                { mount: 'shadow', eventMap: { 'panel:ping': 'signals:ping' } }
+            ),
+            new NameViewTargeter(
+                { preview: '#preview-frame' },
+                { mount: 'iframe', eventMap: { 'preview:ping': 'preview:ping' } }
+            ),
+        ];
+        const app = await createWebApplication([], { autoNavigate: false, viewTargeters: targeters });
+        // ...commit content, then dispatch bubbling + composed CustomEvents
+        // from the shadow root and iframe body; listeners bridge detail into
+        // the application context. Call app.destroy() in teardown.
+    });
+});
+```
+
+- Shadow events: dispatch from a descendant with `bubbles: true` and
+  `composed: true`; the listener is on the shadow root, so assert
+  `host.shadowRoot?.querySelector(...)`.
+- Iframe events: dispatch from an element inside
+  `iframe.contentDocument.body` with `bubbles: true` (add `composed: true` for
+  consistency); the listener is on the iframe body. If a test simulates a
+  cross-origin frame by making `contentDocument` `null`, `prepare()` waits for
+  `load` and rejects on `error` — dispatch `new Event('load')` or
+  `new Event('error')`.
+- Custom elements defined with `@tagMapping` / `customElements.define` in the
+  test render inside shadow and iframe targets too; jsdom 31 upgrades elements
+  committed into the iframe body.
+- Always tear down: `app.close()`/`app.destroy()` destroys installed targeters
+  and their listeners; use `clear(selector?)` for a single region between
+  renders.
+
+## 7. Multi-region layouts
 
 One route navigation renders one `ModelAndView`. A layout route can still fill
 several regions: its handler returns the shell (placed by the chain or the root
@@ -255,7 +444,7 @@ The fragment routes use the targeter chain like any other dispatch: a
 `afterNavigate` when the layout or fragments are guarded — the raw call bypasses
 router interceptors.
 
-## 7. Platform defaults and configuration
+## 8. Platform defaults and configuration
 
 | Layer                                       | Default chain            | Fallback when no targeter matches                      |
 | :------------------------------------------ | :----------------------- | :----------------------------------------------------- |
@@ -265,7 +454,9 @@ router interceptors.
 
 The chain comes from the context, and the collection form is the documented
 one: `viewTargeters` (an array) wins over `viewTargeter` (a single instance),
-which wins over the platform default. Keep one of them per context.
+which wins over the platform default. Keep one of them per context. When the
+preset option and a configuration entry both exist, the preset option replaces
+the configuration chain — see §6 for the full precedence rules.
 
 ```ts
 // any configuration
@@ -276,7 +467,8 @@ viewTargeters() {
 ```
 
 The browser preset registers `options.viewTargeters` **before** strategy
-initialization — a context value set afterwards would be invisible:
+initialization — a context value set afterwards would be invisible. A non-empty
+option replaces a configuration `@entry() viewTargeters()` chain (not merges):
 
 ```ts
 import { createWebApplication } from '@ndigo/platform-web';
@@ -293,7 +485,7 @@ renders to justify itself. Node ships `[ResponseViewTargeter]` because its old
 pipeline always wrote to the response — the chain is behavior-preserving there,
 not a behavior change.
 
-## 8. Targeting on Node
+## 9. Targeting on Node
 
 Node's destination is per-request, so the platform installs a single chain
 entry through `NodeAutoConfiguration`:
@@ -317,7 +509,7 @@ values, producing views (`renderTo`), plain JSON returns, and a `ModelAndView`
 with neither a view nor a name are complete documents written before the shared
 pipeline runs. That keeps the platform branches free of targeting overhead.
 
-## 9. Testing with targeters
+## 10. Testing with targeters
 
 - Boot with `bootWebApp([...configs])` and drive the real chain through
   `MockWebClient` or a direct `dispatcher.dispatch(route)`. Call `app.close()`

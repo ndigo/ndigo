@@ -44,6 +44,22 @@ describe('InProcessOutboxStore', () => {
         expect(await store.size()).toBe(1);
     });
 
+    test('append preserves per-job maxAttempts/timeoutMs through claim', async () => {
+        const entry = await store.append({
+            type: 'email.send',
+            payload: { to: 'a@b.c' },
+            maxAttempts: 5,
+            timeoutMs: 2500,
+        });
+        expect(entry.maxAttempts).toBe(5);
+        expect(entry.timeoutMs).toBe(2500);
+
+        const [claimed] = await store.claimPending({ limit: 1, leaseMs: 1000 });
+        expect(claimed).toMatchObject({ type: 'email.send', maxAttempts: 5, timeoutMs: 2500 });
+        await expect(store.append({ type: 'x', maxAttempts: 0 })).rejects.toThrow(/maxAttempts/);
+        await expect(store.append({ type: 'x', timeoutMs: 1.5 })).rejects.toThrow(/timeoutMs/);
+    });
+
     test('claimPending is exclusive while the lease holds', async () => {
         await store.append({ type: 'a' });
 
@@ -104,6 +120,42 @@ describe('JobOutboxPublisher + OutboxRelay', () => {
         expect(job?.type).toBe('email.send');
         expect(job?.payload).toEqual({ to: 'a@b.c' });
         await relay.destroy();
+    });
+
+    test('JobOutboxPublisher preserves per-entry maxAttempts/timeoutMs on the enqueued job', async () => {
+        const { store } = makeStore();
+        const driver = new InProcessJobDriver();
+        const queue = new JobQueue({ driver });
+        const relay = new OutboxRelay({ store, publisher: new JobOutboxPublisher(queue) });
+        await store.append({
+            type: 'email.send',
+            payload: { to: 'a@b.c' },
+            maxAttempts: 7,
+            timeoutMs: 4000,
+        });
+        await store.append({ type: 'plain' }); // no policy: queue/driver defaults
+
+        expect(await relay.tick()).toBe(2);
+        const [first] = await driver.claim({ limit: 1, leaseMs: 1000 });
+        expect(first).toMatchObject({ type: 'email.send', maxAttempts: 7, timeoutMs: 4000 });
+        const [second] = await driver.claim({ limit: 1, leaseMs: 1000 });
+        expect(second?.maxAttempts).toBe(3); // driver default, not dropped/forced
+        expect(second?.timeoutMs).toBeUndefined();
+        await relay.destroy();
+    });
+
+    test('autoStart: false opts the relay out of container auto-start; default true', async () => {
+        const { store } = makeStore();
+        const base = { store, publisher: { publish: async () => undefined } };
+        expect(new OutboxRelay(base).isAutoStartup).toBe(true);
+        const manual = new OutboxRelay({ ...base, autoStart: false });
+        expect(manual.isAutoStartup).toBe(false);
+        expect(manual.isRunning).toBe(false);
+        // Manual start still works when opted out.
+        manual.start();
+        expect(manual.isRunning).toBe(true);
+        await manual.destroy();
+        expect(() => new OutboxRelay({ ...base, autoStart: 'no' as unknown as boolean })).toThrow(/autoStart/);
     });
 
     test('a failed publish leaves the entry for the next lease window', async () => {

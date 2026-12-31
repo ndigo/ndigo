@@ -43,8 +43,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `JobRunnerDiagnostics` *(type)* — A snapshot of the runner's poll health — the hook a supervisor (or a boot readiness check) logs when a slot looks stalled. Counts poll-cycle failures since the…
 - `startJobSpan` — Opens an INTERNAL span for one job execution (`jobs.job.<type>`, attributes `job.id`, `job.type`, `job.attempt`).
 - `JobSpan` *(type)* — One in-flight job-execution span, ended exactly once by the runner.
-- `JobOutboxPublisher` — The canonical publisher: outbox entries become jobs on a JobQueue (`type` → job type, `payload` → job payload) — the transactional side effect of `outbox.appen…
+- `JobOutboxPublisher` — The canonical publisher: outbox entries become jobs on a JobQueue (`type` → job type, `payload` → job payload, and the entry's optional `maxAttempts` / `timeou…
 - `likeOutboxStore` — Structural check for an OutboxStore value.
+- `OutboxAppendInput` *(type)* — Input to OutboxStore.append: the side effect plus optional per-job delivery policy that survives the outbox into the published job.
 - `OutboxClaimOptions` *(type)* — Claim window for OutboxStore.claimPending.
 - `OutboxEntry` *(type)* — One recorded side effect awaiting publication.
 - `OutboxPublisher` *(type)* — Publishes one outbox entry. Implementations must be idempotent-friendly: a failed publish is retried after the claim lease expires.

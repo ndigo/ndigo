@@ -34,6 +34,12 @@ export interface OutboxRelayInit {
     pollIntervalMs?: number;
     /** When set, published entries older than this are pruned each pass. */
     retainPublishedMs?: number;
+    /**
+     * Whether the container's `ManagedLifecycle` starts the poll loop on
+     * refresh. Default `true` (registered entries auto-start); set `false` to
+     * register an inert entry and call `start()` explicitly when ready.
+     */
+    autoStart?: boolean;
     /** Logger override; default `getLogger('@ndigo/jobs')`. */
     logger?: Logger;
 }
@@ -45,8 +51,9 @@ export interface OutboxRelayInit {
  * entry claimed — the lease expiry re-surfaces it — so delivery is
  * at-least-once and consumers must be idempotent.
  *
- * Lifecycle: `ManagedLifecycle`, phase 10, auto-start when registered as a
- * entry; `close()` stops and awaits the pass in flight. Direct construction is
+ * Lifecycle: `ManagedLifecycle`, phase 10, auto-starts when registered as an
+ * entry unless `autoStart: false`; `stop()` halts polling while the pass in
+ * flight continues and `destroy()` stops and awaits it. Direct construction is
  * the standalone/test path.
  *
  * @example
@@ -81,8 +88,8 @@ export class OutboxRelay implements AsyncDestroyable {
 
     /** ManagedLifecycle phase: after the store/queue wiring. */
     readonly phase = 10;
-    /** Whether the relay auto-starts with the context. */
-    readonly isAutoStartup = true;
+    /** Whether the relay auto-starts with the context (`autoStart`, default true). */
+    readonly isAutoStartup: boolean;
     readonly #store: OutboxStore;
     readonly #publisher: OutboxPublisher;
     readonly #batchSize: number;
@@ -119,6 +126,10 @@ export class OutboxRelay implements AsyncDestroyable {
             assertPositiveInteger(init.retainPublishedMs, 'retainPublishedMs');
         }
         this.#retainPublishedMs = init.retainPublishedMs;
+        if (init.autoStart !== undefined && typeof init.autoStart !== 'boolean') {
+            throw new TypeError('OutboxRelay: autoStart must be a boolean');
+        }
+        this.isAutoStartup = init.autoStart ?? true;
         this.#logger = init.logger ?? getLogger('@ndigo/jobs');
     }
 

@@ -24,6 +24,41 @@ export interface OutboxEntry {
     payload: unknown;
     /** When the producing transaction recorded the entry (epoch milliseconds). */
     occurredAt: number;
+    /**
+     * Per-job attempt cap carried through to the enqueued job by
+     * {@link JobOutboxPublisher}; absent means the queue/driver default.
+     */
+    maxAttempts?: number;
+    /**
+     * Per-job execution timeout (ms) carried through to the enqueued job by
+     * {@link JobOutboxPublisher}; absent means no per-job timeout.
+     */
+    timeoutMs?: number;
+}
+
+/**
+ * Input to {@link OutboxStore.append}: the side effect plus optional per-job
+ * delivery policy that survives the outbox into the published job.
+ *
+ * @example
+ * ```ts
+ * const input: OutboxAppendInput = {
+ *     type: 'email.send',
+ *     payload: { to: 'ada@example.com' },
+ *     maxAttempts: 5,
+ *     timeoutMs: 30_000,
+ * };
+ * ```
+ */
+export interface OutboxAppendInput {
+    /** Publication type — the job type when published through {@link JobOutboxPublisher}. */
+    type: string;
+    /** JSON-serializable payload. */
+    payload?: unknown;
+    /** Per-job attempt cap (positive integer); forwarded by {@link JobOutboxPublisher}. */
+    maxAttempts?: number;
+    /** Per-job execution timeout in ms (positive integer); forwarded by {@link JobOutboxPublisher}. */
+    timeoutMs?: number;
 }
 
 /**
@@ -63,10 +98,11 @@ export interface OutboxStore extends AsyncDestroyable {
     /**
      * Records one side effect.
      *
-     * @param entry - Type and payload to record.
+     * @param entry - Type, payload, and optional per-job `maxAttempts` /
+     *   `timeoutMs` to carry through publication.
      * @returns The stored entry (with id and `occurredAt`).
      */
-    append(entry: { type: string; payload?: unknown }): Promise<OutboxEntry>;
+    append(entry: OutboxAppendInput): Promise<OutboxEntry>;
 
     /**
      * Leases up to `limit` unpublished entries whose lease is absent or
@@ -141,8 +177,10 @@ export interface OutboxPublisher {
 
 /**
  * The canonical publisher: outbox entries become jobs on a {@link JobQueue}
- * (`type` → job type, `payload` → job payload) — the transactional side
- * effect of `outbox.append(…)` is delivered through the durable queue.
+ * (`type` → job type, `payload` → job payload, and the entry's optional
+ * `maxAttempts` / `timeoutMs` → the job's retry/timeout policy) — the
+ * transactional side effect of `outbox.append(…)` is delivered through the
+ * durable queue losslessly.
  *
  * @example
  * ```ts
@@ -192,10 +230,16 @@ export class JobOutboxPublisher implements OutboxPublisher {
     /**
      * Publishes one outbox entry as a job.
      *
-     * @param entry - The entry to publish.
+     * @param entry - The entry to publish; optional `maxAttempts` / `timeoutMs` are
+     *   forwarded to the enqueued job.
      * @returns A promise that resolves once the job is enqueued.
      */
     async publish(entry: OutboxEntry): Promise<void> {
-        await this.#queue.enqueue({ type: entry.type, payload: entry.payload });
+        await this.#queue.enqueue({
+            type: entry.type,
+            payload: entry.payload,
+            ...(entry.maxAttempts !== undefined ? { maxAttempts: entry.maxAttempts } : {}),
+            ...(entry.timeoutMs !== undefined ? { timeoutMs: entry.timeoutMs } : {}),
+        });
     }
 }

@@ -203,7 +203,7 @@ const relay = new OutboxRelay({
     store: outbox,
     publisher: new JobOutboxPublisher(context.getValue(JOB_QUEUE)),
 });
-relay.start();
+relay.start(); // or register the relay and let the container auto-start it
 
 class OrderService {
     transactionManager: TransactionManager;
@@ -233,10 +233,29 @@ worker) stays out of the boundary rather than joining it.
 
 The relay claims unpublished entries with a lease, publishes through an
 `OutboxPublisher` (the shipped `JobOutboxPublisher` enqueues the entry as a
-job — type → job type, payload → job payload), then marks the entry
-published. A crashed relay or a failed publish leaves the entry claimable
-after its lease expires: at-least-once, so consumers (the job handlers) must
-be idempotent. Set `retainPublishedMs` to prune published history.
+job — type → job type, payload → job payload, and the entry's optional
+`maxAttempts` / `timeoutMs` → the job's retry and timeout policy), then marks
+the entry published. Pass the policy on `append` when it differs from the
+queue/handler defaults:
+
+```ts
+await outbox.append({
+    type: 'notification.send',
+    payload: { id: order.id },
+    maxAttempts: 10,
+    timeoutMs: 30_000,
+});
+```
+
+`JobOutboxPublisher` forwards those fields to `JobQueue.enqueue`; omitting
+them leaves the job on the queue/driver defaults (no silent override). A
+crashed relay or a failed publish leaves the entry claimable after its lease
+expires: at-least-once, so consumers (the job handlers) must be idempotent.
+Set `retainPublishedMs` to prune published history.
+
+The relay auto-starts when registered as an entry (`ManagedLifecycle`). Pass
+`autoStart: false` to `new OutboxRelay(...)` to register an inert entry and
+call `start()` yourself — e.g. when the app's `startJobs` switch is off.
 
 ### A minimal outbox recipe
 
@@ -245,12 +264,13 @@ be idempotent. Set `retainPublishedMs` to prune published history.
    client so it joins the open transaction.
 2. **Wiring** — construct the store and relay once; register them as entries
    if the container should close them.
-3. **Relay schedule** — call `relay.start()` after boot (or let the container
-   start it). Tune `pollIntervalMs` for latency, keep `leaseMs` above the
-   longest publish, and set `retainPublishedMs` to prune history.
-4. **Deterministic test drain** — `relay.tick()` is one synchronous pass and
-   returns how many entries were published; then drive the runner with
-   `runner.tick()` / `runner.drain()`.
+3. **Relay schedule** — call `relay.start()` after boot, or let the container
+   auto-start a registered relay (`autoStart: false` opts out). Tune
+   `pollIntervalMs` for latency, keep `leaseMs` above the longest publish,
+   and set `retainPublishedMs` to prune history.
+4. **Deterministic test drain** — `await relay.tick()` is one asynchronous
+   pass that returns how many entries were published; then drive the runner
+   with `runner.tick()` / `runner.drain()`.
 
 ```ts
 // wiring
@@ -290,9 +310,12 @@ The store and relay behaviors above are covered by
 - Drivers close only clients they own; borrowed clients stay open. Stop and
   drain the runner (and relay) before closing their stores.
 - Graceful shutdown order: stop accepting requests → `JOB_RUNNER.destroy()` →
-  `OUTBOX_RELAY.close()` → close drivers/stores → close the context.
+  `OUTBOX_RELAY.destroy()` → close drivers/stores → close the context.
   `destroy()` stops claiming and drains in-flight executions; `stop()` stops
   claiming without waiting, and `drain()` waits without stopping new claims.
+  For the relay, `destroy()` stops polling and awaits the pass in flight;
+  `stop()` stops polling while the pass in flight completes on its own. There
+  is no `close()` method on the relay.
 - **Stalled-slot diagnostics:** `runner.diagnostics` returns
   `{ running, inFlight, lastPollAt, lastPollError, consecutivePollFailures }`.
   Poll-cycle failures (e.g. repeated `SQLITE_BUSY`) log as before and leave

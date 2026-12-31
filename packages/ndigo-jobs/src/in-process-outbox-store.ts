@@ -5,7 +5,7 @@ import { FrameworkError, chainComparisons, compareBy, stringComparator } from '@
 import { Heap } from '@ndigo/collections';
 import { randomUUID } from 'node:crypto';
 import type { JobId } from './job';
-import type { OutboxClaimOptions, OutboxEntry, OutboxStore } from './outbox';
+import type { OutboxAppendInput, OutboxClaimOptions, OutboxEntry, OutboxStore } from './outbox';
 import { parseJobPayload, serializeJobPayload } from './request';
 
 /**
@@ -89,10 +89,10 @@ export class InProcessOutboxStore implements OutboxStore {
     /**
      * Records one side effect.
      *
-     * @param input - Type and payload to record.
+     * @param input - Type, payload, and optional per-job `maxAttempts` / `timeoutMs`.
      * @returns The stored entry (with id and `occurredAt`).
      */
-    async append(input: { type: string; payload?: unknown }): Promise<OutboxEntry> {
+    async append(input: OutboxAppendInput): Promise<OutboxEntry> {
         this.#assertOpen();
         if (
             input === null ||
@@ -102,11 +102,21 @@ export class InProcessOutboxStore implements OutboxStore {
         ) {
             throw new TypeError(`outbox append: 'type' must be a non-empty string, got ${JSON.stringify(input?.type)}`);
         }
+        if (input.maxAttempts !== undefined && (!Number.isSafeInteger(input.maxAttempts) || input.maxAttempts < 1)) {
+            throw new TypeError(
+                `outbox append: maxAttempts must be a positive integer, got ${String(input.maxAttempts)}`
+            );
+        }
+        if (input.timeoutMs !== undefined && (!Number.isSafeInteger(input.timeoutMs) || input.timeoutMs < 1)) {
+            throw new TypeError(`outbox append: timeoutMs must be a positive integer, got ${String(input.timeoutMs)}`);
+        }
         const entry: OutboxEntry = {
             id: this.#idFactory(),
             type: input.type,
             payload: parseJobPayload(serializeJobPayload(input.payload)),
             occurredAt: this.#clock(),
+            ...(input.maxAttempts !== undefined ? { maxAttempts: input.maxAttempts } : {}),
+            ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
         };
         this.#entries.set(entry.id, { entry });
         return structuredClone(entry);

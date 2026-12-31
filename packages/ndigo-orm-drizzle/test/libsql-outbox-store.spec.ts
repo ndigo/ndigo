@@ -7,6 +7,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
+import { createClient } from '@libsql/client';
 import { delay } from '@ndigo/util';
 import { JobHandlerRegistry, JobOutboxPublisher, JobQueue, JobRunner, OutboxRelay } from '@ndigo/jobs';
 import { DrizzleDataSource, DrizzleTransactionManager, LibSQLJobStore, LibSQLOutboxStore } from '../src/index';
@@ -57,6 +58,44 @@ describe('LibSQLOutboxStore', () => {
         await store.markPublished(entry.id);
         expect(await store.prunePublished(0)).toBe(1);
         expect(await store.prunePublished(0)).toBe(0);
+    });
+
+    test('append preserves per-job maxAttempts/timeoutMs through storage and claim', async () => {
+        const store = openStore();
+        const entry = await store.append({
+            type: 'order.placed',
+            payload: { id: 'o-options' },
+            maxAttempts: 4,
+            timeoutMs: 1200,
+        });
+        expect(entry).toMatchObject({ maxAttempts: 4, timeoutMs: 1200 });
+        const claimed = await store.claimPending({ limit: 10, leaseMs: 1000 });
+        expect(claimed).toEqual([entry]);
+        await expect(store.append({ type: 'x', maxAttempts: 0 })).rejects.toThrow(/maxAttempts/);
+        await expect(store.append({ type: 'x', timeoutMs: 0 })).rejects.toThrow(/timeoutMs/);
+    });
+
+    test('an existing outbox table without the option columns is upgraded in place', async () => {
+        const client = createClient({ url: ':memory:' });
+        await client.execute(`CREATE TABLE ndigo_outbox (
+            id TEXT PRIMARY KEY,
+            type TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            occurred_at INTEGER NOT NULL,
+            lease_expires_at INTEGER,
+            published_at INTEGER
+        )`);
+        const store = new LibSQLOutboxStore({ client });
+        stores.push(store);
+        const entry = await store.append({ type: 'legacy.upgraded', payload: { ok: true }, maxAttempts: 6 });
+        expect(entry.maxAttempts).toBe(6);
+        const [claimed] = await store.claimPending({ leaseMs: 1000 });
+        expect(claimed).toMatchObject({ type: 'legacy.upgraded', maxAttempts: 6 });
+        const columns = await client.execute('PRAGMA table_info("ndigo_outbox")');
+        const names = columns.rows.map((row) => String(row.name));
+        expect(names).toEqual(expect.arrayContaining(['max_attempts', 'timeout_ms']));
+        await store.destroy();
+        client.close();
     });
 
     test('append validates its input', async () => {
@@ -112,6 +151,23 @@ describe('transactional outbox on the application data source', () => {
 });
 
 describe('outbox → jobs end to end', () => {
+    test('per-entry job policy survives LibSQLOutboxStore → JobOutboxPublisher → LibSQLJobStore', async () => {
+        const directory = await mkdtemp(join(tmpdir(), 'ndigo-outbox-policy-'));
+        directories.push(directory);
+        const dataSource = new DrizzleDataSource({ url: `file:${join(directory, 'app.db')}` });
+        await dataSource.init([]);
+        const outbox = new LibSQLOutboxStore({ client: dataSource.client });
+        const jobs = new LibSQLJobStore({ url: `file:${join(directory, 'jobs.db')}` });
+        stores.push(outbox, jobs);
+        const queue = new JobQueue({ driver: jobs });
+        const relay = new OutboxRelay({ store: outbox, publisher: new JobOutboxPublisher(queue) });
+        await outbox.append({ type: 'notify', payload: { id: 'n1' }, maxAttempts: 9, timeoutMs: 5000 });
+        expect(await relay.tick()).toBe(1);
+        const [job] = await jobs.claim({ limit: 1, leaseMs: 1000 });
+        expect(job).toMatchObject({ type: 'notify', maxAttempts: 9, timeoutMs: 5000 });
+        await relay.destroy();
+    });
+
     test('a committed outbox entry is relayed into the durable queue and executed', async () => {
         const directory = await mkdtemp(join(tmpdir(), 'ndigo-outbox-e2e-'));
         directories.push(directory);

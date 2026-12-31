@@ -43,6 +43,7 @@ export { startJobSpan, type JobSpan } from './telemetry';
 export {
     JobOutboxPublisher,
     likeOutboxStore,
+    type OutboxAppendInput,
     type OutboxClaimOptions,
     type OutboxEntry,
     type OutboxPublisher,

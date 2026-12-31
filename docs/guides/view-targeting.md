@@ -19,6 +19,7 @@ the browser differ.
 - Choose between centralized and decentralized placement, deliberately.
 - Compose an ordered `viewTargeters` chain and predict which entry wins.
 - Use the name, route, and attribute targeters safely.
+- Fill several regions from one layout route without bypassing guards.
 - Know how targets are cached, evicted, and destroyed.
 - Rely on the platform defaults — and replace them when needed.
 
@@ -75,7 +76,7 @@ Decision guide:
 
 The pipeline makes the decentralized choice cheap rather than merely possible:
 a realized view skips the resolver chain, and an explicit target skips the
-targeter chain. Supporting both models must not tax the other — see §7 for the
+targeter chain. Supporting both models must not tax the other — see §8 for the
 Node fast paths that guarantee it.
 
 Reference demos: [apps/01-ndigo-hello](https://github.com/ndigo/ndigo/tree/main/apps/01-ndigo-hello)
@@ -202,11 +203,13 @@ A target is stateful — `DOMElementViewTarget` holds event listeners and a
   selector text, not the request: a selector derived from unbounded request
   data would churn the cache.
 - **Eviction must destroy.** The cache's eviction callback destroys the evicted
-  target, releasing its listeners. `destroy()` on the targeter destroys every
-  cached target and stops resolving.
+  target, releasing its listeners. `clear(selector?)` evicts one selector's
+  cached target (or every cached target with no argument) while the targeter
+  keeps resolving fresh ones; `destroy()` also stops resolving.
 - **The app destroys the chain.** `createWebApplication(...).destroy()` calls
   `destroyViewTargeters(...)`, which destroys every installed targeter that
-  owns cached targets. A manually assembled app calls it directly.
+  owns cached targets; `bootWebApp(...).close()` does the same for the test
+  harness. A manually assembled app calls `destroyViewTargeters` directly.
 - **Per-request targets are not cached.** `ResponseViewTargeter` returns a
   fresh `HTTPResponseViewTarget` per render; there is nothing to release.
 - **Context propagation happens once.** `initViewTargeters` gives every
@@ -219,7 +222,40 @@ once per event map/context (a commit does not rebind them), and consecutive
 identical markup commits are no-ops backed by a bounded parsed-markup cache.
 Explicit `setEventMap`/`setApplicationContext` calls always re-bind.
 
-## 6. Platform defaults and configuration
+## 6. Multi-region layouts
+
+One route navigation renders one `ModelAndView`. A layout route can still fill
+several regions: its handler returns the shell (placed by the chain or the root
+fallback), and `afterNavigate` fans out the region fragment routes through
+`dispatchViewRegions(app, paths)`. Each fragment is an ordinary controller
+route dispatched to its view target through the same chain. Before a fragment
+is dispatched the router runs the registered interceptors for that fragment, so
+`preHandle` guards and `postHandle`/`afterCompletion` hooks apply exactly as
+they do to a normal navigation. Fragments are not committed as the current
+route — the URL, hash, history, and `app.router.route` stay on the layout
+route. The first rejected fragment stops the fan-out.
+
+```ts
+import { createWebApplication, dispatchViewRegions } from '@ndigo/platform-web';
+
+const app = await createWebApplication([AppConfiguration], {
+    afterNavigate: (current, route) => {
+        if (route.path === 'briefing') {
+            return dispatchViewRegions(current, ['/briefing/overview', '/briefing/alerts', '/briefing/activity']);
+        }
+        return undefined;
+    },
+});
+```
+
+The fragment routes use the targeter chain like any other dispatch: a
+`NameViewTargeter`, slash-less `RouteViewTargeter` pattern, or route
+`viewTarget` attribute maps each fragment's view name to its region. Prefer
+`dispatchViewRegions` over a raw `app.dispatcher.dispatch(...)` in
+`afterNavigate` when the layout or fragments are guarded — the raw call bypasses
+router interceptors.
+
+## 7. Platform defaults and configuration
 
 | Layer                                       | Default chain            | Fallback when no targeter matches                      |
 | :------------------------------------------ | :----------------------- | :----------------------------------------------------- |
@@ -257,7 +293,7 @@ renders to justify itself. Node ships `[ResponseViewTargeter]` because its old
 pipeline always wrote to the response — the chain is behavior-preserving there,
 not a behavior change.
 
-## 7. Targeting on Node
+## 8. Targeting on Node
 
 Node's destination is per-request, so the platform installs a single chain
 entry through `NodeAutoConfiguration`:
@@ -281,10 +317,11 @@ values, producing views (`renderTo`), plain JSON returns, and a `ModelAndView`
 with neither a view nor a name are complete documents written before the shared
 pipeline runs. That keeps the platform branches free of targeting overhead.
 
-## 8. Testing with targeters
+## 9. Testing with targeters
 
 - Boot with `bootWebApp([...configs])` and drive the real chain through
-  `MockWebClient` or a direct `dispatcher.dispatch(route)`.
+  `MockWebClient` or a direct `dispatcher.dispatch(route)`. Call `app.close()`
+  in teardown: it destroys installed targeters and their cached targets.
 - **A redirecting chain leaves the app's default target empty** —
   `MockWebClient` reports "No view was rendered". That is correct; assert the
   region the chain targeted, or give the result its own target:

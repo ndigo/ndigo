@@ -112,6 +112,37 @@ describe('SelectorViewTargeter', () => {
         setContext.mockRestore();
     });
 
+    it('evicts a single cached target without destroying the targeter', () => {
+        mount('main');
+        mount('other');
+        const targeter = new SelectorViewTargeter((pass) => (pass.viewName === 'other' ? '#other' : '#main'));
+        const first = targeter.resolveViewTarget(context()) as DOMElementViewTarget;
+
+        targeter.clear('#main');
+
+        expect(first.destroyed).toBe(true);
+        expect(targeter.destroyed).toBe(false);
+        const replacement = targeter.resolveViewTarget(context()) as DOMElementViewTarget;
+        expect(replacement).not.toBe(first);
+        expect(replacement.destroyed).toBe(false);
+        expect(targeter.resolveViewTarget(context({ viewName: 'other' }))).not.toBeNull();
+    });
+
+    it('clear() without a selector evicts every cached target but keeps resolving', () => {
+        mount('main');
+        mount('other');
+        const targeter = new SelectorViewTargeter((pass) => (pass.viewName === 'other' ? '#other' : '#main'));
+        const main = targeter.resolveViewTarget(context()) as DOMElementViewTarget;
+        const other = targeter.resolveViewTarget(context({ viewName: 'other' })) as DOMElementViewTarget;
+
+        targeter.clear();
+
+        expect(main.destroyed).toBe(true);
+        expect(other.destroyed).toBe(true);
+        expect(targeter.destroyed).toBe(false);
+        expect(targeter.resolveViewTarget(context())).not.toBeNull();
+    });
+
     it('destroys cached targets on destroy', () => {
         mount('main');
         const targeter = new SelectorViewTargeter(() => '#main'),

@@ -8,7 +8,7 @@
  * with no real DOM container required (jsdom is sufficient).
  */
 
-import { MetadataConfigApplicationContext, ApplicationContext } from '@ndigo/context';
+import { MetadataConfigApplicationContext, ApplicationContext, likeDestroyable } from '@ndigo/context';
 import { IllegalStateError, getSymbolMetadata } from '@ndigo/core';
 import { isFunction } from '@ndigo/util/types';
 import { HANDLER_MAPPING } from '@ndigo/dispatcher';
@@ -101,6 +101,13 @@ export async function bootWebApp(sources: Function[]): Promise<BrowserTestApp> {
         dispatcher,
         viewTarget,
         close() {
+            // The preset owns cached target listeners through destroyViewTargeters;
+            // mirror that teardown so harnesses do not leak them when they close.
+            for (const targeter of dispatcher.viewTargeters ?? []) {
+                if (likeDestroyable(targeter)) {
+                    targeter.destroy();
+                }
+            }
             context.close();
         },
     };

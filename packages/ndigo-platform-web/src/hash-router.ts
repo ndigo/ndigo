@@ -7,7 +7,6 @@ import { PathRoute } from '@ndigo/router';
 import { AbstractRouter, RouterCallback } from '@ndigo/router';
 import { RingBuffer } from '@ndigo/core';
 import { RouterExecutionChain } from '@ndigo/router';
-import { MappedRouterInterceptor, RouterInterceptor } from '@ndigo/router';
 import type { RouterInit } from '@ndigo/router';
 import { commitRoute } from './_commit-route';
 
@@ -378,25 +377,5 @@ export class HashRouter extends AbstractRouter {
 
         location.hash = oldRoute;
         this.#pendingHashEchoes.push(removeFirstCharacter(location.hash));
-    }
-
-    /**
-     * Resolves and filters the active `RouterInterceptor` instances for a given route.
-     * For `MappedRouterInterceptor`s, it checks if the route matches their patterns and resolves parameters.
-     * @param route - The `PathRoute` object for which to resolve interceptors.
-     * @returns An array of active `RouterInterceptor` instances.
-     */
-    protected _resolveInterceptors(route: PathRoute): RouterInterceptor[] {
-        return this.interceptors.filter((interceptor) => {
-            if (interceptor instanceof MappedRouterInterceptor) {
-                const matches = interceptor.matchesRoute(route);
-                if (matches) {
-                    interceptor.resolveRouteParams(route);
-                }
-                return matches;
-            }
-
-            return true;
-        });
     }
 }

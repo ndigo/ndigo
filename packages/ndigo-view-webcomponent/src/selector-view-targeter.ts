@@ -65,7 +65,9 @@ export interface SelectorViewTargeterInit {
  *
  * Targets are created once per `selector + mount` pair and reused, so event
  * bridging and rendered state survive across renders. Evicted targets are
- * destroyed (their listeners released) and `destroy()` clears the cache.
+ * destroyed (their listeners released); `clear(selector?)` evicts one or all
+ * cached targets without stopping the targeter, and `destroy()` clears the
+ * cache and stops resolving.
  *
  * A selector that matches nothing, matches a disconnected element, or throws
  * declines (`null`) — assignment never breaks routing. Cached targets are
@@ -192,6 +194,41 @@ export class SelectorViewTargeter implements ViewTargeter, Destroyable {
 
         this.#cache.set(key, target);
         return target;
+    }
+
+    /**
+     * Destroys cached targets without destroying the targeter.
+     *
+     * Without a selector every cached target is released; with one, only that
+     * destination is evicted. The targeter stays active and later renders
+     * create fresh targets — use this for route-scoped teardown while keeping
+     * other regions cached.
+     *
+     * @param selector - The selector whose cached target to evict, or all cached targets when omitted.
+     *
+     * @example
+     * ```ts
+     * import { SelectorViewTargeter } from '@ndigo/view-webcomponent';
+     *
+     * const targeter = new SelectorViewTargeter(() => '#content');
+     * targeter.clear('#content'); // next resolve creates a fresh target for #content
+     * targeter.clear(); // evict every cached target, targeter still active
+     * ```
+     */
+    clear(selector?: string): void {
+        if (this.#destroyed) {
+            return;
+        }
+        if (selector === undefined) {
+            this.#cache.clear();
+            return;
+        }
+        const key = JSON.stringify([this.#mount, selector]),
+            cached = this.#cache.get(key);
+        if (cached) {
+            this.#cache.delete(key);
+            cached.destroy();
+        }
     }
 
     /**

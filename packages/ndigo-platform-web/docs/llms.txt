@@ -55,6 +55,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `WebApplicationInit` *(type)* — Options for createWebApplication. Every implicit action has an opt-out; app-specific wiring belongs in the hooks and the returned context.
 - `WebApplication` *(type)* — A booted browser application: the refreshed context, the wired runtime, and a programmatic teardown.
 - `createWebApplication` — Creates a browser application: builds the context (`WebAutoConfiguration` and `BrowserEnvironment` by default), then wires the runtime routes flow through — a…
+- `dispatchViewRegions` — Loads region fragment routes for a multi-region layout.
 - `BrowserRouter` — A History API-based router implementation for browser environments.
 - `BrowserDispatcher` — Browser application dispatcher.
 - `WebAutoConfiguration`

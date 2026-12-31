@@ -112,6 +112,30 @@ describe('schemaForEntity', () => {
     });
 });
 
+describe('typed request-schema composition', () => {
+    test('pick/partial/extend type-check and infer keys without casts', () => {
+        const request = insertSchemaForEntity(Product)
+            .pick({ name: true, rating: true })
+            .partial({ rating: true })
+            .extend({ extra: z.string() })
+            .strict();
+
+        type Request = z.infer<typeof request>;
+        const value: Request = { name: 'Widget', extra: 'x' };
+        expect(value.name).toBe('Widget');
+        expect(value.extra).toBe('x');
+
+        expect(request.safeParse({ name: 'Widget', extra: 'x' }).success).toBe(true);
+        expect(request.safeParse({ name: 'Widget', extra: 'x', unknownKey: 1 }).success).toBe(false);
+    });
+
+    test('schemaForEntity preserves keys for pick()', () => {
+        const picked = schemaForEntity(Product).pick({ name: true });
+        expect(picked.safeParse({ name: 'Widget' }).success).toBe(true);
+        expect(picked.safeParse({ name: 'Widget', rating: 4 }).success).toBe(true);
+    });
+});
+
 describe('insertSchemaForEntity', () => {
     test('caches one schema instance per entity class', () => {
         expect(insertSchemaForEntity(Product)).toBe(insertSchemaForEntity(Product));

@@ -65,6 +65,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `baseSchemaForType` — Base Zod type for a declared SQL column type. Unknown/untyped columns pass through unvalidated (`z.unknown`).
 - `insertSchemaForEntity` — Derives a Zod **insert** schema for an entity: the writable shape for a new row. Identical to schemaForEntity except that the primary key and any `@generatedCo…
 - `validateEntity` — Validates an entity instance against its derived schema.
+- `EntitySchema` *(type)* — A Zod object schema derived from an entity class, with the entity's property keys preserved at the type level.
+- `EntitySchemaShape` *(type)* — The typed shape of an entity-derived schema: one Zod schema per entity property name. Preserving the entity's keys (instead of erasing to `Record<string, z.Zod…
 - `InMemoryDataSource` — An in-memory implementation of the `DataSource` interface. It stores entity data in JavaScript Maps.
 - `InMemoryEntityManager` — An in-memory implementation of the `EntityManager` interface. It uses an `InMemoryDataSource` to store and manage entities.
 - `InMemoryUnitOfWork` — An in-memory implementation of the UnitOfWork interface. Tracks new, dirty, and removed entities and flushes changes via an `EntityManager`.

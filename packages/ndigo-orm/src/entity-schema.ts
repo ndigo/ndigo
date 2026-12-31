@@ -54,6 +54,38 @@ export function schemaForColumn(column: ColumnDefinition): z.ZodType {
 }
 
 /**
+ * The typed shape of an entity-derived schema: one Zod schema per entity
+ * property name. Preserving the entity's keys (instead of erasing to
+ * `Record<string, z.ZodType>`) lets `.pick()`, `.partial()`, and `.extend()`
+ * compose typed request contracts without casts.
+ *
+ * @typeParam T - The entity instance type.
+ *
+ * @example
+ * ```ts
+ * class Note { id!: number; title!: string; }
+ * type Shape = EntitySchemaShape<Note>; // { id: z.ZodType<number>; title: z.ZodType<string> }
+ * ```
+ */
+export type EntitySchemaShape<T extends object> = {
+    [K in Extract<keyof T, string>]-?: z.ZodType<T[K]>;
+};
+
+/**
+ * A Zod object schema derived from an entity class, with the entity's
+ * property keys preserved at the type level.
+ *
+ * @typeParam T - The entity instance type.
+ *
+ * @example
+ * ```ts
+ * class Note { id!: number; title!: string; }
+ * type Schema = EntitySchema<Note>;
+ * ```
+ */
+export type EntitySchema<T extends object> = z.ZodObject<EntitySchemaShape<T>>;
+
+/**
  * Derived full-entity schemas, one per entity class. Metadata is fixed at
  * decoration time and Zod schemas are immutable, so the cached instance can be
  * shared across every call and request.
@@ -81,12 +113,10 @@ const insertSchemaCache = new WeakMap<Constructable, z.ZodObject<Record<string, 
  * const parsed = schema.parse({ id: 1, name: 'Ada' });
  * ```
  */
-export function schemaForEntity<T extends object>(
-    entityClass: Constructable<T>
-): z.ZodObject<Record<string, z.ZodType>> {
+export function schemaForEntity<T extends object>(entityClass: Constructable<T>): EntitySchema<T> {
     const cached = entitySchemaCache.get(entityClass);
     if (cached) {
-        return cached;
+        return cached as unknown as EntitySchema<T>;
     }
     const metadata = getEntityMetadata(entityClass);
     const shape: Record<string, z.ZodType> = {};
@@ -95,7 +125,7 @@ export function schemaForEntity<T extends object>(
     }
     const schema = z.object(shape);
     entitySchemaCache.set(entityClass, schema);
-    return schema;
+    return schema as unknown as EntitySchema<T>;
 }
 
 /**
@@ -124,12 +154,10 @@ export function schemaForEntity<T extends object>(
  * const parsed = schema.parse({ name: 'Ada' });
  * ```
  */
-export function insertSchemaForEntity<T extends object>(
-    entityClass: Constructable<T>
-): z.ZodObject<Record<string, z.ZodType>> {
+export function insertSchemaForEntity<T extends object>(entityClass: Constructable<T>): EntitySchema<T> {
     const cached = insertSchemaCache.get(entityClass);
     if (cached) {
-        return cached;
+        return cached as unknown as EntitySchema<T>;
     }
     const metadata = getEntityMetadata(entityClass);
     const shape: Record<string, z.ZodType> = {};
@@ -150,7 +178,7 @@ export function insertSchemaForEntity<T extends object>(
     }
     const insertSchema = z.object(shape);
     insertSchemaCache.set(entityClass, insertSchema);
-    return insertSchema;
+    return insertSchema as unknown as EntitySchema<T>;
 }
 
 /**

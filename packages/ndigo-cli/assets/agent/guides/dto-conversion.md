@@ -29,7 +29,8 @@ import type { z } from 'zod';
 
 const conversion = createConversionService();
 
-const date = conversion.convert('2026-09-29', Date); // leaf: registered converter
+const date = conversion.convert('2026-09-29', Date); // leaf: registered converter, typed Date
+date.toISOString(); // works without a cast — constructor targets return T
 const dto = conversion.convert(note, noteDtoSchema); // shape: typed z.infer<typeof noteDtoSchema>
 const dtos = conversion.convert(notes, noteDtoSchema.array()); // arrays: the schema defines them
 ```
@@ -74,8 +75,12 @@ const noteDtoSchema = schemaForEntity(Note)
 
 Two notes:
 
-- Entity-derived schemas erase to `Record<string, z.ZodType>` — annotate
-  the transform input from the entity's declared column types.
+- Entity-derived schemas preserve the entity's property keys at the type
+  level (`EntitySchema<T>`), so `.pick()`, `.partial()`, and `.extend()`
+  compose typed request/response contracts without casts and the transform
+  input is inferred from the entity's declared property types. Runtime
+  columns still come from decorator metadata (insert schemas omit primary
+  and generated columns at runtime).
 - **Transforms are not JSON-Schema-representable** (zod's native
   `toJSONSchema` throws). Declare the transform's output as an explicit
   `z.object` contract and `.pipe` the transform into it: the documented

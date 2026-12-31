@@ -154,6 +154,19 @@ for await (const event of parseServerSentEvents(chunks())) {
 }
 ```
 
+For a `fetch` response, decode the byte stream with `TextDecoderStream` — the
+parser also accepts `Uint8Array` chunks directly and buffers split multi-byte
+UTF-8 code points:
+
+```ts
+import { parseServerSentEvents } from '@ndigo/service';
+
+const response = await fetch('https://api.example.com/ticks');
+for await (const event of parseServerSentEvents(response.body!.pipeThrough(new TextDecoderStream()))) {
+    console.log(event.event, event.data);
+}
+```
+
 `ServerSentEventParser.feed(chunk)` and `.finish` expose the same incremental
 behavior. The parser handles multi-line `data:`, comments, `id:`, `retry:`, and
 the blank-line frame boundary; it does not reconnect.

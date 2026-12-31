@@ -23,7 +23,10 @@ When one Node process can't use all your CPU, you scale out. Clustering runs N c
 `@ndigo/cluster` is a **supervisor, not a coordinator**. There is no leader,
 no discovery, no state sync: job leases (`@ndigo/jobs`) and
 `@scheduled({ lock })` (`@ndigo/locks`) already make replicated slots
-single-executor. The package owns only the process shell:
+single-executor — use `oncePerFire: true` with a cron schedule for clustered
+scheduled tasks, since the default lock release lets a jittered sibling repeat
+the same wall-clock fire and `fixedRate` anchors differ per process (see
+[Distributed Locks](distributed-locks.md)). The package owns only the process shell:
 
 - **Spawn** `size` children running the same command;
 - **Relay** `SIGINT`/`SIGTERM` to every child — each child performs its own

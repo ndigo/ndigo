@@ -79,6 +79,8 @@ archive() {
 
 The resolver's result is validated like a literal (`[A-Za-z0-9._:-]`); a resolver that throws or returns an invalid name fails registration loudly.
 
+The default lock is released after the run (`finally`) — it excludes overlaps, not a sibling slot's duplicate fire a few milliseconds later. Add `oncePerFire: true` (with `lock`) to retain a per-fire claim keyed `<lock>:fire:<fireInstantMs>` until `lockTTL`, so the same wall-clock fire runs on at most one node. Prefer cron over `fixedRate`/`fixedDelay` for clustered single-execution: cron's fire instants are absolute and shared across synchronized nodes, while interval anchors are process-local. `SCHEDULE_REGISTRY` is the typed `ContextToken` for the schedule registry entry (pairs with `TASK_SCHEDULER`).
+
 A contended fire (the lock is held past `lockWait`, immediate by default) is skipped, and so is a fire whose previous run is still in flight. Every skip increments `scheduler.getStats(name).skips` and is reported to the `onSkip` option:
 
 ```ts

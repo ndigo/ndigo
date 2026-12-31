@@ -72,6 +72,24 @@ describe('@ndigo/scheduler resolveScheduledSpec', () => {
         });
     });
 
+    test('normalizes oncePerFire only when true, and requires a lock', () => {
+        expect(resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', oncePerFire: true })).toEqual({
+            cron: '* * * * * *',
+            lockKey: 'gate',
+            oncePerFire: true,
+        });
+        expect(resolveScheduledSpec({ fixedRate: '1m', lock: 'gate', oncePerFire: false })).toEqual({
+            fixedRateMs: 60_000,
+            lockKey: 'gate',
+        });
+        expect(() => resolveScheduledSpec({ cron: '* * * * * *', oncePerFire: true })).toThrow(
+            /oncePerFire requires a lock/
+        );
+        expect(() =>
+            resolveScheduledSpec({ cron: '* * * * * *', lock: 'gate', oncePerFire: 'yes' as unknown as boolean })
+        ).toThrow(/oncePerFire must be a boolean/);
+    });
+
     test('keeps a lock resolver as lockKeyResolver', () => {
         const lock = () => 'gate-from-config';
         expect(resolveScheduledSpec({ cron: '* * * * * *', lock })).toEqual({

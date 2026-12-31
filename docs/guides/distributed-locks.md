@@ -157,12 +157,13 @@ class PayrollController {
 
 Options (both spec forms, decoration-time validated):
 
-| Option         | Default  | Meaning                                                                                                        |
-| :------------- | :------- | :------------------------------------------------------------------------------------------------------------- |
-| `lock`         | —        | The lock key; run only while the lease is held.                                                                |
-| `lockWait`     | skip     | Wait budget for a contended lock before skipping the fire (`'5s'`, `500`).                                     |
-| `lockWaitStep` | `100 ms` | Poll interval while waiting.                                                                                   |
-| `lockTTL`      | `60 s`   | Lease duration. Must cover the whole run — a lapsed lease lets another node take over (at-least-once posture). |
+| Option         | Default  | Meaning                                                                                                                      |
+| :------------- | :------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `lock`         | —        | The lock key; run only while the lease is held.                                                                              |
+| `lockWait`     | skip     | Wait budget for a contended lock before skipping the fire (`'5s'`, `500`).                                                   |
+| `lockWaitStep` | `100 ms` | Poll interval while waiting.                                                                                                 |
+| `lockTTL`      | `60 s`   | Lease duration. Must cover the whole run — a lapsed lease lets another node take over (at-least-once posture).               |
+| `oncePerFire`  | `false`  | Retain a per-fire claim (`<lock>:fire:<fireInstantMs>`) until `lockTTL` instead of releasing after the run; requires `lock`. |
 
 - Same-tick fires run concurrently: two tasks sharing a lock on the same
   node resolve by registration order, the loser skips — that is the
@@ -171,6 +172,20 @@ Options (both spec forms, decoration-time validated):
   schedule continues; nothing is queued.
 - A locked task with **no** lock driver fails loud at run time — an
   unguarded run would defeat the feature's purpose.
+- **Release, jitter, and per-fire single execution.** The default `lock`
+  releases in the run's `finally`: it excludes overlapping runs, not duplicate
+  wraps of the same wall-clock fire. A sibling slot whose timer fires a few ms
+  after the first finished re-acquires the freed lease and repeats the fire.
+  Set `oncePerFire: true` (with `lock`) to key the lease per fire
+  (`<lock>:fire:<fireInstantMs>`, derived from the tick instant) and retain it
+  until `lockTTL` — the same wall-clock fire then runs on at most one node.
+- **Cron over `fixedRate` for clustered single-execution.** Cron fires at
+  absolute wall-clock instants, so nodes with synchronized clocks derive the
+  same fire instant (and per-fire key). `fixedRate` is anchored at each
+  process's registration time and `fixedDelay` at its completion time, so
+  sibling slots drift: per-fire keys differ and `oncePerFire` cannot dedupe
+  them. Keep `lockTTL` above the longest run + reboot/timer jitter; a lapsed
+  lease still permits an at-least-once re-run.
 
 ## See also
 

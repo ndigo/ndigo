@@ -211,6 +211,80 @@ describe('TaskScheduler locked tasks', () => {
         await scheduler.destroy();
     });
 
+    test('oncePerFire retains a per-fire claim so the same wall-clock fire runs on one sibling only', async () => {
+        const time = walkingClock();
+        const driver = new InProcessLockDriver();
+        const aRuns: Date[] = [];
+        const bRuns: Date[] = [];
+        const skipped: TaskSkipEvent[] = [];
+        const a = new TaskScheduler({ clock: time.clock, lockDriver: driver });
+        const b = new TaskScheduler({
+            clock: time.clock,
+            lockDriver: driver,
+            onSkip: (event) => skipped.push(event),
+        });
+        const base = time.clock();
+        const definition = (runs: Date[]): ScheduledTaskDefinition => ({
+            name: 'maintenance',
+            schedule: schedule(1_000),
+            lockKey: 'maintenance',
+            oncePerFire: true,
+            run: (at: Date) => {
+                runs.push(at);
+            },
+        });
+        a.register(definition(aRuns));
+        b.register(definition(bRuns));
+
+        const fire1 = new Date(base.getTime() + 1_000);
+        await a.tick(fire1);
+        await b.tick(fire1);
+        expect(aRuns.map((at) => at.getTime())).toEqual([fire1.getTime()]);
+        expect(bRuns).toHaveLength(0);
+        expect(skipped).toEqual([{ name: 'maintenance', reason: 'lock-held', lockKey: 'maintenance', at: base }]);
+        // The retained claim is the derived per-fire key and is still held
+        // after the run finished (it expires by lockTTL).
+        expect(await driver.acquire(`maintenance:fire:${fire1.getTime()}`, { ttlMs: 1_000 })).toBeNull();
+
+        // The next fire uses a new key and runs again — retention is per fire.
+        const fire2 = new Date(base.getTime() + 2_000);
+        await a.tick(fire2);
+        await b.tick(fire2);
+        expect(aRuns).toHaveLength(2);
+        expect(bRuns).toHaveLength(0);
+        expect(skipped).toHaveLength(2);
+        await a.destroy();
+        await b.destroy();
+    });
+
+    test('without oncePerFire a sibling runs the same fire after the first releases the lock', async () => {
+        const time = walkingClock();
+        const driver = new InProcessLockDriver();
+        const aRuns: Date[] = [];
+        const bRuns: Date[] = [];
+        const a = new TaskScheduler({ clock: time.clock, lockDriver: driver });
+        const b = new TaskScheduler({ clock: time.clock, lockDriver: driver });
+        const base = time.clock();
+        const definition = (runs: Date[]): ScheduledTaskDefinition => ({
+            name: 'maintenance',
+            schedule: schedule(1_000),
+            lockKey: 'maintenance',
+            run: (at: Date) => {
+                runs.push(at);
+            },
+        });
+        a.register(definition(aRuns));
+        b.register(definition(bRuns));
+
+        const fire1 = new Date(base.getTime() + 1_000);
+        await a.tick(fire1);
+        await b.tick(fire1);
+        expect(aRuns).toHaveLength(1);
+        expect(bRuns).toHaveLength(1);
+        await a.destroy();
+        await b.destroy();
+    });
+
     test('a locked task with no lock driver fails loud instead of running unguarded', async () => {
         const time = walkingClock();
         const scheduler = new TaskScheduler({ clock: time.clock, warn: () => {} });

@@ -6,6 +6,7 @@ This directory contains migration guides documenting breaking changes and upgrad
 
 - [2026-12-21_INIT_NAMING.md](./2026-12-21_INIT_NAMING.md) - Constructor input bags renamed from `*Options`/`*Config` to `*Init` (106 types), constructor parameters renamed to `init`
 - [2026-12-08_INTERCEPTOR_NAMES.md](./2026-12-08_INTERCEPTOR_NAMES.md) - Public interceptor classes and their options types are qualified by pipeline (`RetryInterceptor` → `RetryHTTPInterceptor` / `RetryMethodInterceptor`, and 29 more)
+- [2026-11-28_ANNOTATION_KEY_SPACE.md](./2026-11-28_ANNOTATION_KEY_SPACE.md) - Annotation key space: grammar-complete `<namespace>:<name>[:<member>]` keys, one declaration per key, and the advised marker
 - [2026-11-20_ANNOTATION_ADVICE_MODEL.md](./2026-11-20_ANNOTATION_ADVICE_MODEL.md) - Annotation and advice model: `@ndigo/proxy` → `@ndigo/advice`, rules instead of `matches`, shadow weaving by default, and the four wrapping decorators converted to declarations
 - [2026-11-14_THEME_MODEL.md](./2026-11-14_THEME_MODEL.md) - Theme model: `ThemeResolver` registry → `ThemeSource`, per-request negotiation, and visual application via `@ndigo/ui-web`
 - [2026-11-04_LIBSQL_CLIENT_0_18_UPGRADE.md](./2026-11-04_LIBSQL_CLIENT_0_18_UPGRADE.md) - `@libsql/client` 0.17.4→0.18.0: pooled local driver, interactive-transaction boundary in `@ndigo/orm-drizzle`

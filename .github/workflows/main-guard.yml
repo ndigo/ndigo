@@ -66,6 +66,9 @@ jobs:
       - name: Docs relative-link integrity
         run: pnpm docs:links
 
+      - name: Docs index integrity
+        run: pnpm docs:integrity
+
       - name: Capability page freshness
         run: pnpm docs:capabilities --check
 

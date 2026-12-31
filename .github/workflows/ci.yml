@@ -211,6 +211,9 @@ jobs:
         # wrong relative paths, and dead heading anchors. No network.
         run: pnpm docs:links
 
+      - name: Docs index integrity
+        run: pnpm docs:integrity
+
       - name: Capability page freshness
         # Regenerates the capability table from the CLI manifests and fails
         # when the published page was not regenerated.

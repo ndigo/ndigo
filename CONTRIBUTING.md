@@ -73,6 +73,7 @@ pnpm coverage            # scoped v8 coverage (core + auth) with ratchet thresho
 pnpm lint                # Oxlint — must report ZERO warnings
 pnpm format:check        # oxfmt over maintained files only
 pnpm docs:links          # relative-link integrity (docs + package/app READMEs)
+pnpm docs:integrity      # index status/completeness checks (decisions, migrations, architecture)
 pnpm guides:check        # guide contract: titles, metadata, fences, index
 pnpm doc:coverage        # zero-tolerance TSDoc depth gate
 pnpm audit --prod        # production advisories — must be clean

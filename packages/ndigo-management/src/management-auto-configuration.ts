@@ -19,13 +19,15 @@
  * ```
  *
  * The endpoints are **open by default** — on an untrusted network, pass an
- * *unconditional* guard (a token-presence / token-adapter
- * `RouteHandlerInterceptor`; metadata-driven guards like the auth-server's
- * `AuthRouteGuard` cannot protect these handlers, which carry no
+ * *unconditional* guard (the shipped `BearerTokenGuard`, or any token-presence
+ * / token-adapter `RouteHandlerInterceptor`; metadata-driven guards like the
+ * auth-server's `AuthRouteGuard` cannot protect these handlers, which carry no
  * `@authenticated`/`@authorized` metadata) to
- * `ManagementAutoConfiguration(options)` so the exposed management routes
- * require authentication, and/or firewall the management routes at the
- * network boundary.
+ * `ManagementAutoConfiguration(options)` so the management routes require
+ * authentication, and/or firewall the management routes at the network
+ * boundary. `accessGuardExclude` leaves selected endpoints (e.g. `health`)
+ * outside the guard; app-owned mappings can attach the same scoping with
+ * `attachManagementGuard` / `scopeGuardToPaths`.
  *
  * @example
  * ```ts
@@ -56,6 +58,7 @@ import { LoggersController } from './loggers-controller';
 import { EnvironmentController } from './environment-controller';
 import { ConfigurationPropertiesController } from './configuration-properties-controller';
 import { endpointPath, MANAGEMENT_ENDPOINT_IDS } from './management-properties';
+import { resolveManagementGuardPaths, scopeGuardToPaths } from './management-guard-paths';
 
 /**
  * Auto-configuration for management endpoints.
@@ -92,6 +95,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
     /** The application context injected by the aware mixin. */
     readonly applicationContext!: ApplicationContext;
     readonly #accessGuard: RouteHandlerInterceptor | undefined;
+    readonly #accessGuardExclude: readonly string[] | undefined;
     readonly #redactHealthErrors: boolean;
     readonly #exposure: { include?: string[]; exclude?: string[] } | undefined;
     readonly #configurationClasses: Array<new () => unknown>;
@@ -113,6 +117,7 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
         // rides the shared platform mapping (no per-route interceptors),
         // so it must never deny (or rewrite) non-management routes.
         this.#accessGuard = init.accessGuard;
+        this.#accessGuardExclude = init.accessGuardExclude;
         this.#redactHealthErrors = init.redactHealthErrors ?? true;
         this.#exposure = init.exposure;
         this.#prometheusUnitSuffixes = init.prometheusUnitSuffixes;
@@ -274,7 +279,10 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
         const mapping = new ManagementHandlerMapping(paths);
         mapping.interceptors.unshift(new SecurityHeadersRouteHandlerInterceptor());
         if (this.#accessGuard) {
-            mapping.interceptors.push(scopedToManagementPaths(this.#accessGuard, paths));
+            const guardPaths = resolveManagementGuardPaths({ exclude: this.#accessGuardExclude });
+            if (guardPaths.length > 0) {
+                mapping.interceptors.push(scopeGuardToPaths(this.#accessGuard, guardPaths));
+            }
         }
         return [mapping];
     }
@@ -303,6 +311,15 @@ export interface ManagementAutoConfigurationInit {
      * itself — a token-presence or token-adapter guard.
      */
     accessGuard?: RouteHandlerInterceptor;
+    /**
+     * Management endpoints to leave **outside** `accessGuard`. Entries are
+     * endpoint ids (`'health'`) or root paths (`'/health'`); for example
+     * `accessGuardExclude: ['health']` guards `/info`, `/loggers`, `/env`,
+     * `/configprops` (and `/metrics`) while keeping `/health` open for
+     * orchestrator probes. Default `[]` — the guard covers every management
+     * path, exposed or not. Unknown non-path endpoint ids throw at refresh.
+     */
+    accessGuardExclude?: readonly string[];
     /**
      * Whether thrown health-indicator errors are redacted on `/health`
      *. Default `true`: the status stays `DOWN` and the component
@@ -344,42 +361,13 @@ export interface ManagementAutoConfigurationInit {
 }
 
 /**
- * Wraps a user-provided guard so it only intercepts the exposed management
- * routes, leaving every other route on the shared mapping untouched. Without
- * this, the guard would apply repository-wide (the platform's shared mapping
- * cannot carry per-route interceptors). The path set is computed from the
- * exposure at refresh, so a disabled endpoint is neither served nor guarded.
- */
-function scopedToManagementPaths(guard: RouteHandlerInterceptor, paths: readonly string[]): RouteHandlerInterceptor {
-    return {
-        async preHandle(route, handler) {
-            if (!isManagementPath(route.path, paths)) {
-                return true;
-            }
-            return guard.preHandle(route, handler);
-        },
-        async postHandle(route, handler, modelAndView) {
-            if (!isManagementPath(route.path, paths)) {
-                return;
-            }
-            await guard.postHandle?.(route, handler, modelAndView);
-        },
-        async completeHandle(route, handler, error) {
-            if (!isManagementPath(route.path, paths)) {
-                return;
-            }
-            await guard.completeHandle?.(route, handler, error);
-        },
-    };
-}
-
-/**
  * Whether a route path is a management endpoint or below one
  * (`/health`, `/health/liveness`, …).
  */
 function isManagementPath(path: string, paths: readonly string[]): boolean {
+    const normalized = path.startsWith('/') ? path : `/${path}`;
     for (const prefix of paths) {
-        if (path === prefix || path.startsWith(`${prefix}/`)) return true;
+        if (normalized === prefix || normalized.startsWith(`${prefix}/`)) return true;
     }
     return false;
 }

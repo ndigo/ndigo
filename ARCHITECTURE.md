@@ -91,16 +91,16 @@ The derived ranks reach 9 for the platform-composition packages:
 
 ```mermaid
 graph TD
-    L9["9 · Application services<br/>management · mcp · telemetry-node · telemetry-web · ui-web"]
+    L9["9 · Application services<br/>management · mcp · telemetry-node · telemetry-web"]
     L8["8 · Platform composition<br/>platform-node · platform-web"]
     L7["7 · Platform<br/>auth-server · inspect · openapi · telemetry · view-webcomponent"]
     L6["6 · Integration<br/>dispatcher · orm-drizzle · redis · view-ejs · view-toon"]
-    L5["5 · Runtime composition<br/>ai-sdk · boot · cache · host · jobs · scheduler · service · view"]
-    L4["4 · Runtime<br/>ai · auth-client · content-i18next · context · flags-openfeature · orm · resilience · router"]
+    L5["5 · Runtime composition<br/>ai-sdk · auth-client · boot · cache · host · jobs · scheduler · service · view"]
+    L4["4 · Runtime<br/>ai · content-i18next · context · flags-openfeature · orm · resilience · router"]
     L3["3 · Building blocks<br/>advice · content · flags · http · locks · rate-limit · socket"]
     L2["2 · Kernel<br/>auth-core · cluster · collections · factory · signals"]
     L1["1 · Primitives<br/>core"]
-    L0["0 · Foundations<br/>log · ui · util"]
+    L0["0 · Foundations<br/>log · util"]
     L9 --> L8 --> L7 --> L6 --> L5 --> L4 --> L3 --> L2 --> L1 --> L0
 ```
 

@@ -154,13 +154,15 @@ treats a model or a tool result as trusted.
   exceptions, also listed in `auditConfig.ignoreGhsas` in
   `pnpm-workspace.yaml`:
     - **GHSA-mrhx-c7xc-m3w5** (zod, memory-exhaustion DoS while validating
-      oversized constrained collections; high). `@a2ui/web_core` pins zod 3.x
-      and has no zod-4 support; the affected copy is reachable only from the
-      `ui-lab` demo app and from `@ndigo/ui`'s dev tooling — no published
-      framework package depends on it at runtime. The A2UI surface validates
-      props through its own allowlist, and no untrusted-input path into the
-      affected zod parser has been identified. Re-review by **2027-06-30**, or
-      earlier when `@a2ui/web_core` supports zod 4.
+      oversized constrained collections; high). **Pending re-review.** The
+      affected zod 3 copy came only from `@a2ui/web_core` in the former
+      `@ndigo/ui` / `ui-lab` surface, which moved to the ndigo-ui project. The
+      current tree resolves no zod 3 and has no `@a2ui/web_core` runtime
+      dependency: `@ndigo/view`'s `a2uiViewResolver` emits the
+      `application/a2ui+json` envelope directly with no UI runtime, and
+      `apps/20-ndigo-agent-lab` serves that dependency-free view. Re-review
+      should remove this exception and its `ignoreGhsas` entry unless a
+      consumer app reintroduces `@a2ui/web_core`. Re-review by **2027-06-30**.
     - **GHSA-g3hv-75wg-m249** (minimatch, globparts amplification DoS; low).
       Dev-only: TypeDoc 0.28 requires the 10.x `matchOne` API, and the pinned
       copy sits in the documentation toolchain, outside the production audit.

@@ -5,6 +5,8 @@
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { kill } from 'node:process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -448,4 +450,50 @@ rl.on('line', (line) => {
         expect(readFileSync(join(dir, 'inspect.count'), 'utf8')).toBe('x');
         expect(readFileSync(join(dir, 'mcp.count'), 'utf8')).toBe('x');
     });
+
+    it('reaps the whole MCP probe process tree, including a SIGTERM-ignoring grandchild', async () => {
+        const dir = createApp();
+        writeFileSync(join(dir, 'grandchild.mjs'), "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);\n");
+        writeFileSync(
+            join(dir, 'mcp.mjs'),
+            `
+import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { join } from 'node:path';
+const grandchild = spawn(process.execPath, [join(import.meta.dirname, 'grandchild.mjs')], { stdio: 'ignore' });
+writeFileSync(join(import.meta.dirname, 'grandchild.pid'), String(grandchild.pid));
+const rl = createInterface({ input: process.stdin });
+const send = (value) => process.stdout.write(JSON.stringify(value) + '\\n');
+rl.on('line', (line) => {
+    const message = JSON.parse(line);
+    if (message.method === 'initialize') {
+        send({ jsonrpc: '2.0', id: message.id, result: { protocolVersion: '2024-11-05', capabilities: {}, serverInfo: { name: 'fixture', version: '1' } } });
+    } else if (message.method === 'tools/list') {
+        send({ jsonrpc: '2.0', id: message.id, result: { tools: [{ name: 'lookup_order', inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } }] } });
+    } else if (message.method === 'tools/call') {
+        send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text: 'ok' }] } });
+    }
+});
+setInterval(() => {}, 1000);
+`
+        );
+
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(0);
+        const grandchildPid = Number(readFileSync(join(dir, 'grandchild.pid'), 'utf8'));
+        expect(Number.isInteger(grandchildPid) && grandchildPid > 0).toBe(true);
+        // The probe must not resolve until its teardown signalled the whole
+        // group; the SIGTERM-ignoring grandchild is killed (ESRCH).
+        for (let attempt = 0; attempt < 200; attempt += 1) {
+            // oxlint-disable-next-line no-await-in-loop -- polling until the OS reaps the killed grandchild
+            await delay(10);
+            try {
+                kill(grandchildPid, 0);
+            } catch {
+                return;
+            }
+        }
+        throw new Error(`grandchild pid ${grandchildPid} survived the MCP probe`);
+    }, 20_000);
 });

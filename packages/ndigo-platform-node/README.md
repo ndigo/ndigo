@@ -172,6 +172,42 @@ streaming transports redirect selected renders without forking the dispatcher.
 before the shared pipeline — they never construct a target. See
 [View Targeting](../../docs/guides/view-targeting.md) for targeting on Node.
 
+### Server-Sent Events
+
+`ServerSentEventView` streams an async-iterable source as `text/event-stream`
+frames. Its optional init carries custom headers, a cancellation signal, and
+eager first-pull mode:
+
+```ts
+import { ServerSentEventView } from '@ndigo/platform-node';
+import { getMapping, parameters, requestSignalValue } from '@ndigo/dispatcher';
+
+@getMapping('/events')
+@parameters({ signal: requestSignalValue() })
+events(signal: AbortSignal) {
+    return new ServerSentEventView(streamUpdates(signal), {
+        headers: { 'X-Accel-Buffering': 'no' }, // merged over Content-Type/Cache-Control
+        signal,
+        eager: true, // pull the first event before committing 200 headers
+    });
+}
+```
+
+- **Headers** — custom headers merge over the SSE defaults (`Content-Type:
+  text/event-stream; charset=utf-8`, `Cache-Control: no-cache`) with
+  case-insensitive override; no `getNodeResponse(route)` call is needed.
+- **Cancellation** — client disconnect aborts the request signal (and the view
+  also listens for the response `close` event); the view aborts its internal
+  signal, cancels the source iterator, and ends the stream promptly. Bind
+  `requestSignalValue()` and pass it to your source so in-flight provider work
+  stops too.
+- **Eager first event** — with `eager: true` the first event is pulled and
+  encoded before headers are committed, so a source that fails immediately
+  rejects `renderTo` and becomes a non-200 problem document (use a
+  client-classified error such as `ApplicationError` with `502 Bad Gateway` for
+  upstream failures). Without it, headers flush immediately and the first event
+  is pulled lazily (the right default for long-lived push streams).
+
 ### Custom Configuration
 
 Use `configureNodeArgumentResolvers()` to register the platform resolver

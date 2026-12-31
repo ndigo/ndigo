@@ -258,7 +258,9 @@ import { ServerSentEventView } from '@ndigo/platform-node';
 
 @getMapping('/events')
 events(): ServerSentEventView {
-    return new ServerSentEventView(pushUpdates()); // async generator of events
+    return new ServerSentEventView(pushUpdates(), {
+        headers: { 'X-Accel-Buffering': 'no' }, // merged over SSE defaults
+    }); // async generator of events
 }
 ```
 

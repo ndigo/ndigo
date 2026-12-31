@@ -32,6 +32,7 @@
  * URL-created clients, borrowed injected clients unless `ownsClient`.
  */
 import { createClient, type Client } from '@libsql/client';
+import { SqliteBusyRetrier, SqliteSchemaReady, type SqliteBusyRetryOptions } from './sqlite-busy';
 import { IllegalStateError } from '@ndigo/core';
 import { randomUUID } from 'node:crypto';
 import type { JobId } from '@ndigo/jobs';
@@ -87,6 +88,12 @@ export interface LibSQLOutboxStoreInit {
     url?: string;
     /** Authentication token for remote libsql servers. */
     authToken?: string;
+    /**
+     * Retry policy for transient SQLite busy/locked contention
+     * (`SQLITE_BUSY`): event-loop-yielding pauses between attempts (default
+     * 20 attempts × 25 ms). Set `{ attempts: 1 }` to disable retries.
+     */
+    busyRetry?: SqliteBusyRetryOptions;
     /** Id factory override; defaults to `crypto.randomUUID`. */
     idFactory?: () => string;
 }
@@ -125,7 +132,8 @@ export class LibSQLOutboxStore implements OutboxStore {
     }
 
     readonly #client: Client;
-    readonly #ready: Promise<void>;
+    readonly #retry: SqliteBusyRetrier;
+    readonly #schema: SqliteSchemaReady;
     readonly #ownsClient: boolean;
     readonly #idFactory: () => string;
     #disposed = false;
@@ -138,10 +146,11 @@ export class LibSQLOutboxStore implements OutboxStore {
         this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#idFactory = init.idFactory ?? randomUUID;
-        this.#ready = this.#client.batch(SCHEMA.map((sql) => ({ sql }))).then(() => undefined);
-        // Attach a handler immediately; methods still await the original
-        // promise and propagate schema errors, even when first used later.
-        void this.#ready.catch(() => undefined);
+        this.#retry = new SqliteBusyRetrier(init.busyRetry);
+        this.#schema = new SqliteSchemaReady(this.#client, SCHEMA, this.#retry);
+        // Eager first attempt (construction-time provisioning); a failed
+        // attempt clears the schema memo so the next operation retries DDL.
+        this.#schema.start();
     }
 
     /**
@@ -151,7 +160,7 @@ export class LibSQLOutboxStore implements OutboxStore {
      * @returns The stored entry.
      */
     async append(input: { type: string; payload?: unknown }): Promise<OutboxEntry> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
         if (
             input === null ||
@@ -167,7 +176,7 @@ export class LibSQLOutboxStore implements OutboxStore {
             payload: parseJobPayload(serializeJobPayload(input.payload)),
             occurredAt: Date.now(),
         };
-        await this.#client.execute({
+        await this.#retry.execute(this.#client, {
             sql: `INSERT INTO ${TABLE} (id, type, payload, occurred_at) VALUES (?, ?, ?, ?)`,
             args: [entry.id, entry.type, serializeJobPayload(entry.payload), entry.occurredAt],
         });
@@ -181,7 +190,7 @@ export class LibSQLOutboxStore implements OutboxStore {
      * @returns The claimed entries.
      */
     async claimPending(options: OutboxClaimOptions = {}): Promise<OutboxEntry[]> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
         const limit = options.limit ?? DEFAULT_CLAIM_LIMIT;
         const leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
@@ -192,7 +201,7 @@ export class LibSQLOutboxStore implements OutboxStore {
             throw new TypeError(`outbox claim: leaseMs must be a positive number, got ${String(options.leaseMs)}`);
         }
         const now = Date.now();
-        const result = await this.#client.execute({
+        const result = await this.#retry.execute(this.#client, {
             sql: `UPDATE ${TABLE}
                   SET lease_expires_at = ?
                   WHERE id IN (
@@ -216,9 +225,9 @@ export class LibSQLOutboxStore implements OutboxStore {
      * @returns A promise that resolves once marked.
      */
     async markPublished(id: JobId): Promise<void> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
-        await this.#client.execute({
+        await this.#retry.execute(this.#client, {
             sql: `UPDATE ${TABLE} SET published_at = ? WHERE id = ?`,
             args: [Date.now(), id],
         });
@@ -231,9 +240,9 @@ export class LibSQLOutboxStore implements OutboxStore {
      * @returns Number of pruned entries.
      */
     async prunePublished(olderThanMs: number): Promise<number> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
-        const result = await this.#client.execute({
+        const result = await this.#retry.execute(this.#client, {
             sql: `DELETE FROM ${TABLE} WHERE published_at IS NOT NULL AND published_at <= ?`,
             args: [Date.now() - olderThanMs],
         });
@@ -246,9 +255,9 @@ export class LibSQLOutboxStore implements OutboxStore {
      * @returns The pending count.
      */
     async size(): Promise<number> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
-        const result = await this.#client.execute({
+        const result = await this.#retry.execute(this.#client, {
             sql: `SELECT COUNT(*) FROM ${TABLE} WHERE published_at IS NULL`,
             args: [],
         });

@@ -58,6 +58,30 @@ export interface JobRunnerInit {
 }
 
 /**
+ * A snapshot of the runner's poll health — the hook a supervisor (or a boot
+ * readiness check) logs when a slot looks stalled. Counts poll-cycle failures
+ * since the last successful cycle.
+ *
+ * @example
+ * ```ts
+ * const runner = new JobRunner({ driver, registry });
+ * console.log(runner.diagnostics.consecutivePollFailures); // 0 — healthy
+ * ```
+ */
+export interface JobRunnerDiagnostics {
+    /** Whether the poll loop is currently armed (`runner.isRunning`). */
+    readonly running: boolean;
+    /** In-flight executions. */
+    readonly inFlight: number;
+    /** Epoch-ms time of the last completed poll cycle, or `null` before the first. */
+    readonly lastPollAt: number | null;
+    /** Message of the last failed poll cycle, cleared by a successful cycle. */
+    readonly lastPollError: string | null;
+    /** Consecutive poll-cycle failures since the last success. */
+    readonly consecutivePollFailures: number;
+}
+
+/**
  * The worker engine: single-flight poll ticks, `concurrency`
  * execution slots, per-execution timeout (cooperative `AbortSignal`), lease
  * heartbeat, exponential-backoff retries until `maxAttempts`, one
@@ -118,6 +142,9 @@ export class JobRunner implements AsyncDestroyable {
     #closed = false;
     #ticking: Promise<number> | null = null;
     #timer: NodeJS.Timeout | null = null;
+    #lastPollAt: number | null = null;
+    #lastPollError: string | null = null;
+    #consecutivePollFailures = 0;
     readonly #inflight = new Set<Promise<void>>();
     readonly #concurrency: number;
     readonly #pollIntervalMs: number;
@@ -160,6 +187,21 @@ export class JobRunner implements AsyncDestroyable {
      */
     get inFlight(): number {
         return this.#inflight.size;
+    }
+
+    /**
+     * Poll health snapshot for stalled-slot diagnostics: the last poll time,
+     * the most recent poll error (cleared on success), and the consecutive
+     * failure count.
+     */
+    get diagnostics(): JobRunnerDiagnostics {
+        return {
+            running: this.#started,
+            inFlight: this.#inflight.size,
+            lastPollAt: this.#lastPollAt,
+            lastPollError: this.#lastPollError,
+            consecutivePollFailures: this.#consecutivePollFailures,
+        };
     }
 
     /**
@@ -424,9 +466,15 @@ export class JobRunner implements AsyncDestroyable {
         let claimed = 0;
         try {
             claimed = await this.tick();
+            this.#lastPollError = null;
+            this.#consecutivePollFailures = 0;
         } catch (error) {
-            this.#logger.error(`[jobs] poll cycle failed: ${getErrorMessage(error)}`);
+            const message = getErrorMessage(error);
+            this.#lastPollError = message;
+            this.#consecutivePollFailures += 1;
+            this.#logger.error(`[jobs] poll cycle failed: ${message}`);
         }
+        this.#lastPollAt = this.#clock();
         this.#scheduleNext(claimed > 0 ? 0 : this.#pollIntervalMs);
     }
 

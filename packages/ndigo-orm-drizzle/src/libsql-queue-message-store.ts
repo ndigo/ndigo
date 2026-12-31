@@ -43,6 +43,7 @@
  * drain pending writes. Stop and drain the broker before disposing the store.
  */
 import { createClient, type Client } from '@libsql/client';
+import { SqliteBusyRetrier, SqliteSchemaReady, type SqliteBusyRetryOptions } from './sqlite-busy';
 import { IllegalStateError } from '@ndigo/core';
 import type { QueueMessageStore, StoredQueueMessage, STOMPBody } from '@ndigo/socket';
 
@@ -86,6 +87,12 @@ export interface LibSQLQueueMessageStoreInit {
     url?: string;
     /** Authentication token for remote libsql servers. */
     authToken?: string;
+    /**
+     * Retry policy for transient SQLite busy/locked contention
+     * (`SQLITE_BUSY`): event-loop-yielding pauses between attempts (default
+     * 20 attempts × 25 ms). Set `{ attempts: 1 }` to disable retries.
+     */
+    busyRetry?: SqliteBusyRetryOptions;
 }
 
 /**
@@ -125,7 +132,8 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
     /** Store identifier (`'libsql'`). */
     readonly kind = 'libsql';
     readonly #client: Client;
-    readonly #ready: Promise<void>;
+    readonly #retry: SqliteBusyRetrier;
+    readonly #schema: SqliteSchemaReady;
     readonly #ownsClient: boolean;
     #disposed = false;
 
@@ -136,10 +144,11 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
     constructor(init: LibSQLQueueMessageStoreInit = {}) {
         this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
-        this.#ready = this.#client.batch(SCHEMA.map((sql) => ({ sql }))).then(() => undefined);
-        // Attach a handler immediately; methods still await the original
-        // promise and propagate schema errors, even when first used later.
-        void this.#ready.catch(() => undefined);
+        this.#retry = new SqliteBusyRetrier(init.busyRetry);
+        this.#schema = new SqliteSchemaReady(this.#client, SCHEMA, this.#retry);
+        // Eager first attempt (construction-time provisioning); a failed
+        // attempt clears the schema memo so the next operation retries DDL.
+        this.#schema.start();
     }
 
     /**
@@ -150,11 +159,11 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
      */
     async append(message: Omit<StoredQueueMessage, 'seq' | 'storedAt'>): Promise<StoredQueueMessage> {
         const destination = assertDestination(message.destination);
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
         const { body, bodyKind } = encodeBody(message.body);
         const storedAt = Date.now();
-        const result = await this.#client.execute({
+        const result = await this.#retry.execute(this.#client, {
             sql: `INSERT INTO ${TABLE} (destination, message_id, body, body_kind, headers, stored_at)
                   VALUES (?, ?, ?, ?, ?, ?)
                   ON CONFLICT (destination, message_id) DO NOTHING
@@ -174,7 +183,7 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
         }
         // Conflict: a retried append of a message already stored — return
         // the original seq (idempotent).
-        const existing = await this.#client.execute({
+        const existing = await this.#retry.execute(this.#client, {
             sql: `SELECT ${SELECT_COLUMNS} FROM ${TABLE} WHERE destination = ? AND message_id = ?`,
             args: [destination, message.messageId],
         });
@@ -198,7 +207,7 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
         options: { afterSeq?: number; limit?: number } = {}
     ): Promise<StoredQueueMessage[]> {
         const name = assertDestination(destination);
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
         const afterSeq = Math.max(0, Math.floor(options.afterSeq ?? 0));
         // Contract parity with the memory store: absent / `NaN` / `+Infinity`
@@ -207,7 +216,7 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
         const requested =
             options.limit === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(options.limit));
         const limit = Number.isFinite(requested) ? requested : -1;
-        const result = await this.#client.execute({
+        const result = await this.#retry.execute(this.#client, {
             // `limit` is a NEWEST-window (contract parity with the memory
             // store): take the tail via DESC, then re-ASCend for append
             // order. LIMIT -1 = unlimited (SQLite).
@@ -231,12 +240,12 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
      */
     async prune(destination: string, retention: { ttlMs?: number; maxMessages?: number }): Promise<number> {
         const name = assertDestination(destination);
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
         let pruned = 0;
         if (retention.ttlMs !== undefined) {
             const cutoff = Date.now() - retention.ttlMs;
-            const expired = await this.#client.execute({
+            const expired = await this.#retry.execute(this.#client, {
                 // Inclusive boundary (contract parity): age === ttlMs is expired.
                 sql: `DELETE FROM ${TABLE} WHERE destination = ? AND stored_at <= ?`,
                 args: [name, cutoff],
@@ -244,7 +253,7 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
             pruned += expired.rowsAffected;
         }
         if (retention.maxMessages !== undefined && retention.maxMessages >= 0) {
-            const overflow = await this.#client.execute({
+            const overflow = await this.#retry.execute(this.#client, {
                 // Keep the NEWEST maxMessages rows of the destination;
                 // delete the rest, oldest first.
                 sql: `DELETE FROM ${TABLE}
@@ -269,9 +278,9 @@ export class LibSQLQueueMessageStore implements QueueMessageStore {
      */
     async has(destination: string): Promise<boolean> {
         const name = assertDestination(destination);
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
-        const result = await this.#client.execute({
+        const result = await this.#retry.execute(this.#client, {
             sql: `SELECT 1 FROM ${TABLE} WHERE destination = ? LIMIT 1`,
             args: [name],
         });

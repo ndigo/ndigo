@@ -84,18 +84,21 @@ submission (`ElementInternals.setFormValue`), so the server sees standard
 ```ts
 import { AbstractWebComponent, AsFormAssociated } from '@ndigo/view-webcomponent';
 
-class RatingElement extends AbstractWebComponent {
+class RatingInput extends AsFormAssociated(AbstractWebComponent) {
     render(): void {
         /* draw the control; call `this.value = …` when the user picks a score */
     }
 }
 
-class RatingInput extends AsFormAssociated(RatingElement) {}
 customElements.define('rating-input', RatingInput);
 // <form><rating-input name="rating" value="5"></rating-input></form>
 ```
 
-Value and lifecycle semantics mirror a native control:
+`AsFormAssociated` accepts abstract bases (`AbstractWebComponent`), and
+`FormAssociatedElement` declares the FACE lifecycle callbacks
+(`attributeChangedCallback`, `formResetCallback`, `formDisabledCallback`,
+`formStateRestoreCallback`) so subclass overrides stay typed. Value, validity,
+and lifecycle semantics mirror a native control:
 
 - The **`value` attribute is the default** (it participates in submission at
   upgrade time and is the `form.reset()` target); assigning `.value` in script
@@ -107,10 +110,16 @@ Value and lifecycle semantics mirror a native control:
 - `formStateRestoreCallback()` adopts a browser-restored/autofilled string as
   the live value.
 - Assigning an empty string to `name` clears the `name` attribute.
+- `required` reflects the `required` attribute and reports `valueMissing` when
+  the live value is empty. `setValidity(flags, message, anchor?)` /
+  `setCustomValidity(message)` set constraint state; `validity`,
+  `validationMessage`, `willValidate`, `checkValidity()`, and `reportValidity()`
+  expose it like a native control. When present, `ElementInternals.setValidity`
+  is mirrored automatically.
 
 On hosts without `attachInternals`/`setFormValue` (SSR, jsdom) the element still
-reflects `name`/`value`, but nothing is submitted — form participation is a
-progressive enhancement.
+reflects `name`/`value`/validity locally, but nothing is submitted — form
+participation is a progressive enhancement.
 
 ### Performance
 
@@ -175,7 +184,7 @@ The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live 
 - **View targets** — `DOMElementViewTarget` (element host), `ShadowRootViewTarget` (open shadow root), `IframeViewTarget` (same-origin iframe document)
 - **View targeters** — `SelectorViewTargeter` (cached `selector + mount` engine), `NameViewTargeter`, `RouteViewTargeter`, `AttributeViewTargeter`, `idSelector`, `destroyViewTargeters`
 - **Hydration** — `hydrateIslands` upgrades declarative-shadow islands in place (keeping the parser-created root) and replaces light-DOM markers otherwise; each marker is isolated (a throwing component is logged and skipped), a malformed `data-ndigo-model` keeps the server fallback, and hydrated markers (`data-ndigo-hydrated`) are skipped on a repeat scan
-- **Forms** — `AsFormAssociated(Base)` marks a component form-associated, routes its value through `ElementInternals.setFormValue`, and implements the FACE lifecycle (`formResetCallback`/`formDisabledCallback`/`formStateRestoreCallback`) plus `value`-attribute reflection, so native form submission and the existing server binding/Zod path work unchanged
+- **Forms** — `AsFormAssociated(Base)` accepts abstract bases, marks a component form-associated, routes its value through `ElementInternals.setFormValue`, and implements the typed FACE lifecycle (`attributeChangedCallback`/`formResetCallback`/`formDisabledCallback`/`formStateRestoreCallback`), validity (`required`/`setValidity`/`setCustomValidity`/`validity`/`checkValidity`/`reportValidity` with optional `ElementInternals` mirroring), and `value`-attribute reflection, so native form submission and the existing server binding/Zod path work unchanged
 - **Mapping** — tag-name ↔ component mapping and view mapping layers
 
 ## Development

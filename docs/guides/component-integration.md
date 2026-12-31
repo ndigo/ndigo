@@ -192,8 +192,11 @@ submit ordinary name/value pairs:
   the form serialize them.
 - A control that exposes its value only through an element API needs a native
   input when the form must submit it.
-- A custom form control can use `AsFormAssociated(Base)` from
-  `@ndigo/view-webcomponent` when a hidden input is not appropriate.
+- A custom form control can use `AsFormAssociated(Base)` (including abstract
+  bases such as `AbstractWebComponent`) from `@ndigo/view-webcomponent` when a
+  hidden input is not appropriate; it exposes FACE validity (`required`,
+  `setValidity`, `validity`, `checkValidity`, `reportValidity`) alongside the
+  typed lifecycle callbacks.
 - Web Awesome controls are FACE; set `name` and let the form serialize them.
 - Do not add a second binding path per component library. If a control cannot
   submit standard form data, it fails the vetting gate.

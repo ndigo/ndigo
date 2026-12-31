@@ -33,6 +33,8 @@ const SCHEMA = [
  * application migration can provision the same layout from the documented
  * source instead of copying compiled constants.
  *
+ * @returns The DDL statements in execution order.
+ *
  * @example
  * ```ts
  * import { ndigoSessionsStatements } from '@ndigo/orm-drizzle';

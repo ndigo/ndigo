@@ -82,7 +82,7 @@ async function main() {
     );
     logger.info('  mode 4 — rate limiting:');
     logger.info(
-        `  POST /auth/login, /jwt/login  one budget per client address (${LOGIN_RATE_LIMIT.limit}/${LOGIN_RATE_LIMIT.windowMs / 60_000} min) → 429 + Retry-After`
+        `  POST /auth/login, /jwt/login  one budget per route per client address (${LOGIN_RATE_LIMIT.limit}/${LOGIN_RATE_LIMIT.windowMs / 60_000} min) → 429 + Retry-After`
     );
     logger.info('  mode 5 — durable sessions:');
     logger.info(

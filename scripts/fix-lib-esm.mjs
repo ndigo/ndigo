@@ -12,11 +12,16 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 
+const roots = process.argv.slice(2);
 const packagesDir = resolve('packages');
+const packageDirs =
+    roots.length > 0
+        ? roots.map((root) => resolve(root))
+        : readdirSync(packagesDir).map((name) => join(packagesDir, name));
 const results = { files: 0, specifiers: 0, unresolved: [] };
 
-for (const packageName of readdirSync(packagesDir)) {
-    const lib = join(packagesDir, packageName, 'lib');
+for (const packageDir of packageDirs) {
+    const lib = join(packageDir, 'lib');
     if (!existsSync(lib)) continue;
     for (const file of walk(lib)) {
         if (!file.endsWith('.js') && !file.endsWith('.d.ts')) continue;

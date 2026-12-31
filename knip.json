@@ -10,13 +10,7 @@
     "benchmarks/http/ndigo-app.ts",
     "benchmarks/consumer/graders/**"
   ],
-  "ignoreDependencies": [
-    "@ndigo/platform-node",
-    "@nx/devkit",
-    "@tsmetadata/polyfill",
-    "todomvc-app-css",
-    "typedoc-plugin-markdown"
-  ],
+  "ignoreDependencies": ["@ndigo/platform-node", "@nx/devkit", "@tsmetadata/polyfill", "typedoc-plugin-markdown"],
   "ignoreBinaries": ["trail", "ndigo", "openssl", "ss"],
   "exclude": ["optionalPeerDependencies"],
   "ignoreIssues": {
@@ -68,6 +62,9 @@
     },
     "packages/ndigo-util": {
       "entry": ["src/index.ts", "src/string/index.ts", "src/type/index.ts"]
+    },
+    "packages/ndigo-view": {
+      "entry": ["src/index.ts", "src/islands.ts"]
     }
   }
 }

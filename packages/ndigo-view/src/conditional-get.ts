@@ -126,7 +126,10 @@ export function ifNoneMatchMatches(ifNoneMatch: string | null | undefined, etag:
  * @example
  * ```ts
  * import { MediaTypes } from '@ndigo/core';
+ * import type { Route } from '@ndigo/router';
  * import { conditionalGet, type ProducerView, type RenderResult } from '@ndigo/view';
+ *
+ * declare function renderFeed(model: unknown): string;
  *
  * class AtomFeedView implements ProducerView {
  *     async renderTo(model: unknown, route: Route): Promise<RenderResult> {

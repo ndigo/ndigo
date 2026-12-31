@@ -22,6 +22,8 @@ export {
     getTelemetryTestExports,
     resetTelemetryForTests,
     resolveExporter,
+    InMemoryMetricReader,
+    InMemorySpanExporter,
     type TelemetryConfig,
     type TelemetryTestExports,
     type SamplerSpec,

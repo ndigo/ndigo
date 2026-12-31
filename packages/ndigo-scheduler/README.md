@@ -68,12 +68,14 @@ lint rule flags browser-platform files importing this package.
 `@scheduled({ lock })` acquires a `lockDriver` lock before each fire and releases it in a `finally`, so only one node runs a task at a time. `lock` accepts a literal name or a resolver called once at registration with the application context — e.g. to read the lock name from configuration:
 
 ```ts
-@scheduled({
-    fixedRate: '5m',
-    lock: (context) => String(context.environment.getProperty('maintenance.lock') ?? 'maintenance'),
-})
-archive() {
-    // …
+class MaintenanceSchedule {
+    @scheduled({
+        fixedRate: '5m',
+        lock: (context) => String(context.environment.getProperty('maintenance.lock') ?? 'maintenance'),
+    })
+    archive() {
+        // …
+    }
 }
 ```
 

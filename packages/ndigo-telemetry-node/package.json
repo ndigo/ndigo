@@ -19,7 +19,7 @@
     }
   },
   "scripts": {
-    "build:lib": "tsc -b tsconfig.build.json",
+    "build:lib": "tsc -b tsconfig.build.json && node ../../scripts/fix-lib-esm.mjs .",
     "test": "vitest run --config ../../vitest.config.ts",
     "test:watch": "vitest --config ../../vitest.config.ts"
   },
@@ -55,7 +55,7 @@
     "@ndigo/cluster": "~0.0.1",
     "@ndigo/orm-drizzle": "~0.0.1",
     "@ndigo/redis": "~0.0.1",
-    "ws": "^8.22.1"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@ndigo/advice": "~0.0.1",

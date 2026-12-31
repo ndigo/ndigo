@@ -83,7 +83,7 @@ export interface RateLimiter {
 
 /**
  * Structural type guard for {@link RateLimiter} — used where an entry or
- * option is resolved by shape instead of the {@link "context-tokens".RATE_LIMITER | RATE_LIMITER} token.
+ * option is resolved by shape instead of the `RATE_LIMITER` token.
  *
  * @param value - The candidate value to inspect.
  * @returns `true` when the value implements the limiter contract.

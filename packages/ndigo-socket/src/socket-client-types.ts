@@ -32,7 +32,7 @@ export interface SocketCloseInfo {
  *
  * @example
  * ```ts
- * import { createWebSocketTransport } from '@ndigo/socket';
+ * import { createWebSocketTransport, type SocketTransport } from '@ndigo/socket';
  *
  * const transport: SocketTransport = createWebSocketTransport('ws://localhost:8080/ws');
  * ```
@@ -72,6 +72,8 @@ export interface SocketTransport {
  *
  * @example
  * ```ts
+ * import type { ReconnectPolicy } from '@ndigo/socket';
+ *
  * const policy: ReconnectPolicy = { maxMs: 10_000 }; // baseMs/jitter default
  * ```
  */
@@ -91,7 +93,7 @@ export interface ReconnectPolicy {
  *
  * @example
  * ```ts
- * import { DEFAULT_RECONNECT } from '@ndigo/socket';
+ * import { DEFAULT_RECONNECT, type ReconnectPolicy } from '@ndigo/socket';
  *
  * const policy: ReconnectPolicy = { ...DEFAULT_RECONNECT, maxMs: 10_000 };
  * ```

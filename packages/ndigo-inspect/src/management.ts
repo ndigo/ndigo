@@ -33,6 +33,12 @@ function likeEndpointRow(value: unknown): value is InspectManagementEndpoint {
  * @param context - The application context.
  * @returns The management exposure slice, or `undefined` when the context
  *   publishes no exposure source or its shape is invalid.
+ *
+ * @example
+ * ```ts
+ * const management = collectManagement(context);
+ * console.log(management?.endpoints);
+ * ```
  */
 export function collectManagement(context: ApplicationContext): InspectManagement | undefined {
     if (!like({ getValue: Function })(context)) return undefined;

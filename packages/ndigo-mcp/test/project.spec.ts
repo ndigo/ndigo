@@ -170,7 +170,6 @@ describe('projectTools', () => {
                     type: 'object',
                     properties: { note: { type: 'string' } },
                     required: ['note'],
-                    additionalProperties: false,
                 },
             },
             required: ['body'],

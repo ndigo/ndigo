@@ -81,6 +81,7 @@ const DEFAULT_MAX_DEPTH = 4;
  * import { summarizeArguments } from '@ndigo/advice';
  * import type { MethodInterceptor, MethodInvocation } from '@ndigo/advice';
  *
+ * const audit = { record: (_entry: { action: string; arguments: unknown }): void => {} };
  * const auditor: MethodInterceptor = {
  *     invoke(invocation: MethodInvocation, next: () => unknown): unknown {
  *         audit.record({

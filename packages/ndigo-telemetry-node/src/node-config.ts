@@ -203,8 +203,10 @@ function resolveSampler(spec: SamplerSpec | undefined): Sampler {
 /**
  * Span exporter that keeps finished spans in memory (the SDK no longer ships
  * one). Read them with {@link TelemetryTestExports}.
+ *
+ * @internal
  */
-class InMemorySpanExporter implements SpanExporter {
+export class InMemorySpanExporter implements SpanExporter {
     readonly #spans: ReadableSpan[] = [];
 
     export(spans: ReadableSpan[], resultCallback: (result: ExportResult) => void): void {
@@ -232,8 +234,10 @@ class InMemorySpanExporter implements SpanExporter {
 /**
  * Metric reader that collects the SDK's metrics on demand. Call `read()` for
  * the current `ResourceMetrics` (no periodic push, no exporter).
+ *
+ * @internal
  */
-class InMemoryMetricReader extends MetricReader {
+export class InMemoryMetricReader extends MetricReader {
     protected async onShutdown(): Promise<void> {
         // Nothing to release.
     }
@@ -288,6 +292,12 @@ const testLogExporter = new InMemoryLogRecordExporter();
  * process-global too.
  *
  * @returns The captures, or `null` when no memory exporter is configured.
+ *
+ * @example
+ * ```ts
+ * const captures = getTelemetryTestExports();
+ * if (captures) console.log(await captures.metricReader.read());
+ * ```
  */
 export function getTelemetryTestExports(): TelemetryTestExports | null {
     return configuredWithMemory
@@ -433,6 +443,13 @@ export function configureTelemetry(config: TelemetryConfig) {
  * process (Vitest isolates by file by default), not in shared runtime code.
  * The SDK shutdown unregisters what it can; a provider another subsystem
  * already captured keeps working.
+ *
+ * @returns Resolves once the SDK has shut down and the configuration latch is cleared.
+ *
+ * @example
+ * ```ts
+ * await resetTelemetryForTests();
+ * ```
  */
 export async function resetTelemetryForTests(): Promise<void> {
     const sdk = activeSdk;

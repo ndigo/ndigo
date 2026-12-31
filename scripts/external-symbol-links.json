@@ -67,7 +67,8 @@
     "SystemThemeResolver": "#",
     "ViewNameTranslator": "#",
     "default": "#",
-    "MaybeHandler": "#"
+    "MaybeHandler": "#",
+    "LanguageResolver": "#"
   },
   "@ndigo/factory": {
     "Constructable": "#",
@@ -176,5 +177,14 @@
   "@ndigo/oxlint-plugin": {
     "DECORATOR_METHOD": "#",
     "IdentifierLike": "#"
+  },
+  "@ndigo/scheduler": {
+    "ScheduleRegistry.isAutoStartup": "#"
+  },
+  "@opentelemetry/sdk-trace": {
+    "ReadableSpan": "#"
+  },
+  "@opentelemetry/sdk-trace-base": {
+    "ReadableSpan": "#"
   }
 }

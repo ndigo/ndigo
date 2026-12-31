@@ -162,11 +162,11 @@ With a collector, both halves land in the **same trace**, one span from each
   histogram and the `telemetry-lab.*` feature series:
 
     ```console
-    $ curl -s localhost:3090/metrics | grep -E '^(# TYPE )?telemetry-lab\.(scheduled\.ticks|work\.durationMs_count)(\{| )'
-    # TYPE telemetry-lab.scheduled.ticks counter
-    telemetry-lab.scheduled.ticks{} 1
-    # TYPE telemetry-lab.work.durationMs_count counter
-    telemetry-lab.work.durationMs_count{} 4
+    $ curl -s localhost:3090/metrics | grep -E '^(# TYPE )?telemetry_lab_(scheduled_ticks|work_durationMs_count)(\{| )'
+    # TYPE telemetry_lab_scheduled_ticks counter
+    telemetry_lab_scheduled_ticks{} 1
+    # TYPE telemetry_lab_work_durationMs_count counter
+    telemetry_lab_work_durationMs_count{} 4
     ```
 
     `GET /lab/state` reports the same numbers plus the wiring (tick count, crons).

@@ -420,10 +420,19 @@ function blankFormValueOf(value: unknown): unknown {
  *     page: z.coerce.number().default(1),
  * });
  *
- * // Form page (GET /incidents/search?severity=): blank "Any" submits ''
- * @parameters({ search: validatedQuery(blankToAbsent(IncidentSearchSchema)) })
- * // JSON route (?severity=low): absent keys are already undefined
- * @parameters({ search: validatedQuery(IncidentSearchSchema) })
+ * class IncidentSearchController {
+ *     // Form page (GET /incidents/search?severity=): blank "Any" submits ''
+ *     @parameters({ search: validatedQuery(blankToAbsent(IncidentSearchSchema)) })
+ *     form(search: unknown) {
+ *         return search;
+ *     }
+ *
+ *     // JSON route (?severity=low): absent keys are already undefined
+ *     @parameters({ search: validatedQuery(IncidentSearchSchema) })
+ *     json(search: unknown) {
+ *         return search;
+ *     }
+ * }
  * ```
  *
  * @param schema - The Zod schema to preprocess.

@@ -53,7 +53,7 @@ catalog:
   vitest: '~5.1.2'
   '@vitest/coverage-v8': '~5.1.2'
   axe-core: '~4.14.1'
-  ws: '^8.23.0'
+  ws: '^8.23.4'
   zod: '^4.6.7'
 
 # Workspace resolution (moved from .npmrc in pnpm 10+)
@@ -83,13 +83,15 @@ allowBuilds:
 # nx, postcss, protobufjs, tmp, react-router, smol-toml).
 overrides:
   axios: '>=1.18.0'
-  minimatch: '>=11.0.7' # globparts amplification DoS (2026-10-31) + quadratic mergeRows (GHSA-cf2h-pxjq-68xw) — supersedes the ReDoS pin
+  minimatch: '>=11.0.25' # globparts amplification DoS + mergeRows/DFA-cache/cache-poisoning advisories (GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g, GHSA-x3pc-7mcg-p4r2, GHSA-49wm-jrhm-7jr8, GHSA-2mvf-44v5-7m6v)
+  '@isaacs/nonrecursive-glob-match': '1.1.14' # GHSA-69rp-mmxg-f33g — DFA cache memory retention via minimatch; 1.1.14 is past the 24h release-age window
   'typedoc>minimatch': '10.2.6' # TypeDoc 0.28 calls the pre-v11 `matchOne` API during entry-point glob expansion; its copy stays on 10.x (dev-only subtree, outside the --prod audit)
   brace-expansion: '>=5.0.12' # GHSA-qhr7-859c-m2p7 / GHSA-6j4f-fj2g-mc7p / GHSA-q2hr-2g5m-vwhr — DoS via brace expansion (nx chain)
   form-data: '>=4.0.6'
   follow-redirects: '>=1.16.2' # GHSA-q3jh-wrc6-jgq8 / GHSA-8r9p-f939-6h3c / cross-realm array discard — credential leakage via redirects (nx > axios chain)
   'cross-spawn': '8.0.0' # GHSA-ghv9-86vm-4v8m — command injection on Windows via batch files (MCP SDK chain); patched for the SDK's default import
-  '@grpc/grpc-js': '>=1.14.5' # GHSA-m9gg-hp2v-232j / GHSA-f596-whhp-79r4 — auth-context bypass, error leakage (otel grpc exporter chain)
+  '@grpc/grpc-js': '>=1.14.6' # GHSA-m9gg-hp2v-232j / GHSA-f596-whhp-79r4 — auth-context bypass, error leakage (otel grpc exporter chain)
+  '@modelcontextprotocol/sdk>hono': '>=4.13.26 <5' # GHSA-fchq-xxfc-3c5m — Host header path confusion (MCP SDK chain; bench keeps hono 5)
   js-yaml: '>=3.15.1'
   nanoid: '>=3.3.18'
   nx: '>=24.0.4' # GHSA-hrvq-x7jp-36xv — path traversal in `nx migrate` package-migrations extraction (@nx/devkit chain)

@@ -39,6 +39,15 @@ const scope = new AsyncLocalStorage<RequestScopeFrame>();
  * @param route - The route being dispatched.
  * @param action - The dispatch step to run (sync or async).
  * @returns Whatever `action` returns.
+ *
+ * @example
+ * ```ts
+ * import { runWithRequestScope } from '@ndigo/platform-node';
+ * import type { Route } from '@ndigo/router';
+ *
+ * declare const route: Route;
+ * const value = runWithRequestScope(route, () => 'ok');
+ * ```
  */
 export function runWithRequestScope<T>(route: Route, action: () => T): T {
     const request = getNodeRequest(route);
@@ -52,6 +61,13 @@ export function runWithRequestScope<T>(route: Route, action: () => T): T {
  * The route currently being dispatched, or `undefined` outside dispatch.
  *
  * @returns The ambient route.
+ *
+ * @example
+ * ```ts
+ * import { currentRoute } from '@ndigo/platform-node';
+ *
+ * const route = currentRoute(); // undefined outside dispatch
+ * ```
  */
 export function currentRoute(): Route | undefined {
     return scope.getStore()?.route;
@@ -62,6 +78,13 @@ export function currentRoute(): Route | undefined {
  * dispatch (startup, timers, standalone weaving, direct dispatcher calls).
  *
  * @returns The ambient node request.
+ *
+ * @example
+ * ```ts
+ * import { currentNodeRequest } from '@ndigo/platform-node';
+ *
+ * const request = currentNodeRequest(); // undefined outside dispatch
+ * ```
  */
 export function currentNodeRequest(): NodeRequest | undefined {
     return scope.getStore()?.request;
@@ -83,10 +106,11 @@ export function currentNodeRequest(): NodeRequest | undefined {
  * import { currentPrincipal } from '@ndigo/platform-node';
  * import type { MethodInterceptor } from '@ndigo/advice';
  *
+ * const audit = { record: (_actor: string, _method: string): void => {} };
  * const auditor: MethodInterceptor = {
  *     invoke(invocation, next) {
  *         const actor = currentPrincipal(); // null when anonymous
- *         audit.record(actor?.id ?? 'anonymous', invocation.methodName);
+ *         audit.record(actor?.id ?? 'anonymous', String(invocation.methodName));
  *         return next();
  *     },
  * };

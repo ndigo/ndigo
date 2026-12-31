@@ -255,14 +255,18 @@ eager first-pull mode:
 import { ServerSentEventView } from '@ndigo/platform-node';
 import { getMapping, parameters, requestSignalValue } from '@ndigo/dispatcher';
 
-@getMapping('/events')
-@parameters({ signal: requestSignalValue() })
-events(signal: AbortSignal) {
-    return new ServerSentEventView(streamUpdates(signal), {
-        headers: { 'X-Accel-Buffering': 'no' }, // merged over Content-Type/Cache-Control
-        signal,
-        eager: true, // pull the first event before committing 200 headers
-    });
+declare function streamUpdates(signal: AbortSignal): AsyncIterable<string>;
+
+class EventsController {
+    @getMapping('/events')
+    @parameters({ signal: requestSignalValue() })
+    events(signal: AbortSignal) {
+        return new ServerSentEventView(streamUpdates(signal), {
+            headers: { 'X-Accel-Buffering': 'no' }, // merged over Content-Type/Cache-Control
+            signal,
+            eager: true, // pull the first event before committing 200 headers
+        });
+    }
 }
 ```
 
@@ -543,13 +547,20 @@ The default error-resolver chain is exported as one factory — replace a
 single link without re-declaring the list:
 
 ```ts
+import { configuration, entry } from '@ndigo/context';
+import { MetadataErrorResolver } from '@ndigo/dispatcher';
 import { createDefaultErrorResolvers } from '@ndigo/platform-node';
 
-@entry()
-errorResolvers() {
-    return createDefaultErrorResolvers().map((resolver) =>
-        resolver instanceof MetadataErrorResolver ? new MyMetadataErrorResolver() : resolver
-    );
+class MyMetadataErrorResolver extends MetadataErrorResolver {}
+
+@configuration
+class AppConfiguration {
+    @entry()
+    errorResolvers() {
+        return createDefaultErrorResolvers().map((resolver) =>
+            resolver instanceof MetadataErrorResolver ? new MyMetadataErrorResolver() : resolver
+        );
+    }
 }
 ```
 

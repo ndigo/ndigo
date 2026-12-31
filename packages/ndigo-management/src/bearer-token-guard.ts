@@ -58,7 +58,9 @@ export interface BearerTokenGuardInit {
  * @example
  * ```ts
  * import { BearerTokenGuard } from '@ndigo/management';
+ * import type { Route } from '@ndigo/router';
  *
+ * declare const route: Route;
  * const guard = new BearerTokenGuard({ token: process.env.NDIGO_MANAGEMENT_TOKEN ?? '' });
  * const denial = await guard.preHandle(route);
  * // { statusCode: 401, body: { error: 'Unauthorized' } } when the token is absent/wrong

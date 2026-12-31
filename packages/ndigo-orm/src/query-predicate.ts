@@ -403,7 +403,7 @@ export function containsPattern(value: string): string {
  * matchesLikePattern('Database outage', 'Data_ase%'); // true
  * matchesLikePattern('50% off', '%50\\%%'); // true
  */
-export function matchesLikePattern(text: string, pattern: string): boolean {
+function matchesLikePattern(text: string, pattern: string): boolean {
     const loweredPattern = asciiLower(pattern);
     let source = '';
     for (let index = 0; index < loweredPattern.length; index++) {
@@ -454,6 +454,12 @@ function textOf(value: unknown): string | null {
  *
  * @param value - The value to test.
  * @returns `true` for `null` and `undefined`.
+ *
+ * @example
+ * ```ts
+ * isNullish(null); // true
+ * isNullish(0); // false
+ * ```
  */
 export function isNullish(value: unknown): boolean {
     return value === null || value === undefined;
@@ -467,6 +473,12 @@ export function isNullish(value: unknown): boolean {
  * @param actual - The stored column value.
  * @param expected - The JSON scalar operand.
  * @returns `true` when the values match.
+ *
+ * @example
+ * ```ts
+ * matchesScalar(new Date('2026-01-01T00:00:00.000Z'), '2026-01-01T00:00:00.000Z'); // true
+ * matchesScalar(null, null); // true
+ * ```
  */
 export function matchesScalar(actual: unknown, expected: JSONScalar): boolean {
     if (expected === null) {

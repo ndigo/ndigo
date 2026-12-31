@@ -352,13 +352,13 @@ describe('ndigo-resilience-lab', () => {
         expect(problem.title).toBe('Bad Gateway');
         expect(problem.failFast).toBe(false);
         expect(problem.upstreamAttempts).toBe(LAB_RETRY_ATTEMPTS);
-        expect(problem.error.name).toBe('IllegalStateError');
-        expect(problem.error.message).toContain('response validation failed');
+        expect(problem.error.name).toBe('ServiceClientError');
+        expect(problem.error.message).toContain('answered 503');
 
         const snapshot = await state();
         expect(snapshot.upstream.calls).toBe(LAB_RETRY_ATTEMPTS);
         expect(snapshot.consumer.resilient.failures).toBe(1);
-        expect(snapshot.consumer.resilient.lastError?.name).toBe('IllegalStateError');
+        expect(snapshot.consumer.resilient.lastError?.name).toBe('ServiceClientError');
         expect(circuitOf(snapshot).state).toBe('closed');
     });
 

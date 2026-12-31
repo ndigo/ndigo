@@ -16,7 +16,7 @@ const DISABLED_ATTRIBUTE = 'data-ndigo-disabled';
 
 /** A constructor that may be concrete or abstract (mixin bases). */
 // oxlint-disable-next-line no-explicit-any -- TS2545: mixin bases require a rest-parameter constructor type.
-type AbstractConstructable<T> = abstract new (...args: any[]) => T;
+export type AbstractConstructable<T> = abstract new (...args: any[]) => T;
 
 const VALIDITY_FLAGS = [
     'badInput',

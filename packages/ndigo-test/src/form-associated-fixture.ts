@@ -123,6 +123,7 @@ interface FixtureInternals extends ElementInternals {
  * ```ts
  * import { installFormAssociatedFixture } from '@ndigo/test';
  *
+ * declare const form: HTMLFormElement;
  * const restore = installFormAssociatedFixture();
  * // define component, build form, append to document.body
  * // expect(new FormData(form).get('rating')).toBe('5');

@@ -259,6 +259,7 @@ export class ResponseError extends FrameworkError implements Error, Response {
  * ```ts
  * import { isTransportError } from '@ndigo/http';
  *
+ * declare const client: { get(path: string): Promise<unknown> };
  * try {
  *     await client.get('/health');
  * } catch (error) {

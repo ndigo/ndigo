@@ -71,7 +71,7 @@ export function requestedPathOf(route: Route): string {
 }
 
 /**
- * Wraps a {@link ClientAuthGuard} as a {@link RouterInterceptor} for
+ * Wraps a {@link ClientAuthGuard} as a `RouterInterceptor` for
  * `HashRouter`/`BrowserRouter`.
  *
  * - `preHandle` resolves the route's handler, asks the guard, and aborts the

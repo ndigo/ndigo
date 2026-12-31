@@ -41,6 +41,14 @@ export const MANAGEMENT_EXPOSURE = new ContextToken<ManagementExposure>('managem
  * Exposure snapshot provider: resolves the effective state lazily against the
  * injected application environment on each read (so config refreshes are
  * reflected) with the programmatic exposure override applied.
+ *
+ * @internal
+ *
+ * @example
+ * ```ts
+ * const provider = new ManagementExposureProvider({ include: ['health'] });
+ * console.log(provider.endpoints);
+ * ```
  */
 export class ManagementExposureProvider extends AsApplicationContextAware(Null) implements ManagementExposure {
     /**

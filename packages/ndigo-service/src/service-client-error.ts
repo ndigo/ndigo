@@ -12,12 +12,15 @@ export type ServiceClientFailure = 'transport' | 'status' | 'schema';
 /**
  * A failed service-client call, classified.
  *
- * Extends {@link IllegalStateError} so existing `instanceof IllegalStateError`
+ * Extends `IllegalStateError` so existing `instanceof IllegalStateError`
  * handling keeps working; `failure` (and `status` for a server answer) tells
  * the layers apart without inspecting the message.
  *
  * @example
  * ```ts
+ * import { ServiceClientError } from '@ndigo/service';
+ *
+ * declare const client: { getProfile(id: number): Promise<unknown> };
  * try {
  *     await client.getProfile(1);
  * } catch (error) {

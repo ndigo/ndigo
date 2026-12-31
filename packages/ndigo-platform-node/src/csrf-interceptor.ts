@@ -48,17 +48,19 @@ export const CSRF_TOKEN_ATTRIBUTE = 'csrfToken';
  * Reads the CSRF token the interceptor resolved for this request.
  *
  * Safe requests mint the cookie when absent, so a form handler can render the
- * token on first visit without re-implementing the cookie attributes:
- *
- * ```ts
- * @getMapping('/incidents/new')
- * form(route: Route) {
- *     return new ModelAndView('incident-form', { csrfToken: csrfToken(route) });
- * }
- * ```
+ * token on first visit without re-implementing the cookie attributes.
  *
  * @param route - The current route.
  * @returns The token, or `undefined` when the interceptor did not cover it.
+ *
+ * @example
+ * ```ts
+ * import { csrfToken } from '@ndigo/platform-node';
+ * import type { Route } from '@ndigo/router';
+ *
+ * declare const route: Route;
+ * const token = csrfToken(route); // undefined when the interceptor did not cover this route
+ * ```
  */
 export function csrfToken(route: Route): string | undefined {
     const value = route.attributes?.[CSRF_TOKEN_ATTRIBUTE];

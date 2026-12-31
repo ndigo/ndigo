@@ -29,7 +29,7 @@ const { defineProperty } = Reflect,
  *
  * const route = { path: '/orders' } as unknown as Route;
  * const handlerMethod = new RouteHandlerMethod(new ErrorHandlers(), 'notFound');
- * const result = new MetadataErrorResolver().resolveError(route, handlerMethod, new NoHandlerFoundError(route));
+ * const result = await new MetadataErrorResolver().resolveError(route, handlerMethod, new NoHandlerFoundError(route));
  * console.log(result?.viewName); // 'error/not-found'
  * ```
  */

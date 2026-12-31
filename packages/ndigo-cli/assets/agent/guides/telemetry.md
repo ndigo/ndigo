@@ -159,12 +159,13 @@ configureTelemetry({
 - Histograms render as the `<name>_count` counter + `<name>_sum` gauge pair
   (the exposition format has no histogram type); averages derive the
   usual way (`sum / count`).
-- Exposition names carry the **Prometheus unit suffix** derived from the
+- Exposition names are sanitized to the Prometheus grammar (dots become
+  underscores) and carry the **Prometheus unit suffix** derived from the
   instrument unit: `s` → `_seconds`, `By` → `_bytes`, `{request}` → none
   (`renderPrometheusText` exposes the table as `prometheusUnitSuffix`). The
   semconv duration histogram therefore exposes
-  `http.server.request.duration_seconds_count` / `..._seconds_sum`.
-  Dashboards keyed on the declared names can opt out with
+  `http_server_request_duration_seconds_count` / `..._seconds_sum`.
+  Dashboards keyed on the declared names can opt out of the suffix with
   `management.endpoints.metrics.unitSuffixes: false` (or
   `prometheusUnitSuffixes: false` on `ManagementAutoConfiguration`, or
   `renderPrometheusText(snapshots, { unitSuffixes: false })`).

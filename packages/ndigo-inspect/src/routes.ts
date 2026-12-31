@@ -40,6 +40,24 @@ function isKeyedEntry(item: unknown): item is [string, RouteDefinition] {
 }
 
 /**
+ * Builds an {@link InspectRoute} row from a route definition, attaching
+ * mapping condition metadata only when the route actually carries conditions
+ * (the default path-only shape is unchanged for unconditioned routes).
+ */
+function rowOf(name: string, definition: RouteDefinition): InspectRoute {
+    const row: InspectRoute = { name, path: definition.pattern };
+    const metadata = definition.mapping;
+    if (metadata === undefined) return row;
+    const queryParams = metadata.queryParams === undefined ? [] : [...metadata.queryParams];
+    const matrixParams = metadata.matrixParams === undefined ? [] : [...metadata.matrixParams];
+    if (queryParams.length === 0 && matrixParams.length === 0) return row;
+    if (metadata.method !== undefined) row.method = metadata.method;
+    if (queryParams.length > 0) row.queryParams = queryParams;
+    if (matrixParams.length > 0) row.matrixParams = matrixParams;
+    return row;
+}
+
+/**
  * Normalize one plain iterable item into an {@link InspectRoute}. Explicit
  * descriptors pass through; a bare `RouteDefinition` uses `deriveKey(pattern)`
  * as its name (the documented fallback when no registry key is supplied).
@@ -50,10 +68,14 @@ function isKeyedEntry(item: unknown): item is [string, RouteDefinition] {
 function toInspectRoute(item: RouteDefinition | InspectRoute): InspectRoute {
     const explicit = item as Partial<InspectRoute>;
     if (typeof explicit.name === 'string' && typeof explicit.path === 'string') {
-        return { name: explicit.name, path: explicit.path };
+        const row: InspectRoute = { name: explicit.name, path: explicit.path };
+        if (typeof explicit.method === 'string') row.method = explicit.method;
+        if (Array.isArray(explicit.queryParams)) row.queryParams = [...explicit.queryParams];
+        if (Array.isArray(explicit.matrixParams)) row.matrixParams = [...explicit.matrixParams];
+        return row;
     }
-    const { pattern } = item as RouteDefinition;
-    return { name: deriveKey(pattern), path: pattern };
+    const definition = item as RouteDefinition;
+    return rowOf(deriveKey(definition.pattern), definition);
 }
 
 /**
@@ -89,11 +111,11 @@ export function collectRoutes(source?: RouteSource | null): InspectRoute[] {
     const rows = new Map<string, InspectRoute>();
     if (likeRouteRegistry(source)) {
         for (const [name, definition] of source.entries()) {
-            rows.set(`${name}\u0000${definition.pattern}`, { name, path: definition.pattern });
+            rows.set(`${name}\u0000${definition.pattern}`, rowOf(name, definition));
         }
     } else {
         for (const item of source) {
-            const route = isKeyedEntry(item) ? { name: item[0], path: item[1].pattern } : toInspectRoute(item);
+            const route = isKeyedEntry(item) ? rowOf(item[0], item[1]) : toInspectRoute(item);
             rows.set(`${route.name}\u0000${route.path}`, route);
         }
     }

@@ -56,7 +56,10 @@ context.close();
     "mappings": [
         {
             "pattern": "/api/items/{id}",
+            "name": "itemById",
             "httpMethods": ["GET"],
+            "queryParams": ["view=compact"],
+            "matrixParams": ["color=red"],
             "handler": { "class": "ItemController", "method": "item" },
             "parameters": [{ "name": "id", "source": "path:variable" }],
         },
@@ -98,7 +101,11 @@ descriptors. The emitted `name` is input-shape independent for the same
 controller: a `RouteRegistry` and an iterable of its `entries()` both
 contribute the dotted registry key, and explicit descriptors contribute their
 `name`. Only a bare iterable of `RouteDefinition`s (no key supplied) falls back
-to `deriveKey(pattern)`.
+to `deriveKey(pattern)`. Conditioned route definitions also carry optional
+`method`, `queryParams`, and `matrixParams` fields (present when the mapping
+declares conditions) — unconditioned rows keep the `{ name, path }` shape.
+Give same-path variants explicit `@routeMapping({ name })` values so the
+`RouteRegistry` keys (and therefore these rows) stay distinct.
 
 ### Mappings
 
@@ -107,7 +114,10 @@ of mapping tables, or a single table. Each `AbstractHandlerMethodMapping`
 exposes `getMappingEntries()` — the read-only enumeration seam this package
 reads — with a `getHandlerMethods()` fallback for structural compatibility.
 Rows are flattened per claimed pattern and de-duplicated first-registration
-wins, mirroring dispatch precedence. An explicit `null` source is rejected with
+wins, mirroring dispatch precedence. Each row carries the handler `class` +
+`method`, `httpMethods` when fixed, the explicit mapping `name` when declared
+(`@routeMapping({ name })`), and the canonical `queryParams` / `matrixParams`
+condition expressions when present. An explicit `null` source is rejected with
 a `FrameworkError`; omit `mappings` (or pass `undefined`) to derive from the
 context's dispatcher, or to inspect none when the context has no `DISPATCHER`
 entry.

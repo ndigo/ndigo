@@ -3,7 +3,8 @@
  */
 import { type Registry } from '@ndigo/factory';
 import { URLGlobPathMatcher, getSymbolMetadata } from '@ndigo/core';
-import { RouteDefinition } from './route-definition';
+import type { HTTPMethod } from '@ndigo/http';
+import { RouteDefinition, type RouteDefinitionMetadata } from './route-definition';
 
 /** Shared path matcher for merging class and method paths. */
 const pathMatcher = new URLGlobPathMatcher();
@@ -39,8 +40,34 @@ interface RouteMappingMeta {
     value: string;
     name?: string;
     private?: boolean;
+    method?: HTTPMethod;
     queryParams?: string;
     matrixParams?: string;
+}
+
+/** Parses a comma-separated condition string into trimmed non-empty expressions. */
+function parseConditions(raw: string | undefined): string[] {
+    if (raw === undefined) return [];
+    return raw
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0);
+}
+
+/** Builds the route-definition metadata from class/method mapping configs. */
+function metadataOf(
+    classMeta: RouteMappingMeta | undefined,
+    methodMeta: RouteMappingMeta | undefined
+): RouteDefinitionMetadata | undefined {
+    const method = methodMeta?.method ?? classMeta?.method;
+    const queryParams = [...parseConditions(classMeta?.queryParams), ...parseConditions(methodMeta?.queryParams)];
+    const matrixParams = [...parseConditions(classMeta?.matrixParams), ...parseConditions(methodMeta?.matrixParams)];
+    if (method === undefined && queryParams.length === 0 && matrixParams.length === 0) return undefined;
+    return {
+        ...(method === undefined ? {} : { method }),
+        ...(queryParams.length === 0 ? {} : { queryParams }),
+        ...(matrixParams.length === 0 ? {} : { matrixParams }),
+    };
 }
 
 /**
@@ -133,12 +160,12 @@ export class RouteRegistry {
     /**
      * Register a single route definition.
      */
-    #addDef(mergedPath: string, dottedKey: string, context: Registry): void {
+    #addDef(mergedPath: string, dottedKey: string, context: Registry, metadata?: RouteDefinitionMetadata): void {
         // The registry holds one definition per derived key, and collisions are
         // legitimate: GET and POST share a path, and a '/' class route plus an
         // '/index' method route both derive 'index'. Last registration wins,
         // deterministically; `getAll`-style access is a future API decision.
-        const def = new RouteDefinition(mergedPath, context);
+        const def = new RouteDefinition(mergedPath, context, metadata);
         this.#defs.set(dottedKey, def);
     }
 
@@ -154,7 +181,7 @@ export class RouteRegistry {
         // register it as a leaf (class-level only, e.g. @routeMapping('/login'))
         const methodKeys = getRouteMappingMethodKeys(source);
         if (methodKeys.length === 0 && classMeta) {
-            this.#addDef(classPath, classKey, context);
+            this.#addDef(classPath, classKey, context, metadataOf(classMeta, undefined));
             return;
         }
 
@@ -168,7 +195,7 @@ export class RouteRegistry {
             const key = deriveKey(methodPath, methodMeta.name);
             const dottedKey = classKey === 'index' ? key : `${classKey}.${key}`;
 
-            this.#addDef(mergedPath, dottedKey, context);
+            this.#addDef(mergedPath, dottedKey, context, metadataOf(classMeta, methodMeta));
         }
     }
 

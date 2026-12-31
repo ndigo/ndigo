@@ -113,7 +113,23 @@ referenced by pointer, so every pointer in the document resolves.
   `multipart/form-data` parts (`type: string, format: binary` for files).
 - **Framework conditions with no OpenAPI equivalent** are preserved as
   `x-ndigo-*` extensions (e.g. `x-ndigo-matrixParams: ['color=red']`) instead
-  of silently dropped.
+  of silently dropped. Every generated operation also carries
+  `x-ndigo-handler: { class, method }`, and an explicit
+  `@routeMapping({ name })` appears as `x-ndigo-mappingName`.
+- **Conditioned variants sharing one path + method.** OpenAPI allows only one
+  operation per path + method, so colliding mappings are grouped instead of
+  dropped: the first registered mapping is the path item's operation and the
+  other variants are listed in its `x-ndigo-variants` array, each a full
+  operation object (`operationId`, parameters, request body, responses,
+  `x-ndigo-handler`, `x-ndigo-mappingName` when declared, and its own
+  `x-ndigo-queryParams` / `x-ndigo-matrixParams`). Identical re-registrations
+  (overlapping mappings detecting the same controller twice) still deduplicate;
+  distinct condition variants never collapse. Default `operationId`s remain
+  unique within a group (`<method>-<path>` for the first, suffixed with the
+  handler method for later variants without an explicit `@apiDocs({ operationId })`).
+  `ndigo inspect --json` carries the same `name`/`queryParams`/`matrixParams`
+  details in mapping rows, and `ndigo routes --json` lists explicitly named
+  variants with their route condition metadata.
 
 ### Schema projection rules
 

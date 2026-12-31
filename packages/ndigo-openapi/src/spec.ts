@@ -40,6 +40,15 @@ function handlerLabelOf(handlerMethod: RouteHandlerMethod): string {
     return `${classNameOf(handlerMethod.handler)}.${handlerMethod.method}`;
 }
 
+/** One registered mapping variant before grouping by path + method. */
+interface VariantEntry {
+    readonly info: RouteMappingInfo;
+    readonly handlerMethod: RouteHandlerMethod;
+    readonly httpMethod: HTTPMethod;
+    readonly path: string;
+    readonly docs: APIDocsMetadata | undefined;
+}
+
 /**
  * Builds OpenAPI documents from the framework's route tables.
  *
@@ -89,13 +98,13 @@ export class OpenAPISpecGenerator {
      * ```
      */
     generate(mappings: readonly RouteMappingTable[], options: OpenAPIGeneratorOptions = {}): OpenAPIDocument {
-        const paths: Record<string, OpenAPIPathItem> = {};
-        const seen = new Set<string>();
         const components = new SchemaComponents();
+        const groups = new Map<string, VariantEntry[]>();
+        const seenVariants = new Set<string>();
 
         for (const mapping of mappings) {
             for (const [info, handlerMethod] of mapping.getHandlerMethods()) {
-                const httpMethod = info.methodCondition.method;
+                const httpMethod = info.method();
                 if (httpMethod === undefined) continue; // methodless catch-alls
                 if (info.accessCondition?.access === 'private') continue;
 
@@ -103,24 +112,79 @@ export class OpenAPISpecGenerator {
                 if (docs?.hidden) continue;
                 if (options.include !== undefined && !options.include(mapping, handlerMethod)) continue;
 
-                for (const pattern of info.patternsCondition.patterns) {
+                const queryParams = info.queryParams();
+                const matrixParams = info.matrixParams();
+                for (const pattern of info.patterns()) {
                     const path = translatePath(pattern);
                     if (path === null) continue;
                     if (options.excludePaths?.includes(path)) continue;
-                    const key = `${httpMethod} ${path}`;
-                    if (seen.has(key)) continue; // dedup: dispatch precedence wins
-                    seen.add(key);
-                    paths[path] ??= {};
-                    paths[path][httpMethod.toLowerCase()] = this.#buildOperation(
-                        info,
-                        handlerMethod,
+                    // Identical variants (overlapping mappings re-detecting the
+                    // same controller method) collapse; distinct condition
+                    // variants share the group instead of being dropped.
+                    const variantKey = [
                         httpMethod,
                         path,
-                        docs,
-                        components
-                    );
+                        queryParams.join(','),
+                        matrixParams.join(','),
+                        info.explicitName,
+                        classNameOf(handlerMethod.handler),
+                        handlerMethod.method,
+                    ].join('\u0000');
+                    if (seenVariants.has(variantKey)) continue;
+                    seenVariants.add(variantKey);
+                    const groupKey = `${httpMethod} ${path}`;
+                    let group = groups.get(groupKey);
+                    if (group === undefined) {
+                        group = [];
+                        groups.set(groupKey, group);
+                    }
+                    group.push({ info, handlerMethod, httpMethod, path, docs });
                 }
             }
+        }
+
+        const paths: Record<string, OpenAPIPathItem> = {};
+        for (const group of groups.values()) {
+            // Reserve explicit @apiDocs operationIds first so generated
+            // fallbacks stay unique within the path+method group.
+            const usedOperationIds = new Set<string>();
+            for (const entry of group) {
+                const explicit = entry.docs?.operationId;
+                if (explicit !== undefined) usedOperationIds.add(explicit);
+            }
+            const operations: OpenAPIOperation[] = [];
+            for (const entry of group) {
+                let fallback = entry.docs?.operationId ?? `${entry.httpMethod.toLowerCase()}-${entry.path}`;
+                if (entry.docs?.operationId === undefined) {
+                    if (usedOperationIds.has(fallback)) {
+                        const base = `${fallback}-${entry.handlerMethod.method}`;
+                        fallback = base;
+                        let suffix = 2;
+                        while (usedOperationIds.has(fallback)) {
+                            fallback = `${base}-${suffix}`;
+                            suffix += 1;
+                        }
+                    }
+                    usedOperationIds.add(fallback);
+                }
+                operations.push(
+                    this.#buildOperation(
+                        entry.info,
+                        entry.handlerMethod,
+                        entry.httpMethod,
+                        entry.path,
+                        entry.docs,
+                        components,
+                        fallback
+                    )
+                );
+            }
+            const [base, ...variants] = operations;
+            const first = group[0];
+            if (base === undefined || first === undefined) continue;
+            if (variants.length > 0) base['x-ndigo-variants'] = variants;
+            paths[first.path] ??= {};
+            paths[first.path][first.httpMethod.toLowerCase()] = base;
         }
 
         const document: OpenAPIDocument = {
@@ -153,7 +217,8 @@ export class OpenAPISpecGenerator {
         method: HTTPMethod,
         path: string,
         docs: APIDocsMetadata | undefined,
-        components: SchemaComponents
+        components: SchemaComponents,
+        fallbackOperationId: string
     ): OpenAPIOperation {
         const operation: OpenAPIOperation = { responses: {} };
         const siteOf = (location: string): SchemaProjectionSite => ({
@@ -171,8 +236,10 @@ export class OpenAPISpecGenerator {
                 operation.security = docs.security.map((name) => ({ [name]: [] }));
             }
         }
-        if (operation.operationId === undefined) operation.operationId = `${method.toLowerCase()}-${path}`;
+        if (operation.operationId === undefined) operation.operationId = fallbackOperationId;
         const operationId = operation.operationId;
+        operation['x-ndigo-handler'] = { class: classNameOf(handlerMethod.handler), method: handlerMethod.method };
+        if (info.explicitName !== '') operation['x-ndigo-mappingName'] = info.explicitName;
         if (docs?.responses !== undefined && Object.keys(docs.responses).length > 0) {
             // Declared responses REPLACE the implicit `200 OK` — the handler's
             // own set is authoritative.
@@ -200,9 +267,9 @@ export class OpenAPISpecGenerator {
 
         // Framework conditions the OpenAPI model cannot express are carried
         // as x-ndigo extensions instead of silently dropped.
-        const matrixParams = [...info.matrixCondition.expressions].map((expression) => expression.toString());
+        const matrixParams = info.matrixParams();
         if (matrixParams.length > 0) operation['x-ndigo-matrixParams'] = matrixParams;
-        const queryParams = [...info.queryCondition.expressions].map((expression) => expression.toString());
+        const queryParams = info.queryParams();
         if (queryParams.length > 0) operation['x-ndigo-queryParams'] = queryParams;
 
         const parameters: OpenAPIParameter[] = [];

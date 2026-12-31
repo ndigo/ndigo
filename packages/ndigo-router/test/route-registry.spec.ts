@@ -83,6 +83,36 @@ describe('RouteRegistry', () => {
         expect(def).toBeDefined();
         expect(def?.pattern).toBe('/index');
     });
+
+    it('keeps same-path variant routes distinct when each declares a name', () => {
+        @routeMapping('/incidents')
+        class IncidentsController {
+            @routeMapping({ value: '/', name: 'list', method: 'GET', queryParams: '!view' })
+            list() {}
+
+            @routeMapping({
+                value: '/',
+                name: 'compactList',
+                method: 'GET',
+                queryParams: 'view=compact',
+                matrixParams: 'color=red',
+            })
+            compactList() {}
+        }
+
+        const registry = new RouteRegistry();
+        registry.scanSources([IncidentsController], {} as never);
+
+        expect([...registry.keys()].sort()).toEqual(['incidents.compactList', 'incidents.list']);
+        expect(registry.get('incidents.list')?.pattern).toBe('/incidents');
+        expect(registry.get('incidents.compactList')?.pattern).toBe('/incidents');
+        expect(registry.get('incidents.list')?.mapping).toEqual({ method: 'GET', queryParams: ['!view'] });
+        expect(registry.get('incidents.compactList')?.mapping).toEqual({
+            method: 'GET',
+            queryParams: ['view=compact'],
+            matrixParams: ['color=red'],
+        });
+    });
 });
 
 // ── Test helpers ─────────────────────────────────────────────────────────────
@@ -91,7 +121,17 @@ describe('RouteRegistry', () => {
  * Minimal @routeMapping decorator for testing.
  * Mirrors the behavior of the real decorator.
  */
-function routeMapping(route: string | { value: string; name?: string }) {
+function routeMapping(
+    route:
+        | string
+        | {
+              value: string;
+              name?: string;
+              method?: string;
+              queryParams?: string;
+              matrixParams?: string;
+          }
+) {
     const conf = typeof route === 'string' ? { value: route } : route;
     return function <T extends Function>(
         target: T,

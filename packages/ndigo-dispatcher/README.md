@@ -51,6 +51,12 @@ or `null`. Use that result directly; there is no separate boolean matching pass.
 The former `getMatchingCondition` method has been removed. Custom conditions must
 implement `match` instead. Context-dependent `compareTo(other, route)` is unchanged.
 
+`RouteMappingInfo` exposes read models for introspection: `patterns()`,
+`method()`, `queryParams()`, `matrixParams()`, and the explicit `name` /
+`explicitName` (from `@routeMapping({ name })`). Explicit names override the
+derived path-based mapping name in the registry (`getHandlerMethodsForMappingName`)
+and are the recommended way to distinguish same-path conditioned variants.
+
 ## API
 
 The full API is at `api/` (generated; run `pnpm doc:api`). Primary exports live in

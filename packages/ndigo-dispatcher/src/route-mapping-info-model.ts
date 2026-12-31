@@ -45,9 +45,18 @@ export class RouteMappingInfo implements RouteCondition<RouteMappingInfo> {
     }
 
     /**
-     * Optional mapping name.
+     * Optional mapping name (or the derived class+method path when no explicit
+     * name was declared).
      */
     readonly name!: string;
+
+    /**
+     * Explicit mapping name from `@routeMapping({ name })`, or `''` when the
+     * mapping name is derived from its patterns. Used by introspection
+     * (`@ndigo/openapi`, `@ndigo/inspect`) to distinguish declared names from
+     * the fallback path name.
+     */
+    readonly explicitName!: string;
 
     /**
      * Pattern matching condition.
@@ -88,6 +97,8 @@ export class RouteMappingInfo implements RouteCondition<RouteMappingInfo> {
      * @param matrix - Matrix-parameter matching condition.
      * @param custom - Optional custom condition.
      * @param access - Optional access level (`'public'` or `'private'`).
+     * @param method - Optional HTTP method condition.
+     * @param explicitName - The explicit `@routeMapping({ name })` value, when declared.
      */
     constructor(
         name: string | null = null,
@@ -96,9 +107,11 @@ export class RouteMappingInfo implements RouteCondition<RouteMappingInfo> {
         matrix: MatrixParamCondition = new MatrixParamCondition(),
         custom: RouteCondition<unknown> | null = null,
         access: AccessControlCondition | null = null,
-        method: HTTPMethodCondition = new HTTPMethodCondition()
+        method: HTTPMethodCondition = new HTTPMethodCondition(),
+        explicitName: string = ''
     ) {
         this.name = name || '';
+        this.explicitName = explicitName;
         this.patternsCondition = patterns;
         this.queryCondition = params;
         this.matrixCondition = matrix;
@@ -135,13 +148,38 @@ export class RouteMappingInfo implements RouteCondition<RouteMappingInfo> {
     }
 
     /**
+     * The query-parameter condition expressions in canonical string form
+     * (e.g. `['filter=active']`; empty when unconstrained). Public read model
+     * for mapping inspection (`@ndigo/openapi`, `@ndigo/inspect`).
+     *
+     * @returns A fresh array of query-condition expressions.
+     */
+    queryParams(): string[] {
+        return [...this.queryCondition.expressions].map((expression) => expression.toString());
+    }
+
+    /**
+     * The matrix-parameter condition expressions in canonical string form
+     * (e.g. `['color=red']`; empty when unconstrained). Public read model for
+     * mapping inspection (`@ndigo/openapi`, `@ndigo/inspect`).
+     *
+     * @returns A fresh array of matrix-condition expressions.
+     */
+    matrixParams(): string[] {
+        return [...this.matrixCondition.expressions].map((expression) => expression.toString());
+    }
+
+    /**
      * Merge this mapping info with another.
      *
      * @param value - The mapping info to merge with.
      * @returns The merged mapping info.
      */
     merge(value: RouteMappingInfo): RouteMappingInfo {
-        const name = this.#mergeNames(value),
+        // A declared name wins over the derived path name; the method-level
+        // mapping (`value`) wins when both sides declare one.
+        const explicitName = value.explicitName || this.explicitName,
+            name = explicitName || this.#mergeNames(value),
             params = this.queryCondition.merge(value.queryCondition),
             matrix = this.matrixCondition.merge(value.matrixCondition),
             patterns = this.patternsCondition.merge(value.patternsCondition),
@@ -154,7 +192,16 @@ export class RouteMappingInfo implements RouteCondition<RouteMappingInfo> {
                 ? this.accessCondition.merge(value.accessCondition)
                 : (this.accessCondition ?? value.accessCondition);
 
-        return new RouteMappingInfo(name, patterns, params, matrix, custom.condition, mergedAccess, method);
+        return new RouteMappingInfo(
+            name,
+            patterns,
+            params,
+            matrix,
+            custom.condition,
+            mergedAccess,
+            method,
+            explicitName
+        );
     }
 
     /**
@@ -197,10 +244,28 @@ export class RouteMappingInfo implements RouteCondition<RouteMappingInfo> {
             if (!accessMatch) {
                 return null;
             }
-            return new RouteMappingInfo(this.name, patterns, params, matrix, custom.condition, accessMatch, method);
+            return new RouteMappingInfo(
+                this.name,
+                patterns,
+                params,
+                matrix,
+                custom.condition,
+                accessMatch,
+                method,
+                this.explicitName
+            );
         }
 
-        return new RouteMappingInfo(this.name, patterns, params, matrix, custom.condition, null, method);
+        return new RouteMappingInfo(
+            this.name,
+            patterns,
+            params,
+            matrix,
+            custom.condition,
+            null,
+            method,
+            this.explicitName
+        );
     }
 
     /**

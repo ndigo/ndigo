@@ -108,16 +108,31 @@ export interface OpenAPISecurityScheme {
 }
 
 /**
- * An OpenAPI operation object. Framework-specific conditions are preserved
- * under `x-ndigo-*` extensions rather than dropped.
+ * The handler class + method that owns an operation or variant.
  *
  * @example
  * ```ts
- * const value = {} as OpenAPIOperation;
+ * const value: OpenAPIHandler = { class: 'IncidentsController', method: 'list' };
  * ```
  */
-export interface OpenAPIOperation {
-    /** Unique operation id (defaults to the handler method name). */
+export interface OpenAPIHandler {
+    /** The handler class name. */
+    class: string;
+    /** The handler method name. */
+    method: string;
+}
+
+/**
+ * An OpenAPI operation body plus the framework extensions shared by the
+ * primary operation and each entry in `x-ndigo-variants`.
+ *
+ * @example
+ * ```ts
+ * const value = {} as OpenAPIConditionedOperation;
+ * ```
+ */
+export interface OpenAPIConditionedOperation {
+    /** Unique operation id (defaults to `<method>-<path>`, suffixed per handler when variants collide). */
     operationId?: string;
     /** Short operation summary. */
     summary?: string;
@@ -139,10 +154,35 @@ export interface OpenAPIOperation {
      * An empty array documents an explicitly anonymous operation.
      */
     security?: Array<Record<string, string[]>>;
+    /** The handler class + method that owns this operation/variant. */
+    'x-ndigo-handler'?: OpenAPIHandler;
+    /** Explicit mapping name from `@routeMapping({ name })`, when declared. */
+    'x-ndigo-mappingName'?: string;
     /** Framework matrix-parameter conditions. */
     'x-ndigo-matrixParams'?: string[];
     /** Framework query-parameter conditions. */
     'x-ndigo-queryParams'?: string[];
+}
+
+/**
+ * An OpenAPI operation object. Framework-specific conditions are preserved
+ * under `x-ndigo-*` extensions rather than dropped. When several conditioned
+ * mappings claim the same path + method, the first registered mapping is the
+ * operation and the remaining variants are carried in `x-ndigo-variants`
+ * (each a full conditioned operation object).
+ *
+ * @example
+ * ```ts
+ * const value = {} as OpenAPIOperation;
+ * ```
+ */
+export interface OpenAPIOperation extends OpenAPIConditionedOperation {
+    /**
+     * Additional conditioned mapping variants that compete for the same
+     * path + method (a full operation object each). Omitted when the mapping
+     * has no colliding variants.
+     */
+    'x-ndigo-variants'?: OpenAPIConditionedOperation[];
 }
 
 /**

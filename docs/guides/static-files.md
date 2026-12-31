@@ -127,6 +127,60 @@ escape, unknown extension, size cap), `404` (missing file), `405` (method),
 `416` (unsatisfiable range), `500` (unexpected filesystem error — classified,
 never leaked).
 
+### Precompressed twins at build time
+
+The handler serves an existing `<file>.br` or `<file>.gz` twin; it never
+compresses on request. Generate twins after the app build (for example after
+`vite build`) and remove stale ones. With fixed filenames (`app.js`), a twin
+left over from an earlier build would keep serving old bytes because the
+handler stats and validates the twin itself (its own size/mtime ETag and
+`Last-Modified`), so regenerate both twins for every source on each build.
+
+```js
+// scripts/precompress.mjs — run after the app build
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+
+const root = 'dist';
+const compressible = new Set(['.html', '.htm', '.css', '.js', '.mjs', '.json', '.svg', '.xml', '.txt']);
+const twinPattern = /\.(?:br|gz)$/u;
+
+async function* walk(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) yield* walk(path);
+        else if (entry.isFile()) yield path;
+    }
+}
+
+const all = [];
+for await (const file of walk(root)) all.push(file);
+const sources = all.filter((file) => !twinPattern.test(file) && compressible.has(extname(file)));
+const expected = new Set(sources.flatMap((file) => [`${file}.br`, `${file}.gz`]));
+
+for (const file of all) {
+    if (twinPattern.test(file) && !expected.has(file)) await rm(file, { force: true });
+}
+for (const file of sources) {
+    const bytes = await readFile(file);
+    await writeFile(
+        `${file}.br`,
+        brotliCompressSync(bytes, {
+            params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY },
+        })
+    );
+    await writeFile(`${file}.gz`, gzipSync(bytes, { level: constants.Z_BEST_COMPRESSION }));
+}
+```
+
+The compressible set must stay in sync with the server's built-in list above
+(`.map` is not compressed unless you add it to both). Twin files are served
+with `Content-Encoding`, `Vary: Accept-Encoding`, and the variant's own ETag
+(`…-br` / `…-gzip`) so a gzip cache entry never collides with the original;
+run the script before publishing/deploying the directory so a partially
+written twin is never visible to the handler.
+
 ## 3. Options
 
 ```ts

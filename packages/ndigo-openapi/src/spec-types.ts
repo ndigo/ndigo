@@ -43,6 +43,12 @@ export interface OpenAPIParameter {
     schema?: OpenAPISchemaObject;
     /** Human-readable parameter description. */
     description?: string;
+    /**
+     * Greedy wildcard capture (`{*name}`): matches zero or more path segments,
+     * including `/`. OpenAPI has no wildcard template syntax, so the path
+     * parameter carries the capture name with this extension.
+     */
+    'x-ndigo-greedy'?: boolean;
 }
 
 /**
@@ -158,6 +164,11 @@ export interface OpenAPIConditionedOperation {
     'x-ndigo-handler'?: OpenAPIHandler;
     /** Explicit mapping name from `@routeMapping({ name })`, when declared. */
     'x-ndigo-mappingName'?: string;
+    /**
+     * Literal framework route pattern when it uses a greedy `{*name}` wildcard
+     * that OpenAPI's `{name}` template cannot express (e.g. `/downloads/{*file}`).
+     */
+    'x-ndigo-routePattern'?: string;
     /** Framework matrix-parameter conditions. */
     'x-ndigo-matrixParams'?: string[];
     /** Framework query-parameter conditions. */

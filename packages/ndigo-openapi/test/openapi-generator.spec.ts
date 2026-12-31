@@ -241,6 +241,20 @@ class APIController {
     }
 }
 
+@requestMapping('/downloads')
+class MediaController {
+    @getMapping('/{*file}')
+    download() {
+        return 'ok';
+    }
+
+    @getMapping('/named/{*file}')
+    @parameters({ file: pathVariable('file') })
+    named(file: string) {
+        return file;
+    }
+}
+
 /** Runs `action`, returning the error it throws. */
 function thrownBy(action: () => unknown): unknown {
     try {
@@ -623,6 +637,35 @@ describe('OpenAPISpecGenerator', () => {
             { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
             { name: 'version', in: 'path', required: true, schema: { type: 'string' } },
         ]);
+    });
+
+    it('represents greedy wildcard captures with named path params and metadata', () => {
+        const mapping = register(new MediaController());
+        const doc = new OpenAPISpecGenerator().generate([mapping]);
+        const download = doc.paths['/downloads/{file}']?.get as OpenAPIOperation;
+        expect(download['x-ndigo-routePattern']).toBe('/downloads/{*file}');
+        expect(download.parameters?.[0]).toMatchObject({
+            name: 'file',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+            'x-ndigo-greedy': true,
+        });
+        expect(download.parameters?.[0]?.description).toContain('{*file}');
+
+        // A declared pathVariable gets the same greedy metadata.
+        const named = doc.paths['/downloads/named/{file}']?.get as OpenAPIOperation;
+        expect(named['x-ndigo-routePattern']).toBe('/downloads/named/{*file}');
+        expect(named.parameters?.[0]).toMatchObject({
+            name: 'file',
+            in: 'path',
+            required: true,
+            'x-ndigo-greedy': true,
+        });
+        // Non-greedy routes stay untouched.
+        const standard = new OpenAPISpecGenerator().generate([register(new APIController())]);
+        expect(standard.paths['/api/greet/{name}']?.get?.['x-ndigo-routePattern']).toBeUndefined();
+        expect(standard.paths['/api/greet/{name}']?.get?.parameters?.[0]?.['x-ndigo-greedy']).toBeUndefined();
     });
 
     it('builds multipart/form-data schemas from fileValue and requestPart parts (PR-12 regression)', () => {

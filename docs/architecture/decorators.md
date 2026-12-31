@@ -140,70 +140,102 @@ class UserProfileComponent extends HTMLElement {
 
 ### Decorator Metadata
 
-Ndigo decorators work by attaching metadata to classes, which is then read by the framework at runtime. This process follows the TC39 standard, using the `Symbol.metadata` property on class constructors.
+Ndigo decorators work by recording annotations on the class's TC39
+`Symbol.metadata` record. The annotation primitives in `@ndigo/core` are the
+one declaration model: a decorator declares through a primitive and every
+reader goes through the handle it returns. A decorator body never writes
+`Symbol.metadata` directly; the repository rule
+`internal/no-hand-rolled-annotations` enforces that.
 
 The flow is as follows:
 
 ```mermaid
 flowchart LR
-    A[Decorator Applied] --> B[Metadata Stored]
-    B --> C[Symbol.metadata]
-    C --> D[Runtime System]
-    D --> E[Metadata Retrieved]
-    E --> F[Behavior Applied]
+    A[Annotation primitive] --> B[Symbol.metadata record]
+    B --> C[Annotation handle / annotationOf reader]
+    C --> D[Runtime behavior]
 
     style A fill:#e1f5ff
-    style C fill:#fff4e1
-    style F fill:#e8f5e9
+    style B fill:#fff4e1
+    style D fill:#e8f5e9
 ```
 
-**Metadata Keys**: To avoid collisions and provide a clear structure, metadata keys follow a consistent pattern:
+**Annotation primitives and keys.** The name passed to a primitive is the
+grammar-complete `<namespace>:<name>` pair; member declarations append
+`:<member>`. Pick the primitive matching the declaration target:
 
-| Pattern                    | Example                      | Usage                 |
-| -------------------------- | ---------------------------- | --------------------- |
-| `concern:type`             | `'route:mapping'`            | Class-level metadata  |
-| `concern:type:member`      | `'route:mapping:getUser'`    | Method-level metadata |
-| `concern:parameter:member` | `'method:parameter:getUser'` | Parameter metadata    |
+| Primitive                                      | Target                                     | Stored key                                      |
+| ---------------------------------------------- | ------------------------------------------ | ----------------------------------------------- |
+| `classAnnotation<T>('orders:audited')`         | class                                      | `orders:audited`                                |
+| `methodAnnotation<T>('orders:audited')`        | method                                     | `orders:audited:<method>`                       |
+| `fieldAnnotation<T>('config:property')`        | field                                      | `config:property:<field>`                       |
+| `dualAnnotation<T>('flags:feature')`           | class or method                            | bare key on a class, `key:<method>` on a method |
+| `annotationHandle<T>('config:propertySource')` | imperative/accumulating read-write surface | `key` (no decorator factory)                    |
 
-**MetadataManager**: The `@ndigo/dispatcher` package provides a `MetadataManager` class that efficiently scans, caches (in a `WeakMap`), and retrieves this metadata, acting as the bridge between declarative decorators and the framework's runtime behavior.
+Every factory and `annotationHandle` returns an **annotation handle**: the
+callable decorator factory (except `annotationHandle`) plus the shared
+read/write surface:
+
+- `of(target, member?)` — read the value, walking the class hierarchy
+  (`nearest declaration wins`, instances accepted).
+- `has(target, member?)` — presence check across the hierarchy.
+- `members(target)` — every member name carrying the annotation.
+- `define(target, value, member?)` / `delete(target, member?)` — imperative
+  writes and removal for runtime twins (the primitives perform the write).
+- `key` and `name` — the metadata key and unqualified annotation name;
+  `annotationOf(target, handle, member?)` reads using that identity.
+
+Pass `{ advised: false }` when a scanner, guard, or binder consumes the
+annotation instead of a method-advice rule; otherwise the startup
+`unadvisedAnnotationWarning` diagnostic reports it as unclaimed.
 
 ### Performance Considerations
 
-While decorators are powerful, they introduce a small amount of overhead at class definition time. To ensure optimal performance, follow these best practices:
+While decorators are powerful, they introduce a small amount of overhead at
+class definition time. To ensure optimal performance, follow these best
+practices:
 
 ✅ **Do:**
 
-- Keep decorator functions lightweight and focused on storing simple metadata values.
-- Defer expensive logic (e.g., compiling a regex, fetching data) to the runtime components that consume the metadata.
-- Use caching (like the `WeakMap` in `MetadataManager`) for repeated metadata access.
+- Define the annotation handle once at module scope and keep decorator calls
+  lightweight; the primitive records the value and returns the target.
+- Defer expensive logic (compiling a regex, fetching data, building derived
+  indexes) to the runtime reader that consumes the annotation.
+- Read through the handle (`of`/`has`/`members`) or `annotationOf` so inherited
+  declarations resolve consistently.
+- Use `{ advised: false }` on scanner/guard annotations that no advice rule
+  should claim.
 
 ❌ **Don't:**
 
-- Perform heavy computations or I/O operations inside a decorator function.
-- Store large, complex objects or instances directly in metadata.
-- Create unnecessary decorator instances in loops or high-frequency code paths.
+- Perform heavy computations or I/O operations inside a decorator body.
+- Store large, complex objects or live instances in metadata — store the
+  declaration data and let the reader resolve the rest.
+- Write raw metadata records directly; declare through the primitives.
+- Create a new annotation handle or decorator factory in a loop or on a
+  high-frequency path.
 
 **Example:**
 
 ```typescript
-// ✅ Good: Lightweight metadata storage
-function route(path: string) {
-    return function (target, context) {
-        // Only stores a simple string in metadata.
-        context.metadata['route:path'] = path;
-        return target;
-    };
+import { classAnnotation, methodAnnotation } from '@ndigo/core';
+
+const audited = methodAnnotation<{ action: string }>('orders:audited');
+const routePattern = classAnnotation<RegExp>('route:pattern');
+
+// ✅ Good: lightweight declaration, read through the handle
+class OrderService {
+    @audited({ action: 'order.submit' })
+    submit(): void {}
 }
 
-// ❌ Bad: Heavy computation at class definition time
+audited.of(OrderService, 'submit'); // { action: 'order.submit' }
+audited.has(OrderService, 'submit'); // true
+
+// ✅ Good: defer compiling derived data to the runtime reader
+// ❌ Bad: compiling at class-definition time (the decorator runs per class)
 function route(path: string) {
-    return function (target, context) {
-        // Don't compile regex or fetch data here! This runs
-        // every time a class with this decorator is defined.
-        const compiledPattern = compileComplexRoutePattern(path);
-        context.metadata['route:path'] = compiledPattern;
-        return target;
-    };
+    return routePattern(compileComplexRoutePattern(path));
 }
 ```
 
@@ -211,20 +243,36 @@ function route(path: string) {
 
 To create a custom decorator compatible with Ndigo, adhere to the following:
 
-1.  **Follow the TC39 Signature**: Ensure your decorator function matches the standard signature (e.g., `(target, context)`).
-2.  **Use `context.metadata`**: Store metadata on the provided `context.metadata` object.
-3.  **Follow Key Conventions**: Use the `concern:type:member` naming pattern for metadata keys.
-4.  **Keep it Lightweight**: Defer heavy logic to a runtime processor that reads the metadata.
+1.  **Define a handle once** with the primitive matching the target kind
+    (`methodAnnotation`, `classAnnotation`, `fieldAnnotation`, `dualAnnotation`,
+    or `annotationHandle`) and a `<namespace>:<name>` key.
+2.  **Export the handle or a thin factory** that returns the decorator the
+    primitive produces; the primitive writes the value and leaves the target
+    unchanged.
+3.  **Read through the handle** (`of`/`has`/`members`) or `annotationOf` — do
+    not inspect `Symbol.metadata` keys directly.
+4.  **Opt out of advice** with `{ advised: false }` when a scanner, guard, or
+    binder consumes the annotation rather than a method-advice rule.
+5.  **Keep it Lightweight**: defer heavy logic to a runtime processor that reads
+    the annotation.
 
 **Minimal Example:**
 
 ```typescript
-export function customDecorator(value: string) {
-    return function (target: any, context: ClassDecoratorContext) {
-        context.metadata['custom:value'] = value;
-        return target;
-    };
+import { methodAnnotation } from '@ndigo/core';
+
+const audited = methodAnnotation<{ action: string }>('orders:audited');
+
+export const audit = (action: string) => audited({ action });
+
+class OrderService {
+    @audit('order.submit')
+    submit(): void {}
 }
+
+console.log(audited.of(OrderService, 'submit')); // { action: 'order.submit' }
+console.log(audited.has(OrderService, 'submit')); // true
+console.log(audited.members(OrderService)); // ['submit']
 ```
 
 ### Standards Compliance

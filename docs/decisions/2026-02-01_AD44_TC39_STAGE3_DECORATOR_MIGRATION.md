@@ -22,7 +22,7 @@ the `reflect-metadata` dependency.
   (ndigo-factory), `@viewMapping`/`@tagMapping` (ndigo-view-webcomponent).
 - Migration landed 2026-02-02: `913a75bf` validate `@Pattern` (Phase 1),
   `4f298618` context configuration decorators (Phase 2), `bdfcf0e8` dispatcher
-  (Phase 3), `d098c556` MetadataManager, `08987919` factory scope decorators.
+  (Phase 3), `d098c556` metadata helper, `08987919` factory scope decorators.
 - **Verified in the tree today (2026-10-04):** `packages/ndigo-context/src/configuration.ts`
   implements decorators against TC39 context objects — `context: ClassDecoratorContext`,
   `ClassMethodDecoratorContext`, `ClassFieldDecoratorContext` — and imports

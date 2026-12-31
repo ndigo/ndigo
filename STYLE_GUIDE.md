@@ -1165,11 +1165,11 @@ never omitted, even when a package exports only one pipeline.
 
 **Storage & Coordination:**
 
-| Suffix        | Meaning                                                      | Examples                                       |
-| :------------ | :----------------------------------------------------------- | :--------------------------------------------- |
-| `*Registry`   | Stores and retrieves registered objects; acts as catalog     | `Registry`, `MappingRegistry`                  |
-| `*Manager`    | Manages lifecycle or coordinates multiple components         | `ContentNegotiationManager`, `MetadataManager` |
-| `*Repository` | Abstracts data access/persistence layer (Repository pattern) | `UserRepository`, `OrderRepository`            |
+| Suffix        | Meaning                                                      | Examples                                                  |
+| :------------ | :----------------------------------------------------------- | :-------------------------------------------------------- |
+| `*Registry`   | Stores and retrieves registered objects; acts as catalog     | `Registry`, `MappingRegistry`                             |
+| `*Manager`    | Manages lifecycle or coordinates multiple components         | `ContentNegotiationManager`, `FeatureContextMountManager` |
+| `*Repository` | Abstracts data access/persistence layer (Repository pattern) | `UserRepository`, `OrderRepository`                       |
 
 **Application Layer (MVC):**
 
@@ -1334,7 +1334,7 @@ export interface ConfigurablePropertyResolver extends PropertyResolver {}
 export class PrototypalPropertyResolver implements ConfigurablePropertyResolver {}
 
 export class ContentNegotiationManager {}
-export class MetadataManager {}
+export class FeatureContextMountManager {}
 ```
 
 **Combining with Description-First Pattern:**

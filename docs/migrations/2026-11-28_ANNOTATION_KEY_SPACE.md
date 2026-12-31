@@ -32,7 +32,7 @@ import { getJobHandlerMetadata } from '@ndigo/jobs';
 import { getServiceCalls } from '@ndigo/service';
 import { getEntityMetadata } from '@ndigo/orm';
 import { getConfigurationPropertiesPrefix } from '@ndigo/boot';
-import { getPropertyMetadata } from '@ndigo/context';
+import { declaredConfigurationProperties } from '@ndigo/context';
 ```
 
 If you read raw keys, switch to the record shape:
@@ -46,12 +46,16 @@ const calls = meta['service:call'] as Record<string, CallConfig>;
 const schedule = meta[`schedule:${method}`];
 
 // After
-import type { PropertyDeclaration } from '@ndigo/context';
+import { getMetadata, type PropertyDeclaration } from '@ndigo/context';
 
+const meta = getMetadata(Config);
 const declaration = meta['config:property:port'] as PropertyDeclaration; // { path, type? }
 const spec = meta['boot:configurationProperties'] as { prefix?: string; relaxed?: boolean };
 const calls = getServiceCalls(Client); // walks the hierarchy — see below
 const schedule = getScheduledSpec(Service, method);
+
+// Value-free declaration listing (also accepts a constructor):
+const declared = declaredConfigurationProperties(Config); // [{ key: 'server.port', type: 'number' }, …]
 ```
 
 ## Behaviour changes

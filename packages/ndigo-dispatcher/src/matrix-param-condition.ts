@@ -7,12 +7,16 @@ import { AbstractNameValueExpression, AbstractRouteCondition } from './route-con
 const { defineProperty } = Reflect;
 
 /**
- * Parses and matches a single matrix-parameter expression against a route segment.
+ * Parses and matches a single matrix-parameter expression against the route.
  *
  * Matrix parameters are per-segment key=value pairs carried in `RouteSegment.data`.
  * Repeated keys and comma-separated lists aggregate into arrays; a `key=value`
  * expression matches when any element equals `value`.
- * This expression walks every segment of the route looking for a matching name/value pair.
+ * This expression walks every segment of the route looking for a matching
+ * name/value pair: there is no segment selector, so a condition matches when
+ * **any** segment carries the expression (for example
+ * `/incidents;view=compact/5` satisfies `view=compact` even though the
+ * parameter is on the first segment).
  *
  * @example
  * ```ts
@@ -109,7 +113,9 @@ export class MatrixParamExpression extends AbstractNameValueExpression<string> {
 // TODO: When a third param-condition type is added, extract AbstractParamCondition<E extends AbstractNameValueExpression<string>> (Rule of Three).
 /**
  * A logical conjunction ('&&') route condition that matches a route against
- * a set of matrix-parameter expressions.
+ * a set of matrix-parameter expressions. Each expression matches when any
+ * route segment carries it — the condition has no per-segment selector, so
+ * expressions may match on different segments.
  *
  * @example
  * ```ts

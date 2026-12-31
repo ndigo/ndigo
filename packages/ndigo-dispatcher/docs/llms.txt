@@ -124,8 +124,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `HTTPMethodCondition` — Matches a route's `method` against a required HTTP method.
 - `QueryParamExpression` — Parses and matches a single URL query-string parameter expression against a route.
 - `QueryParamCondition` — A logical conjunction (' && ') route condition that matches a route against a set parameter expressions with syntax defined in `RouteMapping`.
-- `MatrixParamExpression` — Parses and matches a single matrix-parameter expression against a route segment.
-- `MatrixParamCondition` — A logical conjunction ('&&') route condition that matches a route against a set of matrix-parameter expressions.
+- `MatrixParamExpression` — Parses and matches a single matrix-parameter expression against the route.
+- `MatrixParamCondition` — A logical conjunction ('&&') route condition that matches a route against a set of matrix-parameter expressions. Each expression matches when any route segment…
 - `PatternsRouteCondition` — A route condition that matches a route against one or more path patterns.
 - `RouteMappingInfo` — Holds the parsed conditions and metadata for a single route mapping.
 - `RouteMappingInfoHandlerMethodMappingNamingStrategy` — Default naming strategy for route mappings: prefers the mapping's explicit `name`, and otherwise joins the handler class and method with the static `separator`.

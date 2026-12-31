@@ -103,6 +103,77 @@ async create(token: string | undefined, data: z.infer<typeof noteInsertSchema>) 
 }
 ```
 
+### Request contracts from entity schemas
+
+`insertSchemaForEntity` is the **base** writable shape, not a finished API
+contract. Three behaviors are worth knowing before exposing it on a route:
+
+- **Nullable columns become `.nullable().optional()`** in the insert schema
+  (`@column({ nullable: true })`). Both `null` and absence are accepted, even
+  if the API contract should reject `null`; override the field with
+  `.extend({ tags: z.array(z.string()) })` (required, non-null) or
+  `.extend({ tags: z.array(z.string()).optional() })` (absent allowed, `null`
+  rejected).
+- **Optionality is explicit.** Use `.partial({ severity: true })` for the
+  fields a create request may omit (`.partial()` without a mask makes every
+  field optional). A field that needs a different schema _and_ optionality
+  is easier to replace in `.extend(...)`: e.g.
+  `startedAt: z.iso.datetime({ offset: true }).optional()`.
+- **`z.object` strips unknown keys by default.** Add `.strict()` (or build
+  with `z.strictObject(shape)`) to preserve unknown-key rejection. Under Zod 4
+  `.strict()` is deprecated in favour of `z.strictObject`, but `.strict()`
+  remains the concise way to tighten an already-derived `ZodObject`;
+  `z.strictObject` takes a shape rather than a schema, so it needs
+  `derived.shape` re-spread.
+
+A complete strict create schema, with entity columns carrying their own
+length limits:
+
+```ts
+@entity('incidents')
+class Incident {
+    @generatedColumn()
+    @primaryColumn()
+    id!: number;
+
+    @column({ type: 'varchar', schema: z.string().trim().min(1).max(200) })
+    title!: string;
+
+    @column({ type: 'varchar', schema: z.string().trim().min(1).max(120) })
+    service!: string;
+
+    @column({ type: 'varchar', schema: z.enum(['sev1', 'sev2', 'sev3']) })
+    severity!: 'sev1' | 'sev2' | 'sev3';
+
+    @column({ type: 'json', nullable: true })
+    tags?: string[] | null;
+
+    @column({ type: 'varchar' })
+    startedAt!: string; // stored as the normalized ISO string
+}
+
+export const createIncidentSchema = insertSchemaForEntity(Incident)
+    .pick({ title: true, service: true, severity: true, tags: true, startedAt: true })
+    .partial({ severity: true })
+    .extend({
+        // Override the nullable().optional() derivation: a create payload
+        // requires an array and rejects null/missing.
+        tags: z.array(z.string()).max(20),
+        // Request accepts offset datetimes; stored form is normalized.
+        startedAt: z.iso.datetime({ offset: true }).optional(),
+    })
+    .strict();
+```
+
+`@column({ schema })` is shared by **both** the derived request schema and
+persistence: `schemaForEntity` includes the column schema, and every persisted
+save (in-memory and Drizzle) runs `validateEntity` — after `@prePersist`, before
+the write. Constraints declared on `@column({ schema })` therefore also apply
+to server-side writes, imports, and seeds (not just HTTP requests). Put a rule
+on the column when it is a domain invariant (e.g. `title` trimmed 1–200 or the
+`severity` enum); keep request-only refinements (e.g. accepting offset datetime
+input for `startedAt`) in the request schema.
+
 ## Declaring the response contract
 
 The same schema the conversion validates against documents the endpoint —

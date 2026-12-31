@@ -41,6 +41,7 @@ import type { JobId } from '@ndigo/jobs';
 import {
     parseJobPayload,
     serializeJobPayload,
+    type OutboxAppendInput,
     type OutboxClaimOptions,
     type OutboxEntry,
     type OutboxStore,
@@ -57,7 +58,9 @@ const SCHEMA: readonly string[] = [
   payload TEXT NOT NULL,
   occurred_at INTEGER NOT NULL,
   lease_expires_at INTEGER,
-  published_at INTEGER
+  published_at INTEGER,
+  max_attempts INTEGER,
+  timeout_ms INTEGER
 )`,
     `CREATE INDEX IF NOT EXISTS ${TABLE}_pending ON ${TABLE} (published_at, occurred_at)`,
 ];
@@ -68,7 +71,14 @@ const DEFAULT_LEASE_MS = 60_000;
 /**
  * Row shape of {@link LibSQLOutboxStore}'s `RETURNING` clause, positionally.
  */
-type Row = [id: string, type: string, payload: string, occurredAt: number];
+type Row = [
+    id: string,
+    type: string,
+    payload: string,
+    occurredAt: number,
+    maxAttempts: number | null,
+    timeoutMs: number | null,
+];
 
 /**
  * Options for {@link LibSQLOutboxStore}.
@@ -134,6 +144,7 @@ export class LibSQLOutboxStore implements OutboxStore {
     readonly #schema: SqliteSchemaReady;
     readonly #ownsClient: boolean;
     readonly #idFactory: () => string;
+    #ready: Promise<void> | null = null;
     #disposed = false;
 
     /**
@@ -154,11 +165,11 @@ export class LibSQLOutboxStore implements OutboxStore {
     /**
      * Records one side effect.
      *
-     * @param input - Type and payload to record.
+     * @param input - Type, payload, and optional per-job `maxAttempts` / `timeoutMs`.
      * @returns The stored entry.
      */
-    async append(input: { type: string; payload?: unknown }): Promise<OutboxEntry> {
-        await this.#schema.ensure();
+    async append(input: OutboxAppendInput): Promise<OutboxEntry> {
+        await this.#ensureReady();
         this.#assertOpen();
         if (
             input === null ||
@@ -168,15 +179,32 @@ export class LibSQLOutboxStore implements OutboxStore {
         ) {
             throw new TypeError(`outbox append: 'type' must be a non-empty string, got ${JSON.stringify(input?.type)}`);
         }
+        if (input.maxAttempts !== undefined && (!Number.isSafeInteger(input.maxAttempts) || input.maxAttempts < 1)) {
+            throw new TypeError(
+                `outbox append: maxAttempts must be a positive integer, got ${String(input.maxAttempts)}`
+            );
+        }
+        if (input.timeoutMs !== undefined && (!Number.isSafeInteger(input.timeoutMs) || input.timeoutMs < 1)) {
+            throw new TypeError(`outbox append: timeoutMs must be a positive integer, got ${String(input.timeoutMs)}`);
+        }
         const entry: OutboxEntry = {
             id: this.#idFactory(),
             type: input.type,
             payload: parseJobPayload(serializeJobPayload(input.payload)),
             occurredAt: Date.now(),
+            ...(input.maxAttempts !== undefined ? { maxAttempts: input.maxAttempts } : {}),
+            ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
         };
         await this.#retry.execute(this.#client, {
-            sql: `INSERT INTO ${TABLE} (id, type, payload, occurred_at) VALUES (?, ?, ?, ?)`,
-            args: [entry.id, entry.type, serializeJobPayload(entry.payload), entry.occurredAt],
+            sql: `INSERT INTO ${TABLE} (id, type, payload, occurred_at, max_attempts, timeout_ms) VALUES (?, ?, ?, ?, ?, ?)`,
+            args: [
+                entry.id,
+                entry.type,
+                serializeJobPayload(entry.payload),
+                entry.occurredAt,
+                entry.maxAttempts ?? null,
+                entry.timeoutMs ?? null,
+            ],
         });
         return entry;
     }
@@ -188,7 +216,7 @@ export class LibSQLOutboxStore implements OutboxStore {
      * @returns The claimed entries.
      */
     async claimPending(options: OutboxClaimOptions = {}): Promise<OutboxEntry[]> {
-        await this.#schema.ensure();
+        await this.#ensureReady();
         this.#assertOpen();
         const limit = options.limit ?? DEFAULT_CLAIM_LIMIT;
         const leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
@@ -209,7 +237,7 @@ export class LibSQLOutboxStore implements OutboxStore {
                     ORDER BY occurred_at ASC, id ASC
                     LIMIT ?
                   )
-                  RETURNING id, type, payload, occurred_at`,
+                  RETURNING id, type, payload, occurred_at, max_attempts, timeout_ms`,
             args: [now + leaseMs, now, limit],
         });
         // The source type is wider than this consumer's contract; the assertion is confined to this boundary.
@@ -223,7 +251,7 @@ export class LibSQLOutboxStore implements OutboxStore {
      * @returns A promise that resolves once marked.
      */
     async markPublished(id: JobId): Promise<void> {
-        await this.#schema.ensure();
+        await this.#ensureReady();
         this.#assertOpen();
         await this.#retry.execute(this.#client, {
             sql: `UPDATE ${TABLE} SET published_at = ? WHERE id = ?`,
@@ -238,7 +266,7 @@ export class LibSQLOutboxStore implements OutboxStore {
      * @returns Number of pruned entries.
      */
     async prunePublished(olderThanMs: number): Promise<number> {
-        await this.#schema.ensure();
+        await this.#ensureReady();
         this.#assertOpen();
         const result = await this.#retry.execute(this.#client, {
             sql: `DELETE FROM ${TABLE} WHERE published_at IS NOT NULL AND published_at <= ?`,
@@ -253,7 +281,7 @@ export class LibSQLOutboxStore implements OutboxStore {
      * @returns The pending count.
      */
     async size(): Promise<number> {
-        await this.#schema.ensure();
+        await this.#ensureReady();
         this.#assertOpen();
         const result = await this.#retry.execute(this.#client, {
             sql: `SELECT COUNT(*) FROM ${TABLE} WHERE published_at IS NULL`,
@@ -278,6 +306,50 @@ export class LibSQLOutboxStore implements OutboxStore {
         }
     }
 
+    /**
+     * Awaits schema provisioning plus the idempotent column upgrade for
+     * existing `ndigo_outbox` tables created before job options were added.
+     */
+    async #ensureReady(): Promise<void> {
+        if (this.#ready === null) {
+            const ready = this.#ensureColumns();
+            this.#ready = ready;
+            void ready.catch(() => {
+                if (this.#ready === ready) {
+                    this.#ready = null;
+                }
+            });
+        }
+        await this.#ready;
+    }
+
+    async #ensureColumns(): Promise<void> {
+        await this.#schema.ensure();
+        const columns = await this.#retry.execute(this.#client, `PRAGMA table_info("${TABLE}")`);
+        const names = new Set((columns.rows as Record<string, unknown>[]).map((row) => String(row.name)));
+        for (const [column, ddl] of [
+            ['max_attempts', 'max_attempts INTEGER'],
+            ['timeout_ms', 'timeout_ms INTEGER'],
+        ] as const) {
+            if (names.has(column)) {
+                continue;
+            }
+            try {
+                // oxlint-disable-next-line no-await-in-loop -- DDL upgrades run sequentially on the single-writer SQLite file
+                await this.#retry.execute(this.#client, `ALTER TABLE ${TABLE} ADD COLUMN ${ddl}`);
+            } catch (error) {
+                // Two stores opening an old table can race the ALTER: if the
+                // column now exists, the loser reached the wanted state.
+                // oxlint-disable-next-line no-await-in-loop -- the post-race re-check must run inside this catch
+                const after = await this.#retry.execute(this.#client, `PRAGMA table_info("${TABLE}")`);
+                const afterNames = new Set((after.rows as Record<string, unknown>[]).map((row) => String(row.name)));
+                if (!afterNames.has(column)) {
+                    throw error;
+                }
+            }
+        }
+    }
+
     #assertOpen(): void {
         if (this.#disposed) {
             throw new IllegalStateError('libsql outbox store is disposed');
@@ -297,5 +369,7 @@ function decodeRow(row: Row): OutboxEntry {
         type: row[1],
         payload: parseJobPayload(row[2]),
         occurredAt: Number(row[3]),
+        ...(row[4] !== null && row[4] !== undefined ? { maxAttempts: Number(row[4]) } : {}),
+        ...(row[5] !== null && row[5] !== undefined ? { timeoutMs: Number(row[5]) } : {}),
     };
 }

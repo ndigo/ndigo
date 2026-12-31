@@ -59,7 +59,7 @@ Every interactive surface must be reachable and operable without a pointer:
 - **No positive `tabindex`.** Let DOM order define the sequence.
 - **Focus moves with context** — opening a dialog moves focus inside; closing
   it returns focus to the trigger; a route change moves focus to the new
-  heading or main region.
+  heading or main region (use the `afterNavigate` hook in [§5](#5-ssr-hydration-and-islands)).
 - **Escape closes** transient surfaces; arrows navigate composite widgets.
 - **No keyboard traps** except a modal dialog's intentional focus loop, which
   must still close with Escape.
@@ -180,7 +180,34 @@ Server rendering changes when focus and ARIA are applied:
   not the focused element; if a component re-renders on connect, preserve the
   active element and selection.
 - **Route changes** — after navigation, move focus to the new `<h1>`/`<main>`
-  and announce the page title; do not leave focus on the old link.
+  and announce the page title; do not leave focus on the old link. In a
+  `createWebApplication` shell, use the `afterNavigate(app, route)` hook: it
+  runs after the dispatcher's render promise resolves, so the new view is
+  already committed to the view target. `RouterInterceptor.postHandle` and
+  `afterCompletion` run earlier — around route commit, before the router
+  callback renders — so they cannot move focus reliably. `afterNavigate` fires
+  for the initial navigation, `router.navigate()`, `hashchange`/back-forward,
+  and `refresh`:
+
+    ```ts
+    import { createWebApplication } from '@ndigo/platform-web';
+
+    const app = await createWebApplication([AppConfiguration], {
+        afterNavigate: (app, route) => {
+            const container = app.viewTarget.container;
+            const target = container.querySelector<HTMLElement>('h1') ?? container.querySelector<HTMLElement>('main');
+            if (target) {
+                if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+                target.focus();
+            }
+            document.title = target?.textContent?.trim() || route.path;
+        },
+    });
+    ```
+
+    If the view renders inside an open shadow root, query through the host's
+    `shadowRoot` (or render a focusable heading in light DOM).
+
 - **Live regions** — SSE/signal updates that matter to the user should announce
   through an `aria-live` region; do not announce every tick.
 - **Islands** — each island is a component boundary; its fallback and hydrated

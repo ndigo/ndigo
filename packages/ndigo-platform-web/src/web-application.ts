@@ -81,6 +81,15 @@ export interface WebApplicationInit {
     autoNavigate?: boolean;
     /** Runs after the runtime is wired, before the first navigation. */
     beforeNavigate?: (app: WebApplication) => void | Promise<void>;
+    /**
+     * Runs after each committed navigation's view has rendered into the view
+     * target (after the dispatcher promise resolves), including the initial
+     * navigation, programmatic navigation, hashchange/popstate, and refresh.
+     * `RouterInterceptor.postHandle`/`afterCompletion` run earlier — around
+     * route commit, before the router callback renders the view — so use this
+     * hook for route-change focus management and page-title updates.
+     */
+    afterNavigate?: (app: WebApplication, route: Route) => void | Promise<void>;
     /** `true` (default) registers `WebAutoConfiguration`. */
     platform?: boolean;
     /** Active profiles. */
@@ -160,6 +169,7 @@ export async function createWebApplication(
     let dispatcher: BrowserDispatcher;
     let viewTarget: DOMElementViewTarget;
     let router: HashRouter;
+    let app: WebApplication;
     let viewEngine: typeof import('@ndigo/view-webcomponent') | undefined;
     let destroyed = false;
     const destroy = (): void => {
@@ -194,7 +204,12 @@ export async function createWebApplication(
 
         // The callback returns the dispatch promise, so `router.navigate(path)`
         // (and the preset's first navigation) resolves after the view rendered.
-        router = new HashRouter((route: Route) => dispatcher.dispatch(route));
+        // `afterNavigate` runs only after that promise settles: the view
+        // target has committed and focus/title helpers see the new DOM.
+        router = new HashRouter(async (route: Route) => {
+            await dispatcher.dispatch(route);
+            await init.afterNavigate?.(app, route);
+        });
         for (const interceptor of init.interceptors ?? []) {
             router.addInterceptor(interceptor);
         }
@@ -208,7 +223,7 @@ export async function createWebApplication(
         throw error;
     }
 
-    const app: WebApplication = {
+    app = {
         context,
         dispatcher,
         router,

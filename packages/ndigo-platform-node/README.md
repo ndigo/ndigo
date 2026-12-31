@@ -452,7 +452,7 @@ runs with `finally` even on failure, including failed startup. The registry does
 not own/close the transport. `STOMPBroker({ fanout })` can share it for topics;
 await `broker.connect()` before serving and `broker.close()` before transport
 shutdown. Each transport permits one consumer per scope. See the
-[STOMP & fan-out guide](../../docs/guides/stomp.md#2-cross-node-live-fan-out-opt-in)
+[STOMP & fan-out guide](../../docs/guides/stomp.md#3-cross-node-live-fan-out-opt-in)
 for complete composition, failure semantics, Redis limits and deployment policy.
 
 ### Socket authentication

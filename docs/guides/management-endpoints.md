@@ -63,6 +63,69 @@ A disabled endpoint answers `404`; it is never half-armed. When an
 > telemetry — the same posture applies once a Prometheus exporter is
 > configured.
 
+### Guarding the surface
+
+The shipped `BearerTokenGuard` is the unconditional guard for management
+handlers: it accepts `Authorization: Bearer <token>`, compares SHA-256 digests
+with `timingSafeEqual` (accepting an array of tokens during rotation), and
+fails closed with `401` on missing/malformed/wrong credentials or an empty
+token configuration (the constructor throws when no non-empty token is given).
+Scope it with `accessGuard`, and leave endpoints outside the guard with
+`accessGuardExclude` — entries are endpoint ids (`'health'`) or root paths
+(`'/health'`), and an unknown id throws at refresh:
+
+```ts
+import { BearerTokenGuard, ManagementAutoConfiguration } from '@ndigo/management';
+
+new ManagementAutoConfiguration({
+    exposure: { include: ['info', 'loggers', 'env', 'configprops'] },
+    accessGuard: new BearerTokenGuard({ token: process.env.NDIGO_MANAGEMENT_TOKEN ?? '' }),
+    accessGuardExclude: ['health'], // /health stays open for orchestrator probes
+});
+```
+
+The guard covers every management path by default (including `/health` and
+non-exposed paths). `accessGuardExclude` skips the listed prefixes, so the
+example above guards the four opted-in endpoints while `/health` answers
+unauthenticated.
+
+**App-owned mappings.** When an application registers its own handler mapping
+instead of relying on the auto-configuration's `handlerMappings()` entry,
+attach the same scoped guard through the exported helpers — the guard is
+created by you, and only the management paths are intercepted:
+
+```ts
+import {
+    BearerTokenGuard,
+    attachManagementGuard,
+    endpointPath,
+    resolveExposure,
+    resolveManagementGuardPaths,
+    scopeGuardToPaths,
+} from '@ndigo/management';
+import type { RouteHandlerInterceptor } from '@ndigo/dispatcher';
+
+const guard = new BearerTokenGuard({ token: process.env.NDIGO_MANAGEMENT_TOKEN ?? '' });
+
+// 1. Attach to an existing mapping (e.g. the platform's shared handlerMapping):
+attachManagementGuard(mapping, guard, { exclude: ['health'] });
+
+// 2. Or derive the guarded paths yourself and wrap the guard:
+const guardedPaths = [...resolveExposure(['info', 'loggers', 'env', 'configprops'])]
+    .map(endpointPath)
+    .filter((path): path is string => path !== undefined);
+mapping.interceptors.push(scopeGuardToPaths(guard, guardedPaths));
+
+// Every management endpoint except the excluded ones:
+resolveManagementGuardPaths({ exclude: ['health', '/metrics'] }); // ['/info', '/loggers', '/env', '/configprops']
+```
+
+The exposure/guard vocabulary is exported from `@ndigo/management` for this:
+`MANAGEMENT_ENDPOINT_IDS`, `ManagementEndpointId`, `endpointPath`,
+`resolveExposure`, `isEndpointExposed`, `DEFAULT_EXPOSURE`,
+`readManagementSettings`, `managementSchema`, `resolveManagementGuardPaths`,
+`scopeGuardToPaths`, and `attachManagementGuard`.
+
 ## 2. `/metrics` — the merged metric plane
 
 `/metrics` is the **pull view over every registered metric source**: the

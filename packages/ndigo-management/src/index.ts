@@ -38,4 +38,22 @@ export { INFO_REGISTRY } from './info-registry-tokens';
 export { TelemetryHealthIndicator } from './telemetry-health-indicator';
 export { ManagementAutoConfiguration } from './management-auto-configuration';
 export type { ManagementAutoConfigurationInit } from './management-auto-configuration';
-export type { ManagementProperties } from './management-properties';
+export {
+    DEFAULT_EXPOSURE,
+    MANAGEMENT_ENDPOINT_IDS,
+    endpointPath,
+    isEndpointExposed,
+    managementSchema,
+    readManagementSettings,
+    resolveExposure,
+} from './management-properties';
+export type { ManagementEndpointId, ManagementProperties } from './management-properties';
+export {
+    attachManagementGuard,
+    guardedEndpointIds,
+    resolveManagementGuardPaths,
+    scopeGuardToPaths,
+} from './management-guard-paths';
+export type { ManagementGuardMapping, ManagementGuardScoping } from './management-guard-paths';
+export { BearerTokenGuard } from './bearer-token-guard';
+export type { BearerTokenGuardInit } from './bearer-token-guard';

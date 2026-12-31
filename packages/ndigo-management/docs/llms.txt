@@ -36,4 +36,20 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `TelemetryHealthIndicator` — A HealthIndicator reporting the health of the telemetry/metrics pipeline.
 - `ManagementAutoConfiguration`
 - `ManagementAutoConfigurationInit` *(type)* — Options for ManagementAutoConfiguration.
+- `DEFAULT_EXPOSURE` — The exposure defaults when neither options nor a `management.*` source section is present: the two pre-existing endpoints stay served, everything new is opt-in.
+- `MANAGEMENT_ENDPOINT_IDS` — The endpoint ids the exposure model understands. `'*'` expands to this set; `exclude` wins over `include`.
+- `endpointPath` — The root path of a management endpoint id, e.g. `'loggers'` → `/loggers`.
+- `isEndpointExposed` — Resolves whether an endpoint id is served: `options` (programmatic) win over the `management.*` source section; the default posture serves health+metrics.
+- `managementSchema` — Schema for the `management` config-file section — validation and the file-model defaults live here (the shape that boot's schema mode would apply; the reader b…
+- `readManagementSettings` — Reads the `management` config-file section from the environment's property sources.
+- `resolveExposure` — Computes the served endpoint-id set from an exposure pair.
+- `ManagementEndpointId` *(type)* — The management endpoint vocabulary: the ids the exposure model, guard scoping, and controllers share.
 - `ManagementProperties` *(type)* — The validated `management.*` settings (see managementSchema).
+- `attachManagementGuard` — Attaches a management-scoped guard to an existing handler mapping's interceptor chain — the app-owned-mapping counterpart to `ManagementAutoConfiguration`'s `a…
+- `guardedEndpointIds` — The endpoint ids a guard covers after scoping exclusions — convenience for tests and diagnostics.
+- `resolveManagementGuardPaths` — The root paths of the management endpoints a guard should intercept, after applying exclusions. App-owned mappings can pass the result to scopeGuardToPaths or…
+- `scopeGuardToPaths` — Wraps a route-handler guard so its `preHandle`/`postHandle`/`completeHandle` hooks run only for `paths` (each path matches itself and anything below it, e.g. `…
+- `ManagementGuardMapping` *(type)* — The minimal mapping shape attachManagementGuard needs: anything with a mutable `interceptors` chain (e.g. `RadixMetadataHandlerMapping` or the platform's share…
+- `ManagementGuardScoping` *(type)* — Options for resolveManagementGuardPaths and attachManagementGuard.
+- `BearerTokenGuard` — Unconditional bearer-token guard for management endpoints (or any route it is scoped to). Accepts `Authorization: Bearer <token>` matching one of the configure…
+- `BearerTokenGuardInit` *(type)* — Options for BearerTokenGuard.

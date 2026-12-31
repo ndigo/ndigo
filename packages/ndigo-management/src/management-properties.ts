@@ -5,6 +5,17 @@ import { type ConfigurableEnvironment, type Environment } from '@ndigo/context';
 import { z } from 'zod';
 
 /**
+ * The management endpoint vocabulary: the ids the exposure model, guard
+ * scoping, and controllers share.
+ *
+ * @example
+ * ```ts
+ * const id: ManagementEndpointId = 'health';
+ * ```
+ */
+export type ManagementEndpointId = 'health' | 'metrics' | 'info' | 'loggers' | 'env' | 'configprops';
+
+/**
  * The endpoint ids the exposure model understands. `'*'` expands to this
  * set; `exclude` wins over `include`.
  *
@@ -13,17 +24,17 @@ import { z } from 'zod';
  * const ids: readonly string[] = MANAGEMENT_ENDPOINT_IDS;
  * ```
  */
-export const MANAGEMENT_ENDPOINT_IDS: readonly string[] = Object.freeze([
+export const MANAGEMENT_ENDPOINT_IDS: readonly ManagementEndpointId[] = Object.freeze([
     'health',
     'metrics',
     'info',
     'loggers',
     'env',
     'configprops',
-]);
+] as const);
 
 /** The root path each endpoint id serves at. */
-const ENDPOINT_PATHS: Record<string, string> = Object.freeze({
+const ENDPOINT_PATHS: Record<ManagementEndpointId, string> = Object.freeze({
     health: '/health',
     metrics: '/metrics',
     info: '/info',
@@ -31,6 +42,11 @@ const ENDPOINT_PATHS: Record<string, string> = Object.freeze({
     env: '/env',
     configprops: '/configprops',
 });
+
+/** Whether a string is a known management endpoint id. */
+function isManagementEndpointId(value: string): value is ManagementEndpointId {
+    return (MANAGEMENT_ENDPOINT_IDS as readonly string[]).includes(value);
+}
 
 /**
  * The exposure defaults when neither options nor a `management.*` source
@@ -45,7 +61,7 @@ const ENDPOINT_PATHS: Record<string, string> = Object.freeze({
  * const exposure: readonly string[] = DEFAULT_EXPOSURE; // ['health', 'metrics']
  * ```
  */
-export const DEFAULT_EXPOSURE: readonly string[] = Object.freeze(['health', 'metrics']);
+export const DEFAULT_EXPOSURE: readonly ManagementEndpointId[] = Object.freeze(['health', 'metrics'] as const);
 
 /**
  * Schema for the `management` config-file section — validation and the
@@ -178,10 +194,11 @@ export function readManagementSettings(environment: Environment | undefined): Ma
 export function resolveExposure(
     include: readonly string[] | undefined = DEFAULT_EXPOSURE,
     exclude: readonly string[] | undefined = []
-): ReadonlySet<string> {
+): ReadonlySet<ManagementEndpointId> {
     const excluded = new Set(exclude);
-    const selected = (include.includes('*') ? MANAGEMENT_ENDPOINT_IDS : include).filter(
-        (id) => MANAGEMENT_ENDPOINT_IDS.includes(id) && !excluded.has(id)
+    const candidates = include.includes('*') ? MANAGEMENT_ENDPOINT_IDS : include;
+    const selected = candidates.filter(
+        (id): id is ManagementEndpointId => isManagementEndpointId(id) && !excluded.has(id)
     );
     return new Set(selected);
 }
@@ -198,7 +215,7 @@ export function resolveExposure(
  * ```
  */
 export function endpointPath(id: string): string | undefined {
-    return ENDPOINT_PATHS[id];
+    return isManagementEndpointId(id) ? ENDPOINT_PATHS[id] : undefined;
 }
 
 /**
@@ -221,6 +238,9 @@ export function isEndpointExposed(
     options: { include?: string[]; exclude?: string[] } | undefined,
     id: string
 ): boolean {
+    if (!isManagementEndpointId(id)) {
+        return false;
+    }
     const settings = readManagementSettings(environment);
     return resolveExposure(
         options?.include ?? settings.endpoints.exposure.include,

@@ -1,6 +1,6 @@
 /**
  */
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { z } from 'zod';
 import {
     ConverterRegistry,
@@ -277,6 +277,27 @@ describe('ConverterRegistry', () => {
         expect(registry.getConverter(String, Number)).toBe(converter2);
     });
 
+    test('keys converters by constructor identity, not constructor name', () => {
+        const makeSameNamed = () => class Widget {};
+        const WidgetA = makeSameNamed();
+        const WidgetB = makeSameNamed();
+        expect(WidgetA.name).toBe(WidgetB.name);
+        expect(WidgetA).not.toBe(WidgetB);
+
+        const converterA = { convert: (v: string) => `A:${v}` };
+        const converterB = { convert: (v: string) => `B:${v}` };
+        registry.register(converterA, String, WidgetA);
+        registry.register(converterB, String, WidgetB);
+
+        expect(registry.getConverter(String, WidgetA)).toBe(converterA);
+        expect(registry.getConverter(String, WidgetB)).toBe(converterB);
+        expect(registry.getAll()).toHaveLength(2);
+
+        registry.unregister(String, WidgetA);
+        expect(registry.hasConverter(String, WidgetA)).toBe(false);
+        expect(registry.getConverter(String, WidgetB)).toBe(converterB);
+    });
+
     test('clears all converters', () => {
         registry.register({ convert: (v: string) => v }, String, Number);
         registry.register({ convert: (v: string) => v }, String, Date);
@@ -326,6 +347,24 @@ describe('ConversionService', () => {
     test('canConvert(Number, Date) is true via the String fallback, matching convert (COR-23)', () => {
         expect(service.canConvert(Number, Date)).toBe(true);
         expect(service.convert(42, Date)).toBeInstanceOf(Date);
+    });
+
+    test('converts ISO strings to Date under vi.useFakeTimers() (swapped global Date)', () => {
+        vi.useFakeTimers();
+        try {
+            // Both a service created before the fake timers (the shared
+            // singleton / NodeAutoConfiguration entry) and one created while
+            // they are active resolve Date conversion.
+            for (const target of [service, createConversionService(), conversionService]) {
+                const result = target.convert('2026-12-30T12:00:00.000Z', Date);
+                expect(result).toBeInstanceOf(Date);
+                expect((result as Date).toISOString()).toBe('2026-12-30T12:00:00.000Z');
+                expect(target.canConvert(String, Date)).toBe(true);
+                expect(target.registry.hasConverter(String, Date)).toBe(true);
+            }
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     test('converts using registered converters', () => {

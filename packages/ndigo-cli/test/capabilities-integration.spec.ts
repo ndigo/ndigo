@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writ
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -18,7 +18,7 @@ const TEST_DIR = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_DIR = resolve(TEST_DIR, '..');
 const ROOT = resolve(PACKAGE_DIR, '..', '..');
 const BIN = join(PACKAGE_DIR, 'bin', 'run.js');
-const TSX = join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+const TSX_IMPORT = pathToFileURL(join(ROOT, 'node_modules', 'tsx', 'dist', 'loader.mjs')).href;
 const FIXTURE = join(TEST_DIR, 'fixtures', 'capability-app');
 
 /** Packages the fixture declares, resolved to the workspace tree by `link:`. */
@@ -71,7 +71,9 @@ function runCli(args: string[]): Promise<Result> {
 }
 
 function runTsx(file: string): Promise<Result> {
-    return capture(spawn(process.execPath, [TSX, file], { cwd: app, stdio: ['ignore', 'pipe', 'pipe'] }));
+    return capture(
+        spawn(process.execPath, ['--import', TSX_IMPORT, file], { cwd: app, stdio: ['ignore', 'pipe', 'pipe'] })
+    );
 }
 
 function linkPackage(name: string, target: string): void {
@@ -212,7 +214,9 @@ describe('capability apply (fixture app)', () => {
     it('serves the generated stdio entry to an MCP client', async () => {
         const transport = new StdioClientTransport({
             command: process.execPath,
-            args: [TSX, join(app, 'src', 'mcp.ts')],
+            // Direct node + the tsx loader: no tsx CLI wrapper child to leak
+            // when the transport closes the stdio process.
+            args: ['--import', TSX_IMPORT, join(app, 'src', 'mcp.ts')],
             cwd: app,
             stderr: 'ignore',
         });

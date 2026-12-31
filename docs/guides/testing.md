@@ -323,6 +323,36 @@ there before the spy. `LoggerFactory.getType()` reports the current type.
 timers (re-exported from `@ndigo/util`). Use it instead of ad-hoc `setTimeout`
 promises so fake-timer suites stay deterministic.
 
+### Stdio MCP servers and process trees
+
+A suite that drives the app's stdio MCP server (`"mcp": "tsx src/mcp.ts"`)
+must stop the **whole process tree**, not just the direct child. App scripts
+run through wrapper layers (`pnpm → sh → tsx → node`), so
+`child.kill('SIGTERM')` on the wrapper leaves the Node server orphaned on every
+run. Prefer a direct runtime invocation (`node --import tsx src/mcp.ts`) and,
+on POSIX, spawn detached in its own process group, then signal the group and
+await exit:
+
+```ts
+const child = spawn(process.execPath, ['--import', tsxLoader, 'src/mcp.ts'], {
+    cwd: appDir,
+    stdio: ['pipe', 'pipe', 'pipe'],
+    detached: process.platform !== 'win32', // own process group
+});
+// ...exercise the MCP handshake over child.stdin/stdout...
+if (child.pid === undefined) throw new Error('mcp server did not start');
+try {
+    process.kill(-child.pid, 'SIGTERM'); // whole group, not just the wrapper
+    await waitForExit(child);
+} finally {
+    if (child.exitCode === null) process.kill(-child.pid, 'SIGKILL');
+}
+```
+
+`ndigo verify`'s MCP probe (`probeMcpTools`) uses this pattern: it waits for
+the direct child to exit and force-kills any leftover group members before
+returning.
+
 ## 5. What the harness deliberately is not
 
 - No real listener — sockets are Playwright's job.

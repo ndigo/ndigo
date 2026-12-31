@@ -41,7 +41,10 @@ automatically:
 - request bodies from `validatedBody`/`validatedBy` — the Zod schema is
   rendered with zod's own `toJSONSchema`,
 - multipart parts from `fileValue`/`requestPart`,
-- matrix/query route conditions preserved as `x-ndigo-*` extensions.
+- matrix/query route conditions preserved as `x-ndigo-*` extensions,
+- handler identity (`x-ndigo-handler`), explicit mapping names
+  (`x-ndigo-mappingName`), and colliding conditioned variants preserved in
+  `x-ndigo-variants` instead of dropped.
 
 ### Schema projection rules
 

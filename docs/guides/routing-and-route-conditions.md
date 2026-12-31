@@ -169,6 +169,52 @@ a query condition instead).
 Conditions are part of the mapping identity: two handlers may share a path and
 differ by query/matrix/method.
 
+### Naming same-path variants
+
+Give each same-path variant an explicit `name`:
+
+```ts
+@requestMapping('/incidents')
+class IncidentsController {
+    @getMapping({ value: '/', name: 'listIncidents', queryParams: '!view' })
+    list() {
+        return [];
+    }
+
+    @getMapping({ value: '/', name: 'compactList', queryParams: 'view=compact' })
+    compactList() {
+        return [];
+    }
+}
+```
+
+- **Dispatcher mapping info.** The explicit name becomes
+  `RouteMappingInfo.name` / `explicitName` and the mapping registry's
+  `mappingName` (`getHandlerMethodsForMappingName('compactList')`); without a
+  `name` the dispatcher derives the name from the merged class+method path.
+  `RouteMappingInfo.queryParams()` / `matrixParams()` expose the condition
+  expressions; `RouteMappingInfo.patterns()` / `method()` remain the path/method
+  read models.
+- **`RouteRegistry` and `ndigo routes --json`.** `RouteRegistry` derives its
+  dotted key from the class key + method key (`<class-key>.<method-key>`); the
+  explicit `name` is the method key, so the example yields
+  `incidents.listIncidents` and `incidents.compactList`. Without an explicit
+  name both variants derive the same key (e.g. `incidents.index`) and the last
+  registration silently overwrites the earlier one. Conditioned routes also
+  carry `method`, `queryParams`, and `matrixParams` metadata in the manifest
+  route rows.
+- **`ndigo inspect --json`.** Mapping rows include `name` (when explicit),
+  `queryParams`, `matrixParams`, `httpMethods`, and `handler` (`class` +
+  `method`), so a consumer can match each request condition to its handler.
+  Route rows for conditioned mappings include the same method/condition
+  metadata.
+- **OpenAPI.** Colliding conditioned mappings for one path + method are not
+  dropped: the first registered mapping is the operation and the remaining
+  variants are carried in `x-ndigo-variants` (each a full operation object with
+  its own `x-ndigo-handler`, `x-ndigo-queryParams`/`x-ndigo-matrixParams`, and
+  `x-ndigo-mappingName` when explicit). See
+  [OpenAPI & API Docs](openapi-and-api-docs.md).
+
 ## 5. Precedence, 404, and 405
 
 The Node dispatcher uses a radix tree plus a candidate list per canonical

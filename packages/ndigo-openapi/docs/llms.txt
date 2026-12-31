@@ -20,7 +20,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `OpenAPIRequestBody` *(type)* — An OpenAPI request body.
 - `OpenAPIResponse` *(type)* — An OpenAPI operation response object.
 - `OpenAPISecurityScheme` *(type)* — An OpenAPI security scheme object (the subset the generator carries). Declared through OpenAPIGeneratorOptions.securitySchemes and referenced by name from oper…
-- `OpenAPIOperation` *(type)* — An OpenAPI operation object. Framework-specific conditions are preserved under `x-ndigo-*` extensions rather than dropped.
+- `OpenAPIHandler` *(type)* — The handler class + method that owns an operation or variant.
+- `OpenAPIConditionedOperation` *(type)* — An OpenAPI operation body plus the framework extensions shared by the primary operation and each entry in `x-ndigo-variants`.
+- `OpenAPIOperation` *(type)* — An OpenAPI operation object. Framework-specific conditions are preserved under `x-ndigo-*` extensions rather than dropped. When several conditioned mappings cl…
 - `OpenAPIPathItem` *(type)* — An OpenAPI path item — operations keyed by lowercase HTTP method.
 - `OpenAPIDocument` *(type)* — The generated OpenAPI 3.0.3 document.
 - `OpenAPIGeneratorOptions` *(type)* — Options for `OpenAPISpecGenerator.generate`.

@@ -7,6 +7,28 @@ import { type Registry } from '@ndigo/factory';
 import { ROUTER } from './context-tokens';
 import type { Router } from './router';
 import { IllegalStateError, type Matchable } from '@ndigo/core';
+import type { HTTPMethod } from '@ndigo/http';
+
+/**
+ * Mapping metadata carried alongside a route definition by `RouteRegistry`.
+ *
+ * Condition expressions use the canonical route-mapping syntax (`filter=active`,
+ * `!view`, `color=red`); every entry is optional because most routes are
+ * unconditioned.
+ *
+ * @example
+ * ```ts
+ * const metadata: RouteDefinitionMetadata = { method: 'GET', queryParams: ['view=compact'] };
+ * ```
+ */
+export interface RouteDefinitionMetadata {
+    /** The HTTP method fixed by the mapping, when declared. */
+    readonly method?: HTTPMethod;
+    /** Query-parameter condition expressions (canonical strings). */
+    readonly queryParams?: readonly string[];
+    /** Matrix-parameter condition expressions (canonical strings). */
+    readonly matrixParams?: readonly string[];
+}
 
 // ── Type helpers ────────────────────────────────────────────────────────────
 
@@ -61,10 +83,13 @@ export class RouteDefinition<TPattern extends string = string> implements Matcha
 
     /** The route pattern this definition is bound to. */
     readonly pattern: TPattern;
+    /** Mapping conditions/method metadata, when declared on the route mapping. */
+    readonly mapping: RouteDefinitionMetadata | undefined;
     readonly #context: Registry;
 
-    constructor(pattern: TPattern, context: Registry) {
+    constructor(pattern: TPattern, context: Registry, mapping?: RouteDefinitionMetadata) {
         this.pattern = pattern;
+        this.mapping = mapping;
         this.#context = context;
     }
 

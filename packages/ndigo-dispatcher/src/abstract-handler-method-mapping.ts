@@ -429,13 +429,14 @@ export abstract class AbstractHandlerMethodMapping<T extends RouteMappingInfo>
             const methodMethod = new HTTPMethodCondition(methodMapping.method);
 
             methodInfo = new RouteMappingInfo(
-                methodMapping.value,
+                methodMapping.name ?? methodMapping.value,
                 new PatternsRouteCondition(methodMapping.value),
                 methodParams,
                 methodMatrix,
                 null,
                 null,
-                methodMethod
+                methodMethod,
+                methodMapping.name ?? ''
             );
 
             const handlerMapping = getRouteMapping(handler.constructor);
@@ -448,13 +449,14 @@ export abstract class AbstractHandlerMethodMapping<T extends RouteMappingInfo>
                     : new MatrixParamCondition();
 
                 const handlerInfo = new RouteMappingInfo(
-                    handlerMapping.value,
+                    handlerMapping.name ?? handlerMapping.value,
                     new PatternsRouteCondition(handlerMapping.value),
                     handlerParams,
                     handlerMatrix,
                     null,
                     null,
-                    new HTTPMethodCondition(handlerMapping.method)
+                    new HTTPMethodCondition(handlerMapping.method),
+                    handlerMapping.name ?? ''
                 );
                 methodInfo = handlerInfo.merge(methodInfo);
             }

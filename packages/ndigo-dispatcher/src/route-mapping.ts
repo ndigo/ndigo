@@ -28,6 +28,14 @@ type RouteMappingValue = {
  * ```
  */
 export type RouteMappingConfiguration = RouteMappingValue & {
+    /**
+     * Explicit mapping name. Overrides the derived path-based name in
+     * `RouteMappingInfo` / the mapping registry (`getHandlerMethodsForMappingName`)
+     * and supplies the method key segment in `RouteRegistry`'s dotted route keys.
+     * Give same-path conditioned variants distinct names — without one,
+     * `RouteRegistry` derives the same key and the last registration wins.
+     * A method-level name wins over a class-level name on the dispatcher side.
+     */
     name?: string;
     /** HTTP method this mapping handles; absent = any method. */
     method?: HTTPMethod;

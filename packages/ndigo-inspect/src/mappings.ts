@@ -69,10 +69,13 @@ function toolOf(handlerMethod: RouteHandlerMethod): { name: string; readOnly: bo
  * Expand one registered mapping into rows — one per pattern it claims.
  */
 function mappingsFor(info: RouteMappingInfo, handlerMethod: RouteHandlerMethod): InspectMapping[] {
-    const patterns = [...(info.patternsCondition?.patterns ?? [])];
+    const patterns = info.patterns ? info.patterns() : [...(info.patternsCondition?.patterns ?? [])];
     if (patterns.length === 0) return [];
 
-    const method = info.methodCondition?.method;
+    const method = info.method ? info.method() : info.methodCondition?.method;
+    const queryParams = info.queryParams ? info.queryParams() : [];
+    const matrixParams = info.matrixParams ? info.matrixParams() : [];
+    const explicitName = info.explicitName ?? '';
     const handler: InspectHandler = { class: classNameOf(handlerMethod.handler), method: handlerMethod.method };
     const parameters = parameterRows(handlerMethod);
     const socket = isSocketHandler(handlerMethod);
@@ -80,7 +83,10 @@ function mappingsFor(info: RouteMappingInfo, handlerMethod: RouteHandlerMethod):
 
     return patterns.map((pattern) => {
         const row: InspectMapping = { pattern, handler };
+        if (explicitName !== '') row.name = explicitName;
         if (method !== undefined) row.httpMethods = [method];
+        if (queryParams.length > 0) row.queryParams = queryParams;
+        if (matrixParams.length > 0) row.matrixParams = matrixParams;
         if (socket) row.socket = true;
         if (tool !== undefined) {
             row.tool = tool.name;
@@ -93,12 +99,16 @@ function mappingsFor(info: RouteMappingInfo, handlerMethod: RouteHandlerMethod):
 }
 
 /**
- * Row identity for de-duplication: pattern + methods + socket + handler.
+ * Row identity for de-duplication: pattern + name + methods + conditions +
+ * socket + handler.
  */
 function mappingKey(row: InspectMapping): string {
     return [
         row.pattern,
+        row.name ?? '',
         row.httpMethods?.join(',') ?? '',
+        row.queryParams?.join(',') ?? '',
+        row.matrixParams?.join(',') ?? '',
         row.socket === true ? 'socket' : '',
         row.handler.class,
         row.handler.method,
@@ -181,7 +191,10 @@ export function collectMappings(source?: MappingSource | null): InspectMapping[]
             compareBy((row) => row.pattern, stringComparator.compare),
             compareBy((row) => row.handler.class, stringComparator.compare),
             compareBy((row) => row.handler.method, stringComparator.compare),
-            compareBy((row) => row.httpMethods?.join(',') ?? '', stringComparator.compare)
+            compareBy((row) => row.httpMethods?.join(',') ?? '', stringComparator.compare),
+            compareBy((row) => row.name ?? '', stringComparator.compare),
+            compareBy((row) => row.queryParams?.join(',') ?? '', stringComparator.compare),
+            compareBy((row) => row.matrixParams?.join(',') ?? '', stringComparator.compare)
         )
     );
 }

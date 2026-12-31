@@ -501,6 +501,63 @@ describe('OpenAPISpecGenerator', () => {
         const doc = new OpenAPISpecGenerator().generate([register(new APIController()), register(new APIController())]);
         expect(Object.keys(doc.paths['/api/hello'])).toEqual(['get']);
         expect(doc.paths['/api/echo'].post?.requestBody?.required).toBe(false);
+        expect(doc.paths['/api/hello'].get?.['x-ndigo-variants']).toBeUndefined();
+    });
+
+    it('keeps colliding conditioned variants in x-ndigo-variants with handlers and matrix conditions', () => {
+        @requestMapping('/incidents')
+        class ConditionalVariantsController {
+            @getMapping({ value: '/', queryParams: '!view', name: 'listIncidents', private: false })
+            @apiDocs({ summary: 'List incidents', operationId: 'listIncidents' })
+            list() {
+                return [];
+            }
+
+            @getMapping({ value: '/', queryParams: 'view=compact', name: 'compactList', private: false })
+            @apiDocs({ summary: 'Compact list' })
+            compactList() {
+                return [];
+            }
+
+            @getMapping({ value: '/', matrixParams: 'view=compact', name: 'matrixList', private: false })
+            matrixList() {
+                return [];
+            }
+
+            @getMapping({ value: '/', queryParams: '!dryRun', name: 'closeDryRun', private: false })
+            closeDryRun() {
+                return [];
+            }
+        }
+
+        const doc = new OpenAPISpecGenerator().generate([register(new ConditionalVariantsController())]);
+        const operation = doc.paths['/incidents'].get as OpenAPIOperation;
+        expect(operation.operationId).toBe('listIncidents');
+        expect(operation['x-ndigo-queryParams']).toEqual(['!view']);
+        expect(operation['x-ndigo-handler']).toEqual({ class: 'ConditionalVariantsController', method: 'list' });
+        expect(operation['x-ndigo-mappingName']).toBe('listIncidents');
+
+        const variants = operation['x-ndigo-variants'] ?? [];
+        expect(variants).toHaveLength(3);
+        expect(variants.every((variant) => variant['x-ndigo-handler']?.class === 'ConditionalVariantsController')).toBe(
+            true
+        );
+
+        const compact = variants.find((variant) => variant['x-ndigo-mappingName'] === 'compactList');
+        expect(compact?.summary).toBe('Compact list');
+        expect(compact?.['x-ndigo-queryParams']).toEqual(['view=compact']);
+        expect(compact?.['x-ndigo-handler']).toEqual({ class: 'ConditionalVariantsController', method: 'compactList' });
+        expect(compact?.operationId).toBe('get-/incidents');
+
+        const matrix = variants.find((variant) => variant['x-ndigo-mappingName'] === 'matrixList');
+        expect(matrix?.['x-ndigo-matrixParams']).toEqual(['view=compact']);
+        expect(matrix?.['x-ndigo-handler']).toEqual({ class: 'ConditionalVariantsController', method: 'matrixList' });
+
+        const closeDryRun = variants.find((variant) => variant['x-ndigo-mappingName'] === 'closeDryRun');
+        expect(closeDryRun?.['x-ndigo-queryParams']).toEqual(['!dryRun']);
+        // Default operationIds stay unique inside the colliding group.
+        const operationIds = [operation.operationId, ...variants.map((variant) => variant.operationId)];
+        expect(new Set(operationIds).size).toBe(operationIds.length);
     });
 
     it('applies the include filter and excludePaths', () => {

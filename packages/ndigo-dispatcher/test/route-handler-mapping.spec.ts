@@ -228,6 +228,73 @@ describe('RouteHandlerMapping', () => {
             expect(handlerMapping.getHandlerMethodsForMappingName('/custom/named')).toHaveLength(0);
         });
 
+        test('propagates explicit mapping names and condition read models into mapping info', () => {
+            @routeMapping('/incidents')
+            class IncidentsController {
+                @routeMapping({
+                    value: '/',
+                    method: 'GET',
+                    queryParams: 'view=compact',
+                    matrixParams: 'color=red',
+                    name: 'listCompact',
+                    private: false,
+                })
+                compact() {
+                    return [];
+                }
+
+                @routeMapping({ value: '/', method: 'GET', queryParams: '!view', private: false })
+                defaults() {
+                    return [];
+                }
+            }
+
+            const ctx = new GenericApplicationContext('mapping-info');
+            ctx.setValue('incidentsController', new IncidentsController());
+
+            const handlerMapping = new RadixMetadataHandlerMapping();
+            handlerMapping.setApplicationContext(ctx);
+            handlerMapping.init();
+
+            const entries = handlerMapping.getMappingEntries();
+            const compact = entries.find((entry) => entry.handlerMethod.method === 'compact');
+            expect(compact).toBeDefined();
+            expect(compact?.mapping.name).toBe('listCompact');
+            expect(compact?.mapping.explicitName).toBe('listCompact');
+            expect(compact?.mappingName).toBe('listCompact');
+            expect(compact?.mapping.queryParams()).toEqual(['view=compact']);
+            expect(compact?.mapping.matrixParams()).toEqual(['color=red']);
+            expect(handlerMapping.getHandlerMethodsForMappingName('listCompact')).toHaveLength(1);
+            expect(handlerMapping.getHandlerMethodsForMappingName('listCompact')[0]?.method).toBe('compact');
+
+            const defaults = entries.find((entry) => entry.handlerMethod.method === 'defaults');
+            expect(defaults?.mapping.explicitName).toBe('');
+            expect(defaults?.mapping.queryParams()).toEqual(['!view']);
+            expect(defaults?.mapping.matrixParams()).toEqual([]);
+        });
+
+        test('propagates a class-level explicit mapping name when the method declares none', () => {
+            @routeMapping({ value: '/named', name: 'namedMapping' })
+            class NamedClassController {
+                @routeMapping({ value: '/item', method: 'GET', private: false })
+                item() {
+                    return 'ok';
+                }
+            }
+
+            const ctx = new GenericApplicationContext('named-class');
+            ctx.setValue('namedClassController', new NamedClassController());
+
+            const handlerMapping = new RadixMetadataHandlerMapping();
+            handlerMapping.setApplicationContext(ctx);
+            handlerMapping.init();
+
+            const [entry] = handlerMapping.getMappingEntries();
+            expect(entry?.mapping.name).toBe('namedMapping');
+            expect(entry?.mapping.explicitName).toBe('namedMapping');
+            expect(entry?.mappingName).toBe('namedMapping');
+        });
+
         test('unregistering a mapping removes it from the name lookup (HT-8)', () => {
             @routeMapping('/gone')
             class GoneController {

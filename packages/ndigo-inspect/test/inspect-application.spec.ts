@@ -153,6 +153,42 @@ describe('inspectApplication', () => {
         expect(fromRegistry.routes.map((route) => route.name)).toEqual(['api.byId', 'api.chat', 'api.items']);
     });
 
+    test('carries route condition metadata for conditioned variants in the route rows', () => {
+        @routeMapping('/incidents')
+        class IncidentVariantsController {
+            @routeMapping({ value: '/', name: 'list', method: 'GET', queryParams: '!view' })
+            list() {
+                return [];
+            }
+
+            @routeMapping({
+                value: '/',
+                name: 'compactList',
+                method: 'GET',
+                queryParams: 'view=compact',
+                matrixParams: 'color=red',
+            })
+            compactList() {
+                return [];
+            }
+        }
+        const registry = new RouteRegistry();
+        registry.scanSources([IncidentVariantsController], new GenericApplicationContext('routes-variants'));
+
+        const manifest = inspectApplication({ context: contextWith(), routes: registry, now: FIXED_NOW });
+
+        expect(manifest.routes).toEqual([
+            {
+                name: 'incidents.compactList',
+                path: '/incidents',
+                method: 'GET',
+                queryParams: ['view=compact'],
+                matrixParams: ['color=red'],
+            },
+            { name: 'incidents.list', path: '/incidents', method: 'GET', queryParams: ['!view'] },
+        ]);
+    });
+
     test('documents the deriveKey fallback for bare route definitions (no registry key)', () => {
         const registry = new RouteRegistry();
         registry.scanSources([DemoController], new GenericApplicationContext('routes'));
@@ -190,6 +226,52 @@ describe('inspectApplication', () => {
                 httpMethods: ['GET'],
                 handler: { class: 'DemoController', method: 'item' },
                 parameters: [{ name: 'id', source: 'path:variable' }],
+            },
+        ]);
+    });
+
+    test('exposes mapping names and query/matrix condition expressions on mapping rows', () => {
+        @routeMapping('/incidents')
+        class ConditionedController {
+            @routeMapping({
+                value: '/',
+                method: 'GET',
+                queryParams: 'view=compact',
+                matrixParams: 'color=red',
+                name: 'compactList',
+                private: false,
+            })
+            compact() {
+                return [];
+            }
+
+            @routeMapping({ value: '/', method: 'GET', queryParams: '!view', private: false })
+            list() {
+                return [];
+            }
+        }
+        const ctx = new GenericApplicationContext('inspect-conditions');
+        ctx.setValue('conditionedController', new ConditionedController());
+        const mapping = new RadixMetadataHandlerMapping();
+        mapping.setApplicationContext(ctx);
+        mapping.init();
+
+        const manifest = inspectApplication({ context: contextWith(), mappings: mapping, now: FIXED_NOW });
+
+        expect(manifest.mappings).toEqual([
+            {
+                pattern: '/incidents',
+                name: 'compactList',
+                httpMethods: ['GET'],
+                queryParams: ['view=compact'],
+                matrixParams: ['color=red'],
+                handler: { class: 'ConditionedController', method: 'compact' },
+            },
+            {
+                pattern: '/incidents',
+                httpMethods: ['GET'],
+                queryParams: ['!view'],
+                handler: { class: 'ConditionedController', method: 'list' },
             },
         ]);
     });

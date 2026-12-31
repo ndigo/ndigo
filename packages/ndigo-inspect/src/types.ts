@@ -47,6 +47,12 @@ export interface InspectRoute {
     name: string;
     /** The route pattern (e.g. `/users/{id}`). */
     path: string;
+    /** The fixed HTTP method, when the route is a conditioned variant. */
+    method?: string;
+    /** Query-parameter condition expressions, when declared on the mapping. */
+    queryParams?: string[];
+    /** Matrix-parameter condition expressions, when declared on the mapping. */
+    matrixParams?: string[];
 }
 
 /**
@@ -91,8 +97,14 @@ export interface InspectParameter {
 export interface InspectMapping {
     /** The route pattern the mapping claims. */
     pattern: string;
+    /** The explicit mapping name from `@routeMapping({ name })`, when declared. */
+    name?: string;
     /** The accepted HTTP methods; omitted when the mapping matches any method. */
     httpMethods?: string[];
+    /** Query-parameter condition expressions (`name`, `name=value`, `!name`, `name!=value`); omitted when unconstrained. */
+    queryParams?: string[];
+    /** Matrix-parameter condition expressions; omitted when unconstrained. */
+    matrixParams?: string[];
     /** `true` when the mapping is a WebSocket endpoint. */
     socket?: boolean;
     /** The MCP tool name, when the handler declares `@toolMapping`. */

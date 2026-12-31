@@ -79,6 +79,7 @@ export {
     insertSchemaForEntity,
     validateEntity,
 } from './entity-schema';
+export type { EntitySchema, EntitySchemaShape } from './entity-schema';
 
 // Implementations
 export { InMemoryDataSource } from './data-source';

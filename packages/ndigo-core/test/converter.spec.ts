@@ -451,10 +451,30 @@ describe('Integration: ConversionService + built-in converters', () => {
         expect(result).toBe('550e8400-e29b-41d4-a716-446655440000');
     });
 
-    test('converts ISO date string to Date object', () => {
-        const result = service.convert('2024-01-15T10:30:00.000Z', Date) as Date;
+    test('converts ISO date string to Date object with a typed Date return', () => {
+        const result = service.convert('2024-01-15T10:30:00.000Z', Date);
         expect(result).toBeInstanceOf(Date);
+        expect(result.toISOString()).toBe('2024-01-15T10:30:00.000Z');
         expect(result.getTime()).toBeGreaterThan(0);
+    });
+
+    test('constructor-target overload types custom constructors (no cast)', () => {
+        class Token {
+            constructor(readonly raw: string) {}
+        }
+        service.register({ convert: (value: string) => new Token(value) }, String, Token);
+        const token = service.convert('abc', Token);
+        expect(token).toBeInstanceOf(Token);
+        expect(token.raw).toBe('abc');
+    });
+
+    test('schema-target overload still infers the schema output shape', () => {
+        const schema = z.object({ name: z.string(), count: z.number() });
+        const parsed = service.convert({ name: 'Ada', count: 2 }, schema);
+        const name: string = parsed.name;
+        const count: number = parsed.count;
+        expect(name).toBe('Ada');
+        expect(count).toBe(2);
     });
 
     test('converts JSON string to object', () => {

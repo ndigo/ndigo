@@ -110,6 +110,16 @@ export interface ConversionService {
      *   (constructor targets) or the schema rejects the value (`ZodError`).
      */
     convert<T>(source: unknown, targetType: z.ZodType<T>): T;
+    /**
+     * Converts a value to a leaf constructor type (e.g. `Date`, `Number`),
+     * returning the constructed type instead of `unknown`:
+     * `convert('2026-09-29', Date).toISOString()`.
+     *
+     * @param source - The value to convert.
+     * @param targetType - The target type constructor (e.g. `Date`, `Number`).
+     * @returns The converted value; throws when no converter is registered.
+     */
+    convert<T>(source: unknown, targetType: new (...args: never[]) => T): T;
     /** @param source - The value to convert. @param targetType - The target type. @returns The converted value. */
     convert(source: unknown, targetType: unknown): unknown;
 

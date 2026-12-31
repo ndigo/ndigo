@@ -175,6 +175,26 @@ writer suppresses bodies for `204`/`304`/`1xx` results and `HEAD` requests
 from `@ndigo/view` for dynamic ETag/304 caching. See
 [View Targeting](../../docs/guides/view-targeting.md) for targeting on Node.
 
+### Static files
+
+`StaticController` serves `/static/{*file}` from `STATIC_DIR` or `./public`.
+`StaticFileView` mounts files on any route; `mountPath` strips the route prefix
+so an arbitrary directory can be served at a custom prefix without a path shim:
+
+```ts
+import { resolve } from 'node:path';
+import { StaticFileView } from '@ndigo/platform-node';
+
+new StaticFileView(resolve('downloads'), { mountPath: '/downloads' });
+```
+
+`StaticFileView.render` writes the Node response directly, so its target
+argument is optional. Direct controllers can call
+`new StaticResourceHandler(base).handle(route, file)` with the dispatcher's
+real route to keep problem `instance` paths accurate. See the
+[static-files guide](../../docs/guides/static-files.md) for the full HTTP
+semantics and options.
+
 ### Server-Sent Events
 
 `ServerSentEventView` streams an async-iterable source as `text/event-stream`

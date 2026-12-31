@@ -100,23 +100,57 @@ new StaticController(resolve('dist'), {
 | `spaFallback`      | `false`                  | A 404 file miss on an HTML-accepting `GET`/`HEAD` serves the base index and extends `Vary` with `Accept`.     |
 | `maxFileSizeBytes` | `0` (unlimited)          | Rejected at stat time, before the file is opened; oversized → `403`.                                          |
 
-## 4. The view variant
+## 4. The view variant and custom mounts
 
 When the path is not under `/static/` — or file selection should take part in
-view resolution — use `StaticFileView`: the file is `route.path` relative to
-the base directory.
+view resolution — use `StaticFileView`. By default the file is `route.path`
+relative to the base directory. Set `mountPath` when the files live in an
+arbitrary directory mounted under a URL prefix:
 
 ```ts
 import { getMapping, ModelAndView } from '@ndigo/dispatcher';
 import { resolve } from 'node:path';
 import { StaticFileView } from '@ndigo/platform-node';
 
-@getMapping('/assets/{*file}')
-assets() {
-    // GET /assets/logo.png → <base>/assets/logo.png
-    return new ModelAndView(new StaticFileView(resolve('public')));
+@getMapping('/downloads/{*file}')
+downloads() {
+    // GET /downloads/report.pdf → <downloads>/report.pdf
+    return new ModelAndView(
+        new StaticFileView(resolve('downloads'), { mountPath: '/downloads' })
+    );
 }
 ```
+
+`mountPath` strips the matching URL prefix (at a segment boundary) before
+resolution; the original `route.path` is kept for problem documents, so a
+failed request reports `instance: "/downloads/blocked.exe"` rather than the
+stripped file name. Without `mountPath`, the whole request path resolves under
+the base directory (for example `@getMapping('/assets/{*file}')` with a base
+that already contains `assets/`).
+
+`StaticFileView.render` writes the Node response directly, so its `target`
+argument is optional and unused: `await view.render(null, route)` works in
+direct tests or controllers. A controller can also call the handler directly
+when it wants to bind the file name itself:
+
+```ts
+import { getMapping, parameters, pathVariable, routeValue } from '@ndigo/dispatcher';
+import type { Route } from '@ndigo/router';
+import { resolve } from 'node:path';
+import { StaticResourceHandler } from '@ndigo/platform-node';
+
+const handler = new StaticResourceHandler(resolve('downloads'));
+
+@getMapping('/downloads/{*file}')
+@parameters({ file: pathVariable('file'), route: routeValue() })
+async downloads(file: string | undefined, route: Route) {
+    await handler.handle(route, file ?? '');
+}
+```
+
+Use the dispatcher's real route when calling the handler; constructing a
+synthetic route with a rewritten `path` makes problem documents report the
+rewritten path as `instance`.
 
 `StaticResourceResolver` is the same resolution without the HTTP half:
 `resolve(requestPath, options)` returns a classified result

@@ -132,6 +132,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ResponseEntity` — A response with an explicit HTTP status, headers, and body.
 - `isResponseEntity` — Type guard that checks whether a value is a `ResponseEntity`.
 - `ResponseEntityView` — A view that produces a `ResponseEntity` (status, headers, body) as a complete response document.
+- `StaticFileViewInit` *(type)* — Options for StaticFileView: the handler options plus the URL mount prefix stripped from `route.path` before resolving a file.
 - `StaticFileView` — Serve a static file from a base directory for a matching request path.
 - `StaticHandlerInit` *(type)* — Handler options — defaults preserve today's plain-file behavior.
 - `StaticResourceHandler` — The HTTP half of static serving: one `handle(route, requestPath)` call turns a path into a complete response.

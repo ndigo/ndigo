@@ -31,7 +31,9 @@
  * Same options/dispose semantics as the sibling durable stores: owned
  * URL-created clients, borrowed injected clients unless `ownsClient`.
  */
-import { createClient, type Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
+import { createLibSQLClient } from './_libsql-client';
+import type { LibSQLConnectionOptions } from './libsql-connection-options';
 import { SqliteBusyRetrier, SqliteSchemaReady, type SqliteBusyRetryOptions } from './sqlite-busy';
 import { IllegalStateError } from '@ndigo/core';
 import { randomUUID } from 'node:crypto';
@@ -76,7 +78,7 @@ type Row = [id: string, type: string, payload: string, occurredAt: number];
  * const value = {} as LibSQLOutboxStoreInit;
  * ```
  */
-export interface LibSQLOutboxStoreInit {
+export interface LibSQLOutboxStoreInit extends LibSQLConnectionOptions {
     /**
      * The application's libsql client — pass the `DrizzleDataSource.client`
      * to join `@transactional` boundaries. Borrowed by default.
@@ -84,10 +86,6 @@ export interface LibSQLOutboxStoreInit {
     client?: Client;
     /** Transfer ownership of an injected client; defaults to false. */
     ownsClient?: boolean;
-    /** LibSQL URL (`'file:outbox.db'`, `':memory:'`, remote `libsql://` URL). */
-    url?: string;
-    /** Authentication token for remote libsql servers. */
-    authToken?: string;
     /**
      * Retry policy for transient SQLite busy/locked contention
      * (`SQLITE_BUSY`): event-loop-yielding pauses between attempts (default
@@ -143,7 +141,7 @@ export class LibSQLOutboxStore implements OutboxStore {
      *   to create an owned client (url defaults to `':memory:'`).
      */
     constructor(init: LibSQLOutboxStoreInit = {}) {
-        this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#client = init.client ?? createLibSQLClient(init);
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#idFactory = init.idFactory ?? randomUUID;
         this.#retry = new SqliteBusyRetrier(init.busyRetry);

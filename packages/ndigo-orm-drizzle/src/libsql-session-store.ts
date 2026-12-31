@@ -3,7 +3,9 @@
  * await store.initialize() during application provisioning/startup, or provision
  * the same table through an application migration. Construction performs no SQL.
  */
-import { createClient, type Client, type InValue, type Row } from '@libsql/client';
+import type { Client, InValue, Row } from '@libsql/client';
+import { createLibSQLClient } from './_libsql-client';
+import type { LibSQLConnectionOptions } from './libsql-connection-options';
 import { SqliteBusyRetrier, type SqliteBusyRetryOptions } from './sqlite-busy';
 import { DefaultPrincipal, type SessionRecord, type SessionStore } from '@ndigo/auth-core';
 import { IllegalStateError } from '@ndigo/core';
@@ -53,7 +55,7 @@ export function ndigoSessionsStatements(): readonly string[] {
  * const value = {} as LibSQLSessionStoreInit;
  * ```
  */
-export interface LibSQLSessionStoreInit {
+export interface LibSQLSessionStoreInit extends LibSQLConnectionOptions {
     /**
      * Injected clients are borrowed unless ownership is explicitly transferred.
      * Use the default `intMode: 'number'`; strict decoding rejects other modes.
@@ -61,10 +63,6 @@ export interface LibSQLSessionStoreInit {
     client?: Client;
     /** Whether an injected client's ownership is transferred to the store. */
     ownsClient?: boolean;
-    /** URL for an owned client; defaults to ':memory:'. */
-    url?: string;
-    /** libSQL auth token for an owned client. */
-    authToken?: string;
     /**
      * Retry policy for transient SQLite busy/locked contention
      * (`SQLITE_BUSY`): event-loop-yielding pauses between attempts (default
@@ -144,7 +142,7 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
         if (!Number.isSafeInteger(this.#maxSessions) || this.#maxSessions < 1) {
             throw new RangeError('LibSQLSessionStore maxSessions must be a positive safe integer');
         }
-        this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#client = init.client ?? createLibSQLClient(init);
         this.#retry = new SqliteBusyRetrier(init.busyRetry);
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#now = init.clock ?? Date.now;

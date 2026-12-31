@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> **UI extraction note:** Entries below that mention `@ndigo/ui` or
+> `@ndigo/ui-web` record work done in this repository before those packages
+> moved to the separate ndigo-ui project. No release shipped them here; the
+> **Removed** entry is authoritative.
+
 ### Added
 
 - `@ndigo/context`: `@imports(...classes)` composes configuration classes, so a capability's `@configurationProperties` class binds when only the importing app configuration is a boot source.

@@ -6,8 +6,8 @@ import { sep, resolve, isAbsolute } from 'node:path';
 import { BoundedCache, MediaTypes, stringComparator } from '@ndigo/core';
 import {
     COMPRESSIBLE_EXTENSIONS,
-    MIME_BY_EXTENSION,
     buildEtag,
+    contentTypeForExtension,
     escapeHtml,
     isDotfilePath,
     utf8,
@@ -187,12 +187,11 @@ export class StaticResourceResolver {
         const basename = real.slice(real.lastIndexOf('/') + 1);
         const dot = basename.lastIndexOf('.');
         const extension = dot === -1 ? '' : basename.slice(dot).toLowerCase();
-        const mediaType = MIME_BY_EXTENSION[extension];
-        if (!mediaType) {
+        const contentType = contentTypeForExtension(extension, options?.mimeTypes);
+        if (contentType === undefined) {
             // Serving unknown types risks content-type confusion; deny.
             return { kind: 'forbidden' };
         }
-        const contentType = String(mediaType);
         // Size cap enforced from stat alone, before any open or read.
         const maxFileSizeBytes = options?.maxFileSizeBytes;
         if (maxFileSizeBytes !== undefined && maxFileSizeBytes > 0 && stats.size > maxFileSizeBytes) {

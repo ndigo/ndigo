@@ -3,7 +3,7 @@
  * static-resource resolution.
  */
 import { MediaType, MediaTypes } from '@ndigo/core';
-import type { StaticEncoding } from './static-resource-resolver-types.js';
+import type { StaticEncoding, StaticMimeTypes } from './static-resource-resolver-types.js';
 
 /**
  * MIME allowlist — extensions outside this map are not served. Values are
@@ -36,6 +36,24 @@ export const MIME_BY_EXTENSION: Record<string, MediaType> = {
     '.pdf': MediaTypes.APPLICATION_PDF,
     '.wasm': MediaTypes.APPLICATION_WASM,
 };
+
+/**
+ * Serialized content type for an extension, checking caller overrides first.
+ *
+ * @param extension - Lower-cased extension including the leading dot.
+ * @param overrides - Optional extension-to-media-type overrides.
+ * @returns The content type, or `undefined` when the extension is denied.
+ */
+export function contentTypeForExtension(extension: string, overrides?: StaticMimeTypes): string | undefined {
+    if (overrides !== undefined) {
+        for (const [key, value] of Object.entries(overrides)) {
+            const normalized = key.startsWith('.') ? key.toLowerCase() : `.${key.toLowerCase()}`;
+            if (normalized === extension) return String(value);
+        }
+    }
+    const mediaType = MIME_BY_EXTENSION[extension];
+    return mediaType === undefined ? undefined : String(mediaType);
+}
 
 /**
  * Extensions eligible for precompressed variants. Only text-ish payloads

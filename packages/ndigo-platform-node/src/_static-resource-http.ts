@@ -157,6 +157,20 @@ export interface RepresentationContext {
  */
 const SPA_FALLBACK_TYPES = [MediaTypes.TEXT_HTML, MediaTypes.APPLICATION_XHTML_XML];
 
+/**
+ * True when the final path segment carries a file extension (e.g.
+ * `/assets/missing.js`), as opposed to a client-side route segment.
+ *
+ * @param requestPath - The request path (undecoded).
+ * @returns `true` for extension-bearing paths.
+ */
+export function hasFileExtension(requestPath: string): boolean {
+    const trimmed = requestPath.replace(/\/+$/u, '');
+    const segment = trimmed.slice(trimmed.lastIndexOf('/') + 1);
+    const dot = segment.lastIndexOf('.');
+    return dot > 0 && dot < segment.length - 1;
+}
+
 /** True when the client accepts HTML (SPA fallback gate, D-6). */
 export function acceptsHtml(accept: string | string[] | undefined): boolean {
     // MediaType-based Accept evaluation (Wave 6): wildcard and suffix

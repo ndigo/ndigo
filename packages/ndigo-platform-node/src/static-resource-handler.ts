@@ -31,6 +31,7 @@ import {
     DEFAULT_CACHE_CONTROL,
     DEFAULT_INDEX_NAMES,
     acceptsHtml,
+    hasFileExtension,
     isBodylessMethod,
     toHttpDate,
 } from './_static-resource-http.js';
@@ -145,18 +146,32 @@ export class StaticResourceHandler {
             acceptEncoding: ACCEPT_ENCODING.get(headers) ?? undefined,
             maxFileSizeBytes: this.#config.maxFileSizeBytes,
             serveDotfiles: this.#config.serveDotfiles,
+            mimeTypes: this.#config.mimeTypes,
         });
 
         // A shared cache must key an SPA fallback on `Accept` so it is
         // never replayed to clients that did not accept HTML.
         let spaFallbackServed = false;
+        const fallback = this.#config.spaFallback;
+        const fallbackEnabled =
+            fallback === true || (fallback !== undefined && fallback !== null && typeof fallback === 'object');
+        const includeFileExtensions =
+            fallback !== undefined && fallback !== null && typeof fallback === 'object'
+                ? fallback.includeFileExtensions === true
+                : false;
 
-        if (result.kind === 'not-found' && this.#config.spaFallback && acceptsHtml(ACCEPT.get(headers) ?? undefined)) {
+        if (
+            result.kind === 'not-found' &&
+            fallbackEnabled &&
+            (includeFileExtensions || !hasFileExtension(requestPath)) &&
+            acceptsHtml(ACCEPT.get(headers) ?? undefined)
+        ) {
             const indexName = this.#config.indexNames?.[0] ?? DEFAULT_INDEX_NAMES[0];
             const index = await this.#resolver.resolve(indexName, {
                 acceptEncoding: undefined,
                 maxFileSizeBytes: this.#config.maxFileSizeBytes,
                 serveDotfiles: this.#config.serveDotfiles,
+                mimeTypes: this.#config.mimeTypes,
             });
             if (index.kind === 'ok') {
                 result = index;

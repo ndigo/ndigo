@@ -180,6 +180,21 @@ describe('StaticResourceResolver binary safety', () => {
         expect(result.kind).toBe('forbidden');
     });
 
+    test('mimeTypes overrides extend the allowlist and override built-ins', async () => {
+        await writeFile(join(root, 'app.js.map'), '{"version":3}');
+        expect((await makeResolver().resolve('/app.js.map')).kind).toBe('forbidden');
+
+        const mapped = await makeResolver().resolve('/app.js.map', { mimeTypes: { '.map': 'application/json' } });
+        expect(mapped.kind).toBe('ok');
+        expect(mapped.contentType).toBe('application/json');
+
+        const overridden = await makeResolver().resolve('/app.js', {
+            mimeTypes: { JS: 'text/plain;charset=utf-8' },
+        });
+        expect(overridden.kind).toBe('ok');
+        expect(overridden.contentType).toBe('text/plain;charset=utf-8');
+    });
+
     test('denies directory listing attempts', async () => {
         const result = await makeResolver().resolve('/assets');
         expect(result.kind).toBe('not-found');

@@ -231,6 +231,15 @@ describe('StaticResourceHandler — plain + conditional GET (D-2)', () => {
         );
     });
 
+    test('mimeTypes option opts in extension types (e.g. .map)', async () => {
+        await writeFile(join(root, 'app.js.map'), '{"version":3}');
+        expect((await serve('/app.js.map')).status).toBe(403);
+
+        const res = await serve('/app.js.map', { mimeTypes: { '.map': 'application/json' } });
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toBe('application/json');
+    });
+
     test('If-None-Match matching the ETag → 304 echoing the validators, no body', async () => {
         const first = await serve('/app.js');
         const etag = String(first.headers['etag']);
@@ -422,6 +431,30 @@ describe('StaticResourceHandler — directories, listing, SPA (D-6/D-7)', () => 
         expect(res.headers['content-type']).toBe('text/javascript;charset=utf-8');
     });
 
+    test('wildcard Accept still enables fallback, but missing asset extensions stay 404', async () => {
+        const route = await serve('/help/missing', { spaFallback: true }, 'GET', { accept: '*/*' });
+        expect(route.status).toBe(200);
+        expect(route.headers['vary']).toContain('Accept');
+
+        const assets = await Promise.all(
+            ['*/*', 'text/css,*/*;q=0.1'].map((accept) =>
+                serve('/help/missing.js', { spaFallback: true }, 'GET', { accept })
+            )
+        );
+        for (const asset of assets) {
+            expect(asset.status).toBe(404);
+            expect(asset.headers['content-type']).toBe('application/problem+json');
+        }
+    });
+
+    test('SPA fallback can opt into extension-bearing paths', async () => {
+        const res = await serve('/help/missing.js', { spaFallback: { includeFileExtensions: true } }, 'GET', {
+            accept: '*/*',
+        });
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toBe('text/html;charset=utf-8');
+    });
+
     test('spaFallback off keeps 404s', async () => {
         expect((await serve('/some/client/route', {}, 'GET', { accept: 'text/html' })).status).toBe(404);
     });
@@ -524,6 +557,16 @@ describe('StaticResourceHandler — traversal regression matrix (TST-3)', () => 
         // `%2e%2e` is a literal directory name; nothing percent-decodes it.
         const res = await serve('/assets/%2e%2e/%2e%2e/secret.txt');
         expect(res.status).toBe(404);
+    });
+
+    test('encoded slash after dot-dot is a literal dotfile segment → 403', async () => {
+        const res = await serve('/assets/..%2fsecret.txt');
+        expect(res.status).toBe(403);
+        expect(res.headers['content-type']).toBe('application/problem+json');
+    });
+
+    test('encoded dot-dot with encoded slash stays literal → 404', async () => {
+        expect((await serve('/assets/%2e%2e%2fsecret.txt')).status).toBe(404);
     });
 
     test('backslash traversal stays literal on POSIX → 404', async () => {

@@ -144,19 +144,39 @@ For in-memory tests, either inject one client into every store, or use a temp
 file per test. `DrizzleDataSource` takes a `url` (not a client), so a test that
 needs the data source and the job store to share state should use a temp file.
 
-When two connections write the same file, SQLite can answer `SQLITE_BUSY`. Set
-WAL and a busy timeout on each connection after creating it:
+When two connections write the same file, SQLite can answer `SQLITE_BUSY`.
+**Do not use a large native `busy_timeout` in Node.** The native wait is
+synchronous and blocks the event loop: a sibling writer in the same process
+whose commit runs from a timer cannot commit while the waiting call blocks
+(an in-process experiment with `PRAGMA busy_timeout = 5000` only failed after
+5005 ms). Keep the native timeout small (the libSQL client default of `0` —
+immediate failure — is ideal) and let the framework retry in JavaScript:
+
+- The libSQL stores (`LibSQLJobStore`, `LibSQLOutboxStore`,
+  `LibSQLQueueMessageStore`, `LibSQLSessionStore`) retry `SQLITE_BUSY` /
+  `database is locked` in JS with an **event-loop-yielding timer pause**
+  between attempts — default 20 attempts × 25 ms (≈ 0.5 s). The timer yields,
+  so a same-process writer can commit and the next attempt succeeds.
+- Tune or disable the policy per store with `busyRetry`:
+  `new LibSQLJobStore({ url, busyRetry: { attempts: 10, delayMs: 20 } })`
+  (`attempts: 1` disables retries).
+- Schema initialization is recoverable: a transient failure is retried within
+  the same call when busy, and a failed schema batch clears its memo so the
+  next operation re-runs the DDL instead of rejecting forever.
+- WAL is still worth enabling (`PRAGMA journal_mode = WAL`) for concurrent
+  readers, and write transactions must stay short — never hold one open across
+  unrelated I/O.
 
 ```ts
-import { createClient } from '@libsql/client';
+// A small native timeout is fine; avoid blocking waits like 5000.
+// WAL is per-database (persistent), set it once on a client you own:
+const setup = createClient({ url: 'file:./jobs.db', timeout: 100 });
+await setup.execute('PRAGMA journal_mode = WAL');
+setup.close();
 
-const client = createClient({ url: 'file:./jobs.db' });
-await client.execute('PRAGMA journal_mode = WAL');
-await client.execute('PRAGMA busy_timeout = 5000');
+// The store's JS retry handles SQLITE_BUSY without blocking the event loop.
+const store = new LibSQLJobStore({ url: 'file:./jobs.db' });
 ```
-
-Keep write transactions short and never hold one open across unrelated I/O; a
-long write transaction makes the other connection wait.
 
 **Will my queued job see the app's data?** With a shared file or a shared
 client, yes once the transaction commits. With two `:memory:` connections, no.
@@ -267,6 +287,12 @@ The store and relay behaviors above are covered by
   `OUTBOX_RELAY.close()` → close drivers/stores → close the context.
   `destroy()` stops claiming and drains in-flight executions; `stop()` stops
   claiming without waiting, and `drain()` waits without stopping new claims.
+- **Stalled-slot diagnostics:** `runner.diagnostics` returns
+  `{ running, inFlight, lastPollAt, lastPollError, consecutivePollFailures }`.
+  Poll-cycle failures (e.g. repeated `SQLITE_BUSY`) log as before and leave
+  `lastPollError` + the consecutive count set until a cycle succeeds — log
+  `runner.diagnostics` from a boot-readiness timeout or health endpoint to
+  diagnose a slot that never becomes ready.
 
 ## 6. What is deliberately not here
 

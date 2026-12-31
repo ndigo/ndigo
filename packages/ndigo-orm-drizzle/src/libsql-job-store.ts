@@ -19,6 +19,7 @@
  * when both are in the same process.
  */
 import { createClient, type Client } from '@libsql/client';
+import { SqliteBusyRetrier, SqliteSchemaReady, type SqliteBusyRetryOptions } from './sqlite-busy';
 import { randomUUID } from 'node:crypto';
 import type { ClaimOptions, JobId, JobRecord, JobRequest } from '@ndigo/jobs';
 import { IllegalStateError } from '@ndigo/core';
@@ -89,6 +90,12 @@ export interface LibSQLJobStoreInit {
     /** Authentication token for remote libsql servers. */
     authToken?: string;
     /**
+     * Retry policy for transient SQLite busy/locked contention
+     * (`SQLITE_BUSY`): event-loop-yielding pauses between attempts (default
+     * 20 attempts × 25 ms). Set `{ attempts: 1 }` to disable retries.
+     */
+    busyRetry?: SqliteBusyRetryOptions;
+    /**
      * Id factory override; defaults to `crypto.randomUUID`.
      */
     idFactory?: () => string;
@@ -129,7 +136,8 @@ export class LibSQLJobStore implements JobDriver {
     /** Backend identifier (`'libsql'`). */
     readonly kind = 'libsql';
     readonly #client: Client;
-    readonly #ready: Promise<void>;
+    readonly #retry: SqliteBusyRetrier;
+    readonly #schema: SqliteSchemaReady;
     readonly #ownsClient: boolean;
     readonly #idFactory: () => string;
     #disposed = false;
@@ -142,10 +150,11 @@ export class LibSQLJobStore implements JobDriver {
         this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#idFactory = init.idFactory ?? randomUUID;
-        this.#ready = this.#client.batch(SCHEMA.map((sql) => ({ sql }))).then(() => undefined);
-        // Attach a handler immediately; methods still await the original
-        // promise and propagate schema errors, even when first used later.
-        void this.#ready.catch(() => undefined);
+        this.#retry = new SqliteBusyRetrier(init.busyRetry);
+        this.#schema = new SqliteSchemaReady(this.#client, SCHEMA, this.#retry);
+        // Eager first attempt (construction-time provisioning); a failed
+        // attempt clears the schema memo so the next operation retries DDL.
+        this.#schema.start();
     }
 
     /**
@@ -155,7 +164,7 @@ export class LibSQLJobStore implements JobDriver {
      * @returns The stored record.
      */
     async enqueue(request: JobRequest): Promise<JobRecord> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
         const now = Date.now();
         const resolved = resolveJobRequest(request, now);
@@ -169,7 +178,7 @@ export class LibSQLJobStore implements JobDriver {
             createdAt: now,
             ...(resolved.timeoutMs !== undefined ? { timeoutMs: resolved.timeoutMs } : {}),
         };
-        await this.#client.execute({
+        await this.#retry.execute(this.#client, {
             sql: `INSERT INTO ${TABLE} (id, type, payload, attempts, max_attempts, run_at, created_at, timeout_ms)
                   VALUES (?, ?, ?, 0, ?, ?, ?, ?)`,
             args: [
@@ -192,11 +201,11 @@ export class LibSQLJobStore implements JobDriver {
      * @returns The claimed records (possibly empty).
      */
     async claim(options: ClaimOptions): Promise<JobRecord[]> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
         assertClaimOptions(options);
         const now = Date.now();
-        const result = await this.#client.execute({
+        const result = await this.#retry.execute(this.#client, {
             // One statement: expired leases and ready rows are selected
             // together and claimed atomically — two workers cannot lease the
             // same job (the reference driver's reclaim-then-pick equivalent).
@@ -223,9 +232,9 @@ export class LibSQLJobStore implements JobDriver {
      * @returns A promise that resolves once removed.
      */
     async complete(id: JobId): Promise<void> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
-        await this.#client.execute({ sql: `DELETE FROM ${TABLE} WHERE id = ?`, args: [id] });
+        await this.#retry.execute(this.#client, { sql: `DELETE FROM ${TABLE} WHERE id = ?`, args: [id] });
     }
 
     /**
@@ -237,9 +246,9 @@ export class LibSQLJobStore implements JobDriver {
      * @returns A promise that resolves once requeued.
      */
     async retry(id: JobId, runAt: number, lastError: string): Promise<void> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
-        await this.#client.execute({
+        await this.#retry.execute(this.#client, {
             sql: `UPDATE ${TABLE}
                   SET state = 'queued', run_at = ?, last_error = ?, lease_expires_at = NULL
                   WHERE id = ?`,
@@ -255,10 +264,10 @@ export class LibSQLJobStore implements JobDriver {
      * @returns A promise that resolves once removed.
      */
     async fail(id: JobId, lastError: string): Promise<void> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
         void lastError; // terminal errors surface through telemetry/logs, not storage
-        await this.#client.execute({ sql: `DELETE FROM ${TABLE} WHERE id = ?`, args: [id] });
+        await this.#retry.execute(this.#client, { sql: `DELETE FROM ${TABLE} WHERE id = ?`, args: [id] });
     }
 
     /**
@@ -269,9 +278,9 @@ export class LibSQLJobStore implements JobDriver {
      * @returns A promise that resolves once extended.
      */
     async heartbeat(id: JobId, leaseMs: number): Promise<void> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
-        await this.#client.execute({
+        await this.#retry.execute(this.#client, {
             sql: `UPDATE ${TABLE} SET lease_expires_at = ? WHERE id = ? AND state = 'running'`,
             args: [Date.now() + leaseMs, id],
         });
@@ -283,9 +292,9 @@ export class LibSQLJobStore implements JobDriver {
      * @returns The pending count.
      */
     async size(): Promise<number> {
-        await this.#ready;
+        await this.#schema.ensure();
         this.#assertOpen();
-        const result = await this.#client.execute({ sql: `SELECT COUNT(*) FROM ${TABLE}`, args: [] });
+        const result = await this.#retry.execute(this.#client, { sql: `SELECT COUNT(*) FROM ${TABLE}`, args: [] });
         return Number(result.rows[0]?.[0] ?? 0);
     }
 

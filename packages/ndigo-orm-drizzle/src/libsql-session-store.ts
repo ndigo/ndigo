@@ -4,6 +4,7 @@
  * the same table through an application migration. Construction performs no SQL.
  */
 import { createClient, type Client, type InValue, type Row } from '@libsql/client';
+import { SqliteBusyRetrier, type SqliteBusyRetryOptions } from './sqlite-busy';
 import { DefaultPrincipal, type SessionRecord, type SessionStore } from '@ndigo/auth-core';
 import { IllegalStateError } from '@ndigo/core';
 import type { Destroyable } from '@ndigo/factory';
@@ -64,6 +65,12 @@ export interface LibSQLSessionStoreInit {
     url?: string;
     /** libSQL auth token for an owned client. */
     authToken?: string;
+    /**
+     * Retry policy for transient SQLite busy/locked contention
+     * (`SQLITE_BUSY`): event-loop-yielding pauses between attempts (default
+     * 20 attempts × 25 ms). Set `{ attempts: 1 }` to disable retries.
+     */
+    busyRetry?: SqliteBusyRetryOptions;
     /**
      * Shared-table live-session cap (default 512); enforced on create via a
      * count-gated insert in one `batch()` — single-file SQLite serializes
@@ -126,6 +133,7 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
     /** Store identifier (`'libsql'`). */
     readonly kind = 'libsql';
     readonly #client: Client;
+    readonly #retry: SqliteBusyRetrier;
     readonly #ownsClient: boolean;
     readonly #maxSessions: number;
     readonly #now: () => number;
@@ -137,6 +145,7 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
             throw new RangeError('LibSQLSessionStore maxSessions must be a positive safe integer');
         }
         this.#client = init.client ?? createClient({ url: init.url ?? ':memory:', authToken: init.authToken });
+        this.#retry = new SqliteBusyRetrier(init.busyRetry);
         this.#ownsClient = init.client === undefined || init.ownsClient === true;
         this.#now = init.clock ?? Date.now;
     }
@@ -148,7 +157,7 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
      */
     async initialize(): Promise<void> {
         this.#assertOpen();
-        await this.#client.batch(SCHEMA, 'write');
+        await this.#retry.batch(this.#client, SCHEMA, 'write');
     }
 
     /**
@@ -204,7 +213,7 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
         const entry = decodeRow(row);
         const now = this.#now();
         if (entry.expiresAt <= now) {
-            await this.#client.execute({
+            await this.#retry.execute(this.#client, {
                 sql: `DELETE FROM ${TABLE} WHERE session_id = ? AND expires_at <= ?`,
                 args: [sessionId, now],
             });
@@ -332,7 +341,7 @@ export class LibSQLSessionStore implements SessionStore, Destroyable {
      */
     async #guard<T>(action: () => Promise<T>): Promise<T> {
         try {
-            return await action();
+            return await this.#retry.run(action);
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             if (message.includes(`no such table: ${TABLE}`)) {

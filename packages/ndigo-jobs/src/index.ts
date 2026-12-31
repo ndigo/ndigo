@@ -38,7 +38,7 @@ export {
     type JobHandlerOptions,
 } from './job-handler';
 export { JobHandlerRegistry, likeJobHandlerRegistry, type RegisteredJobHandler } from './job-handler-registry';
-export { JobRunner, type JobRunnerInit } from './job-runner';
+export { JobRunner, type JobRunnerInit, type JobRunnerDiagnostics } from './job-runner';
 export { startJobSpan, type JobSpan } from './telemetry';
 export {
     JobOutboxPublisher,

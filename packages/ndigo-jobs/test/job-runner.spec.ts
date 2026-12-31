@@ -249,6 +249,52 @@ describe('JobRunner', () => {
         context.close();
     });
 
+    test('diagnostics expose poll health for a failing cycle and clear on recovery', async () => {
+        const driver = new InProcessJobDriver();
+        const registry = new JobHandlerRegistry();
+        let failClaim = true;
+        const failingDriver = new Proxy(driver, {
+            get(target, property) {
+                if (property === 'claim') {
+                    return (options: ClaimOptions) => {
+                        if (failClaim) {
+                            return Promise.reject(new Error('SQLITE_BUSY: database is locked'));
+                        }
+                        return target.claim(options);
+                    };
+                }
+                const value = Reflect.get(target, property);
+                return typeof value === 'function' ? value.bind(target) : value;
+            },
+        });
+        const runner = new JobRunner({
+            driver: failingDriver,
+            registry,
+            pollIntervalMs: 5,
+            leaseMs: 10_000,
+            clock: () => T0,
+        });
+        expect(runner.diagnostics).toEqual({
+            running: false,
+            inFlight: 0,
+            lastPollAt: null,
+            lastPollError: null,
+            consecutivePollFailures: 0,
+        });
+
+        runner.start();
+        await waitFor(() => runner.diagnostics.consecutivePollFailures >= 1);
+        expect(runner.diagnostics.lastPollError).toMatch(/SQLITE_BUSY/);
+        expect(runner.diagnostics.lastPollAt).toBe(T0);
+        expect(runner.diagnostics.running).toBe(true);
+
+        failClaim = false;
+        await waitFor(() => runner.diagnostics.consecutivePollFailures === 0);
+        expect(runner.diagnostics.lastPollError).toBeNull();
+        runner.stop();
+        await runner.destroy();
+    });
+
     test('start without container entries fails loud', () => {
         const runner = new JobRunner();
 

@@ -13,18 +13,60 @@ interface ConverterEntry {
     converter: unknown;
 }
 
-function makeKey(sourceId: unknown, targetId: unknown): string {
-    const sourceName = (sourceId as { name?: string } | undefined)?.name;
-    const targetName = (targetId as { name?: string } | undefined)?.name;
-    return `${sourceName ?? 'unknown'}→${targetName ?? 'unknown'}`;
+/**
+ * The `Date` constructor as it existed when this module loaded. Fake timers
+ * (Vitest's `ClockDate`, Sinon's fake `Date`) replace the global `Date` with a
+ * subclass; normalizing both to one stable key keeps built-in Date conversion
+ * working when globals are swapped.
+ */
+const NativeDate = Date;
+
+/** Canonical key for Date-family constructors (real or fake-timer swapped). */
+const DATE_TYPE_KEY = Symbol('ndigo:converter:Date');
+
+/**
+ * Whether a type key is the `Date` constructor or a fake-timer replacement for
+ * it. Unrelated constructors that merely share a name stay distinct (they key
+ * by identity).
+ */
+function isDateConstructorLike(value: unknown): boolean {
+    if (typeof value !== 'function') {
+        return false;
+    }
+    if (value === Date || value === NativeDate) {
+        return true;
+    }
+    const candidate = value as { isFake?: unknown; name?: unknown; prototype?: unknown };
+    if (candidate.isFake === true) {
+        return true;
+    }
+    // Vitest/Sinon fake timers define `ClockDate extends Date` (and normally
+    // set `isFake = true`, which the branch above covers).
+    return (
+        typeof candidate.name === 'string' &&
+        candidate.name === 'ClockDate' &&
+        typeof candidate.prototype === 'object' &&
+        candidate.prototype !== null &&
+        NativeDate.prototype.isPrototypeOf(candidate.prototype)
+    );
+}
+
+/**
+ * Normalizes a source/target type key: Date-family constructors collapse onto
+ * one canonical key, every other value keys by identity (SameValueZero).
+ */
+function typeKey(type: unknown): unknown {
+    return isDateConstructorLike(type) ? DATE_TYPE_KEY : type;
 }
 
 /**
  * A registry that maps source/target type pairs to converter instances.
  *
  * Converters are looked up by the runtime identity of their source and target
- * types (e.g., `String`, `Date`). This enables the dispatch layer to resolve
- * conversions dynamically without hard-coded switch statements.
+ * types (e.g., `String`, `Date`) — never by constructor name, so distinct
+ * constructors sharing a name cannot collide. Date-family constructors
+ * (including fake-timer replacements of the global `Date`) normalize to one
+ * canonical key so built-in date conversion survives `vi.useFakeTimers()`.
  *
  * @example
  * ```ts
@@ -53,7 +95,8 @@ export class ConverterRegistry {
         return 'ConverterRegistry';
     }
 
-    #entries = new Map<string, ConverterEntry>();
+    /** source key → (target key → entry), all keys resolved via {@link typeKey}. */
+    readonly #entries = new Map<unknown, Map<unknown, ConverterEntry>>();
 
     /**
      * Registers a converter for the given source/target type pair.
@@ -62,9 +105,14 @@ export class ConverterRegistry {
      * @param targetType - Runtime identity of the target type (e.g., `UUID`, `Number`).
      */
     register(converter: unknown, sourceType: unknown, targetType: unknown): void {
-        const key = makeKey(sourceType, targetType);
-
-        this.#entries.set(key, { sourceType, targetType, converter });
+        const sourceKey = typeKey(sourceType);
+        const targetKey = typeKey(targetType);
+        let targets = this.#entries.get(sourceKey);
+        if (targets === undefined) {
+            targets = new Map<unknown, ConverterEntry>();
+            this.#entries.set(sourceKey, targets);
+        }
+        targets.set(targetKey, { sourceType, targetType, converter });
     }
 
     /**
@@ -75,7 +123,7 @@ export class ConverterRegistry {
      */
     // oxlint-disable-next-line typescript/no-explicit-any -- callers (ndigo-platform-node/web) call `.convert(value)` on the result without narrowing; `unknown` would break those call sites.
     getConverter(sourceType: unknown, targetType: unknown): any | undefined {
-        return this.#entries.get(makeKey(sourceType, targetType))?.converter;
+        return this.#entries.get(typeKey(sourceType))?.get(typeKey(targetType))?.converter;
     }
 
     /**
@@ -85,7 +133,7 @@ export class ConverterRegistry {
      * @returns `true` if a converter is registered.
      */
     hasConverter(sourceType: unknown, targetType: unknown): boolean {
-        return this.#entries.has(makeKey(sourceType, targetType));
+        return this.#entries.get(typeKey(sourceType))?.has(typeKey(targetType)) ?? false;
     }
 
     /**
@@ -94,14 +142,28 @@ export class ConverterRegistry {
      * @param targetType - Runtime identity of the target type.
      */
     unregister(sourceType: unknown, targetType: unknown): void {
-        this.#entries.delete(makeKey(sourceType, targetType));
+        const sourceKey = typeKey(sourceType);
+        const targets = this.#entries.get(sourceKey);
+        if (targets === undefined) {
+            return;
+        }
+        targets.delete(typeKey(targetType));
+        if (targets.size === 0) {
+            this.#entries.delete(sourceKey);
+        }
     }
 
     /**
      * Returns all registered converters as an array of entries.
      */
     getAll(): Array<{ sourceType: unknown; targetType: unknown; converter: unknown }> {
-        return Array.from(this.#entries.values());
+        const all: ConverterEntry[] = [];
+        for (const targets of this.#entries.values()) {
+            for (const entry of targets.values()) {
+                all.push(entry);
+            }
+        }
+        return all;
     }
 
     /**

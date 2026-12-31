@@ -63,12 +63,23 @@ a version that fails is never journaled and retries cleanly.
   the pending migrations with their declared statements and the applied
   versions it would skip, without executing anything. A migration without a
   declared statement list is shown as "code body — not previewable".
-- **The lease** — every run holds `_ndigo_migration_locks`, a single-row
-  lease with an expiry: a second concurrent migrator (another replica
-  booting, a CLI run while boot runs) fails loud with the holder id instead
-  of racing the same migration, a crashed holder's lease simply expires and
-  the next acquirer takes over, and the lease is renewed after every applied
-  migration so a long migration cannot be stolen mid-run.
+- **The lease** — a run that has pending migrations holds
+  `_ndigo_migration_locks`, a single-row lease with an expiry (an already
+  up-to-date database skips the lease entirely). A crashed holder's lease
+  simply expires and the next acquirer takes over; the lease is renewed after
+  every applied migration so a long migration cannot be stolen mid-run. On
+  contention with a live holder:
+    - `migrate()` fails loud with the holder id by default;
+    - `lockWaitMs` waits for the sibling to release (or its lease to expire)
+      before claiming the lease — use it for concurrent boots;
+    - `skipIfLocked: true` resolves without applying anything (the holder is
+      applying the same pending migrations).
+      The release retries transient `SQLITE_BUSY` with an event-loop-yielding
+      pause, so a busy release does not strand the lease for its full TTL and a
+      release error never hides the migration failure. `migrator.lockStatus()`
+      inspects the current row (`{ holder, expiresAt, expired }`, or `null`), and
+      `migrator.releaseStaleLock()` clears an expired row through a supported API
+      (never a live lease) instead of direct `_ndigo_migration_locks` SQL.
 
 ```ts
 // db/migrations/0001-create-table-notes.ts — scaffold with `ndigo db new`
@@ -292,10 +303,22 @@ if (migrationsConfig.runOnBoot) {
 }
 ```
 
-One runner at a time is now **enforced, not convention**: every run holds the
-SQLite-native lease (§1), so a boot racing another replica's boot — or a
-`ndigo db migrate` racing the boot — fails loud with the holder id instead of
-double-applying.
+One runner at a time is now **enforced, not convention**: every run with
+pending migrations holds the SQLite-native lease (§1), and already-current
+databases skip the lease. Concurrent boots both succeed — the first caller
+migrates, the sibling waits out the lease (default wait:
+`lockTTLMs + 15 s`, e.g. 75 s) and re-reads the journal for a no-op. Pass
+`lockWaitMs: 0` to fail fast on contention, `skipIfLocked: true` to resolve
+without migrating while a sibling holds the lease, or raise `lockWaitMs` for
+long migration runs:
+
+```ts
+await migrateOnBoot({
+    dataSource: getDrizzleDataSource(),
+    dir: fileURLToPath(new URL(`../${migrationsConfig.dir}`, import.meta.url)),
+    lockWaitMs: 120_000, // raise for long migration runs; 0 = fail fast
+});
+```
 
 ## 4. The `ndigo db` surface
 

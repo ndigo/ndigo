@@ -85,14 +85,20 @@ new OpenAPIDocsAutoConfiguration({
 
 For every public handler method the generator emits an operation with:
 
-- **Path + method** — from the route mapping (`:name` → `{name}`, `{*name}`
-  greedy segments → `{name}`).
+- **Path + method** — from the route mapping: `:name` → `{name}`. A greedy
+  `{*name}` capture (`/downloads/{*file}`) has no OpenAPI path-template
+  spelling, so it becomes `/downloads/{file}` with a required `string` path
+  parameter named `file`. The parameter carries `x-ndigo-greedy: true` and a
+  description stating it matches zero or more path segments including `/`;
+  the operation carries `x-ndigo-routePattern: "/downloads/{*file}"` so the
+  literal framework route stays recoverable. A path template variable with no
+  matching extractor is synthesized as a required path parameter — the spec
+  declares every `{name}` the path uses.
 - **Parameters** — from `@parameters`: `queryValue`/`pathVariable`/
   `headerValue`/`cookieValue` map to the matching OpenAPI locations; path
   parameters are always required; `required`/`defaultValue` follow the
-  extractor. A path template variable with no matching extractor (a route
-  that matches on `:id` without binding it) is synthesized as a required
-  string path parameter — the spec declares every `{name}` the path uses.
+  extractor. Declaring `pathVariable('file')` on a greedy route keeps its
+  schema and still receives `x-ndigo-greedy: true`.
 - **Request bodies** — `validatedBody` / `validatedBy` carry the **Zod
   schema** onto the parameter (the seam), and the generator renders it
   via zod's own `toJSONSchema`:

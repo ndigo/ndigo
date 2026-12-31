@@ -66,6 +66,28 @@ export function translatePath(pattern: string): string | null {
     return path.startsWith('/') ? path : `/${path}`;
 }
 
+const greedySegment = /\{\*([A-Za-z0-9_]+)\}/g;
+
+/**
+ * Lists the greedy wildcard parameter names in a framework route pattern
+ * (`/downloads/{*file}` → `['file']`).
+ *
+ * OpenAPI has no cross-segment capture syntax, so the generator keeps the
+ * translated `{file}` template and annotates the path parameter and route
+ * pattern with the greedy semantics.
+ *
+ * @param pattern - The framework path pattern.
+ * @returns Greedy parameter names in pattern order.
+ */
+export function greedyParameterNames(pattern: string): string[] {
+    const names: string[] = [];
+    for (const match of pattern.matchAll(greedySegment)) {
+        const name = match[1];
+        if (name !== undefined && !names.includes(name)) names.push(name);
+    }
+    return names;
+}
+
 /**
  * True for a `$ref` value that resolves against the converted schema's own
  * document root — the shape zod emits for recursive schemas (`'#'`, the

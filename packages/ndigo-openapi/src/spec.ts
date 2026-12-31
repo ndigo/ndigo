@@ -27,7 +27,7 @@ import type {
     RouteMappingTable,
 } from './spec-types.js';
 import { SchemaComponents, type SchemaProjectionSite } from './_schema-components.js';
-import { responseDocsOf, translatePath, typeSchemaOf } from './_spec-helpers.js';
+import { greedyParameterNames, responseDocsOf, translatePath, typeSchemaOf } from './_spec-helpers.js';
 
 /** The handler class name, falling back to `Object` for anonymous handlers. */
 function classNameOf(handler: unknown): string {
@@ -93,6 +93,7 @@ interface VariantEntry {
     readonly handlerMethod: RouteHandlerMethod;
     readonly httpMethod: HTTPMethod;
     readonly path: string;
+    readonly pattern: string;
     readonly docs: APIDocsMetadata | undefined;
 }
 
@@ -185,7 +186,7 @@ export class OpenAPISpecGenerator {
                         group = [];
                         groups.set(groupKey, group);
                     }
-                    group.push({ info, handlerMethod, httpMethod, path, docs });
+                    group.push({ info, handlerMethod, httpMethod, path, pattern, docs });
                 }
             }
         }
@@ -220,6 +221,7 @@ export class OpenAPISpecGenerator {
                         entry.handlerMethod,
                         entry.httpMethod,
                         entry.path,
+                        entry.pattern,
                         entry.docs,
                         components,
                         fallback
@@ -263,6 +265,7 @@ export class OpenAPISpecGenerator {
         handlerMethod: RouteHandlerMethod,
         method: HTTPMethod,
         path: string,
+        pattern: string,
         docs: APIDocsMetadata | undefined,
         components: SchemaComponents,
         fallbackOperationId: string
@@ -361,6 +364,21 @@ export class OpenAPISpecGenerator {
             if (pathNames.has(match[1])) continue;
             pathNames.add(match[1]);
             parameters.push({ name: match[1], in: 'path', required: true, schema: { type: 'string' } });
+        }
+
+        // OpenAPI has no `{*name}` cross-segment template syntax: a greedy
+        // capture is represented by the named path parameter plus explicit
+        // greedy metadata and the literal route pattern.
+        const greedyNames = greedyParameterNames(pattern);
+        if (greedyNames.length > 0) {
+            operation['x-ndigo-routePattern'] = pattern.startsWith('/') ? pattern : `/${pattern}`;
+            for (const parameter of parameters) {
+                if (parameter.in !== 'path' || !greedyNames.includes(parameter.name)) continue;
+                parameter['x-ndigo-greedy'] = true;
+                parameter.description ??=
+                    `Greedy wildcard capture (\`{*${parameter.name}}\`): matches zero or more path segments, ` +
+                    'including `/`.';
+            }
         }
 
         if (parameters.length > 0) operation.parameters = parameters;

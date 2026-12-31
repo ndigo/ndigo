@@ -40,6 +40,7 @@
     "@ndigo/auth-core": "~0.0.1",
     "@ndigo/core": "~0.0.1",
     "@ndigo/jobs": "~0.0.1",
+    "@ndigo/locks": "~0.0.1",
     "@ndigo/orm": "~0.0.1",
     "@ndigo/socket": "~0.0.1",
     "@ndigo/util": "~0.0.1",

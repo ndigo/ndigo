@@ -141,6 +141,12 @@ parameters, multipart parts) convert from the schema's **input** type;
   Schema keywords (`minimum`, `maxLength`, `maxItems`, `pattern`, …) do.
   Refinements may still enforce business rules, but they are invisible to the
   OpenAPI document.
+- **Unknown-key strictness is runtime-only.** `z.object` strips unknown keys
+  by default; `.strict()` rejects them at parse time. Under Zod 4 `.strict()`
+  is deprecated in favour of `z.strictObject(shape)` (which takes a shape, so
+  re-spread `derived.shape` when tightening an entity-derived schema). See the
+  DTO guide's request-contract notes for the typed `pick`/`partial`/`extend`
+  composition.
 
 The rules apply to request bodies, parameters, multipart parts, and
 `@apiDocs({ responses })` schemas alike.
@@ -225,6 +231,52 @@ Multipart uploads follow the same rule: declare `@apiDocs({ responses: { '201': 
 created upload, and declare the file part `{ required: true }`
 (`fileValue('files', { required: true })`) so both `requestBody.required` and the schema's
 `required` list name it.
+
+**Array responses** use the element schema with `.array()` — the generator
+embeds the element's JSON Schema under `type: array` / `items`:
+
+```ts
+@getMapping('/incidents')
+@apiDocs({ summary: 'List incidents', responses: { '200': incidentResponseSchema.array() } })
+list() { … }
+
+// equivalent object form when a description is wanted:
+@apiDocs({ responses: { '200': { description: 'Active incidents', schema: incidentResponseSchema.array() } } })
+```
+
+**Negotiated / multi-media-type responses.** `@apiDocs({ responses })`
+supports **one JSON schema per status**, always rendered under
+`content['application/json']` — there is no per-media-type map today. A
+content-negotiated endpoint (for example `GET /incidents/export` returning
+JSON, CSV, or TOON via `ModelAndView`/`ResponseEntity` according to `Accept`)
+therefore cannot declare all of its arms. Do not attach a JSON schema to a
+non-JSON representation: describe the negotiation in `description` and either
+declare the JSON arm's schema when JSON is the canonical contract, or leave
+the schema out when the representation varies:
+
+```ts
+@getMapping('/incidents/export')
+@apiDocs({
+    summary: 'Export incidents',
+    responses: {
+        '200': {
+            description: 'Incident export — JSON (default), CSV, or TOON per Accept; JSON body is Incident[]',
+            schema: incidentResponseSchema.array(), // JSON arm only
+        },
+    },
+})
+export() { … }
+
+// Representation-varying without a single schema:
+@apiDocs({ responses: { '200': { description: 'CSV or TOON per Accept (no JSON schema)' } } })
+```
+
+**Response timestamp contracts** validate stored values: `z.iso.datetime()`
+rejects numeric offsets (`+02:00`), so if storage can hold offset-bearing
+timestamps from older imports, align the response schema with the normalized
+UTC form after backfilling — or widen it to `{ offset: true }` until then
+otherwise read conversion fails with a `ZodError` (500). See
+[DTO & Conversion](dto-conversion.md) for the normalization recipe.
 
 ### Security
 

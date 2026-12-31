@@ -174,6 +174,27 @@ on the column when it is a domain invariant (e.g. `title` trimmed 1–200 or the
 `severity` enum); keep request-only refinements (e.g. accepting offset datetime
 input for `startedAt`) in the request schema.
 
+### Response contracts and timestamp normalization
+
+A response DTO validates **stored** values, so its timestamp schema must match
+the normalized storage form, not the looser request form:
+
+- Write-side normalization: `startedAt` in the create request above accepts
+  offset datetimes (`z.iso.datetime({ offset: true })`); conversion to `Date`
+  (`String → Date`, then `toISOString()` — or an explicit transform) produces
+  the canonical UTC `…Z` string that is stored.
+- Read-side contract: `z.iso.datetime()` (no options) rejects numeric offsets
+  like `+02:00`. If a row written by an older import/migration still holds an
+  offset-bearing string, converting it through a response schema that uses
+  `z.iso.datetime()` throws a `ZodError` (a 500 on read) instead of rendering.
+- Align the two ends: normalize legacy rows (backfill/rewrite the column) when
+  deploying the strict response contract, or temporarily widen the response
+  schema to `z.iso.datetime({ offset: true })` / `z.string()` until the
+  backfill is complete. Keep response schemas transform-free for OpenAPI
+  projection (see [OpenAPI & API Docs](openapi-and-api-docs.md)); normalize in
+  the write path or handler instead. Cover the legacy-row case in a test
+  fixture so a mixed-format row fails loudly in CI, not in production.
+
 ## Declaring the response contract
 
 The same schema the conversion validates against documents the endpoint —
@@ -205,9 +226,50 @@ Constructor targets resolve by the value's runtime source type (with the
 String fallback that environment binding uses), so registered converters
 serve both binding and projections.
 
-In Node apps the auto-configuration registers the shared
-`CONVERSION_SERVICE` entry (`createConversionService`) — zero wiring;
-override the entry for custom converter registries.
+### Resolving the shared `CONVERSION_SERVICE` entry
+
+In Node apps `NodeAutoConfiguration` registers the shared `conversionService`
+entry — zero wiring; override the entry for custom converter registries. The
+token lives in `@ndigo/platform-node` (not `@ndigo/core`, which exports the
+`ConversionService` type and the standalone `conversionService` singleton):
+
+```ts
+import type { ConversionService } from '@ndigo/core';
+import { CONVERSION_SERVICE } from '@ndigo/platform-node';
+
+const conversion = context.getValue<ConversionService>(CONVERSION_SERVICE);
+const at = conversion.convert('2026-09-29T12:00:00Z', Date);
+```
+
+A context-aware controller (or any entry) resolves it from the injected
+application context instead of importing a singleton — handy inside handlers
+where only `this` is available:
+
+```ts
+import { AsApplicationContextAware } from '@ndigo/context';
+import { Null, type ConversionService } from '@ndigo/core';
+import { CONVERSION_SERVICE } from '@ndigo/platform-node';
+
+class NotesController extends AsApplicationContextAware(Null) {
+    #conversion(): ConversionService {
+        const context = this.applicationContext;
+        if (context === undefined || context === null) {
+            throw new Error('NotesController used before context injection');
+        }
+        return context.getValue(CONVERSION_SERVICE);
+    }
+
+    @getMapping('/notes')
+    @apiDocs({ summary: 'List notes', responses: { '200': noteResponseSchema.array() } })
+    list() {
+        return { notes: this.#conversion().convert(entityManager.findAll(Note), noteResponseSchema.array()) };
+    }
+}
+```
+
+Outside a Node context (browser, scripts, tests) use `createConversionService()`
+or the `conversionService` singleton from `@ndigo/core` directly — same
+built-ins, independent registry.
 
 ## What conversion is not
 

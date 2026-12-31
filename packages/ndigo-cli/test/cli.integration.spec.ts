@@ -357,6 +357,82 @@ setTimeout(() => {}, 120_000);
             }
         }
     }, 20_000);
+
+    /** Runs one clustered serve scenario and asserts slot PORT markers + clean stop. */
+    async function runClusterDefaults(
+        name: string,
+        args: string[],
+        envOverrides: Record<string, string | undefined>
+    ): Promise<void> {
+        const dir = join(base, name);
+        const markerDir = join(base, `${name}-markers`);
+        mkdirSync(dir, { recursive: true });
+        mkdirSync(markerDir, { recursive: true });
+        writeFileSync(
+            join(dir, 'package.json'),
+            JSON.stringify({ name: `${name}-app`, private: true, scripts: { start: 'node app.mjs' } })
+        );
+        writeFileSync(
+            join(dir, 'app.mjs'),
+            `
+const { writeFileSync } = await import('node:fs');
+const { join } = await import('node:path');
+const slot = process.env.NDIGO_CLUSTER_SLOT ?? '?';
+writeFileSync(join(${JSON.stringify(markerDir)}, 'slot-' + slot + '.up'), process.env.PORT ?? 'no-port');
+process.on('SIGTERM', () => {
+  writeFileSync(join(${JSON.stringify(markerDir)}, 'slot-' + slot + '.signal'), 'x');
+  process.exit(0);
+});
+setTimeout(() => {}, 120_000);
+`
+        );
+        const env: NodeJS.ProcessEnv = { ...process.env };
+        delete env.PORT;
+        delete env.NDIGO_CLUSTER_SLOT;
+        delete env.NDIGO_CLUSTER_SIZE;
+        for (const [key, value] of Object.entries(envOverrides)) {
+            if (value === undefined) {
+                delete env[key];
+            } else {
+                env[key] = value;
+            }
+        }
+        const proc = spawn(process.execPath, [BIN, 'serve', dir, ...args], {
+            stdio: 'inherit',
+            env,
+        });
+        const exitPromise = new Promise<number>((resolveCode) => {
+            proc.once('exit', resolveCode);
+        });
+        try {
+            await waitFor(() => existsSync(join(markerDir, 'slot-0.up')) && existsSync(join(markerDir, 'slot-1.up')));
+            expect(readFileSync(join(markerDir, 'slot-0.up'), 'utf8')).toBe('3000');
+            expect(readFileSync(join(markerDir, 'slot-1.up'), 'utf8')).toBe('3001');
+            kill(proc.pid ?? 0, 'SIGTERM');
+            await waitFor(
+                () => existsSync(join(markerDir, 'slot-0.signal')) && existsSync(join(markerDir, 'slot-1.signal'))
+            );
+            expect(await exitPromise).toBe(0);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+            rmSync(markerDir, { recursive: true, force: true });
+            if (proc.pid !== undefined) {
+                try {
+                    kill(proc.pid, 'SIGKILL');
+                } catch {
+                    // already gone
+                }
+            }
+        }
+    }
+
+    test('serve --cluster 2 without --port derives distinct ports (3000, 3001)', async () => {
+        await runClusterDefaults('cluster-defaults', ['--cluster', '2'], {});
+    }, 20_000);
+
+    test('NDIGO_CLUSTER_SIZE supplies the default slot count when --cluster is omitted', async () => {
+        await runClusterDefaults('cluster-env-defaults', [], { NDIGO_CLUSTER_SIZE: '2' });
+    }, 20_000);
 });
 
 describe('ndigo db', () => {

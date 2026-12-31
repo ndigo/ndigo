@@ -15,8 +15,10 @@
 
 export {
     ClusterRunner,
+    DEFAULT_SHUTDOWN_TIMEOUT_MS,
     runCluster,
     type ClusterChild,
+    type ClusterSlotEvent,
     type ClusterRunResult,
     type ClusterRunnerInit,
     type ClusterSignalHost,

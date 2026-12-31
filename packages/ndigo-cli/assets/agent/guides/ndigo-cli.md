@@ -314,8 +314,13 @@ ndigo new todo-widget --kind node --port 3190 --dryRun
 ndigo serve ./[apps/05-ndigo-api](https://github.com/ndigo/ndigo/tree/main/apps/05-ndigo-api) --port 3000 --cluster 4
 ```
 
-Each slot gets `NDIGO_CLUSTER_SLOT`/`SIZE` and `PORT = 3000 + slot` (guide
-25); single-executor work self-arbitrates through the job leases and locks
+The slot count defaults to `--cluster`, then `NDIGO_CLUSTER_SIZE` (ignored
+when the CLI runs inside an already-spawned slot child), then 1. The base port
+is `--port`, then `PORT`, then 3000 when clustered, so `ndigo serve --cluster 2`
+with no `--port` still gives the two slots distinct ports (3000 and 3001) —
+never the inherited-but-identical `PORT`. Each slot gets
+`NDIGO_CLUSTER_SLOT`/`SIZE` and `PORT = base + slot` (guide 25);
+single-executor work self-arbitrates through the job leases and locks
 (guides [Background Jobs](jobs-and-outbox.md)/[Distributed Locks](distributed-locks.md)). `ndigo serve` alone is the same supervisor with one slot —
 signals relay, crashes reap.
 

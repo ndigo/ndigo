@@ -20,6 +20,8 @@ import { Deque } from '@ndigo/core';
 import { delay } from '@ndigo/util';
 import type {
     ClusterChild,
+    ClusterSlotEvent,
+    ClusterSlotSnapshot,
     ClusterSpawner,
     ClusterSignalHost,
     ClusterRunnerInit,
@@ -32,6 +34,13 @@ import type { SlotState } from './_cluster-helpers.js';
 export * from './cluster-types.js';
 
 const logger = getLogger('ndigo-cluster:runner');
+
+/**
+ * Default supervisor drain deadline: 2 s of slack over the Node platform's
+ * 10 000 ms `gracefulShutdown` budget so the slot's own teardown deadline
+ * fires first. Raise `shutdownTimeoutMs` alongside the child budget.
+ */
+export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 12_000;
 
 /**
  * The cluster supervisor. Construct with
@@ -86,6 +95,7 @@ export class ClusterRunner {
     readonly #spawner: ClusterSpawner;
     readonly #signalHost: ClusterSignalHost;
     readonly #log: (message: string) => void;
+    readonly #onSlotEvent: ((event: ClusterSlotEvent) => void) | undefined;
 
     readonly #slots: SlotState[] = [];
     #stopping = false;
@@ -118,7 +128,7 @@ export class ClusterRunner {
             basePort: init.basePort,
             ports: init.ports,
             signals: init.signals ?? ['SIGINT', 'SIGTERM'],
-            shutdownTimeoutMs: init.shutdownTimeoutMs ?? 10_000,
+            shutdownTimeoutMs: init.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS,
             restartBaseMs: init.restartBaseMs ?? 500,
             restartMaxMs: init.restartMaxMs ?? 30_000,
             restartJitter: init.restartJitter ?? 0.2,
@@ -129,6 +139,7 @@ export class ClusterRunner {
         this.#spawner = init.spawner ?? PROCESS_SPAWNER;
         this.#signalHost = init.signalHost ?? PROCESS_SIGNAL_HOST;
         this.#log = init.log ?? ((message: string) => logger.info(message));
+        this.#onSlotEvent = init.onSlotEvent;
     }
 
     /**
@@ -165,11 +176,10 @@ export class ClusterRunner {
             // child failed while draining). An abort or crash-loop outcome
             // pins its own exit code (1) — child kill codes never override it.
             if (this.#reason === 'stopped') {
-                for (const state of this.#slots) {
-                    if (state.exitCode !== null && state.exitCode > this.#exitCode) {
-                        this.#exitCode = state.exitCode;
-                    }
-                }
+                // Clean stop: decide the code from the FINAL drain results
+                // only. An earlier crash that was recovered (respawned) left
+                // its code in history; the slot's final clean exit is 0.
+                this.#exitCode = this.#cleanStopExitCode();
             }
         } finally {
             for (const { signal, handler } of handlers) {
@@ -179,14 +189,51 @@ export class ClusterRunner {
         return {
             exitCode: this.#exitCode,
             reason: this.#reason,
-            slots: this.#slots.map((state) => ({
-                slot: state.slot,
-                pid: state.child === null ? null : state.child.pid,
-                status: state.status,
-                exitCode: state.exitCode,
-                restarts: state.restarts,
-            })),
+            slots: this.#slotSnapshots(),
         };
+    }
+
+    /**
+     * Live per-slot snapshots — same shape as `ClusterRunResult.slots`, but
+     * readable while `run()` is still active: `pid` is the current child's
+     * pid, `status` its lifecycle state. Useful for supervisors, readiness
+     * probes, and tests that need live pids without app logging.
+     *
+     * @returns A fresh snapshot per slot in slot order.
+     */
+    slots(): readonly ClusterSlotSnapshot[] {
+        return this.#slotSnapshots();
+    }
+
+    #slotSnapshots(): ClusterSlotSnapshot[] {
+        return this.#slots.map((state) => ({
+            slot: state.slot,
+            pid: state.child === null ? null : state.child.pid,
+            status: state.status,
+            exitCode: state.exitCode,
+            restarts: state.restarts,
+        }));
+    }
+
+    #cleanStopExitCode(): number {
+        let worst = 0;
+        for (const state of this.#slots) {
+            if (state.exitCode !== null && state.exitCode > worst) {
+                worst = state.exitCode;
+            }
+        }
+        return worst;
+    }
+
+    #emitSlotEvent(event: ClusterSlotEvent): void {
+        if (this.#onSlotEvent === undefined) {
+            return;
+        }
+        try {
+            this.#onSlotEvent(event);
+        } catch (error) {
+            this.#log(`slot ${event.slot}: onSlotEvent callback failed — ${describeError(error)}`);
+        }
     }
 
     /**
@@ -324,16 +371,28 @@ export class ClusterRunner {
             }
             state.child = child;
             state.status = 'running';
+            this.#emitSlotEvent({
+                type: 'spawned',
+                slot: state.slot,
+                pid: child.pid,
+                exitCode: null,
+                restarts: state.restarts,
+            });
             // oxlint-disable-next-line no-await-in-loop -- the supervise loop is inherently sequential: a slot's lifecycle waits on its child
             const code = await child.waitForExit();
+            const exitedPid = child.pid;
             state.exitCode = code;
             state.child = null;
             state.status = 'exited';
+            this.#emitSlotEvent({
+                type: 'exited',
+                slot: state.slot,
+                pid: exitedPid,
+                exitCode: code,
+                restarts: state.restarts,
+            });
             if (this.#stopping || this.#aborted) {
                 return; // deliberate — never respawn
-            }
-            if (code > this.#exitCode) {
-                this.#exitCode = code;
             }
             // oxlint-disable-next-line no-await-in-loop -- same per-slot lifecycle: the restart decision must follow the exit
             if (!(await this.#scheduleRestart(state))) {
@@ -342,9 +401,10 @@ export class ClusterRunner {
                 // previous code merely set #aborted, hanging `run()` forever),
                 // and the highest observed child code survives (floor 1) so a
                 // sibling's real failure is not masked by the trip code.
+                const observed = this.#slots.reduce((max, slot) => Math.max(max, slot.exitCode ?? 0), 0);
                 this.#teardown(
                     'crash-loop',
-                    Math.max(1, this.#exitCode),
+                    Math.max(1, observed),
                     `slot ${state.slot} exceeded ${this.#config.maxRestartsPerWindow} restarts per ` +
                         `${this.#config.restartWindowMs}ms — crash-loop guard trips the cluster`
                 );
@@ -400,7 +460,20 @@ export class ClusterRunner {
     }
 
     #spawnSlot(state: SlotState): ClusterChild {
-        const env: Record<string, string> = { ...this.#config.env };
+        // Base environment is the supervisor's process.env overlaid with the
+        // configured env — the same full record for custom spawners too
+        // (previously only the default spawner merged process.env).
+        const env: Record<string, string> = {};
+        for (const [key, value] of Object.entries(process.env)) {
+            if (value !== undefined) {
+                env[key] = value;
+            }
+        }
+        if (this.#config.env !== undefined) {
+            for (const [key, value] of Object.entries(this.#config.env)) {
+                env[key] = value;
+            }
+        }
         env.NDIGO_CLUSTER_SLOT = String(state.slot);
         env.NDIGO_CLUSTER_SIZE = String(this.#config.size);
         if (this.#config.basePort !== undefined || this.#config.ports !== undefined) {
@@ -426,8 +499,8 @@ export class ClusterRunner {
 
 /**
  * Runs a cluster to completion and returns the outcome — the top-level
- * entry for applications that have nothing else after the cluster (the
- * GAP-6 CLI's `serve --cluster <n>` will invoke this).
+ * entry for applications that have nothing else after the cluster; the
+ * `ndigo serve --cluster <n>` CLI invokes this under the hood.
  *
  * @param options - Cluster sizing, command, and tuning.
  * @returns The cluster outcome.

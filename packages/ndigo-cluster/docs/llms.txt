@@ -10,8 +10,10 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 ## Public exports
 
 - `ClusterRunner` — The cluster supervisor. Construct with ClusterRunnerInit, then `await run()`; the returned result carries the resolved exit code and per-slot snapshots.
-- `runCluster` — Runs a cluster to completion and returns the outcome — the top-level entry for applications that have nothing else after the cluster (the GAP-6 CLI's `serve --…
+- `DEFAULT_SHUTDOWN_TIMEOUT_MS` — Default supervisor drain deadline: 2 s of slack over the Node platform's 10 000 ms `gracefulShutdown` budget so the slot's own teardown deadline fires first. R…
+- `runCluster` — Runs a cluster to completion and returns the outcome — the top-level entry for applications that have nothing else after the cluster; the `ndigo serve --cluste…
 - `ClusterChild` *(type)*
+- `ClusterSlotEvent` *(type)*
 - `ClusterRunResult` *(type)*
 - `ClusterRunnerInit` *(type)*
 - `ClusterSignalHost` *(type)*

@@ -8,10 +8,12 @@
 import { describe, test, expect } from 'vitest';
 import {
     ClusterRunner,
+    DEFAULT_SHUTDOWN_TIMEOUT_MS,
     runCluster,
     type ClusterChild,
     type ClusterRunnerInit,
     type ClusterSignalHost,
+    type ClusterSlotEvent,
 } from '../src/index';
 
 /** A short real-delay settle point for spawn/respawn queues. */
@@ -333,6 +335,102 @@ describe('ClusterRunner', () => {
         const result = await running;
         expect(result.reason).toBe('aborted');
         expect(result.exitCode).toBe(1);
+    });
+
+    test('a recovered crash does not pollute a clean-stop exit code', async () => {
+        const h = harness({ size: 1, command: ['node', 'main.js'] });
+        const running = h.runner.run();
+        await tick();
+
+        h.children[0]?.finish(1); // unexpected crash — recovered by respawn
+        await tick(20);
+        expect(h.spawned).toHaveLength(2);
+
+        h.fire('SIGTERM');
+        h.children[1]?.finish(0);
+        const result = await running;
+        expect(result.reason).toBe('stopped');
+        expect(result.exitCode).toBe(0);
+        expect(result.slots[0]?.restarts).toBe(1);
+        expect(result.slots[0]?.exitCode).toBe(0);
+    });
+
+    test('slots() exposes live pids and onSlotEvent emits spawn/exit lifecycle events', async () => {
+        const events: ClusterSlotEvent[] = [];
+        const h = harness({
+            size: 2,
+            command: ['node', 'main.js'],
+            onSlotEvent: (event) => events.push(event),
+        });
+        const running = h.runner.run();
+        await tick();
+
+        expect(h.runner.slots()).toEqual([
+            { slot: 0, pid: h.children[0]?.pid, status: 'running', exitCode: null, restarts: 0 },
+            { slot: 1, pid: h.children[1]?.pid, status: 'running', exitCode: null, restarts: 0 },
+        ]);
+
+        h.children[0]?.finish(1);
+        await tick(20);
+        expect(h.runner.slots()[0]?.pid).toBe(h.children[2]?.pid);
+        expect(events).toContainEqual({
+            type: 'exited',
+            slot: 0,
+            pid: h.children[0]?.pid,
+            exitCode: 1,
+            restarts: 0,
+        });
+        expect(events).toContainEqual({
+            type: 'spawned',
+            slot: 0,
+            pid: h.children[2]?.pid,
+            exitCode: null,
+            restarts: 1,
+        });
+
+        h.fire('SIGTERM');
+        for (const child of h.children) {
+            child.finish(0);
+        }
+        const result = await running;
+        expect(result.reason).toBe('stopped');
+        expect(events.filter((event) => event.type === 'spawned')).toHaveLength(3);
+        expect(events.filter((event) => event.type === 'exited').length).toBeGreaterThanOrEqual(3);
+    });
+
+    test('custom spawners receive process.env merged with configured env; slot vars overlay last', async () => {
+        const saved = process.env.NDIGO_CLUSTER_ENV_TEST;
+        process.env.NDIGO_CLUSTER_ENV_TEST = 'from-process';
+        try {
+            const h = harness({
+                size: 1,
+                command: ['node', 'main.js'],
+                env: { CLUSTER_EXTRA: 'from-config', NDIGO_CLUSTER_SLOT: 'clobbered' },
+            });
+            const running = h.runner.run();
+            await tick();
+
+            const env = h.spawned[0]?.env ?? {};
+            expect(env.NDIGO_CLUSTER_ENV_TEST).toBe('from-process');
+            expect(env.CLUSTER_EXTRA).toBe('from-config');
+            expect(env.NDIGO_CLUSTER_SLOT).toBe('0');
+            expect(env.NDIGO_CLUSTER_SIZE).toBe('1');
+
+            h.fire('SIGTERM');
+            h.children[0]?.finish(0);
+            await running;
+        } finally {
+            if (saved === undefined) {
+                delete process.env.NDIGO_CLUSTER_ENV_TEST;
+            } else {
+                process.env.NDIGO_CLUSTER_ENV_TEST = saved;
+            }
+        }
+    });
+
+    test('default shutdown budget has slack over the 10 s child teardown default', () => {
+        expect(DEFAULT_SHUTDOWN_TIMEOUT_MS).toBe(12_000);
+        expect(DEFAULT_SHUTDOWN_TIMEOUT_MS).toBeGreaterThan(10_000);
     });
 
     test('runCluster validates its options loudly', () => {

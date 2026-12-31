@@ -174,7 +174,7 @@ describe('ndigo mcp', () => {
         expect(mcp?.flags.map((flag) => flag.name)).toEqual(['readOnly', 'live']);
         expect(mcp?.positionals.map((positional) => positional.name)).toEqual(['dir']);
         const families = index.families?.map((family) => family.command);
-        expect(families).toEqual(['lint', 'ai', 'ui', 'db']);
+        expect(families).toEqual(['lint', 'ai', 'ui', 'db', 'secrets']);
         expect(index.families?.find((family) => family.command === 'lint')?.defaultCommand).toBe('lint run');
     });
 

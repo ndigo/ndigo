@@ -116,7 +116,7 @@ Targeters are ordered and first-match-wins, use the view name / route / a
 route attribute, and decline to the root when nothing matches. To fill several
 regions from one layout route, fan out fragment routes with
 `dispatchViewRegions` in `afterNavigate` so guards run for every fragment — see
-[View Targeting §6](view-targeting.md#6-multi-region-layouts).
+[View Targeting §6](view-targeting.md#7-multi-region-layouts).
 
 ## 2. Configuration and routes
 

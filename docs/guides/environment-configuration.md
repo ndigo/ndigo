@@ -107,21 +107,40 @@ that exact spelling:
 | :------------------------------------------------------------ | :----------------------------------------------------------------- |
 | `{ notifications: { webhookUrl: '…' } }`                      | ✅ nested object                                                   |
 | `'notifications.webhookUrl'` (flat key)                       | ✅ exact spelling                                                  |
+| `NDIGO_PROP_NOTIFICATIONS__WEBHOOK_URL`                       | ✅ standard shell alias in `NodeEnvironment` (see below)           |
 | `'notifications.webhook-url'` / `'notifications.webhook_url'` | ✅ only with `@configurationProperties(prefix, { relaxed: true })` |
 | `NOTIFICATIONS_WEBHOOKURL`                                    | ❌ no case or underscore folding                                   |
-| `NOTIFICATIONS_WEBHOOK_URL`                                   | ❌                                                                 |
-| `NDIGO_NOTIFICATIONS_WEBHOOK_URL`                             | ❌ no prefix stripping                                             |
+| `NOTIFICATIONS_WEBHOOK_URL`                                   | ❌ (use the `NDIGO_PROP_` alias instead)                           |
+| `NDIGO_NOTIFICATIONS_WEBHOOK_URL`                             | ❌ framework control variables are separate; use `NDIGO_PROP_`     |
 
-`process.env` is snapshotted verbatim, so an all-caps underscore name is a
-different key and never reaches the dotted path. Relaxed binding is opt-in and
+`process.env` is snapshotted with its raw names; relaxed binding is opt-in and
 only probes spelling variants of the dotted key itself (exact, camelCase,
 kebab-case, snake_case per segment); schema mode does not relax at all.
 
-To set a dotted value from the shell, use `env` (a dot is not a valid shell
-variable name):
+#### Shell-friendly env aliases (`NDIGO_PROP_`)
+
+`NodeEnvironment` expands variables with the `NDIGO_PROP_` prefix into dotted
+property keys: `__` (double underscore) separates keypath segments, and each
+segment is converted from UPPER_SNAKE_CASE to camelCase. Mixed-case segments
+are kept verbatim, so both spellings work:
+
+| Property key               | Shell alias                                  |
+| :------------------------- | :------------------------------------------- |
+| `notifications.webhookUrl` | `NDIGO_PROP_NOTIFICATIONS__WEBHOOK_URL`      |
+| `staticFiles.helpDir`      | `NDIGO_PROP_STATIC_FILES__HELP_DIR`          |
+| `staticFiles.helpDir`      | `NDIGO_PROP_staticFiles__helpDir` (verbatim) |
+| `debug`                    | `NDIGO_PROP_DEBUG`                           |
+
+Aliases land in the same `systemEnvironment` source as the raw environment
+variables, are re-snapshotted by `NodeEnvironment.refresh()`, and are ordinary
+config values (so secret markers/placeholders still apply). An explicit dotted
+key placed in the environment (`env 'notifications.webhookUrl=…'`) wins over an
+alias for the same path. Indirect framework variables such as
+`NDIGO_PROFILES_ACTIVE` are not aliases.
 
 ```bash
-env 'notifications.webhookUrl=https://example.test/hook' node dist/main.js
+NDIGO_PROP_NOTIFICATIONS__WEBHOOK_URL=https://example.test/hook \
+NDIGO_PROP_STATIC_FILES__HELP_DIR=/srv/help node dist/main.js
 ```
 
 In code, prefer `builder.properties({ 'notifications.webhookUrl': url })`, a
@@ -143,9 +162,20 @@ environment.getProperty('server.multipart.maxFiles'); // undefined!
 ```
 
 `server` resolves to `boot`'s object, which has no `multipart`; the
-`application` source's `server` object is never consulted. If you split one
-subtree across sources, merge it into one source (or set the nested key on the
-higher source) instead.
+`application` source's `server` object is never consulted.
+
+**Boot warns loudly when this happens.** After every source is wired,
+`prepareEnvironment` compares sources in precedence order and logs a
+`ndigo-boot:environment` warning for each partial top-level object override
+naming the higher source, the lower source, the top-level key, and the shadowed
+leaf keys. For example, setting only
+`NDIGO_PROP_STATIC_FILES__HELP_DIR` while `application.json` also carries
+`staticFiles.assetsDir` warns that `staticFiles.assetsDir` is hidden, because
+`systemEnvironment` owns the whole `staticFiles` object. The lower value is
+still not used. To fix it, include all sibling keys on the higher source (for
+example set all `NDIGO_PROP_STATIC_FILES__*` aliases) or merge the subtree into
+one source. Overrides that replace a scalar or cover the same keys silently are
+intentional and do not warn.
 
 ### Raw env reads — `getEnv` and `isDevMode`
 

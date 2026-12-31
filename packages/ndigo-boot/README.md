@@ -41,6 +41,18 @@ const app = await new ApplicationBuilder([AppConfig, ServerConfig]).profiles('de
 app.getValue<ServerConfig>('serverConfig').port; // number — fail-loud on invalid values
 ```
 
+### Environment precedence and shadowing warning
+
+Boot wires the documented source order (`commandLine` > `boot` >
+`systemEnvironment` > `configServer` > `dotenv` > `application` > `defaults`).
+Precedence is per top-level key, so a dotted override (`--server.port=…`,
+`NDIGO_PROP_SERVER__PORT=…`, or a partial `server` object) shadows sibling keys
+in lower sources such as `server.multipart`. After all sources are wired, boot
+logs a `ndigo-boot:environment` warning naming the shadowed leaf keys and both
+sources; include all siblings on the higher source or merge the subtree into one
+source. Standard shell aliases live in the
+[environment guide](../../docs/guides/environment-configuration.md).
+
 ### Editor support for config files
 
 - [`schema/application.schema.json`](schema/application.schema.json) — a permissive JSON Schema (2020-12) for the `./config/application.json` + `application-{profile}.json` convention. Reference it with `"$schema": "../node_modules/@ndigo/boot/schema/application.schema.json"` for completion and validation of the documented framework keys (`server`, `profiles`, `telemetry`, `management`); application keys are unconstrained and the `{cipher:…}` secret marker is modeled.

@@ -326,7 +326,7 @@ ordering/failure policy for durable audit writes are in
 
 ### NodeEnvironment
 
-A Node.js environment implementation that includes `process.env` as the first property source, extending `StandardEnvironment`.
+A Node.js environment implementation that includes `process.env` as the first property source, extending `StandardEnvironment`. Shell-friendly dotted overrides use the `NDIGO_PROP_` prefix with `__` between keypath segments: `NDIGO_PROP_STATIC_FILES__HELP_DIR` maps to `staticFiles.helpDir` (UPPER_SNAKE segments camelize; mixed-case segments stay verbatim). An explicit dotted key wins over an alias. See the [environment guide](../../docs/guides/environment-configuration.md#shell-friendly-env-aliases-ndigo_prop_) for examples; boot also warns when a partial nested object override shadows sibling keys in a lower source.
 
 ### NodeAutoConfiguration
 

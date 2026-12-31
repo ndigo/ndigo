@@ -158,6 +158,7 @@ pnpm lint            # oxlint, zero warnings
 pnpm test            # unit + integration
 pnpm format:check    # oxfmt
 pnpm docs:links      # relative links and anchors
+pnpm docs:integrity  # decisions/migrations/architecture index integrity
 pnpm guides:check    # guide contract
 pnpm doc:coverage    # TSDoc depth gate
 pnpm doc:api         # TypeDoc, zero warnings

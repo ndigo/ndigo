@@ -25,6 +25,7 @@ const FULL_STEPS = [
     { label: 'root-tooling lane', script: 'test:tooling' },
     { label: 'internal lint rules', script: 'test:internal' },
     { label: 'docs relative links', script: 'docs:links' },
+    { label: 'docs index integrity', script: 'docs:integrity' },
     { label: 'capability page freshness', bin: 'pnpm', args: ['run', 'docs:capabilities', '--check'] },
     { label: 'app index freshness', script: 'apps:index:check' },
     { label: 'guide contract', script: 'guides:check' },
@@ -58,6 +59,7 @@ const FAST_SCRIPTS = new Set([
     'lint',
     'audit:cycles',
     'docs:links',
+    'docs:integrity',
     'typecheck',
     'agent-content:check',
 ]);

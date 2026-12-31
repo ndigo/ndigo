@@ -250,6 +250,11 @@ Auto-configuration for Node.js-based applications that provisions:
   targets the session principal (else the client address); override either
   entry for vendor flagging and tenant/attribute targeting — see
   [Feature Flags](../../docs/guides/feature-flags.md)
+  :- A `conversionService` entry (`CONVERSION_SERVICE` token): the shared
+  `ConversionService` (built-in leaf converters plus schema-target DTO
+  projection) — resolve with `context.getValue(CONVERSION_SERVICE)` imported
+  from `@ndigo/platform-node`; override the entry to register custom
+  converters — see [DTO & Conversion](../../docs/guides/dto-conversion.md)
   :- A managed `httpServer` entry (`HTTPServer`, a `SmartLifecycle` entry)
   :- A `socketSessionRegistry` entry (`SocketSessionRegistry`): rooms, path
   broadcast, heartbeat, and backpressure for `@socketMapping` endpoints —

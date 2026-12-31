@@ -43,8 +43,9 @@ const targeters = [
     new NameViewTargeter({ shell: '#app', footer: '#site-footer' }),
     // or the convention form, which escapes the name: view "hello" → #hello
     new NameViewTargeter(idSelector),
-    // route patterns use the router's URL-glob matcher, in declaration order
-    new RouteViewTargeter({ '/report/**': '#sidebar' }),
+    // route patterns use the router's URL-glob matcher against the slash-less
+    // route.path (`report/q3`), in declaration order
+    new RouteViewTargeter({ 'report/**': '#sidebar' }),
 ];
 ```
 

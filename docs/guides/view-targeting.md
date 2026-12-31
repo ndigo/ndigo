@@ -148,7 +148,7 @@ render. The fallback keeps its pre-targeter meaning exactly.
 | Targeter                | Chooses by                                   | Typical use                                                |
 | :---------------------- | :------------------------------------------- | :--------------------------------------------------------- |
 | `NameViewTargeter`      | the logical view name                        | named regions: `shell` → `#app`, `footer` → `#site-footer` |
-| `RouteViewTargeter`     | the route path against URL-glob patterns     | page-level layout: `/report/**` → `#sidebar`               |
+| `RouteViewTargeter`     | the route path against URL-glob patterns     | page-level layout: `report/**` → `#sidebar`                |
 | `AttributeViewTargeter` | a route attribute (default key `viewTarget`) | one route redirecting output without a code change         |
 
 ```ts
@@ -157,16 +157,18 @@ viewTargeters() {
     return [
         // 1. named regions — the name is a lookup key, never selector text
         new NameViewTargeter({ shell: '#app', footer: '#site-footer' }),
-        // 2. page layout — patterns are matched in declaration order
-        new RouteViewTargeter({ '/report/**': '#sidebar', '/': '#app' }),
+        // 2. page layout — slash-less paths, matched in declaration order
+        new RouteViewTargeter({ 'report/**': '#sidebar', '**': '#app' }),
     ];
 }
 ```
 
-The chain is **ordered and first-match-wins**: put the most specific entry
-first; the generic catch-all, if any, last. Neither targeter knows about the
-other, so a layout change is a one-line edit in configuration, not a controller
-change.
+Patterns match the router's slash-less `route.path` (`new
+PathRoute('/report/q3').path` is `'report/q3'`; root is `''`), so write
+`report/**` rather than `/report/**` and use `**` for a catch-all. The chain is
+**ordered and first-match-wins**: put the most specific entry first; the generic
+catch-all, if any, last. Neither targeter knows about the other, so a layout
+change is a one-line edit in configuration, not a controller change.
 
 Guidelines:
 

@@ -9,8 +9,9 @@ import { SelectorViewTargeter, type SelectorViewTargeterInit } from './selector-
  * Maps a route pattern to a selector.
  *
  * Patterns use the URL glob syntax the router uses (`*`, `**`, `?`,
- * character classes) and are consulted in declaration order — put the most
- * specific pattern first.
+ * character classes) against the slash-less `context.route.path` (`PathRoute('/report/q3').path`
+ * is `'report/q3'`; root is `''`), and are consulted in declaration order — put
+ * the most specific pattern first (`**` is the catch-all).
  *
  * @example
  * ```ts

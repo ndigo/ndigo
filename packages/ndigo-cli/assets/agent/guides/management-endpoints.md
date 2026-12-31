@@ -126,6 +126,14 @@ The exposure/guard vocabulary is exported from `@ndigo/management` for this:
 `readManagementSettings`, `managementSchema`, `resolveManagementGuardPaths`,
 `scopeGuardToPaths`, and `attachManagementGuard`.
 
+> **Glob root caveat.** `MappedRouteHandlerInterceptor` matches include
+> patterns with `URLGlobPathMatcher`: `/info/**` matches `/info/jobs` but
+> **not** `/info` itself, so a glob-based include list must name both
+> `/info` and `/info/**`. The management helpers above
+> (`resolveManagementGuardPaths`/`scopeGuardToPaths`) match a root path and
+> every descendant — use them for the management surface instead of raw
+> glob patterns.
+
 ## 2. `/metrics` — the merged metric plane
 
 `/metrics` is the **pull view over every registered metric source**: the
@@ -272,7 +280,58 @@ deployment's own facts:
   `INFO_REGISTRY` token. Contributors run concurrently, merge at the root in
   registration order (later wins on a key collision), and a throwing
   contributor is omitted — one broken metadata source cannot take the
-  endpoint down.
+  endpoint down. **Registration timing:** the `INFO_REGISTRY` entry exists
+  only after `ManagementAutoConfiguration` refreshes, so register contributors
+  from a `beforeStart` hook (or any post-refresh code), guarding the optional
+  entry with `context.hasValue(INFO_REGISTRY)` — the same lifecycle as
+  `HEALTH_REGISTRY`:
+
+```ts
+const beforeStart = (context: ApplicationContext) => {
+    if (!context.hasValue(INFO_REGISTRY)) return;
+    context.getValue(INFO_REGISTRY).register({
+        name: 'service',
+        contribute: () => ({ service: { region: process.env.SERVICE_REGION } }),
+    });
+};
+```
+
+**Build metadata in CI.** The standard convention is a `build-info.json`
+written at build/deploy time and read through `buildInfoPath` (default
+`build-info.json` against `process.cwd()`). CI can generate it from its env:
+
+```sh
+node -e "const fs=require('fs');fs.writeFileSync('dist/build-info.json',JSON.stringify({
+  app:{name:process.env.npm_package_name,version:process.env.npm_package_version},
+  git:{commit:process.env.GITHUB_SHA,branch:process.env.GITHUB_REF_NAME,dirty:false},
+  builtAt:new Date().toISOString()
+}))"
+```
+
+Then boot with `new ManagementAutoConfiguration({ buildInfoPath: 'dist/build-info.json' })`.
+If build facts are injected only at runtime as environment variables, use a
+documented `NDIGO_BUILD_COMMIT` / `NDIGO_BUILD_BRANCH` / `NDIGO_BUILD_TAG` /
+`NDIGO_BUILD_DIRTY` / `NDIGO_BUILD_TIME` (plus `NDIGO_BUILD_APP_NAME` /
+`NDIGO_BUILD_APP_VERSION`) convention through a custom `InfoContributor` that
+reads only that allowlist and omits absent/blank values — never spread
+`process.env` into `/info`:
+
+```ts
+const buildInfo: InfoContributor = {
+    name: 'build-env',
+    contribute: () => {
+        const commit = process.env.NDIGO_BUILD_COMMIT?.trim() || undefined;
+        const branch = process.env.NDIGO_BUILD_BRANCH?.trim() || undefined;
+        const tag = process.env.NDIGO_BUILD_TAG?.trim() || undefined;
+        const builtAt = process.env.NDIGO_BUILD_TIME?.trim() || undefined;
+        if (!commit && !branch && !tag && !builtAt) return undefined;
+        return {
+            ...(commit || branch || tag ? { git: { commit, branch, tag } } : {}),
+            ...(builtAt ? { builtAt } : {}),
+        };
+    },
+};
+```
 
 The payload contains **no environment values, configuration values, paths, or
 credentials** — contributors publish metadata explicitly, the same value-free
@@ -301,6 +360,29 @@ Levels are **runtime, process-local state**: they apply to every handle for
 the name (including ones handed out before the change), survive global
 threshold changes until cleared, and are lost on restart — no persistence.
 
+### Testing `/loggers`
+
+A test that POSTs to `/loggers/<name>` must first make the name known
+(`LoggerFactory.getLogger(name)` / `getLogger(name)`), and should capture
+logs while restoring the factory afterwards with `snapshot()`/`restore()` —
+which also restores per-name levels changed through the endpoint:
+
+```ts
+import { clearCapturedLogEntries, getCapturedLogEntries, LoggerFactory } from '@ndigo/log';
+
+const saved = LoggerFactory.snapshot();
+try {
+    LoggerFactory.setType('memory');
+    LoggerFactory.getLogger('app.worker'); // name known to GET/POST /loggers
+    // ...call POST /loggers/app.worker {"configuredLevel":"debug"} and assert the response...
+    // ...exercise the logger, then assert captured entries:
+    getCapturedLogEntries(); // [{ name, severity, message, attributes, ... }]
+    clearCapturedLogEntries();
+} finally {
+    LoggerFactory.restore(saved); // type + threshold + per-name overrides
+}
+```
+
 ## 6. `/env` — property sources
 
 `GET /env` → `{ activeProfiles, propertySources }`, sources in precedence
@@ -319,11 +401,20 @@ order with their flattened dotted keys:
 
 - **Values are redacted by default** (`"<redacted>"`). Set
   `management.endpoints.env.showValues: true` to emit the **raw stored
-  config text** — the endpoint never resolves placeholders and never
-  decrypts, so a `{cipher:...}` marker is shown as the marker and decrypted
-  plaintext can never reach the wire.
+  source text** (JSON for compound values). The endpoint never resolves
+  placeholders and never decrypts secrets, so a `{cipher:...}` marker is
+  emitted literally as the marker. The guarantee is **"values redacted by
+  default; decrypted plaintext never served"** — not that ciphertext markers
+  are hidden.
+- **Property names are always visible** — even when every value is
+  `"<redacted>"`. `systemEnvironment` lists every variable name, including
+  sensitive names such as `NDIGO_SECRET_KEY` or your config-server token
+  variable, and file sources list their flattened keys. Treat `/env` itself
+  as sensitive: guard it (`accessGuard`), keep it off public interfaces, or
+  omit the endpoint; there is no built-in key-name allow/deny filter.
 - `?toMatch=<term>` filters to sources whose name contains the term plus
-  properties whose key starts with it.
+  properties whose key starts with it — it narrows the response only and is
+  not redaction.
 
 ## 7. `/configprops` — declared configuration, never values
 

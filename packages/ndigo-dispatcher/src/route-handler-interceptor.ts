@@ -85,6 +85,9 @@ export interface RouteHandlerInterceptor {
  *
  * console.log(interceptor.matches('/orders/42', new URLGlobPathMatcher())); // true
  * console.log(interceptor.interceptor === inner); // true
+ * // `/orders/**` does NOT match the root `/orders`: include both `/orders`
+ * // and `/orders/**` when the root path should be intercepted too (or use a
+ * // prefix helper such as `scopeGuardToPaths` from `@ndigo/management`).
  * ```
  */
 export class MappedRouteHandlerInterceptor extends AsPathMatcherFilter(Null) implements RouteHandlerInterceptor {

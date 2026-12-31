@@ -113,9 +113,10 @@ export class ManagementAutoConfiguration extends AsApplicationContextAware(Null)
         // entry is first requested. A telemetry pull reader registered via
         // `configureTelemetry` merges on top of it.
         setFallbackMetricSnapshotProvider(this.#fallbackMetricSnapshot);
-        // Scoped to the management paths (computed at refresh — the guard
-        // rides the shared platform mapping (no per-route interceptors),
-        // so it must never deny (or rewrite) non-management routes.
+        // Scoped to the management paths at refresh — attached to this
+        // configuration's management mapping (or an app-owned mapping via
+        // attachManagementGuard), the guard must never deny non-management
+        // routes.
         this.#accessGuard = init.accessGuard;
         this.#accessGuardExclude = init.accessGuardExclude;
         this.#redactHealthErrors = init.redactHealthErrors ?? true;

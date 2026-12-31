@@ -159,6 +159,11 @@ composite (rating, combobox, tag input).
   the state change, just without the movement.
 - **Color is not the only signal** — errors, required fields, and selected
   states need text/icon/ARIA, not just color.
+- **Use documented variant names** — an unrecognized `data-variant` has no CSS
+  rule and silently falls back to the component default, so the semantic color
+  is lost. In ndigo-ui, `nd-alert` supports `info` (default), `success`,
+  `warning`, and `danger` — not `error`. Run `ndigo ui view alert` (or read the
+  installed README) for the list; use `danger` for error messages.
 - **Contrast** — a design-system token suite should enforce AA (4.5:1) for every
   semantic foreground/background pair in every theme, including the
   high-contrast pair; component-specific colors still need a browser check.
@@ -176,6 +181,12 @@ Server rendering changes when focus and ARIA are applied:
 - **First paint fallback** — the DSD fallback must carry the same semantics as
   the hydrated component (heading, label, role). A skeleton with unlabeled
   boxes is not an accessible fallback.
+- **Name interactive custom elements in server markup** — a trigger can be
+  plain HTML until hydration spreads its ARIA props. In ndigo-ui,
+  `<nd-select>`'s trigger `<button data-part="trigger" type="button">` has no
+  accessible name on first paint, so add `aria-label="Fruit"` (or visible
+  text) in the server template; hydration enhances the name, it does not
+  supply the first one.
 - **Hydration must not steal focus.** Hydrating a root replaces event wiring,
   not the focused element; if a component re-renders on connect, preserve the
   active element and selection.

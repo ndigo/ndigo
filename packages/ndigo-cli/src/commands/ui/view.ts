@@ -1,15 +1,24 @@
 /**
- * `ndigo ui view` — print one registry item and its README markup contract,
- * preferring the installed copy when it is available offline.
+ * `ndigo ui view` — print one registry item, its markup files, valid
+ * variants, and README markup contract, preferring the installed copy when it
+ * is available offline.
  */
 import { buildCommand } from '@stricli/core';
 import { resolveAppDir, usageError } from '../../helpers/app-scripts.js';
 import { resolveRegistrySource } from '../../ui/config.js';
 import { readInstalledItem } from '../../ui/installed.js';
 import type { InstalledUIItem } from '../../ui/installed.js';
-import { loadRegistry, readRegistryReadme } from '../../ui/registry.js';
-import type { LocatedRegistryItem } from '../../ui/registry-types.js';
+import { loadRegistry, readRegistryReadme, readRegistryFile } from '../../ui/registry.js';
+import type { LocatedRegistryItem, RegistryFile } from '../../ui/registry-types.js';
+import { readRegistryVariants, variantsFromReadme } from '../../ui/variants.js';
 import { writeJson } from '../_output.js';
+
+const markupFilePattern = /\.html?$/iu;
+
+interface MarkupFile {
+    readonly file: RegistryFile;
+    readonly content: string;
+}
 
 interface ViewFlags {
     dir?: string;
@@ -36,7 +45,7 @@ export const viewUiCommand = buildCommand({
         const item = registry.items.find((candidate) => candidate.name === name);
         if (item === undefined) throw usageError(`unknown registry item '${name}'`);
         const readme = await readRegistryReadme(item);
-        renderRegistryItem(item, readme, flags.json === true);
+        await renderRegistryItem(item, readme, flags.json === true);
     },
     parameters: {
         flags: {
@@ -52,7 +61,11 @@ export const viewUiCommand = buildCommand({
                 brief: 'Registry file, directory, or URL (default: config, then the ndigo.dev registry).',
                 optional: true,
             },
-            json: { kind: 'boolean', brief: 'Print the item with its README as JSON.', optional: true },
+            json: {
+                kind: 'boolean',
+                brief: 'Print the item with its markup files, variants, and README as JSON.',
+                optional: true,
+            },
         },
         positional: {
             kind: 'tuple',
@@ -65,18 +78,30 @@ export const viewUiCommand = buildCommand({
             ],
         },
     },
-    docs: { brief: 'Show one registry item and its markup contract' },
+    docs: { brief: 'Show one registry item, its markup files, variants, and README contract' },
 });
 
-function renderRegistryItem(item: LocatedRegistryItem, readme: string | undefined, json: boolean): void {
+async function renderRegistryItem(item: LocatedRegistryItem, readme: string | undefined, json: boolean): Promise<void> {
+    const markup = await readMarkupFiles(item);
+    const variants = await readRegistryVariants(item, readme);
     if (json) {
-        writeJson(readme === undefined ? item : { ...item, readme });
+        const files = item.files?.map((file) => {
+            const authored = markup.find((entry) => entry.file === file);
+            return authored === undefined ? file : { ...file, content: authored.content };
+        });
+        writeJson({
+            ...item,
+            ...(files === undefined ? {} : { files }),
+            ...(variants.length === 0 ? {} : { variants }),
+            ...(readme === undefined ? {} : { readme }),
+        });
         return;
     }
     process.stdout.write(`${item.name} (${item.type})\n`);
     if (item.title !== undefined) process.stdout.write(`  ${item.title}\n`);
     if (item.description !== undefined) process.stdout.write(`  ${item.description}\n`);
     if (item.docs !== undefined) process.stdout.write(`  docs: ${item.docs}\n`);
+    if (variants.length > 0) process.stdout.write(`  variants: ${variants.join(', ')}\n`);
     if (item.dependencies !== undefined && item.dependencies.length > 0) {
         process.stdout.write(`  dependencies: ${item.dependencies.join(', ')}\n`);
     }
@@ -86,10 +111,20 @@ function renderRegistryItem(item: LocatedRegistryItem, readme: string | undefine
     for (const file of item.files ?? []) {
         process.stdout.write(`  ${file.path}${file.target === undefined ? '' : ` → ${file.target}`}\n`);
     }
+    for (const { file, content } of markup) {
+        process.stdout.write(`\n--- markup: ${file.path}${file.target === undefined ? '' : ` → ${file.target}`} ---\n`);
+        process.stdout.write(`${content.trimEnd()}\n`);
+    }
     writeReadme(readme);
 }
 
+async function readMarkupFiles(item: LocatedRegistryItem): Promise<MarkupFile[]> {
+    const files = (item.files ?? []).filter((file) => markupFilePattern.test(file.path));
+    return Promise.all(files.map(async (file) => ({ file, content: await readRegistryFile(item, file) })));
+}
+
 function renderInstalled(installed: InstalledUIItem, json: boolean): void {
+    const variants = variantsFromReadme(installed.readme);
     if (json) {
         writeJson({
             name: installed.name,
@@ -97,6 +132,7 @@ function renderInstalled(installed: InstalledUIItem, json: boolean): void {
             installed: true,
             registry: installed.registry,
             ...(installed.docs === undefined ? {} : { docs: installed.docs }),
+            ...(variants.length === 0 ? {} : { variants }),
             installedAt: installed.installedAt,
             files: installed.files,
             ...(installed.readmeTarget === undefined ? {} : { readmePath: installed.readmeTarget }),
@@ -107,6 +143,7 @@ function renderInstalled(installed: InstalledUIItem, json: boolean): void {
     process.stdout.write(`${installed.name} (${installed.type})\n`);
     if (installed.registry.length > 0) process.stdout.write(`  registry: ${installed.registry}\n`);
     if (installed.docs !== undefined) process.stdout.write(`  docs: ${installed.docs}\n`);
+    if (variants.length > 0) process.stdout.write(`  variants: ${variants.join(', ')}\n`);
     if (installed.installedAt.length > 0) process.stdout.write(`  installed: ${installed.installedAt}\n`);
     for (const file of installed.files) process.stdout.write(`  ${file.target}\n`);
     if (installed.readme === undefined) {

@@ -68,15 +68,15 @@ app's registered `NdigoDatabaseAdapter`s (see `@ndigo/orm`), where
 
 ### UI registry
 
-| Command                  | Runs…                                                                                               | Example                                                      |
-| :----------------------- | :-------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
-| `ndigo ui init [dir]`    | writes `ndigo.ui.json` with the registry source and aliases                                         | `ndigo ui init ./apps/my-app --registry ../../registry.json` |
-| `ndigo ui list`          | lists registry items                                                                                | `ndigo ui list --registry registry.json`                     |
-| `ndigo ui view <item>`   | shows one item's metadata and README markup contract (installed copy first, then registry)          | `ndigo ui view code-block --registry registry.json`          |
-| `ndigo ui validate`      | validates item shape, targets, and local files                                                      | `ndigo ui validate --registry registry.json`                 |
-| `ndigo ui add <item...>` | installs items and `registryDependencies` into `ndigo.ui.json` aliases; a failed install rolls back | `ndigo ui add button dialog --dir ./apps/my-app`             |
-| `ndigo ui catalog`       | emits the A2UI catalog for installed items (`--json`)                                               | `ndigo ui catalog --dir ./apps/my-app --json`                |
-| `ndigo ui mcp`           | serves the registry over stdio MCP (`--readOnly` omits `install_items`)                             | `ndigo ui mcp --dir ./apps/my-app --readOnly`                |
+| Command                  | Runs…                                                                                                   | Example                                                      |
+| :----------------------- | :------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------- |
+| `ndigo ui init [dir]`    | writes `ndigo.ui.json` with the registry source and aliases                                             | `ndigo ui init ./apps/my-app --registry ../../registry.json` |
+| `ndigo ui list`          | lists registry items                                                                                    | `ndigo ui list --registry registry.json`                     |
+| `ndigo ui view <item>`   | shows metadata, valid variants, markup files, and README contract (installed copy first, then registry) | `ndigo ui view app-shell --registry registry.json`           |
+| `ndigo ui validate`      | validates item shape, targets, and local files                                                          | `ndigo ui validate --registry registry.json`                 |
+| `ndigo ui add <item...>` | installs items and `registryDependencies` into `ndigo.ui.json` aliases; a failed install rolls back     | `ndigo ui add button dialog --dir ./apps/my-app`             |
+| `ndigo ui catalog`       | emits the A2UI catalog for installed items (`--json`)                                                   | `ndigo ui catalog --dir ./apps/my-app --json`                |
+| `ndigo ui mcp`           | serves the registry over stdio MCP (`--readOnly` omits `install_items`)                                 | `ndigo ui mcp --dir ./apps/my-app --readOnly`                |
 
 `ui mcp` exposes `list_items`, `search_items`, `get_item`, `get_catalog`,
 `install_items`, and `validate_registry`. Installs default to a dry run;
@@ -92,7 +92,11 @@ so an agent's component vocabulary is exactly what the application ships.
 is recorded on the lock entry too. `ui view <item>` prefers that installed copy,
 so an agent with only the installed application can read attributes, events,
 methods, and keyboard/ARIA notes offline — no network access or registry
-checkout required. Pass `--json` for one JSON document (`readme` included), or
+checkout required. When viewing an uninstalled registry item, `ui view` also
+prints valid `data-variant` names (from the README table and CSS selectors) and
+the contents of its `.html` markup files, so `ui view app-shell` streams the
+block markup without opening `node_modules` by hand. Pass `--json` for one JSON
+document (`readme`, `variants`, and markup file `content` included), or
 `--registry` to inspect an item from a specific registry. `ui mcp`'s `get_item`
 tool returns the same README and falls back to the installed copy when the
 registry is unavailable.

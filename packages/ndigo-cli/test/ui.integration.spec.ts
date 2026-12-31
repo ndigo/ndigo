@@ -129,6 +129,92 @@ describe('ndigo ui (real bin)', () => {
         expect(payload.readme).toContain('`open` (boolean)');
     });
 
+    test('views an uninstalled block markup and alert variants from the registry', async () => {
+        const showcase = createRegistryFixture({ markup: true });
+        try {
+            const block = await runCli([
+                'ui',
+                'view',
+                'app-shell',
+                '--dir',
+                showcase.app,
+                '--registry',
+                showcase.registry,
+            ]);
+            expect(block.code).toBe(0);
+            expect(block.out).toContain('app-shell (registry:block)');
+            expect(block.out).toContain('--- markup: blocks/app-shell/app-shell.html');
+            expect(block.out).toContain('<main id="nd-main">Replace me</main>');
+            expect(block.out).toContain('# App shell');
+
+            const blockJson = await runCli([
+                'ui',
+                'view',
+                'app-shell',
+                '--dir',
+                showcase.app,
+                '--registry',
+                showcase.registry,
+                '--json',
+            ]);
+            expect(blockJson.code).toBe(0);
+            const blockPayload = JSON.parse(blockJson.out) as { files: { path: string; content?: string }[] };
+            expect(blockPayload.files.find((file) => file.path.endsWith('app-shell.html'))?.content).toContain(
+                '<main id="nd-main">Replace me</main>'
+            );
+
+            const alert = await runCli(['ui', 'view', 'alert', '--dir', showcase.app, '--registry', showcase.registry]);
+            expect(alert.code).toBe(0);
+            expect(alert.out).toContain('variants: info, success, warning, danger');
+
+            const alertJson = await runCli([
+                'ui',
+                'view',
+                'alert',
+                '--dir',
+                showcase.app,
+                '--registry',
+                showcase.registry,
+                '--json',
+            ]);
+            expect(alertJson.code).toBe(0);
+            const alertPayload = JSON.parse(alertJson.out) as { variants?: string[] };
+            expect(alertPayload.variants).toEqual(['info', 'success', 'warning', 'danger']);
+        } finally {
+            showcase.cleanup();
+        }
+    });
+
+    test('views installed alert variants offline without a registry', async () => {
+        const local = createRegistryFixture({ markup: true });
+        try {
+            const install = await runCli([
+                'ui',
+                'add',
+                'alert',
+                '--dir',
+                local.app,
+                '--registry',
+                local.registry,
+                '--skipInstall',
+            ]);
+            expect(install.code).toBe(0);
+            rmSync(join(local.root, 'pkg'), { recursive: true, force: true });
+            unlinkSync(local.registry);
+
+            const human = await runCli(['ui', 'view', 'alert', '--dir', local.app]);
+            expect(human.code).toBe(0);
+            expect(human.out).toContain('variants: info, success, warning, danger');
+
+            const json = await runCli(['ui', 'view', 'alert', '--dir', local.app, '--json']);
+            expect(json.code).toBe(0);
+            const payload = JSON.parse(json.out) as { variants?: string[] };
+            expect(payload.variants).toEqual(['info', 'success', 'warning', 'danger']);
+        } finally {
+            local.cleanup();
+        }
+    });
+
     test('views an installed README offline without a registry', async () => {
         const local = createRegistryFixture();
         try {

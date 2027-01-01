@@ -80,12 +80,51 @@ describe('conditionalGet', () => {
         }
     });
 
-    test('serves the body when If-None-Match does not match', async () => {
+    test('serves the body with status 200 when If-None-Match does not match', async () => {
         const result = await conditionalGet(routeWith('GET', '"stale"'), { body: '<feed/>' });
 
-        expect(result.status).toBeUndefined();
+        expect(result.status).toBe(200);
         expect(result.body).toBe('<feed/>');
         expect(result.headers?.['ETag']).toBe(await deriveETag('<feed/>'));
+    });
+
+    test('applies representationHeaders only to the non-304 response', async () => {
+        const etag = await deriveETag('<feed/>');
+        const options = {
+            representationHeaders: { 'Content-Type': 'application/atom+xml; charset=utf-8' },
+        };
+
+        const full = await conditionalGet(
+            routeWith('GET', '"stale"'),
+            {
+                headers: { 'Cache-Control': 'no-cache', Vary: 'Accept' },
+                body: '<feed/>',
+            },
+            options
+        );
+        expect(full.status).toBe(200);
+        expect(full.headers).toEqual({
+            'Cache-Control': 'no-cache',
+            Vary: 'Accept',
+            ETag: etag,
+            'Content-Type': 'application/atom+xml; charset=utf-8',
+        });
+
+        const notModified = await conditionalGet(
+            routeWith('GET', etag),
+            {
+                headers: { 'Cache-Control': 'no-cache', Vary: 'Accept' },
+                body: '<feed/>',
+            },
+            options
+        );
+        expect(notModified.status).toBe(304);
+        expect(notModified.headers).toEqual({
+            'Cache-Control': 'no-cache',
+            Vary: 'Accept',
+            ETag: etag,
+        });
+        expect(notModified.headers?.['Content-Type']).toBeUndefined();
     });
 
     test('uses an explicit or existing entity tag and requires one for streams', async () => {
@@ -119,7 +158,7 @@ describe('conditionalGet', () => {
     test('does not evaluate If-None-Match for non-GET/HEAD methods or non-200 results', async () => {
         const etag = await deriveETag('<feed/>');
         const post = await conditionalGet(routeWith('POST', etag), { body: '<feed/>' });
-        expect(post.status).toBeUndefined();
+        expect(post.status).toBe(200);
         expect(post.body).toBe('<feed/>');
 
         const created = await conditionalGet(routeWith('GET', etag), { status: 201, body: '<feed/>' });

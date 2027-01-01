@@ -16,11 +16,17 @@ class AtomFeedView implements ProducerView {
         this.lastAccept.push(getRequestHeader(route, 'Accept') ?? '');
         const title = String((model as { title?: unknown } | null)?.title ?? '');
         const body = `<?xml version="1.0"?><feed><title>${title}</title></feed>`;
-        return conditionalGet(route, {
-            mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
-            headers: { 'Cache-Control': 'no-cache' },
-            body,
-        });
+        return conditionalGet(
+            route,
+            {
+                mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
+                headers: { 'Cache-Control': 'no-cache' },
+                body,
+            },
+            {
+                representationHeaders: { 'Content-Type': 'application/atom+xml; charset=utf-8' },
+            }
+        );
     }
 }
 
@@ -42,7 +48,7 @@ describe('conditional GET for dynamic views through MockHTTP', () => {
             const first = await mock.get('/feed/atom').headers({ Accept: 'application/atom+xml' }).exec();
 
             expect(first.response.status).toBe(200);
-            expect(first.response.headers['content-type']).toBe('application/atom+xml;charset=utf-8');
+            expect(first.response.headers['content-type']).toBe('application/atom+xml; charset=utf-8');
             expect(first.response.headers['cache-control']).toBe('no-cache');
             const etag = String(first.response.headers['etag']);
             expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
@@ -54,6 +60,7 @@ describe('conditional GET for dynamic views through MockHTTP', () => {
             expect(revalidated.response.body).toBeUndefined();
             expect(revalidated.response.headers['etag']).toBe(etag);
             expect(revalidated.response.headers['cache-control']).toBe('no-cache');
+            expect(revalidated.response.headers['content-type']).toBeUndefined();
 
             const weakList = await mock
                 .get('/feed/atom')

@@ -319,9 +319,23 @@ Static files get ETag/304 handling from `StaticResourceHandler`
 string or `Uint8Array` body (SHA-256), exposes it as `ETag`, compares the
 route's `If-None-Match` header with RFC 9110 weak comparison (comma lists,
 `W/` prefixes, `*`), and returns a `304` result with an empty body when a
-`GET`/`HEAD` request matches a `200` response. Response headers such as
-`Cache-Control` and `Vary` are preserved on the `304` (minus `Content-Length`),
-so put cache headers on `RenderResult.headers`.
+`GET`/`HEAD` request matches a `200` response. A non-304 result normalizes
+`status` to `200` when the view omitted it.
+
+**Header split: validators/cache vs representation.** Every header in
+`RenderResult.headers` is preserved on both the `200` and the `304` (minus
+`Content-Length`), so `RenderResult.headers` is for validator and cache
+metadata: `Cache-Control`, `Vary`, `ETag`, `Expires`, `Last-Modified` (an
+existing `ETag` is replaced by the computed tag). Headers that describe the
+body belong in `ConditionalGetOptions.representationHeaders`: they are merged
+into the full response only and never copied onto a `304`. In particular,
+`MediaType.toString()` serializes parameters without spaces
+(`application/atom+xml;charset=utf-8`); pass
+`representationHeaders: { 'Content-Type': 'application/atom+xml; charset=utf-8' }`
+when an endpoint's contract needs the spaced exact value. A `Content-Type`
+placed directly in `RenderResult.headers` is copied onto the `304` as well —
+use `representationHeaders` when it must not be. The `304` carries no
+`mediaType`, so the Node writer does not synthesize a `Content-Type` for it.
 
 The helper reads request headers through `getRequestHeader`, so a view needs no
 Node imports. A streamed body (`AsyncIterable`) cannot be hashed without
@@ -337,21 +351,27 @@ import type { Route } from '@ndigo/router';
 
 class AtomFeedView implements ProducerView {
     async renderTo(model: unknown, route: Route): Promise<RenderResult> {
-        return conditionalGet(route, {
-            mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
-            headers: { 'Cache-Control': 'no-cache', Vary: 'Accept' },
-            body: renderAtomFeed(model),
-        });
+        return conditionalGet(
+            route,
+            {
+                mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
+                headers: { 'Cache-Control': 'no-cache', Vary: 'Accept', Expires: '0' },
+                body: renderAtomFeed(model),
+            },
+            {
+                representationHeaders: { 'Content-Type': 'application/atom+xml; charset=utf-8' },
+            }
+        );
     }
 }
 ```
 
 `conditionalGet` only converts matching `GET`/`HEAD` `200` responses to `304`;
-other methods and non-`200` results keep their body and still advertise the
-ETag. The Node response writer suppresses bodies for `304`, `204`, `1xx`, and
-`HEAD` requests (closing a streamed body rather than consuming it), so a `304`
-result never sends representation bytes — on the live server or through
-`MockHTTP`.
+other methods and non-`200` results keep their body (and normalized `status`)
+and still advertise the ETag. The Node response writer suppresses bodies for
+`304`, `204`, `1xx`, and `HEAD` requests (closing a streamed body rather than
+consuming it), so a `304` result never sends representation bytes — on the
+live server or through `MockHTTP`.
 
 ## 5. The resolver chain
 

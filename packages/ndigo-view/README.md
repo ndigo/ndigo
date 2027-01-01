@@ -91,7 +91,16 @@ const { body } = await view.renderTo({ rows: [{ title: 'Incident 1', tags: ['a',
 string or `Uint8Array` body (or takes an explicit `etag` for streams), adds the
 `ETag` header, and returns a bodyless `304` when the route's `If-None-Match`
 weakly matches (lists, `W/` prefixes, `*`) on a `GET`/`HEAD` `200` response.
+Non-matching responses return `status: 200` when the input omitted `status`.
 `deriveETag` and `ifNoneMatchMatches` are exported for custom validators.
+
+`result.headers` are preserved on both the full response and the `304`, so put
+validator/cache headers (`Cache-Control`, `Vary`, `ETag`, `Expires`) there.
+Headers that describe the representation body belong in
+`ConditionalGetOptions.representationHeaders`: they are applied only to the
+non-304 response, so an exact `Content-Type` does not leak onto the `304`
+(`MediaType.toString()` uses the compact `application/atom+xml;charset=utf-8`
+spelling):
 
 ```ts
 import { MediaTypes } from '@ndigo/core';
@@ -100,11 +109,17 @@ import type { Route } from '@ndigo/router';
 
 class AtomFeedView implements ProducerView {
     async renderTo(model: unknown, route: Route): Promise<RenderResult> {
-        return conditionalGet(route, {
-            mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
-            headers: { 'Cache-Control': 'no-cache' },
-            body: renderAtomFeed(model),
-        });
+        return conditionalGet(
+            route,
+            {
+                mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
+                headers: { 'Cache-Control': 'no-cache' },
+                body: renderAtomFeed(model),
+            },
+            {
+                representationHeaders: { 'Content-Type': 'application/atom+xml; charset=utf-8' },
+            }
+        );
     }
 }
 ```
@@ -181,7 +196,7 @@ The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Prim
 
 - **View contracts** — `View`, `AbstractView`, `ProducerView` (a render produces `{ status, headers, body }`)
 - **Serializing views** — `AbstractSerializingView` family: `JSONView`, `CSVView` (`columns`, `records`, `delimiter`, and a `format` cell-projection hook), `TextView`, `OctetStreamView`
-- **Conditional GET** — `conditionalGet`, `deriveETag`, `ifNoneMatchMatches` for dynamic documents
+- **Conditional GET** — `conditionalGet` (validator/cache headers on both responses, `representationHeaders` for 200-only body headers), `deriveETag`, `ifNoneMatchMatches` for dynamic documents
 - **View targets** — `ViewTarget` abstraction for fragment rendering (DOM, HTTP response, `StringViewTarget` string capture)
 - **View targeting** — `ViewTargeter` contract, ordered `ViewTargeterComposite`, `FixedViewTargeter`, `likeViewTarget`
 - **Resolution** — `ContentNegotiationManager` + strategies, `ContentNegotiationViewResolver` (with `addViewResolver` to extend cached names), path-based resolvers with per-name caching, `IslandViewResolver`/`IslandView`

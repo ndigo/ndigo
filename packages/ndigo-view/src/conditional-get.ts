@@ -2,7 +2,7 @@
  * Conditional-GET helpers for dynamic views.
  */
 import { IllegalStateError } from '@ndigo/core';
-import { ETAG, HTTPHeaders, IF_NONE_MATCH } from '@ndigo/http';
+import { ETAG, HTTPHeaders, IF_NONE_MATCH, type ResponseHeaders } from '@ndigo/http';
 import { getRequestHeader, type Route } from '@ndigo/router';
 import type { RenderResult } from './producer-view.js';
 
@@ -16,6 +16,14 @@ export interface ConditionalGetOptions {
      * string or byte body.
      */
     etag?: string;
+    /**
+     * Representation headers (for example an exact
+     * `Content-Type: application/atom+xml; charset=utf-8`) applied to the
+     * non-304 response only, so they never leak onto a `304`. Validator and
+     * cache headers (`Cache-Control`, `Vary`, `ETag`) belong in
+     * `result.headers`, which are preserved on both `200` and `304`.
+     */
+    representationHeaders?: ResponseHeaders;
 }
 
 const ENTITY_TAG_QUOTE = '"';
@@ -114,13 +122,24 @@ export function ifNoneMatchMatches(ifNoneMatch: string | null | undefined, etag:
  * weak comparison. A matching `GET`/`HEAD` request for a `200` result becomes
  * a `304` with the response headers preserved (minus `Content-Length`) and an
  * empty body. Non-matching requests, and non-GET/HEAD or non-200 results, get
- * the ETag header and their normal body. Streamed bodies need an explicit
- * `etag` because the helper does not buffer them.
+ * the ETag header, a normalized `status` (`200` when omitted), and their
+ * normal body. Streamed bodies need an explicit `etag` because the helper
+ * does not buffer them.
+ *
+ * `result.headers` are preserved on both the `200` and `304` responses, so
+ * they hold validator/cache metadata (`Cache-Control`, `Vary`, `ETag`,
+ * `Expires`). Headers that describe the response body — notably an exact
+ * `Content-Type` — go in `options.representationHeaders` and are applied only
+ * to the non-304 response. That also avoids `MediaType.toString()`'s
+ * compact parameter spelling (`application/atom+xml;charset=utf-8`) when a
+ * contract requires a spaced exact header.
  *
  * @param route - The current route (supplies `If-None-Match` and the method).
  * @param result - The render result produced by the view.
- * @param options - Conditional-GET options (an explicit entity tag).
- * @returns The render result, or a `304` result when the validator matches.
+ * @param options - Conditional-GET options (explicit entity tag and
+ *   non-304 representation headers).
+ * @returns The render result (with `status` normalized to `200` when omitted),
+ *   or a `304` result when the validator matches.
  * @throws When the body is streamed and no explicit entity tag is supplied.
  *
  * @example
@@ -133,11 +152,17 @@ export function ifNoneMatchMatches(ifNoneMatch: string | null | undefined, etag:
  *
  * class AtomFeedView implements ProducerView {
  *     async renderTo(model: unknown, route: Route): Promise<RenderResult> {
- *         return conditionalGet(route, {
- *             mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
- *             headers: { 'Cache-Control': 'no-cache' },
- *             body: renderFeed(model),
- *         });
+ *         return conditionalGet(
+ *             route,
+ *             {
+ *                 mediaType: MediaTypes.APPLICATION_ATOM_XML.withCharset('utf-8'),
+ *                 headers: { 'Cache-Control': 'no-cache' },
+ *                 body: renderFeed(model),
+ *             },
+ *             {
+ *                 representationHeaders: { 'Content-Type': 'application/atom+xml; charset=utf-8' },
+ *             }
+ *         );
  *     }
  * }
  * ```
@@ -186,5 +211,15 @@ export async function conditionalGet(
         return { status: 304, headers, body: '' };
     }
 
-    return { ...result, headers };
+    let responseHeaders = headers;
+    if (options.representationHeaders !== undefined) {
+        responseHeaders = { ...headers, ...options.representationHeaders };
+        for (const name of Object.keys(responseHeaders)) {
+            if (name !== ETAG.name && name.toLowerCase() === ETAG.name.toLowerCase()) {
+                delete responseHeaders[name];
+            }
+        }
+        ETAG.set(responseHeaders, etag);
+    }
+    return { ...result, status, headers: responseHeaders };
 }

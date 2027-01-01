@@ -69,6 +69,51 @@ describe('provideWebMcpTools', () => {
         expect(registration.supported).toBe(true);
         expect(registered.get('echo')?.exposedTo).toEqual(['https://example.test']);
     });
+
+    it('rolls back partial registrations on failure even with an external signal', async () => {
+        const active = new Map<string, RegisterOptions>();
+        Object.defineProperty(document, 'modelContext', {
+            configurable: true,
+            value: {
+                async registerTool(tool: { name: string }, options?: RegisterOptions): Promise<void> {
+                    if (tool.name === 'refused') {
+                        throw new Error('host refused the tool');
+                    }
+                    active.set(tool.name, options ?? {});
+                    options?.signal?.addEventListener('abort', () => active.delete(tool.name));
+                },
+            },
+        });
+        const external = new AbortController();
+
+        await expect(
+            provideWebMcpTools([ECHO, { ...ECHO, name: 'refused' }], { signal: external.signal })
+        ).rejects.toThrow('host refused the tool');
+
+        expect([...active.keys()]).toEqual([]);
+        expect(external.signal.aborted).toBe(false);
+    });
+
+    it('dispose unregisters tools with an external signal without aborting the caller signal', async () => {
+        installFakeContext();
+        const external = new AbortController();
+        const registration = await provideWebMcpTools([ECHO], { signal: external.signal });
+
+        expect(registered.has('echo')).toBe(true);
+        registration.dispose();
+
+        expect(registered.has('echo')).toBe(false);
+        expect(external.signal.aborted).toBe(false);
+    });
+
+    it('aborts the registration when the external signal aborts', async () => {
+        installFakeContext();
+        const external = new AbortController();
+        await provideWebMcpTools([ECHO], { signal: external.signal });
+
+        external.abort();
+        expect(registered.has('echo')).toBe(false);
+    });
 });
 
 describe('AsWebMCPElement', () => {
@@ -88,6 +133,35 @@ describe('AsWebMCPElement', () => {
         expect(registered.has('echo')).toBe(true);
         element.remove();
         expect(registered.has('echo')).toBe(false);
+    });
+
+    it('reports a rejected registration through webMcpRegistrationFailed', async () => {
+        Object.defineProperty(document, 'modelContext', {
+            configurable: true,
+            value: {
+                async registerTool(): Promise<void> {
+                    throw new Error('host refused registration');
+                },
+            },
+        });
+        const errors: unknown[] = [];
+        class FailingToolElement extends AsWebMCPElement(HTMLElement) {
+            override webMcpTools(): readonly WebMCPTool[] {
+                return [ECHO];
+            }
+
+            override webMcpRegistrationFailed(error: unknown): void {
+                errors.push(error);
+            }
+        }
+        customElements.define('test-webmcp-failing-element', FailingToolElement);
+
+        const element = document.createElement('test-webmcp-failing-element');
+        document.body.append(element);
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+        expect(errors).toHaveLength(1);
+        expect(String(errors[0])).toContain('host refused registration');
     });
 });
 
@@ -138,6 +212,7 @@ describe('webMcpToolForHandler', () => {
         expect(tool.inputSchema).toEqual({
             type: 'object',
             properties: { query: { type: 'string', minLength: 2 } },
+            required: ['query'],
         });
         expect(tool.annotations).toEqual({ readOnlyHint: true });
         expect(await tool.execute({ query: 'books' }, { signal: new AbortController().signal })).toBe('books');
@@ -147,5 +222,63 @@ describe('webMcpToolForHandler', () => {
                 tool.execute(untrusted as unknown as Record<string, unknown>, { signal: new AbortController().signal })
             )
         ).rejects.toThrow();
+    });
+
+    it('marks an optional schema optional and an explicit required fallback required', () => {
+        class OptionalController {
+            @parameters({ query: validatedBy(z.string().optional(), queryValue('query')) })
+            search(query?: string): string {
+                return query ?? '';
+            }
+        }
+        class RequiredFallbackController {
+            @parameters({ limit: queryValue('limit', { required: true }) })
+            search(limit: string): string {
+                return limit;
+            }
+        }
+
+        const optional = webMcpToolForHandler({
+            handler: new OptionalController(),
+            method: 'search',
+            name: 'optional_search',
+            description: 'Optional query.',
+        });
+        expect(optional.inputSchema).toEqual({
+            type: 'object',
+            properties: { query: { type: 'string' } },
+        });
+
+        const fallback = webMcpToolForHandler({
+            handler: new RequiredFallbackController(),
+            method: 'search',
+            name: 'required_fallback',
+            description: 'Required limit.',
+        });
+        expect(fallback.inputSchema).toEqual({
+            type: 'object',
+            properties: { limit: { type: 'string' } },
+            required: ['limit'],
+        });
+    });
+
+    it('passes arguments positionally and forwards the execute signal as the last argument', async () => {
+        class CancellableController {
+            @parameters({ query: validatedBy(z.string().min(2), queryValue('query')) })
+            search(query: string, signal: AbortSignal): string {
+                return `${query}:${signal.aborted}`;
+            }
+        }
+        const tool = webMcpToolForHandler({
+            handler: new CancellableController(),
+            method: 'search',
+            name: 'search_cancellable',
+            description: 'Search with cancellation.',
+        });
+        const controller = new AbortController();
+
+        expect(await tool.execute({ query: 'books' }, { signal: controller.signal })).toBe('books:false');
+        controller.abort();
+        expect(await tool.execute({ query: 'books' }, { signal: controller.signal })).toBe('books:true');
     });
 });

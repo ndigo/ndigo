@@ -153,7 +153,7 @@ class CatalogueElement extends AbstractWebComponent {
 }
 
 class CatalogueView extends AsWebMCPElement(CatalogueElement) {
-    @parameters({ query: validatedBy(z.string().min(2), queryValue('query')) })
+    @parameters({ query: validatedBy(z.string().min(2), queryValue('query', { required: true })) })
     search(query: string) {
         return catalogue.search(query);
     }
@@ -178,6 +178,15 @@ disconnect (a reconnect registers again). `provideWebMcpTools` /
 `document.modelContext` and return a no-op registration (`supported: false`) in
 browsers without WebMCP. `exposedTo` lists secure origins allowed to call a
 cross-origin tool.
+
+Arguments are passed to the handler positionally in declaration order, and the
+execute context's `AbortSignal` is appended as the final argument (declare a
+trailing undeclared `signal: AbortSignal` parameter to observe cancellation).
+A Zod schema that rejects `undefined` marks the argument required in the
+projected `inputSchema` even without `{ required: true }`; keep the explicit
+flag for extractor-only parameters. Registration failures roll back partial
+registrations, and a rejecting host reaches `webMcpRegistrationFailed(error)`
+instead of becoming an unhandled rejection.
 
 The tool shape and safety hints are the neutral `AgentTool` /
 `AgentToolAnnotations` contract from `@ndigo/core`, and `webMcpAgentHost`

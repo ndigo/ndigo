@@ -37,6 +37,25 @@ describe('MappedRouteHandlerInterceptor', () => {
         expect(wrapper.matches('/public', new URLGlobPathMatcher())).toBe(false);
     });
 
+    test('transformResult delegates to the wrapped interceptor when present', async () => {
+        const transform = vi.fn(async (_route: Route, _handler: object | undefined, result: unknown) => ({
+            wrapped: result,
+        }));
+        const interceptor: RouteHandlerInterceptor = {
+            preHandle: async () => true,
+            postHandle: async () => {},
+            completeHandle: async () => {},
+            transformResult: transform,
+        };
+        const wrapper = new MappedRouteHandlerInterceptor(interceptor, ['/**']);
+        const route = { path: '/x' } as Route;
+
+        await expect(wrapper.transformResult(route, undefined, { ok: true })).resolves.toEqual({
+            wrapped: { ok: true },
+        });
+        expect(transform).toHaveBeenCalledWith(route, undefined, { ok: true });
+    });
+
     test('postHandle and completeHandle delegate unchanged', async () => {
         const { interceptor, postHandle, completeHandle } = recordingInterceptor();
         const wrapper = new MappedRouteHandlerInterceptor(interceptor, ['/**']);

@@ -144,6 +144,12 @@ export function scopeGuardToPaths(guard: RouteHandlerInterceptor, paths: readonl
             }
             await guard.completeHandle?.(route, handler, error);
         },
+        async transformResult(route, handler, result) {
+            if (!matches(route.path)) {
+                return undefined;
+            }
+            return guard.transformResult?.(route, handler, result);
+        },
     };
 }
 

@@ -23,7 +23,9 @@ export type PreHandleOutcome = boolean | InterceptorDenial;
  * Around-handler hooks, run in chain order: `preHandle` before the handler
  * (its outcome may short-circuit the chain), `postHandle` after a successful
  * return, and `completeHandle` once the request is done — including the error
- * path. Every hook may be async; the chain awaits each in turn.
+ * path. `transformResult` is an optional phase after `postHandle` that may
+ * replace the handler result before rendering. Every hook may be async; the
+ * chain awaits each in turn.
  *
  * @example
  * ```ts
@@ -49,6 +51,21 @@ export interface RouteHandlerInterceptor {
      * @param modelAndView - The handler's result.
      */
     postHandle(route: Route, handler: object | undefined, modelAndView: ModelAndView): void | Promise<void>;
+    /**
+     * Optional response-transform phase, run after `postHandle` in
+     * registration order and before rendering. Receives the raw handler result
+     * — a `ModelAndView`, a bare view, a producer view, a `ResponseEntity`, or
+     * a plain JSON value — and may return a replacement for rendering
+     * (typically a `ModelAndView` wrapping a producer view). Return
+     * `undefined` to keep the current result; later hooks see an earlier
+     * replacement.
+     *
+     * @param route - The resolved route.
+     * @param handler - The handler instance, when known.
+     * @param result - The current handler result.
+     * @returns A replacement result, or `undefined` to keep the current one.
+     */
+    transformResult?(route: Route, handler: object | undefined, result: unknown): unknown | Promise<unknown>;
     /**
      * Callback after the handler is resolved but before it is invoked.
      *
@@ -145,6 +162,18 @@ export class MappedRouteHandlerInterceptor extends AsPathMatcherFilter(Null) imp
      */
     async postHandle(route: Route, handler: object | undefined, modelAndView: ModelAndView): Promise<void> {
         await this.#interceptor.postHandle(route, handler, modelAndView);
+    }
+
+    /**
+     * Delegates the optional result-transform hook to the wrapped interceptor.
+     *
+     * @param route - The resolved route.
+     * @param handler - The handler instance, when known.
+     * @param result - The current handler result.
+     * @returns The wrapped hook's replacement, or `undefined` to keep the current result.
+     */
+    async transformResult(route: Route, handler: object | undefined, result: unknown): Promise<unknown> {
+        return this.#interceptor.transformResult?.(route, handler, result);
     }
 
     /**

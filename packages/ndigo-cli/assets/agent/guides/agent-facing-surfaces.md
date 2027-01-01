@@ -67,6 +67,12 @@ export class OrderTools {
   `_meta.ui.resourceUri`.
 - `@whenFeature('flag')` removes a gated tool from `tools/list` entirely — fail
   closed when the evaluator is absent.
+- Request-context `@parameters` bindings (`routeValue()`,
+  `requestSessionValue()`, `attributeValue()`, `requestSignalValue()`, browser
+  storage/history) stay on the handler but are omitted from the tool
+  `inputSchema`; the registry appends the dispatcher's built-in context
+  resolvers after the supplied `argumentResolvers`, so `routeValue()` and
+  `requestSignalValue()` bind on tool calls without appearing as arguments.
 
 ## 3. Serve it over stdio and HTTP
 

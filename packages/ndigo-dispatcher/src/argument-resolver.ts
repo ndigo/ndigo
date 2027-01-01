@@ -484,6 +484,33 @@ export class RouteValueMethodArgumentResolver extends AbstractNamedValueMethodAr
 }
 
 /**
+ * Creates the platform-independent default argument-resolver chain: path,
+ * matrix, query, request attributes, and route meta. Platforms prepend their
+ * own resolvers (headers, cookies, body, session, storage) and append this
+ * fallback chain, and consumers that bind handler methods outside the
+ * dispatcher (such as the MCP registry) use it to complete a supplied chain.
+ *
+ * @returns A fresh default resolver chain.
+ *
+ * @example
+ * ```ts
+ * import { createDefaultArgumentResolvers } from '@ndigo/dispatcher';
+ *
+ * const resolvers = createDefaultArgumentResolvers();
+ * console.log(resolvers.length); // 5
+ * ```
+ */
+export function createDefaultArgumentResolvers(): HandlerMethodArgumentResolver[] {
+    return [
+        new PathValueMethodArgumentResolver(),
+        new MatrixValueMethodArgumentResolver(),
+        new QueryValueMethodArgumentResolver(),
+        new AttributeValueMethodArgumentResolver(),
+        new RouteValueMethodArgumentResolver(),
+    ];
+}
+
+/**
  * Registers a collection of argument resolvers into the application context
  * under the {@link ARGUMENT_RESOLVERS} token and returns them.
  *

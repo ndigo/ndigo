@@ -5,11 +5,16 @@
 import { REDACTED_VALUE } from '@ndigo/context';
 import { authenticated, authorized } from '@ndigo/auth-core';
 import {
+    getMapping,
     MethodParameter,
     MethodParameterType,
     ModelAndView,
+    parameters,
     PathValueMethodArgumentResolver,
+    requestSignalValue,
+    resolveParameters,
     RouteHandlerMethod,
+    routeValue,
     toolMapping,
 } from '@ndigo/dispatcher';
 import { whenFeature } from '@ndigo/flags';
@@ -200,6 +205,42 @@ describe('MCPToolRegistry', () => {
         expect(await registry.call('get_order', { id: '42' })).toEqual({ id: '42' });
         // The shared handler keeps its own (unset) chain; HTTP binding is untouched.
         expect(method.argumentResolvers).toBeUndefined();
+    });
+
+    it('binds excluded request-context parameters during calls without exposing them in the schema', async () => {
+        class ContextController {
+            @getMapping('/context')
+            @toolMapping({ name: 'inspect_context', readOnly: true })
+            @parameters({ route: routeValue(), signal: requestSignalValue() })
+            inspect(route: Route, signal?: AbortSignal): unknown {
+                return {
+                    path: route.path,
+                    method: route.method,
+                    signal: signal !== undefined,
+                };
+            }
+        }
+        const method = new RouteHandlerMethod(new ContextController(), 'inspect');
+        method.parameters = resolveParameters(
+            ContextController.prototype,
+            'inspect',
+            ContextController.prototype.inspect
+        );
+        const registry = MCPToolRegistry.from(table([{ mapping: mapping('/context'), handlerMethod: method }]), {
+            argumentResolvers: [],
+        });
+
+        expect((await registry.listTools())[0]?.inputSchema).toEqual({
+            type: 'object',
+            properties: {},
+        });
+
+        const controller = new AbortController();
+        await expect(registry.call('inspect_context', {}, { signal: controller.signal })).resolves.toEqual({
+            path: '/context',
+            method: 'GET',
+            signal: true,
+        });
     });
 
     it('merges every body parameter into the reconstructed body', async () => {

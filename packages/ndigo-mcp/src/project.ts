@@ -8,6 +8,7 @@ import {
     getToolMapping,
     MethodParameterType,
     type HandlerMethodArgumentResolver,
+    type MethodParameter,
     type RouteHandlerMethod,
     type RouteMappingInfo,
 } from '@ndigo/dispatcher';
@@ -223,10 +224,33 @@ function describe(entry: MappingEntryLike): string {
     return `${method} ${pattern}`.trim();
 }
 
+/**
+ * Parameter types bound from the server request context rather than supplied
+ * by an MCP caller. They stay on the handler signature for HTTP dispatch but
+ * are omitted from the tool input schema — the same split the OpenAPI
+ * generator applies to non-wire parameters.
+ */
+const INTERNAL_BINDING_TYPES: ReadonlySet<string> = new Set([
+    MethodParameterType.ROUTE.type,
+    MethodParameterType.REQUEST_SESSION.type,
+    MethodParameterType.ATTRIBUTE.type,
+    MethodParameterType.HISTORY_STATE.type,
+    MethodParameterType.SESSION_STORAGE.type,
+    MethodParameterType.LOCAL_STORAGE.type,
+    MethodParameterType.SOCKET_SESSION.type,
+    MethodParameterType.data('session-storage').type,
+    MethodParameterType.data('local-storage').type,
+]);
+
+function isInternalBinding(parameter: MethodParameter): boolean {
+    return INTERNAL_BINDING_TYPES.has(parameter.type.type);
+}
+
 function inputSchemaOf(handlerMethod: RouteHandlerMethod): JSONSchema {
     const properties: Record<string, JSONSchema> = {};
     const required: string[] = [];
     for (const parameter of handlerMethod.parameters ?? []) {
+        if (isInternalBinding(parameter)) continue;
         const key = parameter.parameterName.length > 0 ? parameter.parameterName : parameter.name;
         if (key.length === 0) continue;
         properties[key] = parameter.schema === undefined ? fallbackSchema(parameter) : zodSchema(parameter.schema);

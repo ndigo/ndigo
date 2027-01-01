@@ -64,7 +64,7 @@ export class NodeDispatcher extends AbstractDispatcher {
      * @param route - The route associated with the result.
      * @returns A promise that resolves once rendered.
      */
-    override async render(mv: ModelAndView, route: Route): Promise<void> {
+    override async render(mv: unknown, route: Route): Promise<void> {
         if (await this._renderPlatformResult(mv, route)) {
             return;
         }
@@ -88,7 +88,7 @@ export class NodeDispatcher extends AbstractDispatcher {
      * @returns `true` when the result was written and the shared pipeline must
      *   not run.
      */
-    protected async _renderPlatformResult(mv: ModelAndView, route: Route): Promise<boolean> {
+    protected async _renderPlatformResult(mv: unknown, route: Route): Promise<boolean> {
         const res = getNodeResponse(route);
 
         // ResponseEntity — produce a full response document.

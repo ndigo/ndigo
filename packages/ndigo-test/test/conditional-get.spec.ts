@@ -4,7 +4,13 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
 import { MediaTypes } from '@ndigo/core';
-import { getMapping, ModelAndView, requestMapping } from '@ndigo/dispatcher';
+import {
+    getMapping,
+    HANDLER_MAPPING,
+    ModelAndView,
+    requestMapping,
+    type RouteHandlerInterceptor,
+} from '@ndigo/dispatcher';
 import { getRequestHeader, type Route } from '@ndigo/router';
 import { ConditionalJSONView, conditionalGet, type ProducerView, type RenderResult } from '@ndigo/view';
 import { bootNodeApp, MockHTTP } from '../src/index';
@@ -146,6 +152,70 @@ describe('ConditionalJSONView through MockHTTP', () => {
             expect(privateRead.response.status).toBe(200);
             expect(privateRead.response.headers['cache-control']).toBe('private, max-age=0, must-revalidate');
             expect(privateRead.response.headers['vary']).toBe('Cookie');
+        } finally {
+            app.close();
+        }
+    });
+});
+
+describe('response-transform interceptor through MockHTTP', () => {
+    test('wraps plain JSON routes with ConditionalJSONView from one interceptor', async () => {
+        @requestMapping('/plain')
+        class PlainController {
+            @getMapping('/a')
+            a(): { a: number } {
+                return { a: 1 };
+            }
+
+            @getMapping('/b')
+            b(): { b: number } {
+                return { b: 2 };
+            }
+        }
+
+        const app = bootNodeApp([PlainController]);
+        try {
+            const interceptor: RouteHandlerInterceptor = {
+                preHandle: () => true,
+                postHandle: () => undefined,
+                completeHandle: () => undefined,
+                transformResult: (route, _handler, result) => {
+                    if (route.method !== 'GET' && route.method !== 'HEAD') return undefined;
+                    if (result instanceof ModelAndView) return undefined;
+                    return new ModelAndView(
+                        new ConditionalJSONView({ cacheControl: 'public, max-age=0, must-revalidate' }),
+                        result as object
+                    );
+                },
+            };
+            const mapping = app.context.getValue(HANDLER_MAPPING) as {
+                interceptors: RouteHandlerInterceptor[];
+            };
+            mapping.interceptors.push(interceptor);
+
+            const mock = new MockHTTP(app);
+            const paths = ['/plain/a', '/plain/b'] as const;
+            const bodies = ['{"a":1}', '{"b":2}'] as const;
+            const first = await Promise.all(paths.map((path) => mock.get(path).exec()));
+            first.forEach((response, index) => {
+                expect(response.response.status).toBe(200);
+                expect(response.text()).toBe(bodies[index]);
+                expect(response.response.headers['cache-control']).toBe('public, max-age=0, must-revalidate');
+                expect(String(response.response.headers['etag'])).toMatch(/^"[0-9a-f]{64}"$/);
+            });
+
+            const revalidated = await Promise.all(
+                paths.map((path, index) =>
+                    mock
+                        .get(path)
+                        .headers({ 'If-None-Match': String(first[index]?.response.headers['etag']) })
+                        .exec()
+                )
+            );
+            for (const response of revalidated) {
+                expect(response.response.status).toBe(304);
+                expect(response.response.headers['etag']).toBeDefined();
+            }
         } finally {
             app.close();
         }

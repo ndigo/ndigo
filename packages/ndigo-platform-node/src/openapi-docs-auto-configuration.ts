@@ -156,6 +156,10 @@ function scopedToDocsPaths(guard: RouteHandlerInterceptor, options: ResolvedOpen
             if (!isDocsPath(route)) return;
             await guard.completeHandle?.(route, handler, error);
         },
+        async transformResult(route, handler, result) {
+            if (!isDocsPath(route)) return undefined;
+            return guard.transformResult?.(route, handler, result);
+        },
     };
 }
 

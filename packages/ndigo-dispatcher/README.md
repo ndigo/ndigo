@@ -43,7 +43,7 @@ class AppConfig {
 
 ### Conditions, interceptors, errors
 
-Handlers match on route conditions (matrix params, query params, patterns), run interceptor chains (`applyPreHandle`/`applyPostHandle`), and resolve errors through pluggable resolvers (401/403 denials, binding errors, last-resort 500). Route resolution looks up the radix tree, then filters candidates by route conditions and selects the most specific mapping. The benchmark suite measures raw lookup parity and full handler resolution separately; see [`BENCHMARKS.md`](../../BENCHMARKS.md) for the numbers, environment, and limitations.
+Handlers match on route conditions (matrix params, query params, patterns), run interceptor chains (`applyPreHandle`/`applyPostHandle`, plus optional `applyTransformResult` for replacing the handler result before rendering), and resolve errors through pluggable resolvers (401/403 denials, binding errors, last-resort 500). Route resolution looks up the radix tree, then filters candidates by route conditions and selects the most specific mapping. The benchmark suite measures raw lookup parity and full handler resolution separately; see [`BENCHMARKS.md`](../../BENCHMARKS.md) for the numbers, environment, and limitations.
 
 Route conditions and `RouteMappingInfo` implement the core
 `ResultMatcher<Route, Result>` contract: `match(route)` returns a narrowed result
@@ -63,7 +63,8 @@ The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Prim
 
 - **Decorators** — `@requestMapping`, `@getMapping`, `@socketMapping`, `@parameters`
 - **Parameter helpers** — `pathVariable`, `queryValue`, `bodyValue`, `attributeValue`, `requestSessionValue`; converters `asNumber`, `asJson`, `asUUID`
-- **Core classes** — `RadixMetadataHandlerMapping`, `ModelAndView`
+- **Interceptors** — `RouteHandlerInterceptor` (`preHandle`, `postHandle`, optional `transformResult`, `completeHandle`), `MappedRouteHandlerInterceptor`
+- **Core classes** — `RadixMetadataHandlerMapping`, `ModelAndView`, `createDefaultArgumentResolvers`
 
 ## Development
 

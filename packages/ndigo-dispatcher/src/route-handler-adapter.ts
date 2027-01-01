@@ -13,12 +13,8 @@ import { AsApplicationContextAware, ApplicationContext } from '@ndigo/context';
 import { ARGUMENT_RESOLVERS, ARGUMENT_RESOLVER } from './context-tokens';
 import { getRouteMapping, hasRouteMapping, type RouteMappingConfiguration } from './route-mapping';
 import {
+    createDefaultArgumentResolvers,
     HandlerMethodArgumentResolver,
-    MatrixValueMethodArgumentResolver,
-    PathValueMethodArgumentResolver,
-    QueryValueMethodArgumentResolver,
-    AttributeValueMethodArgumentResolver,
-    RouteValueMethodArgumentResolver,
     likeArgumentResolver,
 } from './argument-resolver';
 import { IllegalStateError } from '@ndigo/core';
@@ -207,13 +203,7 @@ export class MetadataHandlerAdapter extends AbstractHandlerMethodAdapter impleme
      * @returns The default resolver chain.
      */
     get defaultArgumentResolvers(): HandlerMethodArgumentResolver[] {
-        return [
-            new PathValueMethodArgumentResolver(),
-            new MatrixValueMethodArgumentResolver(),
-            new QueryValueMethodArgumentResolver(),
-            new AttributeValueMethodArgumentResolver(),
-            new RouteValueMethodArgumentResolver(),
-        ];
+        return createDefaultArgumentResolvers();
     }
 
     get [$aware](): boolean {

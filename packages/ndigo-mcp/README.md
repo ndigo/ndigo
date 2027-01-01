@@ -65,9 +65,13 @@ and projects every `@toolMapping` handler:
 
 - **Name** — `options.name` or the snake_case method name.
 - **Description** — `options.description` or `METHOD /pattern`.
-- **Input schema** — one object property per `@parameters` entry, using the
-  `validatedBy` Zod schema (or the extractor's conversion target when no
-  schema is attached).
+- **Input schema** — one object property per caller-supplied `@parameters`
+  entry, using the `validatedBy` Zod schema (or the extractor's conversion
+  target when no schema is attached). Request-context bindings
+  (`routeValue`, `requestSessionValue`, `attributeValue`,
+  `requestSignalValue`, browser storage/history) stay on the handler for
+  HTTP/tool invocation but are omitted from the schema, matching the
+  OpenAPI generator's wire-parameter split.
 - **Read-only** — `readOnly: true` marks the tool; the default is mutating.
 
 ### Policy
@@ -86,7 +90,11 @@ and projects every `@toolMapping` handler:
   registry.
 - `argumentResolvers` is the dispatcher's `ARGUMENT_RESOLVERS` entry. Tools
   without parameters work without it; parameterized tools need it to bind
-  path/query/header/body values.
+  path/query/header/body values. The registry appends the dispatcher's
+  built-in context resolvers (path, matrix, query, request attributes, route
+  meta) after the supplied chain, so `routeValue()` and
+  `requestSignalValue()` bind during tool calls while staying out of the
+  input schema.
 - `@whenFeature('flag')` hides the tool unless `isFeatureEnabled(flag)` returns
   true. Without an evaluator, gated tools stay hidden (fail closed).
 - **Route guards do not run for tool calls.** Tool invocation runs the handler

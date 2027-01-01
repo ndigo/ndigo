@@ -49,6 +49,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ModelContextCallOptions` *(type)* — Options for ModelContextRecorder.call.
 - `ModelContextRecorder` *(type)* — A recording `document.modelContext` installed by installModelContext. It records active tools, removes them when their registration signal aborts, and invokes…
 - `RecordedModelContextTool` *(type)* — One active tool registered with the recording model context.
+- `connectMcpServer` — Connects an MCP SDK `Client` to `server` over `InMemoryTransport`.
+- `MCPTestClientOptions` *(type)* — Client identity options for connectMcpServer.
+- `MCPTestConnection` *(type)* — A connected in-process MCP client and its close handle.
 - `AXE_JSDOM_OPTIONS` — Rule defaults for jsdom: layout-dependent rules that cannot evaluate without a layout engine are disabled. Real-browser/Playwright runs should use the full rul…
 - `axe`
 - `runAxe` — Runs axe-core against a DOM context with jsdom-safe defaults.

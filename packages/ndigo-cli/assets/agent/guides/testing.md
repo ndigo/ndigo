@@ -15,6 +15,7 @@ Unit tests prove a function works; integration tests prove the request pipeline 
 - Boot a real application with `bootNodeApp`.
 - Drive requests through `MockHTTP`.
 - Test browser apps with `MockWebClient`.
+- Test MCP App UI documents and MCP servers in-process.
 - Use the timing helpers for async work.
 - Know what the harness deliberately is not.
 
@@ -400,6 +401,63 @@ append the element to `document.body` directly. See the
 [`@ndigo/view-webcomponent` WebMCP section](../../packages/ndigo-view-webcomponent/README.md#webmcp-tools)
 for the projection and lifecycle details and the `webmcp` capability.
 
+### MCP App UI documents
+
+`createUiResource` defaults to `<script type="module">`. jsdom does not execute
+module scripts even with `runScripts: 'dangerously'`, so the recipe is to
+extract the inline script and evaluate it yourself with
+`runScripts: 'outside-only'` and `window.eval`. This works for a
+self-contained script (no `import` statements or top-level `await`); bundle
+the UI entry first (for example with esbuild) and pass the built source as
+`script`, or use a real headless host when the document needs module imports.
+The `jsdom` package ships no TypeScript declarations: declare the surface used
+(`JSDOM`, `runScripts`, `window.eval`) in a test ambient file, or install its
+types package.
+
+```ts
+// @vitest-environment node
+import { JSDOM } from 'jsdom';
+import { expect, test } from 'vitest';
+import { createUiResource } from '@ndigo/mcp';
+
+const resource = createUiResource({
+    uri: 'ui://orders/catalogue',
+    name: 'Orders',
+    trustedMarkup: true,
+    body: '<main id="orders"></main>',
+    script: 'window.parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/ready" }, "*");',
+});
+
+function inlineModuleScript(html: string): string {
+    const match = /<script type="module">\n([\s\S]*?)\n\s*<\/script>/u.exec(html);
+    if (match?.[1] === undefined) throw new Error('no inline module script');
+    return match[1];
+}
+
+test('runs the inlined module script against a fake host', () => {
+    const dom = new JSDOM(resource.html, { runScripts: 'outside-only', url: 'https://app.test/' });
+    try {
+        const posted: unknown[] = [];
+        dom.window.parent.postMessage = (message: unknown) => {
+            posted.push(message);
+        };
+        dom.window.eval(inlineModuleScript(resource.html));
+        expect(posted).toEqual([{ jsonrpc: '2.0', method: 'ui/notifications/ready' }]);
+    } finally {
+        dom.window.close();
+    }
+});
+```
+
+In jsdom `window.parent === window`; replacing `window.parent.postMessage`
+captures View → Host traffic, while `window.postMessage(message, '*')` delivers
+Host → View messages. For the protocol itself, `MCPAppBridge` reads only
+`event.data` and posts through a structural window/host, so tests can pass fake
+`window`/`host` objects and deliver message events directly without jsdom. Do
+not switch `scriptType` to `'classic'` purely for tests: keep the default
+module document and evaluate the extracted script so the test runs the same
+document the host receives.
+
 ### Form-associated components (FACE)
 
 jsdom 31 does not implement FACE form participation (`ElementInternals` lacks
@@ -496,6 +554,41 @@ there before the spy. `LoggerFactory.getType()` reports the current type.
 `delay(ms)` is a shared promise-based helper for specs that await real or fake
 timers (re-exported from `@ndigo/util`). Use it instead of ad-hoc `setTimeout`
 promises so fake-timer suites stay deterministic.
+
+### In-process MCP servers
+
+`connectMcpServer(server)` from `@ndigo/test` creates a real MCP SDK `Client`
+and links it to the server over `InMemoryTransport`. `@ndigo/test` carries the
+`@modelcontextprotocol/sdk` dependency, so an application test needs no direct
+SDK import, port, or child process. Pass the server from `createMcpServer` to
+exercise `tools/list`, `tools/call`, `resources/list`, and `resources/read`:
+
+```ts
+// @vitest-environment node
+import { createMcpServer, createUiResource, MCPToolRegistry } from '@ndigo/mcp';
+import { connectMcpServer } from '@ndigo/test';
+import { expect, test } from 'vitest';
+
+test('serves the tools and MCP App resource in-process', async () => {
+    const registry = MCPToolRegistry.from({ getMappingEntries: () => [] });
+    const resource = createUiResource({ uri: 'ui://orders/catalogue', name: 'Orders', body: '' });
+    const { client, close } = await connectMcpServer(createMcpServer(registry, { uiResources: [resource] }));
+    try {
+        expect((await client.listTools()).tools).toEqual([]);
+        const { resources } = await client.listResources();
+        expect(resources.map((entry) => entry.uri)).toEqual(['ui://orders/catalogue']);
+        const read = await client.readResource({ uri: 'ui://orders/catalogue' });
+        expect(read.contents[0]?.mimeType).toBe('text/html;profile=mcp-app');
+    } finally {
+        await close();
+    }
+});
+```
+
+`close()` is idempotent and closes both sides. Use this for tool and resource
+tests; keep the stdio spawn pattern below only when testing the actual
+`src/mcp.ts` process entry (process lifecycle, stdio framing, or
+`ndigo verify`-style probes).
 
 ### Stdio MCP servers and process trees
 

@@ -266,6 +266,12 @@ export const ordersUi = createUiResource({
   render request- or tool-specific data client-side from
   `ui/notifications/tool-result` or `tools/call`, and register a separate
   `uiResource` anywhere the static HTML itself must differ.
+- Testing: `connectMcpServer` from `@ndigo/test` links a real MCP client to
+  `createMcpServer` over the SDK in-memory transport — no stdio spawn and no
+  direct `@modelcontextprotocol/sdk` dependency — for `tools/list`, `tools/call`,
+  `resources/list`, and `resources/read`. See
+  [Integration Testing](testing.md#mcp-app-ui-documents) for the jsdom recipe
+  that evaluates a `createUiResource` inline module script.
 - The server advertises `io.modelcontextprotocol/ui`, serves the document as
   `text/html;profile=mcp-app`, and returns `CallToolResult` payloads: a
   handler result becomes `{ content: [{ type: 'text', text: string | JSON }] }`,

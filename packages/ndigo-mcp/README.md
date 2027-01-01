@@ -333,6 +333,39 @@ JSON-RPC envelope types (`MCPAppJSONRPCRequest`, `MCPAppJSONRPCNotification`,
 `MCPAppJSONRPCSuccessResponse`, `MCPAppJSONRPCErrorResponse`) are exported from
 the same subpath and root entry for custom hosts, bridges, and tests.
 
+### Testing
+
+`connectMcpServer(server)` from `@ndigo/test` links a real MCP client to the
+server over the SDK's in-memory transport — no stdio process spawn and no
+direct `@modelcontextprotocol/sdk` dependency in the application:
+
+```ts
+import { createMcpServer, createUiResource, MCPToolRegistry } from '@ndigo/mcp';
+import { connectMcpServer } from '@ndigo/test';
+import { expect, test } from 'vitest';
+
+test('serves tools and the MCP App resource', async () => {
+    const registry = MCPToolRegistry.from({ getMappingEntries: () => [] });
+    const resource = createUiResource({ uri: 'ui://orders/catalogue', name: 'Orders', body: '' });
+    const { client, close } = await connectMcpServer(createMcpServer(registry, { uiResources: [resource] }));
+    try {
+        expect((await client.listTools()).tools).toEqual([]);
+        const { resources } = await client.listResources();
+        expect(resources.map((entry) => entry.uri)).toEqual(['ui://orders/catalogue']);
+        const read = await client.readResource({ uri: 'ui://orders/catalogue' });
+        expect(read.contents[0]?.mimeType).toBe('text/html;profile=mcp-app');
+    } finally {
+        await close();
+    }
+});
+```
+
+For the UI side, `createUiResource` defaults to `<script type="module">`,
+which jsdom does not execute; the
+[Integration Testing guide](../../docs/guides/testing.md#mcp-app-ui-documents)
+shows the `runScripts: 'outside-only'` + `window.eval` recipe (or drive the
+document in a headless browser when the script needs module imports).
+
 ### Resources, prompts, and telemetry
 
 `createMcpServer(registry, { inspect })` exposes the inspect manifest as

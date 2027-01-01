@@ -2,20 +2,16 @@
  * Public API of `@ndigo/mcp` — MCP tools projected from Ndigo dispatch
  * metadata, with stdio and Streamable HTTP transports.
  *
+ * Test a server in-process with `connectMcpServer` from `@ndigo/test`; an
+ * application needs no direct `@modelcontextprotocol/sdk` dependency.
+ *
  * @example
  * ```ts
  * import { MCPToolRegistry, createMcpServer } from '@ndigo/mcp';
- * import { Client } from '@modelcontextprotocol/sdk/client/index.js';
- * import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
  *
  * const registry = MCPToolRegistry.from({ getMappingEntries: () => [] });
  * const server = createMcpServer(registry, { name: 'docs', version: '1.0.0' });
- * const client = new Client({ name: 'probe', version: '1.0.0' });
- * const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
- *
- * await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
- *
- * console.log(await client.listTools()); // { tools: [] }
+ * console.log(server); // Server ready to connect to a transport
  * ```
  */
 export * from './errors.js';

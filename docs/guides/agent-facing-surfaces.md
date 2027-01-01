@@ -118,6 +118,31 @@ writes `src/app-preparation.ts` and calls it from the stdio entry; fill that
 function with the app's shared preparation (migrations, auth interceptors) or
 replace it with the existing boot hook.
 
+**Manifest helpers and ESM evaluation order.** `inspectApplication` takes an
+`ApplicationContext` — the same type `AsApplicationContextAware` injects. Type
+manifest helpers with `ApplicationContext`, not `ConfigurableApplicationContext`,
+so a controller can pass its injected context directly. Keep any
+configuration-class reference lazy in a module imported by a controller: a
+module-scope `export const CONFIGURATIONS = [RelayConfiguration]` creates the
+cycle `RelayConfiguration → controller → manifest helper → RelayConfiguration`
+and boot fails with `ReferenceError: Cannot access 'RelayConfiguration' before
+initialization`. Return the classes from a function instead; it runs after the
+configuration module finished evaluating:
+
+```ts
+import type { ApplicationContext } from '@ndigo/context';
+import { inspectApplication, type InspectManifest } from '@ndigo/inspect';
+import { RelayConfiguration } from './relay-configuration';
+
+export function relayInspectConfigurations(): Function[] {
+    return [RelayConfiguration]; // evaluated lazily, never during module init
+}
+
+export function relayInspectManifest(context: ApplicationContext): InspectManifest {
+    return inspectApplication({ context, configurationClasses: relayInspectConfigurations() });
+}
+```
+
 `ndigo://manifest`, `ndigo://routes`, and `ndigo://config` are served only when
 you pass the `inspect` manifest (`createMcpServer`, `startStdioServer`, or
 `MCPHTTPEndpoint`); without `inspect`, `resources/list` contains only the
@@ -125,28 +150,55 @@ you pass the `inspect` manifest (`createMcpServer`, `startStdioServer`, or
 
 Streamable HTTP mounts the same registry on an ordinary route, so the normal
 interceptor chain (auth, rate limits, CSRF, feature gates) runs before the
-transport sees the request:
+transport sees the request. Build the registry and endpoint lazily on the
+controller instance — after all controller mappings are registered — and cache
+them:
 
 ```ts
-@requestMapping('/')
-export class MCPHTTPController {
-    readonly #endpoint = new MCPHTTPEndpoint(registry, {
-        name: 'relay',
-        version: '1.0.0',
-        uiResources: [ordersUi],
-    });
+import { AsApplicationContextAware } from '@ndigo/context';
+import { Null } from '@ndigo/core';
+import { ARGUMENT_RESOLVERS, DISPATCHER, parameters, requestMapping, routeValue } from '@ndigo/dispatcher';
+import { MCPHTTPEndpoint, MCPToolRegistry } from '@ndigo/mcp';
+import type { Route } from '@ndigo/router';
+import { relayInspectManifest } from './inspect-manifest';
+import { ordersUi } from './orders-ui';
 
-    @requestMapping('/mcp')
+@requestMapping('/mcp')
+export class MCPHTTPController extends AsApplicationContextAware(Null) {
+    #endpoint?: MCPHTTPEndpoint;
+
+    @requestMapping('/')
     @parameters({ route: routeValue() })
     async mcp(route: Route): Promise<void> {
-        await this.#endpoint.handle(route);
+        await this.#resolveEndpoint().handle(route);
+    }
+
+    #resolveEndpoint(): MCPHTTPEndpoint {
+        if (this.#endpoint !== undefined) return this.#endpoint;
+        const context = this.applicationContext;
+        if (context === undefined) throw new Error('MCPHTTPController has no application context');
+        const registry = MCPToolRegistry.from(context.getValue(DISPATCHER), {
+            readOnly: true,
+            argumentResolvers: context.getValue(ARGUMENT_RESOLVERS),
+        });
+        this.#endpoint = new MCPHTTPEndpoint(registry, {
+            name: 'relay',
+            version: '1.0.0',
+            inspect: relayInspectManifest(context),
+            uiResources: [ordersUi],
+        });
+        return this.#endpoint;
     }
 }
 ```
 
 Notes:
 
-- `@requestMapping('/mcp')` with no HTTP method handles any method.
+- The class maps `/mcp` and its method maps `/` with no HTTP method, so every
+  method reaches the endpoint. `ndigo routes`/`ndigo inspect` name it
+  `mcp.index` (root method paths derive `index`, class paths prefix the key);
+  its mapping row has no `httpMethods`, and
+  [OpenAPI omits methodless mappings](openapi-and-api-docs.md).
 - `routeValue` with no name binds the whole `Route`; without it the handler
   receives no arguments.
 - `name`/`version` set `initialize`'s `serverInfo` (default `ndigo` / `0.0.1`,
@@ -162,10 +214,18 @@ Notes:
   `DELETE` answers empty `200`. `GET` and other methods answer `405` with
   `Allow: POST, DELETE`; stateless GET opens no SSE stream (the SDK client
   treats GET `405` as expected).
-- Build the endpoint lazily: the registry projects the dispatcher's mappings,
-  so it must run after every controller is registered. Cache one endpoint per
-  instance from `this.applicationContext.getValue(DISPATCHER)` rather than
-  constructing it at module scope.
+- **Bodies pass through the dispatcher first.** The Node pipeline parses
+  bodies before dispatch and `MCPHTTPEndpoint.handle` forwards
+  `getNodeRequest(route)?.body` as the pre-parsed body. Malformed JSON and
+  top-level arrays (JSON-RPC batches) are rejected as `400
+  application/problem+json` (`type: urn:ndigo:malformed-body`) before MCP sees
+  them — not JSON-RPC `-32700` — so batching cannot work on a Ndigo route. An
+  empty POST body arrives as `{}` (not `undefined`) and MCP answers `400`
+  JSON-RPC `-32700` (`Invalid JSON-RPC message`). Send one JSON object per POST;
+  use a raw Node transport if you need batching.
+- `#resolveEndpoint` caches the endpoint per controller instance after every
+  controller is registered; do not construct the registry or endpoint at module
+  scope.
 - `ndigo add agent-surface` plans the wiring — a stdio entry, a shared
   `src/app-preparation.ts` hook, a `scripts.mcp` entry, and the `@ndigo/mcp`
   dependency; `--apply` writes it. The stdio entry boots

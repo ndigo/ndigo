@@ -173,6 +173,14 @@ parameters, multipart parts) convert from the schema's **input** type;
 The rules apply to request bodies, parameters, multipart parts, and
 `@apiDocs({ responses })` schemas alike.
 
+**Methodless mappings are omitted without warning.** A mapping without an HTTP
+method (`@requestMapping` with no `method`, such as a `/mcp` catch-all) has no
+OpenAPI operation to belong to, so `pnpm openapi` and `/v3/api-docs` drop it.
+It still dispatches every method and appears in `ndigo inspect` (a mapping row
+without `httpMethods`) and `ndigo routes` (e.g. class `@requestMapping('/mcp')`
+plus method `@requestMapping('/')` → `mcp.index`). Add explicit per-method
+mappings when the endpoint must be documented.
+
 Excluded by design: methodless catch-alls, `@privateMapping` routes, and
 `@apiDocs({ hidden: true })` handlers. The docs endpoints are excluded via
 a **private access-condition marker** — dispatch never evaluates access

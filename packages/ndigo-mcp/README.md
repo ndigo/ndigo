@@ -162,6 +162,16 @@ because Streamable HTTP owns the raw request/response.
 | `DELETE`                      | Empty `200`.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `PUT`, `PATCH`, other methods | `405` with `Allow: POST, DELETE` and JSON-RPC `-32000`.                                                                                                                                                                                                                                                                                                                                                                        |
 
+**Mounted on an Ndigo route.** Build the registry and endpoint lazily per
+controller instance after all controller mappings are registered, and cache
+them; see the complete `#resolveEndpoint` controller in the
+[Agent-Facing Surfaces guide](../../docs/guides/agent-facing-surfaces.md#3-serve-it-over-stdio-and-http).
+The dispatcher parses bodies before `MCPHTTPEndpoint.handle` runs: malformed
+JSON or a top-level JSON-RPC batch array is rejected as `400
+application/problem+json` (`urn:ndigo:malformed-body`) instead of JSON-RPC
+`-32700`, and an empty POST body becomes `{}` and answers `400` JSON-RPC `-32700`
+(`Invalid JSON-RPC message`). Send one JSON object per POST on a Ndigo route.
+
 OAuth 2.1 protected-resource metadata is available as
 `protectedResourceMetadata({ resource, authorizationServers, scopesSupported })`
 (RFC 9728). Pair it with `AuthRouteGuard` for bearer validation and scopes; the

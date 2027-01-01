@@ -13,7 +13,7 @@ import {
     FrameworkError,
     stringComparator,
 } from '@ndigo/core';
-import { defaultToolName, getToolMapping, isSocketMapping } from '@ndigo/dispatcher';
+import { defaultToolName, getToolMapping, getToolMappingUI, isSocketMapping } from '@ndigo/dispatcher';
 import type { RouteHandlerMethod, RouteMappingInfo } from '@ndigo/dispatcher';
 import type {
     InspectDispatcherLike,
@@ -73,10 +73,15 @@ function isSocketHandler(handlerMethod: RouteHandlerMethod): boolean {
  * The projected MCP tool facts, when the handler declares `@toolMapping`.
  * Uses the same default-name rule as the MCP projector.
  */
-function toolOf(handlerMethod: RouteHandlerMethod): { name: string; readOnly: boolean } | undefined {
+function toolOf(handlerMethod: RouteHandlerMethod): { name: string; readOnly: boolean; ui?: string } | undefined {
     const metadata = getToolMapping(handlerMethod.handler, handlerMethod.method);
     if (metadata === undefined) return undefined;
-    return { name: metadata.name ?? defaultToolName(handlerMethod.method), readOnly: metadata.readOnly === true };
+    const ui = getToolMappingUI(metadata)?.resourceUri;
+    return {
+        name: metadata.name ?? defaultToolName(handlerMethod.method),
+        readOnly: metadata.readOnly === true,
+        ...(ui === undefined ? {} : { ui }),
+    };
 }
 
 /**
@@ -113,6 +118,7 @@ function mappingsFor(info: RouteMappingInfo, handlerMethod: RouteHandlerMethod):
             row.tool = tool.name;
             // Omitted for mutating tools, like `socket`: absence means false.
             if (tool.readOnly) row.toolReadOnly = true;
+            if (tool.ui !== undefined) row.toolUi = tool.ui;
         }
         if (parameters.length > 0) row.parameters = parameters;
         if (cachePolicy !== undefined) row.cachePolicy = cachePolicy;

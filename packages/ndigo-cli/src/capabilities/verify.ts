@@ -8,6 +8,7 @@ import { readAppManifest, captureAppOnce } from '../helpers/app-scripts.js';
 import type { CapturedRun } from '../helpers/app-scripts.js';
 import { collectDiagnostics } from '../commands/_diagnostics.js';
 import { probeMcpTools, type MCPProbeResult } from './_mcp-probe.js';
+import { mcpUiProblems } from './_mcp-ui-parity.js';
 import { openApiProblems } from './_openapi-parity.js';
 import type { CapabilityEntry } from './catalog.js';
 import type { VerifyCheckResult, VerifyOptions, VerifyReport, VerifyStatus } from './report.js';
@@ -41,7 +42,7 @@ interface RunContext {
     /** The app manifest, read once even though `hasScript` consults it per check. */
     manifestOnce: () => Record<string, unknown> | null;
     /** One `tools/list` probe per run, shared by the mcp-stdio and route-parity checks. */
-    probeOnce: () => Promise<string[]>;
+    probeOnce: () => Promise<MCPProbeResult>;
     /** One `tools/list` + `tools/call` probe per run, for the cold-start check. */
     callOnce: () => Promise<MCPProbeResult>;
     /** One captured `inspect` boot, shared by the app-boot and route-parity checks. */
@@ -67,7 +68,7 @@ function createRunContext(options: VerifyOptions, callFirst: boolean): RunContex
             if (manifest === undefined) manifest = readAppManifest(options.dir);
             return manifest;
         },
-        probeOnce: () => probeOnce().then((result) => [...result.tools]),
+        probeOnce,
         callOnce: probeOnce,
         inspectOnce: () => (inspect ??= captureAppOnce(options.dir, 'inspect', INSPECT_HINT)),
     };
@@ -241,8 +242,8 @@ async function runMcpCheck(target: string | undefined, context: RunContext): Pro
             }
             return { status: 'pass', message: `${probe.tools.length} tools; called ${probe.called}` };
         }
-        const tools = await context.probeOnce();
-        return { status: 'pass', message: `${tools.length} tools` };
+        const probe = await context.probeOnce();
+        return { status: 'pass', message: `${probe.tools.length} tools` };
     } catch (error) {
         return { status: 'fail', message: error instanceof Error ? error.message : String(error) };
     }
@@ -258,20 +259,22 @@ async function runParityCheck(target: string | undefined, context: RunContext): 
 
     const manifest = await inspectManifest(context);
     if (manifest === null) return { status: 'fail', message: 'the inspect script did not print a JSON manifest' };
-    let tools: string[];
+    let probe: MCPProbeResult;
     try {
-        tools = await context.probeOnce();
+        probe = await context.probeOnce();
     } catch (error) {
         return { status: 'fail', message: error instanceof Error ? error.message : String(error) };
     }
+    const tools = probe.tools;
 
-    const mapped = new Map<string, { pattern: string; methods: readonly string[]; readOnly: boolean }>();
+    const mapped = new Map<string, { pattern: string; methods: readonly string[]; readOnly: boolean; ui?: string }>();
     for (const row of manifest.mappings) {
         if (typeof row.tool === 'string') {
             mapped.set(row.tool, {
                 pattern: row.pattern,
                 methods: (row.httpMethods ?? []).map((method) => method.toLowerCase()),
                 readOnly: row.toolReadOnly === true,
+                ...(typeof row.toolUi === 'string' ? { ui: row.toolUi } : {}),
             });
         }
     }
@@ -287,6 +290,7 @@ async function runParityCheck(target: string | undefined, context: RunContext): 
     for (const tool of tools) {
         if (!mapped.has(tool)) problems.push(`tool '${tool}' has no @toolMapping in the manifest`);
     }
+    problems.push(...mcpUiProblems(mapped, probe));
 
     let note = '';
     if (hasScript(context, 'openapi')) {
@@ -304,8 +308,13 @@ async function runParityCheck(target: string | undefined, context: RunContext): 
         note = ' — no "openapi" script; tool ↔ mapping parity only';
     }
     if (problems.length > 0) return { status: 'fail', message: problems.join('; ') };
+    const uiCount = new Set([...mapped.values()].flatMap((row) => (row.ui === undefined ? [] : [row.ui]))).size;
+    const uiNote = uiCount > 0 ? `; ${uiCount} UI resource(s) checked` : '';
     const hiddenNote = hidden.length > 0 ? `; ${hidden.length} mutating tool(s) hidden by the read-only default` : '';
-    return { status: 'pass', message: `${mapped.size} tools match the manifest and OpenAPI${note}${hiddenNote}` };
+    return {
+        status: 'pass',
+        message: `${mapped.size} tools match the manifest and OpenAPI${note}${uiNote}${hiddenNote}`,
+    };
 }
 
 async function runScriptCheck(id: string, context: RunContext, strict = false): Promise<CheckOutcome> {
@@ -321,6 +330,7 @@ interface InspectSubset {
         readonly httpMethods?: readonly string[];
         readonly tool?: string;
         readonly toolReadOnly?: boolean;
+        readonly toolUi?: string;
     }[];
 }
 

@@ -6,11 +6,13 @@
 import {
     defaultToolName,
     getToolMapping,
+    getToolMappingUI,
     MethodParameterType,
     type HandlerMethodArgumentResolver,
     type MethodParameter,
     type RouteHandlerMethod,
     type RouteMappingInfo,
+    type ToolMappingUI,
 } from '@ndigo/dispatcher';
 import { getWhenFeature } from '@ndigo/flags';
 import { z } from 'zod';
@@ -51,11 +53,8 @@ export interface ToolDescriptor {
     };
     /** Protocol metadata (MCP Apps UI presentation). */
     readonly _meta?: {
-        /** UI presentation metadata. */
-        readonly ui?: {
-            /** The `ui://` resource rendered by the host. */
-            readonly resourceUri: string;
-        };
+        /** Tool-side MCP Apps link metadata (`McpUiToolMeta`). */
+        readonly ui?: ToolMappingUI;
     };
 }
 
@@ -195,6 +194,7 @@ export function projectTools(source: MappingSource): RegisteredTool[] {
             names.add(name);
             const readOnly = metadata.readOnly === true;
             const feature = getWhenFeature(entry.handlerMethod.handler, entry.handlerMethod.method);
+            const ui = getToolMappingUI(metadata);
             tools.push({
                 descriptor: {
                     name,
@@ -205,7 +205,16 @@ export function projectTools(source: MappingSource): RegisteredTool[] {
                         ...(metadata.consequential === undefined ? {} : { destructiveHint: metadata.consequential }),
                         ...(metadata.idempotent === undefined ? {} : { idempotentHint: metadata.idempotent }),
                     },
-                    ...(metadata.ui === undefined ? {} : { _meta: { ui: { resourceUri: metadata.ui } } }),
+                    ...(ui === undefined
+                        ? {}
+                        : {
+                              _meta: {
+                                  ui: {
+                                      resourceUri: ui.resourceUri,
+                                      ...(ui.visibility === undefined ? {} : { visibility: [...ui.visibility] }),
+                                  },
+                              },
+                          }),
                 },
                 handlerMethod: entry.handlerMethod,
                 info: entry.mapping,

@@ -2,7 +2,7 @@
  * `@toolMapping` metadata: storage, defaults, and validation.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultToolName, getToolMapping, toolMapping } from '../src/tool-mapping';
+import { defaultToolName, getToolMapping, getToolMappingUI, toolMapping } from '../src/tool-mapping';
 
 describe('@toolMapping', () => {
     it('records method metadata on the class', () => {
@@ -30,15 +30,42 @@ describe('@toolMapping', () => {
         expect(getToolMapping(new Controller(), 'run')).toEqual({});
     });
 
-    it('validates and stores the MCP Apps resource URI', () => {
+    it('validates and stores the MCP Apps resource URI and tool visibility', () => {
         expect(() => toolMapping({ ui: 'https://example.test/app' })).toThrow(/ui:\/\//u);
-        expect(() => toolMapping({ ui: 'ui://orders' })).not.toThrow();
+        expect(() => toolMapping({ ui: 'ui://' })).toThrow(/ui:\/\//u);
+        expect(() => toolMapping({ ui: 'ui://orders/catalogue' })).not.toThrow();
+        expect(() => toolMapping({ ui: { resourceUri: 'ui://orders/catalogue', visibility: ['app'] } })).not.toThrow();
+        expect(() =>
+            toolMapping({ ui: { resourceUri: 'ui://orders/catalogue', visibility: ['admin' as never] } })
+        ).toThrow(/visibility must be a non-empty array/u);
+        expect(() => toolMapping({ ui: { resourceUri: 'ui://orders/catalogue', visibility: [] } })).toThrow(
+            /visibility must be a non-empty array/u
+        );
+        // SEP-1865 keeps CSP/permissions on the UI resource, not the tool link.
+        expect(() =>
+            toolMapping({
+                ui: { resourceUri: 'ui://orders/catalogue', csp: {} } as never,
+            })
+        ).toThrow(/ui\.csp is SEP-1865 resource metadata/u);
 
         class Controller {
             @toolMapping({ ui: 'ui://orders' })
             render(): void {}
+
+            @toolMapping({ ui: { resourceUri: 'ui://orders/catalogue', visibility: ['app'] } })
+            appOnly(): void {}
         }
         expect(getToolMapping(Controller, 'render')).toEqual({ ui: 'ui://orders' });
+        expect(getToolMapping(Controller, 'appOnly')).toEqual({
+            ui: { resourceUri: 'ui://orders/catalogue', visibility: ['app'] },
+        });
+        expect(getToolMappingUI(getToolMapping(Controller, 'render') ?? {})).toEqual({
+            resourceUri: 'ui://orders',
+        });
+        expect(getToolMappingUI(getToolMapping(Controller, 'appOnly') ?? {})).toEqual({
+            resourceUri: 'ui://orders/catalogue',
+            visibility: ['app'],
+        });
     });
 
     it('rejects a non-snake-case tool name at decoration time', () => {

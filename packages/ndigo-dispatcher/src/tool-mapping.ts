@@ -22,6 +22,43 @@ const toolMappingSpec = methodAnnotation<ToolMappingMetadata>(TOOL_MAPPING_KEY, 
 const toolNamePattern = /^[a-z][a-z0-9_]*$/u;
 const secretPathPattern = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/u;
 
+/**
+ * Who may call a tool linked to an MCP App UI (`McpUiToolMeta.visibility`).
+ *
+ * @example
+ * ```ts
+ * const visibility: ToolMappingVisibility = 'app';
+ * ```
+ */
+export type ToolMappingVisibility = 'model' | 'app';
+
+/**
+ * MCP Apps link metadata on a tool (`McpUiToolMeta`).
+ *
+ * @example
+ * ```ts
+ * const ui: ToolMappingUI = { resourceUri: 'ui://orders/catalogue', visibility: ['model', 'app'] };
+ * ```
+ */
+export interface ToolMappingUI {
+    /** The `ui://` resource rendered by the host. */
+    readonly resourceUri: string;
+    /** Who may call the tool; omit for the host default (`model` and `app`). */
+    readonly visibility?: readonly ToolMappingVisibility[];
+}
+
+/**
+ * The `ui` option of `@toolMapping`: a resource URI string, or an object
+ * carrying the tool's `visibility` beside the URI. CSP and permissions are
+ * SEP-1865 resource metadata and belong on `createUiResource`, not here.
+ *
+ * @example
+ * ```ts
+ * const ui: ToolMappingUIInput = { resourceUri: 'ui://orders/catalogue', visibility: ['app'] };
+ * ```
+ */
+export type ToolMappingUIInput = string | ToolMappingUI;
+
 /** Tool metadata declared by {@link toolMapping}.
  *
  * @example
@@ -57,10 +94,11 @@ export interface ToolMappingMetadata {
      */
     readonly secret?: readonly string[];
     /**
-     * MCP Apps resource URI (`ui://…`) rendered by the host after the call.
-     * Projected as `_meta.ui.resourceUri`.
+     * MCP Apps link rendered by the host after the call. A string is the
+     * `ui://` resource URI; an object adds the tool-side `visibility` list.
+     * Projected as `_meta.ui` (`resourceUri` and optional `visibility`).
      */
-    readonly ui?: string;
+    readonly ui?: ToolMappingUIInput;
 }
 
 /**
@@ -90,10 +128,7 @@ export function toolMapping(options: ToolMappingMetadata = {}) {
             `@toolMapping name must be snake_case starting with a letter — received '${String(name)}'.`
         );
     }
-    const ui = options.ui;
-    if (ui !== undefined && (!ui.startsWith('ui://') || /\s/u.test(ui))) {
-        throw new TypeError(`@toolMapping ui must be a ui:// resource URI — received '${String(ui)}'.`);
-    }
+    validateUi(options.ui);
     for (const path of options.secret ?? []) {
         if (typeof path !== 'string' || !secretPathPattern.test(path)) {
             throw new TypeError(
@@ -111,6 +146,71 @@ export function toolMapping(options: ToolMappingMetadata = {}) {
         assertDecoratorTarget(context, ['method'], 'toolMapping');
         toolMappingSpec(options)(target as Function, context);
     };
+}
+
+function validateUi(ui: ToolMappingUIInput | undefined): void {
+    if (ui === undefined) return;
+    const value = typeof ui === 'string' ? { resourceUri: ui } : ui;
+    if (
+        typeof value !== 'object' ||
+        value === null ||
+        Array.isArray(value) ||
+        typeof value.resourceUri !== 'string' ||
+        !isUiResourceUri(value.resourceUri)
+    ) {
+        throw new TypeError(
+            `@toolMapping ui must be a ui:// resource URI or { resourceUri, visibility } — received '${String(ui)}'.`
+        );
+    }
+    if (typeof ui === 'object') {
+        for (const key of Object.keys(ui)) {
+            if (key === 'resourceUri' || key === 'visibility') continue;
+            if (key === 'csp' || key === 'permissions') {
+                throw new TypeError(
+                    `@toolMapping ui.${key} is SEP-1865 resource metadata — declare it on createUiResource(...), ` +
+                        'not on the tool link.'
+                );
+            }
+            throw new TypeError(
+                `@toolMapping ui has unsupported option '${key}' — expected resourceUri and optional visibility.`
+            );
+        }
+        if (value.visibility !== undefined) {
+            if (
+                !Array.isArray(value.visibility) ||
+                value.visibility.length === 0 ||
+                value.visibility.some((entry) => entry !== 'model' && entry !== 'app')
+            ) {
+                throw new TypeError(
+                    `@toolMapping ui.visibility must be a non-empty array of 'model' and/or 'app' — ` +
+                        `received '${String(value.visibility)}'.`
+                );
+            }
+        }
+    }
+}
+
+function isUiResourceUri(uri: string): boolean {
+    // oxlint-disable-next-line eslint/no-control-regex -- allowlist guard for control characters.
+    return uri.startsWith('ui://') && uri.length > 'ui://'.length && !/[\s\u0000-\u001F\u007F]/u.test(uri);
+}
+
+/**
+ * Resolves the MCP Apps link from recorded tool metadata, normalizing a
+ * string URI to `{ resourceUri }`.
+ *
+ * @param metadata - The metadata returned by {@link getToolMapping}.
+ * @returns The normalized UI link, or `undefined` when the tool has no UI.
+ *
+ * @example
+ * ```ts
+ * const metadata = getToolMapping(OrdersController.prototype, 'listOrders');
+ * if (metadata !== undefined) console.log(getToolMappingUI(metadata)?.resourceUri);
+ * ```
+ */
+export function getToolMappingUI(metadata: ToolMappingMetadata): ToolMappingUI | undefined {
+    if (metadata.ui === undefined) return undefined;
+    return typeof metadata.ui === 'string' ? { resourceUri: metadata.ui } : metadata.ui;
 }
 
 /**

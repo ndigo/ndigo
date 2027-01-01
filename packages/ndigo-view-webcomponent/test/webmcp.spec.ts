@@ -3,7 +3,7 @@
  * WebMCP declaration: registration, element lifecycle, and handler projection.
  */
 import { type AgentTool, type AgentToolHost } from '@ndigo/core';
-import { parameters, queryValue, validatedBy } from '@ndigo/dispatcher';
+import { ParameterConversionError, ZodValidationError, parameters, queryValue, validatedBy } from '@ndigo/dispatcher';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
@@ -164,6 +164,43 @@ describe('AsWebMCPElement', () => {
         expect(errors).toHaveLength(1);
         expect(String(errors[0])).toContain('host refused registration');
     });
+
+    it('disposes a registration that resolves after the element disconnected', async () => {
+        const active = new Map<string, RegisterOptions>();
+        let release: (() => void) | undefined;
+        Object.defineProperty(document, 'modelContext', {
+            configurable: true,
+            value: {
+                registerTool(tool: { name: string }, options?: RegisterOptions): Promise<void> {
+                    return new Promise<void>((resolve) => {
+                        release = () => {
+                            if (options?.signal?.aborted === true) {
+                                resolve();
+                                return;
+                            }
+                            active.set(tool.name, options ?? {});
+                            options?.signal?.addEventListener('abort', () => active.delete(tool.name));
+                            resolve();
+                        };
+                    });
+                },
+            },
+        });
+        class PendingToolElement extends AsWebMCPElement(HTMLElement) {
+            override webMcpTools(): readonly WebMCPTool[] {
+                return [ECHO];
+            }
+        }
+        customElements.define('test-webmcp-pending-element', PendingToolElement);
+
+        const element = document.createElement('test-webmcp-pending-element');
+        document.body.append(element);
+        element.remove();
+        release?.();
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+        expect(active.size).toBe(0);
+    });
 });
 
 describe('webMcpAgentHost', () => {
@@ -311,5 +348,97 @@ describe('webMcpToolForHandler', () => {
         expect(await tool.execute({ query: 'books' }, { signal: controller.signal })).toBe('books:false');
         controller.abort();
         expect(await tool.execute({ query: 'books' }, { signal: controller.signal })).toBe('books:true');
+    });
+
+    it('throws ParameterConversionError with structured Zod issues for invalid arguments', () => {
+        const tool = webMcpToolForHandler({
+            handler: new Controller(),
+            method: 'search',
+            name: 'search_invalid',
+            description: 'Search with validation.',
+        });
+        let thrown: unknown;
+        try {
+            tool.execute({ query: 'x' }, { signal: new AbortController().signal });
+        } catch (error) {
+            thrown = error;
+        }
+
+        expect(thrown).toBeInstanceOf(ParameterConversionError);
+        const error = thrown as ParameterConversionError;
+        expect(error.message).toContain("Failed to convert validated parameter 'query'");
+        expect(error.cause).toBeInstanceOf(ZodValidationError);
+        expect((error.cause as ZodValidationError).issues.length).toBeGreaterThan(0);
+    });
+
+    it('merges annotations with readOnly precedence, always emits annotations, and keeps exposedTo', () => {
+        class SimpleController {
+            ping(): string {
+                return 'pong';
+            }
+        }
+        const options = {
+            handler: new SimpleController(),
+            method: 'ping',
+            name: 'ping',
+            description: 'Ping.',
+        };
+        const explicit = webMcpToolForHandler({
+            ...options,
+            readOnly: false,
+            annotations: { readOnlyHint: true, debugging: true },
+            exposedTo: ['https://example.test'],
+        });
+        expect(explicit.annotations).toEqual({ readOnlyHint: false, debugging: true });
+        expect(explicit.exposedTo).toEqual(['https://example.test']);
+
+        const defaulted = webMcpToolForHandler(options);
+        expect(defaulted.annotations).toEqual({});
+        expect(defaulted.exposedTo).toBeUndefined();
+    });
+
+    it('projects Zod defaults and ignores extractor defaultValue', async () => {
+        class DefaultsController {
+            @parameters({
+                limit: validatedBy(z.string().default('20'), queryValue('limit')),
+                raw: queryValue('raw', { defaultValue: 'ignored' }),
+            })
+            list(limit: string, raw?: string): string {
+                return `${limit}:${raw ?? 'none'}`;
+            }
+        }
+        const tool = webMcpToolForHandler({
+            handler: new DefaultsController(),
+            method: 'list',
+            name: 'list_defaults',
+            description: 'List with defaults.',
+        });
+
+        expect(tool.inputSchema).toEqual({
+            type: 'object',
+            properties: {
+                limit: { type: 'string', default: '20' },
+                raw: { type: 'string' },
+            },
+        });
+        expect(await tool.execute({}, { signal: new AbortController().signal })).toBe('20:none');
+    });
+
+    it('throws at construction when a Zod schema cannot be projected to JSON Schema', () => {
+        class UnconvertibleController {
+            @parameters({ at: validatedBy(z.date(), queryValue('at')) })
+            at(at: Date): Date {
+                return at;
+            }
+        }
+
+        expect(() =>
+            webMcpToolForHandler({
+                handler: new UnconvertibleController(),
+                method: 'at',
+                name: 'at',
+                description: 'Unconvertible schema.',
+            })
+        ).toThrow(/Date cannot be represented in JSON Schema/u);
     });
 });

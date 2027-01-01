@@ -104,17 +104,41 @@ adapter implements the same interfaces and replaces that object — no handler,
 schema, or tool declaration changes. Until then, no application code imports a
 `@ui-sdk/*` package; the migration is tracked in issues #550–#555.
 
-Registration lifecycle is part of the contract: an external `AbortSignal` is
-honoured, `dispose()` unregisters, and an unsupported host returns
-`{ supported: false }` instead of throwing.
+Registration lifecycle is part of the contract:
+
+- An external `AbortSignal` passed by the caller cancels the registration when
+  aborted and stays caller-owned — the adapter never aborts it.
+- `dispose()` aborts only the adapter's internal registration controller,
+  unregisters the tools, and never aborts a caller-supplied signal.
+- A failed registration aborts the internal controller so tools registered
+  before the failure roll back; the external signal is untouched.
+- An unsupported host returns `{ supported: false, dispose() {} }` instead of
+  throwing.
+- `AsWebMCPElement` reports asynchronous registration failures through
+  `webMcpRegistrationFailed(error)` (the default logs a warning); it does not
+  produce an unhandled rejection.
 
 ## 7. Conformance
 
-The contract is executable, not aspirational:
+The contract is executable, not aspirational.
 
+Shipped with the installed packages:
+
+- The [`@ndigo/view-webcomponent` README](../../packages/ndigo-view-webcomponent/README.md)
+  WebMCP section carries the full option, error, lifecycle, and testing
+  contract, including a copy-pasteable fake `document.modelContext`
+  (`registerTool(tool, { signal, exposedTo }) => Promise<void>`) that records
+  active tools and removes them when `signal` aborts.
+- [Agent-Facing Surfaces](agent-facing-surfaces.md) §7 documents projection,
+  minification and JSON Schema traps, `exposedTo`, annotation precedence,
+  visibility versus DOM connectivity, plain-element data, refusals, and the
+  async registration boundary.
 - `ndigo verify --capability <id>` runs the declared checks against a live
   application: `scripts.inspect` for the manifest, a JSON-RPC handshake with
   `scripts.mcp`, and `scripts.openapi` for route parity.
+
+In this repository (source tests, not shipped in installed packages):
+
 - `packages/ndigo-core/test/agent-bridge.spec.ts` — a stub adapter satisfies the
   full surface, annotations survive registration, a denied action returns a
   result, and an unservable query returns `{ error }`.
@@ -123,6 +147,9 @@ The contract is executable, not aspirational:
 - `packages/ndigo-mcp/test/parity.spec.ts` — the OpenAPI document and
   `tools/list` still describe the same operations.
 - `packages/ndigo-ai/test/agent.spec.ts` — the loop records `source: agent`.
+- `packages/ndigo-view-webcomponent/test/webmcp.spec.ts` — required projection,
+  cancellation, rollback/disposal modes, rejection hook, refusal results, and
+  async registration disposal.
 
 A new host adapter is done when a stub-backed conformance test covers
 `registerTools`, annotations, refusal, and disposal — not when the happy path

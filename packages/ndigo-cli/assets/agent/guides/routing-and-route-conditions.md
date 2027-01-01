@@ -119,6 +119,14 @@ Route decorators do not stack: a method carries one mapping, so
 `@getMapping('/a') @getMapping('/b')` on one method keeps only `/b`. Declare one
 method per route.
 
+**HEAD falls back to GET.** A `HEAD` request matches a `GET`-constrained mapping
+when no explicit `HEAD` mapping exists (RFC 9110 §9.3.2); an explicit `HEAD`
+mapping is more specific and wins regardless of registration order. The Node
+response writer keeps the headers and suppresses the body for `HEAD`, so a
+`GET` handler serves `HEAD` without a separate mapping — including conditional
+GET (`If-None-Match` matching returns a `304`). Add a separate `@requestMapping`
+with `method: 'HEAD'` only when `HEAD` needs different headers or metadata.
+
 ## 4. Conditions
 
 Conditions narrow a mapping beyond the path. They are declared on the mapping

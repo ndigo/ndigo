@@ -226,6 +226,11 @@ Notes:
 - `#resolveEndpoint` caches the endpoint per controller instance after every
   controller is registered; do not construct the registry or endpoint at module
   scope.
+- `ndigo verify --capability agent-surface` boots `scripts.start` on a free
+  `PORT` and runs its `mcp-http:*` check when the inspect manifest contains a
+  methodless `/mcp` mapping. Override the path with `NDIGO_MCP_HTTP_PATH`; pass
+  auth headers as JSON in `NDIGO_MCP_HTTP_HEADERS` (for example
+  `{"Cookie":"__Host-ndigo-session=…"}`).
 - `ndigo add agent-surface` plans the wiring — a stdio entry, a shared
   `src/app-preparation.ts` hook, a `scripts.mcp` entry, and the `@ndigo/mcp`
   dependency; `--apply` writes it. The stdio entry boots

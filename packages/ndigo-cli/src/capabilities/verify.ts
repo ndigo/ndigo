@@ -7,6 +7,7 @@ import { performance } from 'node:perf_hooks';
 import { readAppManifest, captureAppOnce } from '../helpers/app-scripts.js';
 import type { CapturedRun } from '../helpers/app-scripts.js';
 import { collectDiagnostics } from '../commands/_diagnostics.js';
+import { probeMcpHttpEndpoint, type MCPHTTPProbeResult } from './_mcp-http-probe.js';
 import { probeMcpTools, type MCPProbeResult } from './_mcp-probe.js';
 import { mcpUiProblems } from './_mcp-ui-parity.js';
 import { openApiProblems } from './_openapi-parity.js';
@@ -14,7 +15,17 @@ import type { CapabilityEntry } from './catalog.js';
 import type { VerifyCheckResult, VerifyOptions, VerifyReport, VerifyStatus } from './report.js';
 
 /** The execution order of known checks. */
-const CHECK_ORDER = ['doctor', 'app-boot', 'mcp-stdio', 'route-parity', 'script', 'typecheck', 'test', 'lint'] as const;
+const CHECK_ORDER = [
+    'doctor',
+    'app-boot',
+    'mcp-stdio',
+    'mcp-http',
+    'route-parity',
+    'script',
+    'typecheck',
+    'test',
+    'lint',
+] as const;
 
 /** The app lanes `--full` adds, on top of the declared checks and `doctor`. */
 const FULL_CHECKS = ['typecheck', 'test', 'lint'] as const;
@@ -159,6 +170,8 @@ async function execute(id: string, target: string | undefined, context: RunConte
             return runAppBoot(context);
         case 'mcp-stdio':
             return runMcpCheck(target, context);
+        case 'mcp-http':
+            return runMcpHttpCheck(target, context);
         case 'route-parity':
             return runParityCheck(target, context);
         case 'script':
@@ -249,6 +262,68 @@ async function runMcpCheck(target: string | undefined, context: RunContext): Pro
     }
 }
 
+async function runMcpHttpCheck(target: string | undefined, context: RunContext): Promise<CheckOutcome> {
+    if (target !== undefined && target !== '*') {
+        return { status: 'fail', message: `unsupported mcp-http target '${target}' — only * is defined` };
+    }
+    const strict = context.options.capability !== undefined;
+    if (!hasScript(context, 'inspect')) return missingScript('inspect', strict);
+    const manifest = await inspectManifest(context);
+    if (manifest === null) return { status: 'fail', message: 'the inspect script did not print a JSON manifest' };
+    const path = mcpHttpPath();
+    const hasHttpMapping = manifest.mappings.some(
+        (row) =>
+            normalizeHttpPath(row.pattern) === path && (row.httpMethods === undefined || row.httpMethods.length === 0)
+    );
+    if (!hasHttpMapping) {
+        return { status: 'skip', message: `no methodless '${path}' mapping — HTTP MCP surface not present` };
+    }
+    if (!hasScript(context, 'start')) {
+        return { status: 'fail', message: 'no "start" script — cannot boot the app to verify the HTTP MCP route' };
+    }
+    const parsedHeaders = parseHttpHeaders();
+    if (parsedHeaders.error !== undefined) return { status: 'fail', message: parsedHeaders.error };
+
+    let probe: MCPHTTPProbeResult;
+    try {
+        probe = await probeMcpHttpEndpoint(context.options.dir, { path, headers: parsedHeaders.headers });
+    } catch (error) {
+        return { status: 'fail', message: error instanceof Error ? error.message : String(error) };
+    }
+    const mapped = mappedTools(manifest);
+    const parity = toolParityProblems(mapped, probe.tools);
+    const problems = [...parity.problems];
+    for (const tool of probe.notReadOnly ?? []) {
+        problems.push(`HTTP MCP tool '${tool}' is not annotated readOnlyHint — expose a read-only registry`);
+    }
+    problems.push(...mcpUiProblems(mapped, probe));
+    if (probe.resourcesError !== undefined && !problems.includes(probe.resourcesError)) {
+        problems.push(probe.resourcesError);
+    }
+    if (probe.callError !== undefined) {
+        problems.push(probe.callError);
+    } else if (probe.noCandidates === true) {
+        problems.push(
+            'the HTTP MCP surface publishes no read-only tool — mark a read tool with ' +
+                'readOnlyHint (`@toolMapping({ readOnly: true })`) so the cold-start call is checkable'
+        );
+    } else if (probe.called === undefined) {
+        const tries = probe.attempts === undefined ? '' : ` (tried ${probe.attempts})`;
+        const detail = probe.callMessage === undefined ? '' : `: ${probe.callMessage}`;
+        problems.push(`no read-only tool answered an empty call over HTTP${tries}${detail}`);
+    }
+    if (problems.length > 0) return { status: 'fail', message: problems.join('; ') };
+    const uiCount = new Set((probe.uiLinks ?? []).map((link) => link.resourceUri)).size;
+    const authNote = probe.authChallenge
+        ? `401 challenge checked${probe.wwwAuthenticate === undefined ? '' : ` (${probe.wwwAuthenticate})`}`
+        : 'public route';
+    const hiddenNote = parity.hidden.length > 0 ? `; ${parity.hidden.length} mutating tool(s) hidden` : '';
+    return {
+        status: 'pass',
+        message: `${authNote}; ${probe.tools.length} tools; called ${probe.called}; ${uiCount} UI resource(s) checked${hiddenNote}`,
+    };
+}
+
 async function runParityCheck(target: string | undefined, context: RunContext): Promise<CheckOutcome> {
     if (target !== undefined && target !== '*') {
         return { status: 'fail', message: `unsupported route-parity target '${target}' — only * is defined` };
@@ -266,30 +341,10 @@ async function runParityCheck(target: string | undefined, context: RunContext): 
         return { status: 'fail', message: error instanceof Error ? error.message : String(error) };
     }
     const tools = probe.tools;
-
-    const mapped = new Map<string, { pattern: string; methods: readonly string[]; readOnly: boolean; ui?: string }>();
-    for (const row of manifest.mappings) {
-        if (typeof row.tool === 'string') {
-            mapped.set(row.tool, {
-                pattern: row.pattern,
-                methods: (row.httpMethods ?? []).map((method) => method.toLowerCase()),
-                readOnly: row.toolReadOnly === true,
-                ...(typeof row.toolUi === 'string' ? { ui: row.toolUi } : {}),
-            });
-        }
-    }
-    const problems: string[] = [];
-    const hidden: string[] = [];
-    for (const [tool, info] of mapped) {
-        if (tools.includes(tool)) continue;
-        // The generated stdio server is read-only by default: only read-only
-        // tools are required to be listed; a mutating tool is expected absent.
-        if (info.readOnly) problems.push(`tool '${tool}' is missing from tools/list`);
-        else hidden.push(tool);
-    }
-    for (const tool of tools) {
-        if (!mapped.has(tool)) problems.push(`tool '${tool}' has no @toolMapping in the manifest`);
-    }
+    const mapped = mappedTools(manifest);
+    const parity = toolParityProblems(mapped, tools);
+    const problems = [...parity.problems];
+    const hidden = parity.hidden;
     problems.push(...mcpUiProblems(mapped, probe));
 
     let note = '';
@@ -322,6 +377,78 @@ async function runScriptCheck(id: string, context: RunContext, strict = false): 
     const run = await captureAppOnce(context.options.dir, id, `add a "${id}" script`);
     if (run.exitCode !== 0) return { status: 'fail', message: `"${id}" exited ${run.exitCode}${outputErrorLine(run)}` };
     return { status: 'pass' };
+}
+
+type MappedTools = Map<string, { pattern: string; methods: readonly string[]; readOnly: boolean; ui?: string }>;
+
+function mappedTools(manifest: InspectSubset): MappedTools {
+    const mapped: MappedTools = new Map();
+    for (const row of manifest.mappings) {
+        if (typeof row.tool === 'string') {
+            mapped.set(row.tool, {
+                pattern: row.pattern,
+                methods: (row.httpMethods ?? []).map((method) => method.toLowerCase()),
+                readOnly: row.toolReadOnly === true,
+                ...(typeof row.toolUi === 'string' ? { ui: row.toolUi } : {}),
+            });
+        }
+    }
+    return mapped;
+}
+
+function toolParityProblems(mapped: MappedTools, tools: readonly string[]): { problems: string[]; hidden: string[] } {
+    const problems: string[] = [];
+    const hidden: string[] = [];
+    for (const [tool, info] of mapped) {
+        if (tools.includes(tool)) continue;
+        // The generated stdio server is read-only by default: only read-only
+        // tools are required to be listed; a mutating tool is expected absent.
+        if (info.readOnly) problems.push(`tool '${tool}' is missing from tools/list`);
+        else hidden.push(tool);
+    }
+    for (const tool of tools) {
+        if (!mapped.has(tool)) problems.push(`tool '${tool}' has no @toolMapping in the manifest`);
+    }
+    return { problems, hidden };
+}
+
+function mcpHttpPath(): string {
+    const raw = process.env['NDIGO_MCP_HTTP_PATH'];
+    return normalizeHttpPath(raw === undefined || raw.trim() === '' ? '/mcp' : raw);
+}
+
+function normalizeHttpPath(path: string): string {
+    const trimmed = path.trim();
+    if (trimmed === '') return '/mcp';
+    const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+    return withSlash.length > 1 ? withSlash.replace(/\/+$/u, '') : withSlash;
+}
+
+function parseHttpHeaders(): { headers: Readonly<Record<string, string>>; error?: string } {
+    const raw = process.env['NDIGO_MCP_HTTP_HEADERS'];
+    if (raw === undefined || raw.trim() === '') return { headers: {} };
+    try {
+        const parsed = JSON.parse(raw) as unknown;
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+            return {
+                headers: {},
+                error: 'NDIGO_MCP_HTTP_HEADERS must be a JSON object mapping header names to strings',
+            };
+        }
+        const headers: Record<string, string> = {};
+        for (const [name, value] of Object.entries(parsed)) {
+            if (typeof value !== 'string') {
+                return {
+                    headers: {},
+                    error: `NDIGO_MCP_HTTP_HEADERS value for '${name}' must be a string`,
+                };
+            }
+            headers[name] = value;
+        }
+        return { headers };
+    } catch {
+        return { headers: {}, error: 'NDIGO_MCP_HTTP_HEADERS is not valid JSON' };
+    }
 }
 
 interface InspectSubset {

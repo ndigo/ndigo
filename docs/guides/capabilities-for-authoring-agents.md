@@ -189,7 +189,7 @@ verification — has landed.
 | Capability catalog + `ndigo capabilities`       | Landed — declared entries, `list`/`get`/`check`, manifest facts                         |
 | `ndigo add <capability>` (plan, dry run, apply) | Landed — plan default, `--apply`, `--var`, `--force`; transactional rollback; no `nx g` |
 | Capability skills                               | Landed — `ndigo-agent`, `ndigo-model`; rows in `ndigo-app`/`ndigo-verify`               |
-| `ndigo verify [capability]`                     | Landed — declared checks, MCP probe, manifest ↔ OpenAPI parity                          |
+| `ndigo verify [capability]`                     | Landed — declared checks, stdio + HTTP MCP probes, manifest ↔ OpenAPI parity            |
 | The authoring loop over MCP                     | Landed — `plan_capability`/`apply_capability`/`run_verify`, one document shaping        |
 
 Until the 1.0 publish gate closes, only the plan/dry-run half of a consumer

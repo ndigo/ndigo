@@ -630,6 +630,24 @@ tests; keep the stdio spawn pattern below only when testing the actual
 `src/mcp.ts` process entry (process lifecycle, stdio framing, or
 `ndigo verify`-style probes).
 
+For a mounted Streamable HTTP endpoint, `connectMcpHttp(url, options?)` returns
+the same client/close pair using the SDK HTTP transport. SSE framing,
+`Accept`/`Content-Type`, and JSON response mode are handled for you; pass
+`headers` for cookie or bearer auth and `fetch` to inject a custom transport:
+
+```ts
+import { connectMcpHttp } from '@ndigo/test';
+
+const { client, close } = await connectMcpHttp('http://127.0.0.1:3210/mcp', {
+    headers: { Cookie: '__Host-ndigo-session=…' },
+});
+try {
+    expect((await client.listTools()).tools.map((tool) => tool.name)).toContain('lookup_order');
+} finally {
+    await close();
+}
+```
+
 ### Stdio MCP servers and process trees
 
 A suite that drives the app's stdio MCP server (`"mcp": "tsx src/mcp.ts"`)

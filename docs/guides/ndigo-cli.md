@@ -220,12 +220,26 @@ explicit alias; `serve`, `build`, `test`, and `mcp` deliberately have no
 ### `ndigo verify` and the application's data
 
 `ndigo verify` executes the application's own scripts — `inspect` for
-`app-boot` and `route-parity`, `mcp` for the `mcp-stdio` checks, and each
+`app-boot` and `route-parity`, `mcp` for the `mcp-stdio` checks, `start` for the
+`mcp-http` check when the manifest has a methodless `/mcp` mapping, and each
 capability's verify script — **in the application directory with the invoking
 environment**. The application boots its normal composition, so it connects to
 its configured database and runs its boot migrations (`migrateOnBoot` and
 similar `beforeStart` work). A verify run therefore creates or migrates the
 configured database, including an app's default `data/` file.
+
+`agent-surface`'s `mcp-http:*` check boots `scripts.start` on a free local
+`PORT`, validates the unauthenticated `401` problem challenge when the route is
+protected, then checks read-only `tools/list`, one read-only `tools/call`, and
+`resources/list`/`read` over Streamable HTTP. It skips when no methodless `/mcp`
+mapping is present. Set `NDIGO_MCP_HTTP_PATH` when the route is mounted
+elsewhere, and pass credentials for an authenticated route as JSON request
+headers in `NDIGO_MCP_HTTP_HEADERS`:
+
+```bash
+NDIGO_MCP_HTTP_HEADERS='{"Cookie":"__Host-ndigo-session=…"}' \
+  ndigo verify --capability agent-surface
+```
 
 To keep a verify run off durable data, point the app at an ephemeral database
 through its own environment variable or configuration before running it, e.g.:

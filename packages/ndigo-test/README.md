@@ -343,6 +343,27 @@ against the `createMcpServer` server (including `ui://` MCP Apps resources);
 for the complete example and the jsdom recipe for testing a `createUiResource`
 inline module script.
 
+For a mounted Streamable HTTP endpoint, `connectMcpHttp(url, options?)` uses
+the SDK's HTTP transport and returns the same `{ client, close }` pair. It
+handles `Accept`/`Content-Type`, SSE `event: message` framing, and JSON response
+mode, so the test needs no direct `@modelcontextprotocol/sdk` dependency:
+
+```ts
+import { connectMcpHttp } from '@ndigo/test';
+
+const { client, close } = await connectMcpHttp('http://127.0.0.1:3210/mcp', {
+    headers: { Cookie: '__Host-ndigo-session=…' }, // optional cookie/bearer auth
+});
+try {
+    console.log((await client.listTools()).tools.map((tool) => tool.name));
+} finally {
+    await close();
+}
+```
+
+Pass `headers` for cookie-session or bearer-protected routes and `fetch` to
+inject an in-process/custom transport; `close()` is idempotent.
+
 ### Recording a neutral AgentTool host
 
 `RecordingAgentToolHost` implements the neutral `AgentToolHost`/`AgentBridge`
@@ -416,6 +437,7 @@ Complete generated reference (all exports): [`api/`](api/README.md) (run `pnpm d
 - **`bootWebApplication(sources, options?)`** — boots the real `createWebApplication` preset in jsdom (`markup`, `fetch`, `init`, `modelContext`); returns the app, its `container`, and an idempotent `destroy()` that restores the page (and `harness.modelContext` when requested).
 - **`installModelContext()`** — installs a recording `document.modelContext` (`tools`, `call`, `restore`); honors `signal` abort, `exposedTo` origin scope, and restores the previous property.
 - **`connectMcpServer(server, options?)`** — links an MCP SDK `Client` to an MCP server over `InMemoryTransport`; returns `{ client, close }` (`close()` idempotent) for in-process `tools/list`, `tools/call`, `resources/list`, and `resources/read` tests without spawning a process or importing the SDK directly.
+- **`connectMcpHttp(url, options?)`** — connects an MCP SDK `Client` to a Streamable HTTP endpoint with SSE/JSON handling, optional `headers` and custom `fetch`; returns the same idempotent `{ client, close }` pair without a direct SDK dependency.
 - **`installFormAssociatedFixture()`** — jsdom FACE fixture: adds `form`/`labels`/`setFormValue`/`setValidity` to `ElementInternals`, includes FACE elements in `FormData`/`form.elements`, and returns a restore function.
 - **`runAxe(context, options?)` / `axe` / `AXE_JSDOM_OPTIONS`** — accessibility checks over `axe-core` with jsdom-safe rule defaults; `axe` is the underlying engine for custom runs.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).

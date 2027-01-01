@@ -394,6 +394,22 @@ test('serves tools and the MCP App resource', async () => {
 });
 ```
 
+For a mounted Streamable HTTP endpoint, `connectMcpHttp(url, options?)` from
+`@ndigo/test` wraps the SDK HTTP client transport — SSE framing and
+`Accept`/`Content-Type` are handled, with optional `headers` for cookie/bearer
+auth — and returns the same `{ client, close }` pair:
+
+```ts
+import { connectMcpHttp } from '@ndigo/test';
+
+const { client, close } = await connectMcpHttp('http://127.0.0.1:3210/mcp');
+try {
+    console.log((await client.listTools()).tools.map((tool) => tool.name));
+} finally {
+    await close();
+}
+```
+
 For the UI side, `createUiResource` defaults to `<script type="module">`,
 which jsdom does not execute; the
 [Integration Testing guide](../../docs/guides/testing.md#mcp-app-ui-documents)

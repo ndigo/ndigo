@@ -50,7 +50,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ModelContextCallOptions` *(type)* — Options for ModelContextRecorder.call.
 - `ModelContextRecorder` *(type)* — A recording `document.modelContext` installed by installModelContext. It records active tools, removes them when their registration signal aborts, and invokes…
 - `RecordedModelContextTool` *(type)* — One active tool registered with the recording model context.
+- `connectMcpHttp` — Connects an MCP SDK `Client` to a Streamable HTTP endpoint. The transport handles the `Accept`/`Content-Type` contract and SSE or JSON responses, so tests need…
 - `connectMcpServer` — Connects an MCP SDK `Client` to `server` over `InMemoryTransport`.
+- `MCPHTTPTestClientOptions` *(type)* — Options for connectMcpHttp.
 - `MCPTestClientOptions` *(type)* — Client identity options for connectMcpServer.
 - `MCPTestConnection` *(type)* — A connected in-process MCP client and its close handle.
 - `RecordingAgentToolHost` — In-memory recording `AgentToolHost` for neutral agent-tool and bridge tests.

@@ -124,6 +124,41 @@ class AtomFeedView implements ProducerView {
 }
 ```
 
+### Conditional JSON responses
+
+A plain JSON handler return is serialized directly by the Node dispatcher and
+has no view or validators. Return a `ModelAndView` with `ConditionalJSONView`
+to add ETag/304 handling without adding a `route` parameter:
+
+```ts
+import { ConditionalJSONView } from '@ndigo/view';
+import { PathRoute, REQUEST_HEADERS_ATTRIBUTE } from '@ndigo/router';
+
+const view = new ConditionalJSONView({
+    cacheControl: 'public, max-age=0, must-revalidate',
+    contentType: 'application/json; charset=utf-8',
+});
+const route = new PathRoute('/items');
+route.attributes[REQUEST_HEADERS_ATTRIBUTE] = { 'if-none-match': '"stale"' };
+const result = await view.renderTo({ items: [] }, route);
+console.log(result.status); // 200
+```
+
+`ConditionalJSONView` serializes `JSON.stringify(model ?? null)`, sets
+`Cache-Control` (and optional `Vary`) on both the `200` and the `304`, and
+accepts an optional `scope` (use a stable `principal.id`) mixed into the ETag so
+validators never cross principals. `contentType` is applied only to the full
+response. Put `ModelAndView` around it in a handler:
+
+```ts
+return new ModelAndView(new ConditionalJSONView({ cacheControl: 'no-cache' }), data);
+```
+
+Use `private, max-age=0, must-revalidate` plus `vary: 'Cookie'` and `scope` for
+authenticated reads; avoid `no-store` when validator reuse is desired. See
+[Views & Content Negotiation](../../docs/guides/views-and-content-negotiation.md#conditional-json-handlers)
+for public/private recipes, HEAD behavior, and no-store trade-offs.
+
 ### Choosing where a view lands
 
 A `ViewTarget` is the destination; a `ViewTargeter` chooses it per render pass.
@@ -196,7 +231,7 @@ The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Prim
 
 - **View contracts** — `View`, `AbstractView`, `ProducerView` (a render produces `{ status, headers, body }`)
 - **Serializing views** — `AbstractSerializingView` family: `JSONView`, `CSVView` (`columns`, `records`, `delimiter`, and a `format` cell-projection hook), `TextView`, `OctetStreamView`
-- **Conditional GET** — `conditionalGet` (validator/cache headers on both responses, `representationHeaders` for 200-only body headers), `deriveETag`, `ifNoneMatchMatches` for dynamic documents
+- **Conditional GET** — `conditionalGet` (validator/cache headers on both responses, `representationHeaders` for 200-only body headers), `ConditionalJSONView` for JSON responses with optional per-principal ETag scope, `deriveETag`, `ifNoneMatchMatches` for dynamic documents
 - **View targets** — `ViewTarget` abstraction for fragment rendering (DOM, HTTP response, `StringViewTarget` string capture)
 - **View targeting** — `ViewTargeter` contract, ordered `ViewTargeterComposite`, `FixedViewTargeter`, `likeViewTarget`
 - **Resolution** — `ContentNegotiationManager` + strategies, `ContentNegotiationViewResolver` (with `addViewResolver` to extend cached names), path-based resolvers with per-name caching, `IslandViewResolver`/`IslandView`

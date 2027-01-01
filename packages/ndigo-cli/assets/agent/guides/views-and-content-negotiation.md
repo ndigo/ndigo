@@ -20,7 +20,8 @@ technologies.
 
 - Implement the `View` / `ProducerView` contract.
 - Use `ModelAndView`, view names, and direct view instances.
-- Choose among JSON, CSV, text, octet-stream, and streaming views.
+- Choose among JSON, CSV, text, octet-stream, conditional JSON, and streaming views.
+- Add ETag/304 caching to JSON handlers, including per-principal policies.
 - Negotiate a representation from the path extension or `Accept` header.
 - Compose view resolvers for EJS, Web Components, and islands.
 - Apply view targets and themes.
@@ -75,16 +76,36 @@ class AtomFeedView implements ProducerView {
 }
 ```
 
+A hand-built `PathRoute` in a unit test has no headers until you attach them, so
+unit tests that exercise `If-None-Match`, `Accept`, or a custom header populate
+`REQUEST_HEADERS_ATTRIBUTE` with a lower-cased Node-style record before calling
+`renderTo`:
+
+```ts
+import { PathRoute, REQUEST_HEADERS_ATTRIBUTE } from '@ndigo/router';
+import { ConditionalJSONView } from '@ndigo/view';
+
+const route = new PathRoute('/items');
+route.method = 'GET';
+route.attributes[REQUEST_HEADERS_ATTRIBUTE] = { 'if-none-match': '"stale"' };
+const view = new ConditionalJSONView({ cacheControl: 'no-cache' });
+const result = await view.renderTo({ items: [] }, route);
+console.log(result.status); // 200 — the tag did not match
+```
+
+`MockHTTP` and the live Node adapter populate the same attribute; browser
+routes have none unless an interceptor sets it.
+
 ## 2. Handler returns
 
 Handlers have four return shapes:
 
-| Return                  | Meaning                                                     |
-| ----------------------- | ----------------------------------------------------------- |
-| `ModelAndView`          | A view name or `View` instance plus model data              |
-| `ProducerView` instance | Rendered directly (streams/async iterables, SSE)            |
-| Plain value or `string` | Serialized as a JSON response document                      |
-| `ResponseEntity`        | Explicit status/headers/body; `>= 400` becomes problem+json |
+| Return                  | Meaning                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `ModelAndView`          | A view name or `View` instance plus model data                                  |
+| `ProducerView` instance | Rendered directly (streams/async iterables, SSE)                                |
+| Plain value or `string` | Serialized as `application/json` by the Node dispatcher — no view or validators |
+| `ResponseEntity`        | Explicit status/headers/body; `>= 400` becomes problem+json                     |
 
 `ModelAndView` is the explicit form for name- and instance-based views:
 
@@ -99,18 +120,25 @@ return new ModelAndView('report', { rows });
 A `ResponseEntity` adds an explicit status and headers; the platform rewrites a
 `>= 400` entity into problem+json ([Errors & Problem Details](errors-and-problem-details.md)).
 
+A plain object return (including `null`/scalar JSON values) is serialized
+directly by the Node dispatcher with `Content-Type: application/json`; it never
+resolves a view, so it has no ETag/304 support. To add conditional GET to a JSON
+endpoint, return a `ModelAndView` carrying a `ConditionalJSONView` (next
+section) instead of the bare object.
+
 ## 3. The serializing views
 
 `@ndigo/view` ships the representations most APIs need:
 
-| View              | Media type                 | Notes                                              |
-| ----------------- | -------------------------- | -------------------------------------------------- |
-| `JSONView`        | `application/json`         | `JSON.stringify` with the route as context         |
-| `A2UIView`        | `application/a2ui+json`    | Array of A2UI messages for agent-driven surfaces   |
-| `CSVView`         | `text/csv`                 | Records from a model field (`{ records: 'rows' }`) |
-| `TextView`        | `text/plain`               | Plain string bodies                                |
-| `OctetStreamView` | `application/octet-stream` | Binary bodies                                      |
-| `ProducerView`    | caller-defined             | Complete document — string, bytes, or stream       |
+| View                  | Media type                 | Notes                                                                    |
+| --------------------- | -------------------------- | ------------------------------------------------------------------------ |
+| `JSONView`            | `application/json`         | `JSON.stringify` with the route as context                               |
+| `ConditionalJSONView` | `application/json`         | JSON with ETag/304, cache headers, and optional per-principal ETag scope |
+| `A2UIView`            | `application/a2ui+json`    | Array of A2UI messages for agent-driven surfaces                         |
+| `CSVView`             | `text/csv`                 | Records from a model field (`{ records: 'rows' }`)                       |
+| `TextView`            | `text/plain`               | Plain string bodies                                                      |
+| `OctetStreamView`     | `application/octet-stream` | Binary bodies                                                            |
+| `ProducerView`        | caller-defined             | Complete document — string, bytes, or stream                             |
 
 All serializing views implement `ProducerView` and expose their `mediaType`,
 which is what negotiation matches against. A view without a media type is a
@@ -372,6 +400,93 @@ and still advertise the ETag. The Node response writer suppresses bodies for
 `304`, `204`, `1xx`, and `HEAD` requests (closing a streamed body rather than
 consuming it), so a `304` result never sends representation bytes — on the
 live server or through `MockHTTP`.
+
+**HEAD matches GET, and revalidates like GET.** A `HEAD` request is served by a
+`GET` mapping when no explicit `HEAD` mapping exists (RFC 9110 §9.3.2); an
+explicit `HEAD` mapping wins regardless of registration order. Node keeps the
+headers and suppresses the body, so `HEAD` with a matching `If-None-Match`
+returns a `304` carrying the validators/cache headers, and `HEAD` with no
+match returns `200` with the same headers as `GET` and no body.
+
+#### Conditional JSON handlers
+
+For the common case — a handler that returns JSON data — return
+`new ModelAndView(new ConditionalJSONView(options), data)` instead of the bare
+object. The view serializes with `JSON.stringify(model ?? null)`, derives the
+ETag (or a scoped ETag), applies `If-None-Match` handling, and keeps the
+handler free of a `route` parameter (which would otherwise join its parameter
+list). Public reads use a revalidating public policy:
+
+```ts
+import { ModelAndView, getMapping } from '@ndigo/dispatcher';
+import { ConditionalJSONView } from '@ndigo/view';
+
+const publicJson = new ConditionalJSONView({
+    cacheControl: 'public, max-age=0, must-revalidate',
+});
+
+@getMapping('/items')
+listItems(): ModelAndView {
+    return new ModelAndView(publicJson, { items: this.items() });
+}
+```
+
+`ConditionalJSONView` options are:
+
+| Option         | Purpose                                                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `cacheControl` | Required `Cache-Control` value sent on both `200` and `304`.                                                                |
+| `vary`         | Optional `Vary` value (for example `Cookie` on authenticated responses).                                                    |
+| `scope`        | Optional principal/tenant scope mixed into the ETag, so byte-identical bodies for two principals never share an entity tag. |
+| `contentType`  | Optional exact `Content-Type` for the `200` only (never attached to a `304`); defaults to the JSON media type.              |
+
+**Authenticated / per-principal reads.** A private JSON response needs a private
+cache policy, a cookie `Vary`, and a stable principal scope — not just an ETag
+on the body:
+
+- `Cache-Control: private, max-age=0, must-revalidate` prevents shared caches
+  from storing the response while letting each browser revalidate.
+- `Vary: Cookie` keeps cached representations separate per session cookie.
+- `scope` must be a stable identifier (`principal.id`), not display data such
+  as `principal.name`, so an ETag issued to one principal can never validate
+  another principal's response even when their bodies are identical.
+
+```ts
+import { ModelAndView, getMapping } from '@ndigo/dispatcher';
+import { currentPrincipal } from '@ndigo/platform-node';
+import { ConditionalJSONView } from '@ndigo/view';
+
+@getMapping('/notifications')
+@authenticated // session guard
+listNotifications(): ModelAndView {
+    const principal = currentPrincipal();
+    if (principal === null) throw new Error('authenticated route without a principal');
+    return new ModelAndView(
+        new ConditionalJSONView({
+            cacheControl: 'private, max-age=0, must-revalidate',
+            vary: 'Cookie',
+            scope: principal.id,
+        }),
+        this.notifications(principal.id),
+    );
+}
+```
+
+**`no-store` versus validators.** `Cache-Control: no-store` forbids caching the
+response at all, so a normal client never keeps the body or ETag for a later
+conditional request; the validator machinery still works if a caller sends an
+explicit `If-None-Match`, but there is no reuse to save. Use
+`private, max-age=0, must-revalidate` (authenticated) or
+`public, max-age=0, must-revalidate` (public) when conditional revalidation is
+the goal; keep `no-store` for responses that must not be stored (and for
+problem/error responses, which already set it). `no-cache` permits storage but
+requires revalidation on every reuse; `max-age=0, must-revalidate` is the
+explicit equivalent used in these recipes.
+
+**MCP handlers.** `@toolMapping` consumes the handler's return value; a
+`ModelAndView` returned for HTTP caching still resolves to its model for MCP
+tool calls. The handler's DTO stays plain data, and HTTP gets the conditional
+JSON representation.
 
 ## 5. The resolver chain
 

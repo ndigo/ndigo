@@ -51,6 +51,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `deriveETag` — Derives a strong entity tag from a complete string or byte body using SHA-256 (Web Crypto — available on Node and in browsers).
 - `ifNoneMatchMatches` — Tests whether an `If-None-Match` header matches an entity tag using the RFC 9110 weak comparison (the `W/` prefix is ignored on both sides). Handles comma-sepa…
 - `conditionalGet` — Applies conditional-GET semantics to a view's render result.
+- `ConditionalJSONViewOptions` *(type)* — Cache policy for ConditionalJSONView.
+- `ConditionalJSONView` — A `ProducerView` that serializes its model as JSON and applies conditional-GET semantics (strong ETag, `If-None-Match` comparison, bodyless `304`).
 - `AbstractSerializingView` — Abstract base for views that encode their model into a document body — the representation family served by content negotiation (JSON, CSV, text, bytes, …).
 - `JSONView` — A platform-agnostic view that encodes its model as a JSON document.
 - `A2UIView` — Serializes an array of A2UI messages (for example `createSurface` and `updateComponents`) as `application/a2ui+json`.

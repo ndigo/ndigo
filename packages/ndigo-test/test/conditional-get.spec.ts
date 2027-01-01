@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { MediaTypes } from '@ndigo/core';
 import { getMapping, ModelAndView, requestMapping } from '@ndigo/dispatcher';
 import { getRequestHeader, type Route } from '@ndigo/router';
-import { conditionalGet, type ProducerView, type RenderResult } from '@ndigo/view';
+import { ConditionalJSONView, conditionalGet, type ProducerView, type RenderResult } from '@ndigo/view';
 import { bootNodeApp, MockHTTP } from '../src/index';
 
 class AtomFeedView implements ProducerView {
@@ -31,6 +31,32 @@ class AtomFeedView implements ProducerView {
 }
 
 const feedView = new AtomFeedView();
+
+@requestMapping('/items')
+class ItemsController {
+    @getMapping('/')
+    list(): ModelAndView {
+        return new ModelAndView(
+            new ConditionalJSONView({
+                cacheControl: 'public, max-age=0, must-revalidate',
+                contentType: 'application/json; charset=utf-8',
+            }),
+            { items: ['a', 'b'] }
+        );
+    }
+
+    @getMapping('/private')
+    privateList(): ModelAndView {
+        return new ModelAndView(
+            new ConditionalJSONView({
+                cacheControl: 'private, max-age=0, must-revalidate',
+                vary: 'Cookie',
+                scope: 'user-1',
+            }),
+            { items: [] }
+        );
+    }
+}
 
 @requestMapping('/feed')
 class FeedController {
@@ -77,6 +103,49 @@ describe('conditional GET for dynamic views through MockHTTP', () => {
             expect(head.response.status).toBe(200);
             expect(head.response.headers['etag']).toBe(etag);
             expect(head.response.body).toBeUndefined();
+        } finally {
+            app.close();
+        }
+    });
+});
+
+describe('ConditionalJSONView through MockHTTP', () => {
+    test('serves conditional JSON with exact 200-only Content-Type and private scoped policy', async () => {
+        const app = bootNodeApp([ItemsController]);
+        try {
+            const mock = new MockHTTP(app);
+            const first = await mock.get('/items').exec();
+            expect(first.response.status).toBe(200);
+            expect(first.response.headers['content-type']).toBe('application/json; charset=utf-8');
+            expect(first.response.headers['cache-control']).toBe('public, max-age=0, must-revalidate');
+            expect(first.text()).toBe('{"items":["a","b"]}');
+            const etag = String(first.response.headers['etag']);
+            expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
+
+            const revalidated = await mock.get('/items').headers({ 'If-None-Match': etag }).exec();
+            expect(revalidated.response.status).toBe(304);
+            expect(revalidated.response.body).toBeUndefined();
+            expect(revalidated.response.headers['etag']).toBe(etag);
+            expect(revalidated.response.headers['cache-control']).toBe('public, max-age=0, must-revalidate');
+            expect(revalidated.response.headers['content-type']).toBeUndefined();
+            expect(revalidated.response.headers['content-length']).toBeUndefined();
+
+            const head = await mock.request({ method: 'HEAD', path: '/items' });
+            expect(head.response.status).toBe(200);
+            expect(head.response.headers['etag']).toBe(etag);
+            expect(head.response.body).toBeUndefined();
+
+            const headMatch = await mock.request({
+                method: 'HEAD',
+                path: '/items',
+                headers: { 'If-None-Match': etag },
+            });
+            expect(headMatch.response.status).toBe(304);
+
+            const privateRead = await mock.get('/items/private').exec();
+            expect(privateRead.response.status).toBe(200);
+            expect(privateRead.response.headers['cache-control']).toBe('private, max-age=0, must-revalidate');
+            expect(privateRead.response.headers['vary']).toBe('Cookie');
         } finally {
             app.close();
         }

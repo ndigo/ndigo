@@ -126,6 +126,58 @@ resolves a view, so it has no ETag/304 support. To add conditional GET to a JSON
 endpoint, return a `ModelAndView` carrying a `ConditionalJSONView` (next
 section) instead of the bare object.
 
+### Transforming handler results with a route interceptor
+
+`RouteHandlerInterceptor.postHandle` observes the result but returns `void`.
+The optional `transformResult(route, handler, result)` hook is the
+response-transform phase: it runs after `postHandle` in registration order and
+before rendering, receives the raw handler result (a `ModelAndView`, plain JSON
+value, producer view, or `ResponseEntity`), and may return a replacement. Return
+`undefined` to keep the current result; later hooks see an earlier replacement.
+It is asynchronous-capable and errors route through the normal error resolver
+chain.
+
+Use one mapping interceptor to wrap every JSON route instead of changing each
+handler — for example to add conditional caching to handlers that still return
+plain DTO data:
+
+```ts
+import { HANDLER_MAPPING, ModelAndView, type RouteHandlerInterceptor } from '@ndigo/dispatcher';
+import { isResponseEntity } from '@ndigo/platform-node';
+import { ConditionalJSONView, likeProducerView, likeView } from '@ndigo/view';
+
+const conditionalJson: RouteHandlerInterceptor = {
+    preHandle: () => true,
+    postHandle: () => {},
+    completeHandle: () => {},
+    transformResult(route, _handler, result) {
+        if (route.method !== 'GET' && route.method !== 'HEAD') return undefined;
+        if (
+            result === null ||
+            result === undefined ||
+            result instanceof ModelAndView ||
+            isResponseEntity(result) ||
+            likeView(result) ||
+            likeProducerView(result)
+        ) {
+            return undefined;
+        }
+        return new ModelAndView(
+            new ConditionalJSONView({ cacheControl: 'public, max-age=0, must-revalidate' }),
+            result as object
+        );
+    },
+};
+
+const mapping = context.getValue(HANDLER_MAPPING);
+mapping.interceptors.push(conditionalJson);
+```
+
+Route interceptors run on the HTTP dispatch path only. MCP tool calls invoke the
+handler directly, so a transform that wraps a plain result for HTTP caching adds
+no schema or transport change to `@toolMapping`; a handler that returns a
+`ModelAndView` still delivers its model to MCP.
+
 ## 3. The serializing views
 
 `@ndigo/view` ships the representations most APIs need:

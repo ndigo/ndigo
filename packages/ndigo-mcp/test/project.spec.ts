@@ -2,11 +2,18 @@
  * Tool projection: names, descriptions, JSON Schemas, read-only, and flags.
  */
 import {
+    attributeValue,
+    getMapping,
     MethodParameter,
     MethodParameterType,
     parameters,
     pathValue,
+    pathVariable,
     queryValue,
+    requestSessionValue,
+    requestSignalValue,
+    resolveParameters,
+    routeValue,
     toolMapping,
 } from '@ndigo/dispatcher';
 import { whenFeature } from '@ndigo/flags';
@@ -74,6 +81,55 @@ describe('projectTools', () => {
         expect(tools[0]?.descriptor.inputSchema).toEqual({
             type: 'object',
             properties: { id: { type: 'string' } },
+            required: ['id'],
+        });
+    });
+
+    it('omits request-context bindings from the input schema', () => {
+        class OrdersController {
+            @getMapping('/orders/:id')
+            @toolMapping({ name: 'get_order', readOnly: true })
+            @parameters({
+                id: pathVariable(),
+                verbose: queryValue('verbose'),
+                route: routeValue(),
+                principal: requestSessionValue('principal', { required: true }),
+                signal: requestSignalValue(),
+                tenant: attributeValue('tenant', { required: true }),
+            })
+            getOrder(
+                id: string,
+                verbose?: string,
+                route?: unknown,
+                principal?: unknown,
+                signal?: unknown,
+                tenant?: unknown
+            ): unknown {
+                void [id, verbose, route, principal, signal, tenant];
+                return { ok: true };
+            }
+        }
+        const controller = new OrdersController();
+        const resolvedParameters = resolveParameters(
+            OrdersController.prototype,
+            'getOrder',
+            OrdersController.prototype.getOrder
+        );
+        const tools = projectTools(
+            table([
+                {
+                    mapping: mapping('/orders/:id'),
+                    handlerMethod: handlerMethod(controller, 'getOrder', resolvedParameters),
+                },
+            ])
+        );
+
+        expect(tools[0]?.descriptor.inputSchema).toEqual({
+            type: 'object',
+            properties: {
+                id: { type: 'string' },
+                verbose: { type: 'string' },
+            },
             required: ['id'],
         });
     });

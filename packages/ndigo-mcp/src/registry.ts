@@ -8,6 +8,7 @@ import { authenticatedSpec, authorizedRoles, authorizedScopesSpec } from '@ndigo
 import { toError } from '@ndigo/util';
 import { randomUUID } from 'node:crypto';
 import {
+    createDefaultArgumentResolvers,
     MethodParameterType,
     ModelAndView,
     RouteHandlerMethod,
@@ -103,7 +104,10 @@ export interface MCPToolRegistryInit {
      * The dispatcher's argument-resolver chain (the `ARGUMENT_RESOLVERS`
      * context entry). Tool calls bind path/query/header/body arguments through
      * the same resolvers as HTTP; without them, tools that declare parameters
-     * fail with a clear error.
+     * fail with a clear error. The registry appends the dispatcher's built-in
+     * context resolvers (path, matrix, query, request attributes, route meta)
+     * after the supplied chain when present, so request-context bindings such
+     * as `routeValue()` and `requestSignalValue()` also resolve on tool calls.
      */
     readonly argumentResolvers?: readonly HandlerMethodArgumentResolver[];
 }
@@ -177,8 +181,9 @@ export class MCPToolRegistry {
      */
     static from(source: MappingSource, options: MCPToolRegistryInit = {}): MCPToolRegistry {
         const projected = projectTools(source);
-        const resolvers =
+        const providedResolvers =
             options.argumentResolvers ?? (isDispatcherSource(source) ? source.argumentResolvers : undefined);
+        const resolvers = providedResolvers === undefined ? undefined : withDefaultArgumentResolvers(providedResolvers);
         // Rebind onto a per-registry copy instead of assigning onto the
         // dispatcher's shared handler methods: the same handler serves HTTP,
         // and a registry-specific resolver chain must not leak into it.
@@ -381,6 +386,28 @@ function likeHandlerMethod(method: object): { handler: object; method: string | 
         handler: candidate.handler,
         method: typeof candidate.method === 'string' ? candidate.method : null,
     };
+}
+
+/**
+ * Completes a supplied resolver chain with the dispatcher's built-in context
+ * resolvers. Tool handlers may bind server-owned context (`routeValue()`,
+ * `requestSignalValue()`, attributes, route meta) that the caller's platform
+ * chain does not itself provide; appending the defaults lets those bind while
+ * a custom resolver earlier in the chain still wins for its parameter.
+ *
+ * @param resolvers - The caller-supplied resolver chain.
+ * @returns A new chain with missing default resolvers appended.
+ */
+function withDefaultArgumentResolvers(
+    resolvers: readonly HandlerMethodArgumentResolver[]
+): HandlerMethodArgumentResolver[] {
+    const chain = [...resolvers];
+    for (const fallback of createDefaultArgumentResolvers()) {
+        if (!chain.some((resolver) => resolver.constructor === fallback.constructor)) {
+            chain.push(fallback);
+        }
+    }
+    return chain;
 }
 
 /**

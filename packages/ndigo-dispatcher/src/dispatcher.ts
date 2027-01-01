@@ -55,7 +55,7 @@ export interface RouteDispatcher {
 }
 
 /**
- * Interface for rendering a {@link ModelAndView}.
+ * Interface for rendering a handler result.
  *
  * @example
  * ```ts
@@ -65,11 +65,11 @@ export interface RouteDispatcher {
  */
 export interface RouteRenderer {
     /**
-     * Renders the given {@link ModelAndView} for the specified route.
-     * @param mv - The {@link ModelAndView} to render.
-     * @param route - The route associated with the {@link ModelAndView}.
+     * Renders the given handler result for the specified route.
+     * @param mv - The handler result (a {@link ModelAndView} or a platform result shape).
+     * @param route - The route associated with the result.
      */
-    render(mv: ModelAndView, route: Route): Promise<void>;
+    render(mv: unknown, route: Route): Promise<void>;
 }
 
 export * from './dispatch-error';
@@ -203,7 +203,7 @@ export class AbstractDispatcher
     async dispatch(route: Route): Promise<void> {
         let dispatchError: Error | null = null,
             mappedHandler: RouteHandlerExecutionChain | null = null,
-            mv: ModelAndView | null = null;
+            result: unknown = null;
         try {
             mappedHandler = this.getHandler(route);
             if (!mappedHandler) {
@@ -233,14 +233,18 @@ export class AbstractDispatcher
 
             const handlerAdapter: RouteHandlerAdapter = this.getHandlerAdapter(handler);
 
-            mv = await handlerAdapter.handle(route, mappedHandler.handler);
-            this.#applyDefaultViewName(route, mv);
-            await mappedHandler.applyPostHandle(route, mv);
+            result = await handlerAdapter.handle(route, mappedHandler.handler);
+            this.#applyDefaultViewName(route, result);
+            // The legacy postHandle contract types its third argument as a
+            // ModelAndView; plain handler results flow through it unchanged.
+            await mappedHandler.applyPostHandle(route, result as ModelAndView);
+            result = await mappedHandler.applyTransformResult(route, result);
+            this.#applyDefaultViewName(route, result);
         } catch (error) {
             dispatchError = error as Error;
         }
 
-        await this._processDispatchResult(route, mappedHandler ?? null, mv, dispatchError);
+        await this._processDispatchResult(route, mappedHandler ?? null, result, dispatchError);
     }
 
     /**
@@ -255,7 +259,7 @@ export class AbstractDispatcher
      * @param route - The route associated with the {@link ModelAndView}.
      * @returns A promise that resolves once the view has rendered.
      */
-    async render(mv: ModelAndView, route: Route): Promise<void> {
+    async render(mv: unknown, route: Route): Promise<void> {
         // A handler may return a bare view. Wrapping happens here rather than
         // in `dispatch()` so `postHandle` interceptors still observe the raw
         // handler result; platform document results are handled by the
@@ -503,7 +507,7 @@ export class AbstractDispatcher
      * @param route - The current route.
      * @param mv - The {@link ModelAndView} to apply the default view name to.
      */
-    #applyDefaultViewName(route: Route, mv: ModelAndView) {
+    #applyDefaultViewName(route: Route, mv: unknown) {
         // Only real ModelAndView returns get a default view name — a plain object
         // return is a JSON API response and must not be mutated with view metadata.
         if (mv instanceof ModelAndView && !mv.hasView) {
@@ -524,7 +528,7 @@ export class AbstractDispatcher
     private async _processDispatchResult(
         route: Route,
         mappedHandler: RouteHandlerExecutionChain | null,
-        mv: ModelAndView | null,
+        mv: unknown,
         error: Error | null
     ): Promise<void> {
         let dispatchError = error,

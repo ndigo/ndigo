@@ -123,6 +123,12 @@ interface MethodInterceptorRule {
   call**, with no type-level signal (annotations are invisible to the type
   system). Prefer advising Promise-returning methods.
 
+Method advice sees the call arguments, not the request route. For route-aware
+response transforms — conditional caching, response headers, or wrapping a
+plain JSON result — use `RouteHandlerInterceptor.transformResult` on the
+handler mapping instead; see
+[Views & Content Negotiation](views-and-content-negotiation.md#transforming-handler-results-with-a-route-interceptor).
+
 ## 3. Reaching the application context from advice
 
 A `MethodInvocation` carries the call itself — `target`, `args`, and the

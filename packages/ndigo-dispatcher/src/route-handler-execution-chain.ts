@@ -127,6 +127,32 @@ export default class RouteHandlerExecutionChain {
     }
 
     /**
+     * Run optional result-transform callbacks in registration order. Each hook
+     * receives the current result; returning `undefined` keeps it and any
+     * other value replaces it for later hooks and rendering.
+     *
+     * @param route - The current route.
+     * @param result - The handler result to transform.
+     * @returns The final result after every transform hook.
+     */
+    async applyTransformResult(route: Route, result: unknown): Promise<unknown> {
+        let current = result;
+        const interceptors = this.#interceptors,
+            length = interceptors?.length;
+        if (length) {
+            for (let index = 0; index < length; index++) {
+                const interceptor = interceptors[index];
+                const transform = interceptor.transformResult;
+                if (typeof transform !== 'function') continue;
+                // oxlint-disable-next-line no-await-in-loop -- result transforms run in registration order; each sees the previous replacement.
+                const replacement = await transform.call(interceptor, route, this.handler, current);
+                if (replacement !== undefined) current = replacement;
+            }
+        }
+        return current;
+    }
+
+    /**
      * Run pre-handle callbacks until one denies. Denial outcomes (bare
      * `false` or an explicit {@link "route-handler-denial".InterceptorDenial | InterceptorDenial}) are recorded on the
      * route via `resolvePreHandleOutcome`.

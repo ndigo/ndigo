@@ -6,7 +6,7 @@ a safety hint, and a denial mean the same thing wherever the agent enters.
 
 **Use for:** understanding the shared vocabulary across MCP, WebMCP, A2UI, and the in-page bridge.
 
-**Not for:** implementing any one surface; see [AI Agents & Streaming](ai-agents.md) and [Agent-Facing Surfaces](agent-facing-surfaces.md) for that.
+**Not for:** implementing MCP, WebMCP, or A2UI on their own; see [AI Agents & Streaming](ai-agents.md) and [Agent-Facing Surfaces](agent-facing-surfaces.md) for that, and §7 here for the AgentBridge implementation recipe.
 
 **Audience:** Node · browser · agent tooling · **Prerequisites:** Guides [OpenAPI & API Docs](openapi-and-api-docs.md), [UI Components & Integration](component-integration.md), [AI Agents & Streaming](ai-agents.md), [Agent-Facing Surfaces](agent-facing-surfaces.md) · **Reference package:** `packages/ndigo-core`, `packages/ndigo-mcp`, `packages/ndigo-view-webcomponent`
 
@@ -15,6 +15,7 @@ a safety hint, and a denial mean the same thing wherever the agent enters.
 - The vocabulary shared by the bridge, MCP, WebMCP, and A2UI.
 - Which safety hint each host can express — and which one it drops.
 - How attribution and denial behave on every surface.
+- How to implement, mount, and detach an `AgentBridge` over an app service or hidden element.
 - Where the UI SDK adapter plugs in without touching application code.
 
 ## 1. The vocabulary
@@ -148,7 +149,151 @@ and `items` (closed-choice entities only), so an agent gets values in one call.
 - `apply` returns `undefined` on success or a refusal string (reported as
   `error`); throwing is a bug and rejects `act`.
 
-## 7. The UI SDK slot
+## 7. Implementing an AgentBridge
+
+`createAgentBridge` covers the query/act contract; the application supplies the
+current entity list and the action executor. This recipe shows where the bridge
+lives, how it attaches across route transitions, and how to declare structured
+values and closed choices.
+
+### Where the bridge lives
+
+- **App service or controller (recommended):** a plain class or factory whose
+  `entities()` reads live application state and whose `apply()` calls existing
+  controllers/stores. It needs no DOM and is easy to unit-test. Create it with
+  the route's view/controller and discard it when that route leaves.
+- **DOM element:** a short-lived element (often a hidden child element using
+  `AsWebMCPElement`, or the view component itself) can own the bridge when the
+  tools are tied to element lifecycle. Assign the bridge/data property before
+  appending, append exactly once per mount (do not recreate the tool element
+  from both a model setter and `onConnect`), and remove it on unmount so
+  `disconnectedCallback` disposes its registration.
+- **Route lifetime:** either shape lives only while its view/route is active.
+  On route leave or unmount, dispose registered tools (element disconnect or
+  `registration.dispose()` / aborting the route's `AbortController`) and stop
+  observing route state. A global forever-bridge exposes stale entities and
+  duplicate tool names after navigation.
+
+### Attach, tool registration, and detach
+
+`AgentBridge` extends `AgentToolHost`: pass `toolHost: webMcpAgentHost` to
+`createAgentBridge` so `bridge.registerTools(tools, { signal })` registers
+through the browser host, or call `webMcpAgentHost.registerTools` from the
+route. Registration is **global per origin** and duplicate tool names reject
+at the host: namespace bridge tools (for example `incidents_list`,
+`incidents_status`) and make bridge-tool registration opt-in (a flag/property
+or route gate) when the app or its tests pin an existing tool set.
+
+```ts
+import { createAgentBridge, type AgentBridge, type AgentEntity } from '@ndigo/core';
+import { webMcpAgentHost } from '@ndigo/view-webcomponent';
+
+interface Incident {
+    readonly id: string;
+    readonly title: string;
+    readonly severity: string;
+    readonly status: string;
+}
+
+export function createIncidentBridge(
+    incidents: () => readonly Incident[],
+    setStatus: (id: string, status: string) => void
+): AgentBridge {
+    return createAgentBridge({
+        entities: () =>
+            incidents().map((incident): AgentEntity => ({
+                ref: `incident:${incident.id}`,
+                component: 'incident-card', // app-defined kind, not a DOM tag
+                label: incident.title,
+                value: {
+                    id: incident.id,
+                    severity: incident.severity,
+                    status: incident.status,
+                },
+                actions: ['setStatus'],
+            })),
+        apply: (entity, action, args) => {
+            if (action !== 'setStatus') return `no action '${action}'`;
+            const value = entity.value as { id: string };
+            const status = args[0];
+            if (typeof status !== 'string') return 'status must be a string';
+            setStatus(value.id, status);
+            return undefined;
+        },
+        toolHost: webMcpAgentHost,
+    });
+}
+
+export async function attachIncidentBridge(bridge: AgentBridge, tools: Parameters<AgentBridge['registerTools']>[0]) {
+    const routeAbort = new AbortController();
+    const registration = await bridge.registerTools(tools, { signal: routeAbort.signal });
+    return {
+        detach() {
+            registration.dispose();
+            routeAbort.abort();
+        },
+    };
+}
+```
+
+For the hidden-child element variant, keep the same bridge object and let the
+element's lifecycle own registration:
+
+```ts
+import { AsWebMCPElement, type WebMCPTool } from '@ndigo/view-webcomponent';
+
+class IncidentToolsElement extends AsWebMCPElement(HTMLElement) {
+    bridge!: AgentBridge;
+
+    override webMcpTools(): readonly WebMCPTool[] {
+        return incidentTools(this.bridge);
+    }
+}
+customElements.define('incident-tools', IncidentToolsElement);
+// on mount: element.bridge = bridge; container.append(element);
+// on unmount: element.remove(); // disconnectedCallback disposes tools
+```
+
+### Entity shapes: `component`, `value`, and `items`
+
+- **`component` is an app-defined kind, not a required DOM tag.** Use a
+  custom-element tag when one exists, or a logical kind such as `incident-row`
+  / `incident-card` for plain `<li>`/`<div>` rows. Keep the kind stable: it is
+  what `query({ kind })` matches (exact, case-sensitive). A collection needs
+  no per-card custom element.
+- **`value` is public JSON-serializable state (scalar or structured record).**
+  The example above exposes `{ id, severity, status }`; `snapshot()` and every
+  `query` match return it so an agent needs no second `snapshot()` call to read
+  severity/status. `query.text` searches labels and item labels/values, not
+  `value`.
+- **`items` is a closed set of selectable choices, not metadata.** Declare it
+  only on an entity that represents a closed-choice control (select, radio
+  group, listbox, combobox), where each item is a selectable `{ value, label? }`
+  and the entity's action changes the selection:
+
+```ts
+const statusSelect: AgentEntity = {
+    ref: 'filter:status',
+    component: 'status-select', // app-defined kind
+    label: 'Status filter',
+    value: 'open',
+    actions: ['setStatus'],
+    items: [
+        { value: 'open', label: 'Open' },
+        { value: 'investigating', label: 'Investigating' },
+        { value: 'resolved', label: 'Resolved' },
+    ],
+};
+```
+
+Do not attach lifecycle statuses or tags as `items` on a read-only row: a row
+list is read-only when it has a `listIncidents` tool/action on its own entity
+and no selectable choices; put status values in `value`. If status becomes
+selectable through a control, expose that control as a separate entity with
+`actions: ['setStatus']` and `items` listing the choices. `items` is searchable
+by `query.text` through both `label` and `value`.
+
+## 8. The UI SDK slot
 
 `AgentToolHost` and `AgentBridge` are the swap point. Application code depends
 on the contract from `@ndigo/core`; the browser adapter today is
@@ -175,7 +320,7 @@ Registration lifecycle is part of the contract:
   `@ndigo/view-webcomponent` re-exports them and augments `Document.modelContext`,
   and `@ndigo/test` ships `installModelContext()` for tests.
 
-## 8. Conformance
+## 9. Conformance
 
 The contract is executable, not aspirational.
 
@@ -221,7 +366,7 @@ A new host adapter is done when a stub-backed conformance test covers
 `registerTools`, annotations, refusal, and disposal — not when the happy path
 registers one tool.
 
-## 9. Measuring (optional)
+## 10. Measuring (optional)
 
 If you compare surfaces, measure the same operation end to end: schema
 projection, transport, model turn, and tool execution. A number from the

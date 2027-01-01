@@ -135,22 +135,42 @@ export interface AgentToolHost {
 /**
  * An entity an agent can see in {@link AgentBridge.snapshot}.
  *
+ * `ref` is the stable identity (it must be unique within a snapshot). `label`
+ * is the human-readable name used for text matching and label references.
+ * `component` is an app-defined kind — a custom-element tag, a controller, or
+ * a plain element role such as `incident-row` — and is matched exactly by
+ * `query.kind`; it does not need to correspond to a DOM tag. `value` is the
+ * entity's public, JSON-serializable state (a scalar or a structured record);
+ * it is returned by `query` matches but never searched by `query.text`.
+ * `items` belongs to entities with a **closed set of selectable choices**
+ * (select, radio group, listbox, combobox) — never use it for arbitrary tags,
+ * statuses, or other informational metadata; omit it when the entity has no
+ * closed choices.
+ *
  * @example
  * ```ts
- * const entity: AgentEntity = { ref: 'order:1234', component: 'order-card', label: 'Order 1234' };
+ * const entity: AgentEntity = {
+ *     ref: 'order:1234',
+ *     component: 'order-card',
+ *     label: 'Order 1234',
+ *     value: { id: '1234', status: 'open', total: 42 },
+ *     actions: ['cancel'],
+ * };
  * ```
  */
 export interface AgentEntity {
-    /** Stable reference used in {@link AgentStep.ref}. */
+    /** Stable reference used in {@link AgentStep.ref}; unique within a snapshot. */
     readonly ref: string;
-    /** Component kind, when known (for example the custom-element tag name). */
+    /** App-defined component kind (a tag name or a logical kind such as `incident-row`). */
     readonly component?: string;
-    /** Accessible name. */
+    /** Accessible name, matched case-insensitively (trimmed) by label references. */
     readonly label?: string;
-    /** Public value, when the entity exposes one. */
+    /** Public JSON-serializable value (scalar or structured record); not searched by `query.text`. */
     readonly value?: unknown;
-    /** Action names the entity accepts. */
+    /** Action names the entity accepts; an action outside this list fails `act`. */
     readonly actions?: readonly string[];
+    /** Closed set of selectable choices; omit for entities with no closed choices. */
+    readonly items?: readonly AgentItem[];
 }
 
 /**
@@ -162,16 +182,27 @@ export interface AgentEntity {
  * ```
  */
 export interface AgentStep {
-    /** The entity's ref or unique label. */
+    /**
+     * The entity's exact `ref` (preferred), or its `label` matched trimmed and
+     * case-insensitively when exactly one entity has that label. A reference
+     * matching no entity or several entities fails the step.
+     */
     readonly ref: string;
-    /** The action name, as listed in the entity's `actions`. */
+    /** The action name, which must appear in the entity's `actions` list. */
     readonly action: string;
-    /** Positional arguments for the action. */
+    /** Positional arguments forwarded to the action handler. */
     readonly args?: readonly unknown[];
 }
 
 /**
  * The result of {@link AgentBridge.act}.
+ *
+ * Steps apply in order and stop at the first failure; earlier steps remain
+ * applied (there is no rollback). `failedStep` is the zero-based index of the
+ * failing step, including a malformed step object at that index, and is
+ * omitted only when the argument itself is not an array (so no step exists) or
+ * when `ok` is true. An action that throws is a bug and rejects `act`; return
+ * a non-empty error string from the action handler to report a refusal.
  *
  * @example
  * ```ts
@@ -181,14 +212,18 @@ export interface AgentStep {
 export interface AgentActResult {
     /** Whether every step applied. */
     readonly ok: boolean;
-    /** Why the failed step failed, when `ok` is false. */
+    /** Why the failed step failed (`ok: false`); a refusal string returned by the action handler or a bridge validation error. */
     readonly error?: string;
-    /** Zero-based index of the failed step, when `ok` is false. */
+    /** Zero-based index of the failed step (`ok: false`); omitted only when `steps` is not an array. */
     readonly failedStep?: number;
 }
 
 /**
- * An item of a closed-choice entity.
+ * An item of a closed-choice entity's `items` list.
+ *
+ * Both `value` and `label` are searchable by `query.text`; `value` is the
+ * choice identifier handed to the action, while `label` is its human-readable
+ * text (defaults to `value` when omitted).
  *
  * @example
  * ```ts
@@ -196,14 +231,25 @@ export interface AgentActResult {
  * ```
  */
 export interface AgentItem {
-    /** The item's value. */
+    /** The item's value, used by the action and searched by `query.text`. */
     readonly value: string;
-    /** The human-readable label, when it differs from the value. */
+    /** The human-readable label searched by `query.text`; defaults to `value` when omitted. */
     readonly label?: string;
 }
 
 /**
  * A filter for {@link AgentBridge.query}.
+ *
+ * All fields are optional, so `{}` is valid and matches every entity. `within`
+ * resolves to one entity by exact `ref` or by trimmed case-insensitive `label`;
+ * no match or several label matches makes the query unservable (`{ error }`).
+ * `text` is split on whitespace; every token must match a whole word
+ * (Unicode letter/number boundaries, case-insensitive) in the entity's `label`
+ * or in an item's `label`/`value` — AND across tokens, never OR. Entity `value`
+ * and `component` are not searched. `kind` is an exact, case-sensitive match
+ * on `component`. Unknown fields, non-string fields, blank `text`/`kind`/`within`,
+ * or an unresolved/ambiguous `within` return `{ error: string }`; a valid
+ * query with no matches returns `[]`.
  *
  * @example
  * ```ts
@@ -211,20 +257,27 @@ export interface AgentItem {
  * ```
  */
 export interface AgentQuery {
-    /** Restrict the matches to the entity with this ref or label. */
+    /**
+     * Restricts candidates to the one entity with this exact ref, or with this
+     * trimmed case-insensitive label when no ref matches; unresolved or
+     * ambiguous scopes return `{ error }`.
+     */
     readonly within?: string;
-    /** Text to match in labels and item labels (whole words, case-insensitive). */
+    /** Whitespace-separated tokens matched as whole words (AND, case-insensitive) in labels and item labels/values. */
     readonly text?: string;
-    /** Restrict the matches to one component kind. */
+    /** Exact case-sensitive component kind filter. */
     readonly kind?: string;
 }
 
 /**
- * A match returned by {@link AgentBridge.query}.
+ * A match returned by {@link AgentBridge.query}: a projection of the matching
+ * entity. `value` carries the entity's public value so an agent does not need
+ * a follow-up `snapshot()` call; `items` is present only for closed-choice
+ * entities.
  *
  * @example
  * ```ts
- * const match: AgentQueryMatch = { ref: 'order:1234', label: 'Order 1234' };
+ * const match: AgentQueryMatch = { ref: 'order:1234', label: 'Order 1234', value: { status: 'open' } };
  * ```
  */
 export interface AgentQueryMatch {
@@ -232,7 +285,9 @@ export interface AgentQueryMatch {
     readonly ref: string;
     /** The entity's label, when it has one. */
     readonly label?: string;
-    /** The entity's items, when it has a closed set of choices. */
+    /** The entity's public value, when defined (scalar or structured record). */
+    readonly value?: unknown;
+    /** The entity's closed-choice items, when it has them. */
     readonly items?: readonly AgentItem[];
 }
 
@@ -250,17 +305,20 @@ export interface AgentQueryMatch {
  * ```
  */
 export interface AgentBridge extends AgentToolHost {
-    /** Lists the entities an agent can see right now. */
+    /** Lists the entities an agent can see right now (refs unique within the list). */
     snapshot(): readonly AgentEntity[];
     /**
-     * Finds entities or their items by label, text, or kind.
+     * Finds entities by label, item labels/values, or component kind.
      *
-     * @param query - The filter constraining the search.
-     * @returns The matching entities, or an error payload when the query cannot be served.
+     * @param query - The filter constraining the search; see {@link AgentQuery}.
+     * @returns The matching entities in snapshot order, or an `{ error }` payload when the query itself is unservable (malformed fields, blank text, unresolved/ambiguous `within`).
      */
     query(query: AgentQuery): readonly AgentQueryMatch[] | { readonly error: string };
     /**
-     * Applies steps in order through the entities' action APIs.
+     * Applies steps in order through the entities' action APIs, stopping at the
+     * first failure; earlier steps remain applied (no rollback). Returns
+     * `{ ok: false, error, failedStep }` for ref, action, validation, or
+     * handler-string refusals; a thrown handler error rejects.
      *
      * @param steps - The ordered steps to apply.
      * @returns The outcome; `ok` is false when a step failed.

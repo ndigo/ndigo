@@ -210,10 +210,12 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AgentEntity` *(type)* — An entity an agent can see in AgentBridge.snapshot.
 - `AgentStep` *(type)* — One step of AgentBridge.act.
 - `AgentActResult` *(type)* — The result of AgentBridge.act.
-- `AgentItem` *(type)* — An item of a closed-choice entity.
+- `AgentItem` *(type)* — An item of a closed-choice entity's `items` list.
 - `AgentQuery` *(type)* — A filter for AgentBridge.query.
-- `AgentQueryMatch` *(type)* — A match returned by AgentBridge.query.
+- `AgentQueryMatch` *(type)* — A match returned by AgentBridge.query: a projection of the matching entity. `value` carries the entity's public value so an agent does not need a follow-up `sn…
 - `AgentBridge` *(type)* — The in-page agent bridge: what a complete adapter (the planned UI SDK adapter included) provides. The read and act verbs let an agent inspect and operate the p…
+- `AgentBridgeRuntime` *(type)* — Application callbacks behind createAgentBridge.
+- `createAgentBridge` — Creates the reference AgentBridge implementation over application callbacks.
 - `ModelContextTool` *(type)* — A tool definition handed to ModelContext.registerTool.
 - `ModelContextRegisterOptions` *(type)* — Options for ModelContext.registerTool.
 - `ModelContext` *(type)* — The browser's WebMCP model context (`document.modelContext`), when the host provides one. Feature-detect `registerTool` before registering.

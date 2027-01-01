@@ -109,6 +109,20 @@ hints (`readOnlyHint`, `untrustedContentHint`, `consequentialHint`,
 surface, and `registerTools` binds tools to a host. `AgentToolHost` is the
 registration-only view an adapter can implement on its own.
 
+`createAgentBridge({ entities, apply, toolHost? })` is the shipped reference
+implementation: the application supplies the current entity snapshot and an
+action executor; the factory owns the documented query matching (`{}` matches
+all, `text` tokens are ANDed as case-insensitive whole words over labels and
+item labels/values, `kind` is exact, `within` resolves by exact ref or trimmed
+case-insensitive label, malformed/unresolvable queries return `{ error }`),
+ref/label resolution, and sequential `act` outcomes (stop at first failure,
+no rollback, zero-based `failedStep`). An entity's `component` is an
+app-defined kind (tag or logical kind), `value` is its public
+JSON-serializable state returned on query matches, and `items` is only for a
+closed set of selectable choices. See the
+[Agent Operate Contract](../../docs/guides/agent-operate-contract.md#6-agent-bridge-semantics)
+for the full normative rules.
+
 Adapters map a host's own shapes onto the contract. `@ndigo/view-webcomponent`
 ships the WebMCP adapter (`webMcpAgentHost`) today; the planned UI SDK adapter
 implements the same types, so application code written against the contract

@@ -142,6 +142,7 @@ describe('createMcpServer', () => {
             css: 'main { color: red; }',
             script: 'console.log("orders");',
             csp: { connectDomains: ['https://api.example.test'] },
+            permissions: { clipboardWrite: {} },
         });
         const client = await connect({ registry: uiRegistry, uiResources: [resource] });
 
@@ -151,14 +152,24 @@ describe('createMcpServer', () => {
         expect(tools[0]?._meta).toEqual({ ui: { resourceUri: 'ui://orders' } });
 
         const resources = (await client.listResources()).resources;
-        expect(resources.find((entry) => entry.uri === 'ui://orders')?.mimeType).toBe(MCP_APP_MIME_TYPE);
+        const listed = resources.find((entry) => entry.uri === 'ui://orders');
+        expect(listed?.mimeType).toBe(MCP_APP_MIME_TYPE);
+        expect(listed?._meta).toEqual({
+            ui: {
+                csp: { connectDomains: ['https://api.example.test'] },
+                permissions: { clipboardWrite: {} },
+            },
+        });
 
         const read = await client.readResource({ uri: 'ui://orders' });
         const block = read.contents[0];
         expect(block?.mimeType).toBe(MCP_APP_MIME_TYPE);
         expect(block !== undefined && 'text' in block ? block.text : '').toContain('<style>');
         expect(block?._meta).toEqual({
-            ui: { resourceUri: 'ui://orders', csp: { connectDomains: ['https://api.example.test'] } },
+            ui: {
+                csp: { connectDomains: ['https://api.example.test'] },
+                permissions: { clipboardWrite: {} },
+            },
         });
     });
 

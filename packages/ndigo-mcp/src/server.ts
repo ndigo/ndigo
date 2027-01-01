@@ -121,9 +121,7 @@ export function createMcpServer(registry: MCPToolRegistry, init: MCPServerInit =
                         uri: uiResource.uri,
                         mimeType: MCP_APP_MIME_TYPE,
                         text: uiResource.html,
-                        ...(uiResource.ui === undefined
-                            ? {}
-                            : { _meta: { ui: { resourceUri: uiResource.uri, ...uiResource.ui } } }),
+                        ...(uiResource.ui === undefined ? {} : { _meta: { ui: uiResource.ui } }),
                     },
                 ],
             };
@@ -181,7 +179,7 @@ function resourcesOf(manifest: InspectManifest | undefined, uiResources: readonl
         name: resource.name,
         ...(resource.description === undefined ? {} : { description: resource.description }),
         mimeType: MCP_APP_MIME_TYPE,
-        ...(resource.ui === undefined ? {} : { _meta: { ui: { resourceUri: resource.uri, ...resource.ui } } }),
+        ...(resource.ui === undefined ? {} : { _meta: { ui: resource.ui } }),
     }));
     return [...manifestResources, ...appResources];
 }

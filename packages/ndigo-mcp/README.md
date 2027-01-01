@@ -150,7 +150,9 @@ guard denies before the transport runs.
 
 ### MCP Apps
 
-Link a tool to an interactive view with `ui`:
+Link a tool to an interactive view with `ui`. Resource URIs use the `ui://`
+scheme; both a single label (`ui://orders`) and the spec's server/path form
+(`ui://weather-server/dashboard-template`, `ui://relay/incidents`) are valid:
 
 ```ts
 import { createMcpServer, createUiResource } from '@ndigo/mcp';
@@ -158,36 +160,94 @@ import { toolMapping } from '@ndigo/dispatcher';
 import type { MCPToolRegistry } from '@ndigo/mcp';
 
 declare const registry: MCPToolRegistry;
+const ORDERS_SHELL = '<main id="orders-app"><h1>Orders</h1><ul id="orders"></ul></main>';
+const ORDERS_SCRIPT = '/* read ui/notifications/tool-result and render into #orders */';
 
 class OrdersTools {
-    @toolMapping({ name: 'get_orders', readOnly: true, ui: 'ui://orders' })
+    @toolMapping({ name: 'get_orders', readOnly: true, ui: 'ui://orders/catalogue' })
     getOrders() {
         /* … */
     }
 }
 
 const orders = createUiResource({
-    uri: 'ui://orders',
+    uri: 'ui://orders/catalogue',
     name: 'Orders',
-    body: '<main>Orders</main>',
+    body: ORDERS_SHELL,
+    trustedMarkup: true,
     css: 'main { color: red; }',
-    script: 'console.log("orders");',
+    script: ORDERS_SCRIPT,
     csp: { connectDomains: ['https://api.example.test'] },
+    permissions: { clipboardWrite: {} },
 });
 createMcpServer(registry, { uiResources: [orders] });
 ```
 
 The server advertises `io.modelcontextprotocol/ui`, serves the document as
-`text/html;profile=mcp-app`, and carries `_meta.ui` (CSP domains, permissions,
-border, domain). `createUiResource` inlines CSS and a module script into one
-self-contained document and rejects `</style>`/`</script>` breakouts. The host
-renders it in a sandboxed iframe and builds the CSP from the declared domains —
+`text/html;profile=mcp-app`, and follows the SEP-1865 metadata split:
+
+- **Tool metadata** (`_meta.ui` on `tools/list`) carries `resourceUri` and,
+  when declared, `visibility` (`'model'` and/or `'app'`).
+- **Resource metadata** (`_meta.ui` on `resources/list` and `resources/read`)
+  carries `csp`, `permissions`, `prefersBorder`, and `domain`. `permissions` is
+  an object map (`{ clipboardWrite: {} }`) with the allowlisted keys `camera`,
+  `microphone`, `geolocation`, and `clipboardWrite`; `visibility` never appears
+  on a resource.
+
+`createUiResource` inlines CSS and a module script into one self-contained
+document and rejects `</style>`/`</script>` breakouts. `csp` entries must be
+http/https/ws/wss origins (no path, query, credentials, or fragment), and
+`domain` is a host name with no wildcard or URL syntax. The host renders the
+document in a sandboxed iframe and builds the CSP from the declared domains —
 never use a `*` origin.
 
-The document body is escaped by default. Pass `trustedMarkup: true` only for
-markup the application owns (never user input or whatever arrives in tool
-results); untrusted content should go through the A2UI surface or a
-schema-validated view where the engine controls the render.
+The document body is escaped by default. For a UI that renders tool data, pass
+a module-constant static shell with `trustedMarkup: true` and let the inline
+script write every dynamic value with `textContent` (never interpolate tool
+results into the HTML); untrusted content should also stay out of
+`innerHTML`:
+
+```ts
+const ORDERS_SHELL = '<main id="orders-app"><h1>Orders</h1><ul id="orders"></ul></main>';
+const ordersUi = createUiResource({
+    uri: 'ui://orders/catalogue',
+    name: 'Orders',
+    body: ORDERS_SHELL,
+    trustedMarkup: true,
+    script: '/* parse the tool result and render rows with textContent */',
+});
+```
+
+**Tool result payload.** `createMcpServer` wraps every tool result as the MCP
+`CallToolResult` shape:
+
+```ts
+{
+    content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }];
+}
+```
+
+The UI receives that same `CallToolResult` as `ui/notifications/tool-result`
+(and from its own `tools/call` requests). When the handler returns an object or
+array, `content[0].text` is JSON; a string result is raw text, not JSON. Handle
+`isError: true` before parsing:
+
+```ts
+function ordersFromResult(result: {
+    readonly isError?: boolean;
+    readonly content?: readonly { readonly type: string; readonly text?: string }[];
+}): readonly unknown[] {
+    if (result.isError === true) return [];
+    const text = result.content?.find((block) => block.type === 'text')?.text;
+    if (text === undefined) return [];
+    try {
+        const payload = JSON.parse(text) as unknown;
+        return Array.isArray(payload) ? payload : [payload];
+    } catch {
+        return [];
+    }
+}
+```
 
 ### Resources, prompts, and telemetry
 

@@ -455,6 +455,11 @@ browser handlers through `webMcpToolForHandler`, and both share `@parameters` +
   breaks projection (`webMcpToolForHandler` throws when a mapped name is not
   found); keep WebMCP handler parameter names intact in production builds and
   test the built bundle.
+- **Hand-built neutral tools.** When a bridge or service does not use the
+  adapter, build an `AgentTool` from `@ndigo/core` directly: plain JSON Schema,
+  validation inside `execute`, `signal.throwIfAborted()` on cancellation, and
+  `AgentToolDeniedResult` for policy refusals (see
+  [The Agent Operate Contract](agent-operate-contract.md#8-neutral-agenttool-authoring)).
 - **Schema projection.** `validatedBy(schema, extractor)` supplies both the
   JSON Schema (`z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input' })`,
   top-level `$schema` stripped) and runtime validation. Zod constructs that
@@ -509,7 +514,11 @@ browser handlers through `webMcpToolForHandler`, and both share `@parameters` +
   only the adapter's internal controller, unregisters the tools, and never
   aborts a caller-supplied signal. A failed registration aborts the internal
   controller to roll back partial tools and leaves the external signal
-  untouched. `webMcpAgentHost` exposes the same lifecycle through the neutral
+  untouched. An already-aborted signal with a supported host registers nothing
+  and returns `{ supported: true, dispose() {} }` (absent host:
+  `{ supported: false, dispose() {} }`). `webMcpToolForHandler` does not
+  validate or invoke the handler when the execute signal is already aborted.
+  `webMcpAgentHost` exposes the same lifecycle through the neutral
   `AgentToolHost` contract.
 - **Errors and policy denials.** Invalid arguments throw `ParameterConversionError`
   synchronously from `execute` before the handler runs, with a

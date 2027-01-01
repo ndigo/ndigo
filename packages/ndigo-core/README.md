@@ -123,6 +123,14 @@ closed set of selectable choices. See the
 [Agent Operate Contract](../../docs/guides/agent-operate-contract.md#6-agent-bridge-semantics)
 for the full normative rules.
 
+Hand-built neutral `AgentTool` objects validate their own arguments, check
+`context.signal` (`throwIfAborted()`), return `AgentToolDeniedResult` for policy
+refusals, and use names namespaced per tool set. `registerTools` treats
+`options.signal` as caller-owned (forwarded by wrappers, never aborted by the
+adapter; an already-aborted signal with a supported host registers nothing and
+returns a `supported: true` no-op handle). See §8 of the
+[Agent Operate Contract](../../docs/guides/agent-operate-contract.md#8-neutral-agenttool-authoring).
+
 Adapters map a host's own shapes onto the contract. `@ndigo/view-webcomponent`
 ships the WebMCP adapter (`webMcpAgentHost`) today; the planned UI SDK adapter
 implements the same types, so application code written against the contract

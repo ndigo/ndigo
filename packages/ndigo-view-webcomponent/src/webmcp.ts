@@ -156,7 +156,10 @@ export async function declareWebMcpTool(tool: WebMCPTool, options: WebMCPOptions
  * cancels the registration when aborted, while `dispose()` aborts only the
  * internal registration (and never the caller's signal). A failed registration
  * aborts the internal controller too, so tools that registered before the
- * failure are rolled back instead of remaining active.
+ * failure are rolled back instead of remaining active. If the host is absent
+ * the result is `{ supported: false, dispose() {} }`; if the host is present
+ * but `options.signal` is already aborted, nothing is registered and the
+ * result is `{ supported: true, dispose() {} }`.
  *
  * @param tools - The tools to register.
  * @param options - Optional external cancellation signal.
@@ -184,15 +187,16 @@ export async function provideWebMcpTools(
     if (context === undefined) {
         return { supported: false, dispose: () => {} };
     }
-    const controller = new AbortController();
     const external = options.signal;
+    if (external?.aborted === true) {
+        // Host is present but the registration was cancelled before it began:
+        // register nothing, leave the caller-owned signal untouched.
+        return { supported: true, dispose: () => {} };
+    }
+    const controller = new AbortController();
     const abortFromExternal = (): void => controller.abort(external?.reason);
     if (external !== undefined) {
-        if (external.aborted) {
-            controller.abort(external.reason);
-        } else {
-            external.addEventListener('abort', abortFromExternal, { once: true });
-        }
+        external.addEventListener('abort', abortFromExternal, { once: true });
     }
     const detach = (): void => {
         external?.removeEventListener('abort', abortFromExternal);
@@ -294,6 +298,14 @@ export interface WebMCPHandlerToolOptions {
  * `cause` is a `ZodValidationError`) synchronously before the handler runs.
  * For a policy refusal, return `webMcpDenied(reason)` instead of throwing.
  *
+ * Cancellation: `execute` calls `context.signal.throwIfAborted()` before
+ * validation and again after a synchronous or asynchronous handler returns,
+ * so an already-aborted call never runs the validation or handler and an abort
+ * during an async handler rejects with the signal's reason instead of
+ * returning stale data. The handler still receives `context.signal` as its
+ * trailing argument and can call `signal.throwIfAborted()` at its own await
+ * boundaries.
+ *
  * @param options - Handler, method, and tool description.
  * @returns The WebMCP tool.
  * @throws When the method does not exist or a schema cannot be projected to JSON Schema.
@@ -352,6 +364,7 @@ export function webMcpToolForHandler(options: WebMCPHandlerToolOptions): WebMCPT
         },
         ...(options.exposedTo === undefined ? {} : { exposedTo: options.exposedTo }),
         execute: (args, context) => {
+            context.signal.throwIfAborted();
             const values = parameters.map((parameter) => {
                 const key = parameterKey(parameter);
                 if (key === '') return undefined;
@@ -365,7 +378,18 @@ export function webMcpToolForHandler(options: WebMCPHandlerToolOptions): WebMCPT
                     .join(', ');
                 throw new TypeError(`WebMCP argument '${key}' does not match its schema: ${issues}`);
             });
-            return (method as (...args: unknown[]) => unknown).apply(options.handler, [...values, context.signal]);
+            const result = (method as (...args: unknown[]) => unknown).apply(options.handler, [
+                ...values,
+                context.signal,
+            ]);
+            if (likePromise(result)) {
+                return Promise.resolve(result).then((value) => {
+                    context.signal.throwIfAborted();
+                    return value;
+                });
+            }
+            context.signal.throwIfAborted();
+            return result;
         },
     };
 }
@@ -485,6 +509,14 @@ export interface WebMCPElement {
      * @param error - The registration error.
      */
     webMcpRegistrationFailed(error: unknown): void;
+}
+
+function likePromise(value: unknown): value is PromiseLike<unknown> {
+    return (
+        (typeof value === 'object' || typeof value === 'function') &&
+        value !== null &&
+        typeof (value as { then?: unknown }).then === 'function'
+    );
 }
 
 function parameterKey(parameter: MethodParameter): string {

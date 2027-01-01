@@ -293,7 +293,112 @@ selectable through a control, expose that control as a separate entity with
 `actions: ['setStatus']` and `items` listing the choices. `items` is searchable
 by `query.text` through both `label` and `value`.
 
-## 8. The UI SDK slot
+## 8. Neutral AgentTool authoring
+
+`AgentTool` is the host-independent tool shape. `webMcpToolForHandler` projects
+a decorated handler into it when the app uses `@ndigo/view-webcomponent`; a
+contract-only bridge or service can hand-build neutral `AgentTool` objects
+with its own JSON Schema and validation and no browser-adapter dependency.
+
+### Hand-built tool example
+
+```ts
+import type { AgentBridge, AgentTool, AgentToolDeniedResult } from '@ndigo/core';
+
+declare const bridge: AgentBridge; // createAgentBridge(...) or your implementation
+
+const setStatus: AgentTool = {
+    name: 'incidents_set_status',
+    description: 'Set the status of an incident.',
+    inputSchema: {
+        type: 'object',
+        properties: {
+            id: { type: 'string' },
+            status: { type: 'string', enum: ['open', 'investigating', 'resolved'] },
+        },
+        required: ['id', 'status'],
+        additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, consequentialHint: false, idempotentHint: true },
+    execute: async (args, { signal }) => {
+        signal.throwIfAborted();
+        const id = args['id'];
+        const status = args['status'];
+        if (typeof id !== 'string' || typeof status !== 'string') {
+            throw new TypeError('id and status must be strings');
+        }
+        const outcome = await bridge.act([{ ref: `incident:${id}`, action: 'setStatus', args: [status] }]);
+        if (!outcome.ok) {
+            const error = outcome.error ?? 'action refused';
+            const text = outcome.failedStep === undefined ? error : `${error} (step ${outcome.failedStep})`;
+            return {
+                isError: true,
+                content: [{ type: 'text', text }],
+            } satisfies AgentToolDeniedResult;
+        }
+        return { ok: true };
+    },
+};
+```
+
+- **Schema and validation.** `inputSchema` is plain JSON Schema (draft 2020-12
+  input shape when projected by `@toolMapping` / `webMcpToolForHandler`).
+  Hand-built tools declare the schema and validate `args` in `execute`
+  themselves — the schema is the contract for the host/model, not an
+  automatic validator. Throw a `TypeError` (or a specific validation error) for
+  malformed arguments; do not return a denial result for type errors.
+- **Cancellation.** `context.signal` is aborted when the caller or host
+  cancels. Check it at entry and at each await boundary; when aborted, stop
+  work and throw the signal's reason — call `context.signal.throwIfAborted()`
+  (a default `AbortController.abort()` throws a `DOMException` named
+  `AbortError`; a custom `reason` is thrown as-is), or throw an Error whose
+  `name` is `'AbortError'`. Never return partial or stale data after
+  cancellation. `webMcpToolForHandler` enforces this before validation/handler
+  and after a synchronous or async handler returns; handlers still receive the
+  signal as their trailing argument.
+- **Denial shape.** `AgentBridge.act` returns `AgentActResult`
+  (`{ ok: false, error, failedStep }`); an `AgentTool.execute` that wraps
+  `act` must return `AgentToolDeniedResult`
+  (`{ isError: true, content: [{ type: 'text', text }] }`) for a failed or
+  refused action, as the example does, not the raw `AgentActResult`. Return
+  `AgentToolDeniedResult` for every policy refusal and throw only for bugs,
+  validation failures, and cancellation.
+- **`registerTools` ownership.** The caller owns `options.signal`; a host
+  implementation must never abort it. Aborting it cancels and unregisters the
+  tools; `dispose()` unregisters only the adapter's internal registration and
+  never aborts the caller's signal. A wrapper host must forward `options`
+  (including `signal`) to the inner host and dispose the inner registration
+  from its own `dispose()`:
+
+```ts
+import type { AgentToolHost } from '@ndigo/core';
+import { webMcpAgentHost } from '@ndigo/view-webcomponent';
+
+const forwardingHost: AgentToolHost = {
+    async registerTools(tools, options) {
+        const inner = await webMcpAgentHost.registerTools(tools, options); // never drop options.signal
+        return { supported: inner.supported, dispose: () => inner.dispose() };
+    },
+};
+```
+
+When the host is absent, `registerTools` resolves to
+`{ supported: false, dispose() {} }`. When the host is present but
+`options.signal` is **already aborted**, register nothing and resolve to
+`{ supported: true, dispose() {} }` — `supported` reports host availability,
+not that tools are active. A failed registration rolls back any tools already
+registered and leaves the caller's signal untouched.
+
+- **Tool sets and namespacing.** Tool names are unique per host and origin;
+  duplicate names are rejected globally. Namespace each set by domain
+  (`incidents_list`, `incidents_set_status`, `orders_get`), and make secondary
+  sets (bridge tools alongside element WebMCP tools) opt-in behind a feature
+  flag/property or route gate when the app or host expects a fixed set.
+  Register only while the owning route/view is active and dispose on leave; a
+  hidden route must not leave its tools registered. Strict test records reject
+  duplicates rather than overwriting them.
+
+## 9. The UI SDK slot
 
 `AgentToolHost` and `AgentBridge` are the swap point. Application code depends
 on the contract from `@ndigo/core`; the browser adapter today is
@@ -305,7 +410,12 @@ schema, or tool declaration changes. Until then, no application code imports a
 Registration lifecycle is part of the contract:
 
 - An external `AbortSignal` passed by the caller cancels the registration when
-  aborted and stays caller-owned — the adapter never aborts it.
+  aborted and stays caller-owned — the adapter never aborts it. A wrapper host
+  forwards `options.signal` to the inner host and disposes the inner
+  registration from `dispose()`.
+- An already-aborted signal with a supported host registers nothing and
+  resolves to `{ supported: true, dispose() {} }`; an absent host returns
+  `{ supported: false, dispose() {} }`.
 - `dispose()` aborts only the adapter's internal registration controller,
   unregisters the tools, and never aborts a caller-supplied signal.
 - A failed registration aborts the internal controller so tools registered
@@ -320,7 +430,7 @@ Registration lifecycle is part of the contract:
   `@ndigo/view-webcomponent` re-exports them and augments `Document.modelContext`,
   and `@ndigo/test` ships `installModelContext()` for tests.
 
-## 9. Conformance
+## 10. Conformance
 
 The contract is executable, not aspirational.
 
@@ -356,8 +466,9 @@ In this repository (source tests, not shipped in installed packages):
   `tools/list` still describe the same operations.
 - `packages/ndigo-ai/test/agent.spec.ts` — the loop records `source: agent`.
 - `packages/ndigo-view-webcomponent/test/webmcp.spec.ts` — required projection,
-  cancellation, rollback/disposal modes, rejection hook, refusal results, and
-  async registration disposal.
+  signal/cancellation behavior (including already-aborted before validation and
+  async abort), rollback/disposal modes, already-aborted registration, rejection
+  hook, refusal results, and async registration disposal.
 - `packages/ndigo-test/test/model-context.spec.ts` — recording host
   install/restore, active tools, abort removal, `exposedTo` origin scoping, and
   element registration integration.
@@ -366,7 +477,7 @@ A new host adapter is done when a stub-backed conformance test covers
 `registerTools`, annotations, refusal, and disposal — not when the happy path
 registers one tool.
 
-## 10. Measuring (optional)
+## 11. Measuring (optional)
 
 If you compare surfaces, measure the same operation end to end: schema
 projection, transport, model turn, and tool execution. A number from the

@@ -34,24 +34,59 @@ export interface AgentToolAnnotations {
 /**
  * A tool an agent host can call.
  *
+ * A hand-built neutral tool carries its own JSON Schema and validates `args`
+ * inside `execute` (decorated browser handlers use `webMcpToolForHandler` to
+ * project the schema from `@parameters` + `validatedBy` instead). Names are
+ * unique per host and origin, so every tool set sharing a host needs a
+ * namespace (`incidents_list`, `orders_get`, …) — duplicate names are
+ * rejected by the host.
+ *
+ * **Cancellation.** Check `context.signal.aborted` at entry and between
+ * awaits; when aborted, stop work and throw the signal's reason — call
+ * `context.signal.throwIfAborted()` (a default `AbortController.abort()` throws
+ * a `DOMException` named `AbortError`; a custom signal reason is thrown as-is)
+ * or throw an Error whose `name` is `'AbortError'`. Never return a partial or
+ * stale data result after cancellation.
+ *
+ * **Refusals and errors.** Return {@link AgentToolDeniedResult} for a policy
+ * refusal or a failed bridge action so the host and agent can read it as data;
+ * throw only for validation failures and bugs (and cancellation). A tool
+ * wrapping `AgentBridge.act` maps a `{ ok: false }` outcome to
+ * `AgentToolDeniedResult` rather than returning the raw `AgentActResult`.
+ *
  * @example
  * ```ts
  * const tool: AgentTool = {
- *     name: 'search-orders',
- *     description: 'Search orders by customer id',
- *     inputSchema: { type: 'object', properties: { customerId: { type: 'string' } } },
- *     execute: async (args, context) => ({ orders: [] }),
+ *     name: 'incidents_list',
+ *     description: 'List incidents by status.',
+ *     inputSchema: {
+ *         type: 'object',
+ *         properties: { status: { type: 'string' } },
+ *         additionalProperties: false,
+ *     },
+ *     execute: async (args, { signal }) => {
+ *         signal.throwIfAborted();
+ *         const status = args['status'];
+ *         if (status !== undefined && typeof status !== 'string') {
+ *             throw new TypeError('status must be a string');
+ *         }
+ *         return { incidents: [] };
+ *     },
  * };
  * ```
  */
 export interface AgentTool {
-    /** Tool name (unique per host and origin). */
+    /** Tool name (unique per host and origin; namespace multiple tool sets). */
     readonly name: string;
     /** What the tool does and when to use it. */
     readonly description: string;
-    /** JSON Schema for the arguments. */
+    /** JSON Schema for the arguments; hand-built tools validate `args` in `execute`. */
     readonly inputSchema: Record<string, unknown>;
-    /** Executes the tool; the context carries the cancellation signal. */
+    /**
+     * Executes the tool. Honor `context.signal` (throw its reason / an
+     * `AbortError` on cancellation), return {@link AgentToolDeniedResult} for
+     * policy refusals, and throw for validation failures/bugs.
+     */
     readonly execute: (
         args: Record<string, unknown>,
         context: { readonly signal: AbortSignal }
@@ -65,6 +100,11 @@ export interface AgentTool {
 /**
  * A tool result reporting a policy refusal as data. Mirrors the MCP `isError`
  * result shape so a host or agent can read the refusal without an exception.
+ *
+ * Return it from `AgentTool.execute` (including a bridge-owned tool that wraps
+ * `AgentBridge.act`: map `{ ok: false, error, failedStep }` to this shape
+ * rather than returning the raw `AgentActResult`). Throw for bugs and
+ * validation failures; do not throw for policy refusals.
  *
  * @example
  * ```ts
@@ -82,7 +122,9 @@ export interface AgentToolDeniedResult {
 }
 
 /**
- * The outcome of a tool registration; `supported` is false when the host is absent.
+ * The outcome of a tool registration. `supported` is false only when the host
+ * is absent; a supported host whose caller `signal` was already aborted
+ * registers nothing and returns `supported: true` with a no-op `dispose()`.
  *
  * @example
  * ```ts
@@ -90,9 +132,9 @@ export interface AgentToolDeniedResult {
  * ```
  */
 export interface AgentToolRegistration {
-    /** Whether the host was available and the tools registered. */
+    /** Whether the host was available (not whether any tools are active after cancellation). */
     readonly supported: boolean;
-    /** Unregisters the tools by cancelling the adapter's internal registration (never a caller-supplied signal). */
+    /** Unregisters the tools by cancelling the adapter's internal registration; idempotent and never aborts a caller-supplied signal. */
     dispose(): void;
 }
 
@@ -106,7 +148,14 @@ export interface AgentToolRegistration {
  * ```
  */
 export interface AgentToolHostOptions {
-    /** External cancellation signal; aborting it cancels the registration, but it stays caller-owned — `dispose()` unregisters tools without aborting this signal. */
+    /**
+     * Caller-owned cancellation signal. Aborting it cancels/unregisters the
+     * tools; the adapter must never abort it. `dispose()` unregisters the tools
+     * without aborting this signal. A host wrapper must forward this signal
+     * (not replace it) to the inner host it wraps. If already aborted when
+     * `registerTools` runs, a supported host registers nothing and returns
+     * `{ supported: true, dispose() {} }`.
+     */
     readonly signal?: AbortSignal;
 }
 
@@ -125,9 +174,16 @@ export interface AgentToolHost {
     /**
      * Registers the tools with the host.
      *
+     * Tool names are unique per host and origin; duplicate names are rejected.
+     * A wrapper host must forward `options.signal` (and `options` generally) to
+     * the host it wraps, dispose the inner registration from `dispose()`, and
+     * never abort the caller's signal. An already-aborted signal with a
+     * supported host registers nothing and resolves to a `supported: true`
+     * no-op registration; an absent host resolves to `supported: false`.
+     *
      * @param tools - The tools to register.
-     * @param options - Optional external cancellation signal.
-     * @returns The registration handle; `dispose()` unregisters the tools.
+     * @param options - Optional caller-owned external cancellation signal.
+     * @returns The registration handle; `dispose()` unregisters the tools without aborting the caller signal.
      */
     registerTools(tools: readonly AgentTool[], options?: AgentToolHostOptions): Promise<AgentToolRegistration>;
 }

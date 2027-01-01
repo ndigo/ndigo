@@ -204,12 +204,16 @@ Two failure families deserve their own shape:
   (`path`, `message`). The binding resolver answers 422 with `errors[]`. If an
   app expects a different envelope, translate the issues in the first resolver.
 - **Auth** — `AuthRouteGuard` denials are `401`/`403` problem documents; a
-  handler can also return a `ResponseEntity<ProblemDetails>` directly. Keep
-  `WWW-Authenticate` on 401 and `Allow` on 405. `InterceptorDenial.body` fields
-  are folded into the finalized problem document (status, known title, and the
-  registered `type` on 401/403 stay framework-owned; other fields, including
-  `detail`, ship as members/extension members) — use it for a guard's
-  machine-readable payload, never stack traces.
+  handler can also return a `ResponseEntity<ProblemDetails>` directly. Guard
+  `401` is `urn:ndigo:unauthorized` with `WWW-Authenticate: Bearer` by default
+  (`wwwAuthenticate` customizes it; `null` omits it on cookie-session routes),
+  guard `403` is `urn:ndigo:forbidden`, and an in-handler rank denial can use
+  `urn:ndigo:auth:forbidden`. Keep `WWW-Authenticate` on bearer 401s and
+  `Allow` on 405. `InterceptorDenial.body` fields are folded into the finalized
+  problem document (status, known title, and the registered `type` on 401/403
+  stay framework-owned; other fields, including `detail`, ship as
+  members/extension members) — use it for a guard's machine-readable payload,
+  never stack traces.
 
 A handler that wants full control over a success/failure response returns
 `new ResponseEntity(body, status, headers)`. The `ResponseEntityView` rewrites

@@ -250,6 +250,34 @@ describe('AuthMatrixGuard', () => {
         });
     });
 
+    describe('denial WWW-Authenticate customization', () => {
+        test('forwards the configured 401 challenge', async () => {
+            guard = new AuthMatrixGuard(authServer, {
+                schemes: [{ adapterId: 'session', extract: () => null }],
+                wwwAuthenticate: 'Cookie',
+            });
+            const handlerMethod = handlerWith({ [AUTH_REQUIRED_KEY]: true });
+
+            await expect(guard.preHandle(createMockRoute(), handlerMethod)).resolves.toMatchObject({
+                statusCode: 401,
+                wwwAuthenticate: 'Cookie',
+            });
+        });
+
+        test('omits the 401 challenge with null', async () => {
+            guard = new AuthMatrixGuard(authServer, {
+                schemes: [{ adapterId: 'session', extract: () => null }],
+                wwwAuthenticate: null,
+            });
+            const handlerMethod = handlerWith({ [AUTH_REQUIRED_KEY]: true });
+
+            await expect(guard.preHandle(createMockRoute(), handlerMethod)).resolves.toMatchObject({
+                statusCode: 401,
+                wwwAuthenticate: null,
+            });
+        });
+    });
+
     describe('preHandle - role authorization over a scheme', () => {
         test('proceeds when the principal holds every required role', async () => {
             guard = matrixGuard(createMockPrincipal('1', 'Admin', ['admin', 'user']), createMockPrincipal());

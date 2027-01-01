@@ -9,9 +9,14 @@ import { Route } from '@ndigo/router';
  * detail) folded into the finalized problem document; `redirect` optionally
  * names a client-side redirect target.
  *
+ * A `401` response carries `WWW-Authenticate: Bearer` by default. Set
+ * {@link wwwAuthenticate} to a custom challenge (e.g. `'Basic realm="api"'`)
+ * for another scheme, or to `null` to omit the header on cookie-session
+ * routes.
+ *
  * @example
  * ```ts
- * const denial: InterceptorDenial = { statusCode: 403, body: { error: 'forbidden' } };
+ * const denial: InterceptorDenial = { statusCode: 401, wwwAuthenticate: null };
  * ```
  */
 export interface InterceptorDenial {
@@ -27,6 +32,12 @@ export interface InterceptorDenial {
     readonly body?: Record<string, unknown>;
     /** Optional redirect target for browser denials. */
     readonly redirect?: string;
+    /**
+     * `WWW-Authenticate` challenge for a `401` denial. Omitted defaults to
+     * `'Bearer'`; `null` omits the header instead of advertising a bearer/OAuth
+     * flow (use it for cookie-session routes).
+     */
+    readonly wwwAuthenticate?: string | null;
 }
 
 /** Route attribute key under which a denial outcome is stored after denial. */
@@ -83,7 +94,7 @@ export const DENIAL_STATUS = {
  * Creates an explicit {@link InterceptorDenial}.
  *
  * @param statusCode - HTTP status for the finalized denial (`401`/`403`).
- * @param options - Body and redirect for the denial outcome.
+ * @param options - Body, redirect, and optional 401 challenge for the denial outcome.
  * @returns The denial outcome.
  *
  * @example
@@ -93,9 +104,14 @@ export const DENIAL_STATUS = {
  */
 export function denialOf(
     statusCode: number,
-    options: { body?: Record<string, unknown>; redirect?: string } = {}
+    options: { body?: Record<string, unknown>; redirect?: string; wwwAuthenticate?: string | null } = {}
 ): InterceptorDenial {
-    return { statusCode, body: options.body, redirect: options.redirect };
+    return {
+        statusCode,
+        body: options.body,
+        redirect: options.redirect,
+        ...(options.wwwAuthenticate === undefined ? {} : { wwwAuthenticate: options.wwwAuthenticate }),
+    };
 }
 
 /**

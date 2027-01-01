@@ -382,6 +382,33 @@ describe('AuthRouteGuard', () => {
         });
     });
 
+    describe('denial WWW-Authenticate customization', () => {
+        test('forwards wwwAuthenticate on 401 denials and omits it for 403', async () => {
+            const mockAdapter = createMockAdapter('jwt', createMockPrincipal('1', 'Test', ['user']));
+            AuthRegistry.register(mockAdapter);
+            function handlerFn() {
+                return {};
+            }
+            setHandlerMetadata(handlerFn, { [AUTH_REQUIRED_KEY]: true, [AUTH_ROLES_KEY]: ['admin'] });
+            const handlerMethod: object = { handler: handlerFn, method: 'get', path: '/test' };
+
+            const cookieGuard = new AuthRouteGuard(authServer, extractMockToken, 'jwt', { wwwAuthenticate: null });
+            await expect(cookieGuard.preHandle(createMockRoute(null), handlerMethod)).resolves.toMatchObject({
+                statusCode: 401,
+                wwwAuthenticate: null,
+            });
+
+            const customGuard = new AuthRouteGuard(authServer, extractMockToken, 'jwt', { wwwAuthenticate: 'Cookie' });
+            await expect(customGuard.preHandle(createMockRoute(null), handlerMethod)).resolves.toMatchObject({
+                statusCode: 401,
+                wwwAuthenticate: 'Cookie',
+            });
+            const forbidden = await customGuard.preHandle(createMockRoute('valid-token'), handlerMethod);
+            expect(forbidden).toMatchObject({ statusCode: 403 });
+            expect(forbidden).not.toHaveProperty('wwwAuthenticate');
+        });
+    });
+
     describe('postHandle / completeHandle', () => {
         test('postHandle is a no-op', async () => {
             const route = createMockRoute();

@@ -541,7 +541,9 @@ through both problem paths with `Cache-Control: no-store` and `Vary: Accept`.
 Interceptor denials (`finalizeInterceptorDenial`) follow the same shape and
 fold `InterceptorDenial.body` fields into the problem document as members or
 extension members, keeping `status` and a known status `title` (plus the
-registered `type` on `401`/`403`) framework-owned.
+registered `type` on `401`/`403`) framework-owned. A `401` carries
+`WWW-Authenticate: Bearer` unless `InterceptorDenial.wwwAuthenticate` supplies
+a custom challenge or `null` omits the header for cookie-session routes.
 
 The default error-resolver chain is exported as one factory — replace a
 single link without re-declaring the list:

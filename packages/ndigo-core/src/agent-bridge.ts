@@ -63,6 +63,25 @@ export interface AgentTool {
 }
 
 /**
+ * A tool result reporting a policy refusal as data. Mirrors the MCP `isError`
+ * result shape so a host or agent can read the refusal without an exception.
+ *
+ * @example
+ * ```ts
+ * const denied: AgentToolDeniedResult = {
+ *     isError: true,
+ *     content: [{ type: 'text', text: 'Order changes require approval.' }],
+ * };
+ * ```
+ */
+export interface AgentToolDeniedResult {
+    /** Always `true` — the call was refused by policy, not a crash. */
+    readonly isError: true;
+    /** Text content blocks carrying the agent-readable refusal reason. */
+    readonly content: readonly { readonly type: 'text'; readonly text: string }[];
+}
+
+/**
  * The outcome of a tool registration; `supported` is false when the host is absent.
  *
  * @example

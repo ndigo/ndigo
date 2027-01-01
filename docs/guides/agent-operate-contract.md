@@ -81,15 +81,19 @@ call passes the host's source the same way.
 
 ## 5. Denial is data
 
-| Surface      | Denied call looks like                                                                |
-| :----------- | :------------------------------------------------------------------------------------ |
-| MCP          | `MCPToolDeniedError` → `isError` result (`Needs a person: …`), not a protocol failure |
-| Agent bridge | `{ ok: false, error, failedStep }` from `act`                                         |
-| WebMCP       | the browser host refuses; the tool result reports the refusal                         |
-| A2UI         | the component is not in the installed allowlist; the view is unavailable              |
+| Surface      | Denied call looks like                                                                                                                               |
+| :----------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP          | `MCPToolDeniedError` → `isError` result (`Needs a person: …`), not a protocol failure                                                                |
+| Agent bridge | `{ ok: false, error, failedStep }` from `act`                                                                                                        |
+| WebMCP       | handler returns `webMcpDenied(reason)` → `{ isError: true, content: [{ type: 'text', text }] }`; browser host registration/call refusal is host-side |
+| A2UI         | the component is not in the installed allowlist; the view is unavailable                                                                             |
 
 Throw for bugs, never for policy. A policy refusal an agent cannot read is a
-crash in disguise, and every surface above has a data shape for it.
+crash in disguise, and every surface above has a data shape for it. For
+WebMCP, `webMcpDenied(reason)` builds the handler-side `isError` result; a host
+refusing registration rejects the registration (reported through
+`AsWebMCPElement.webMcpRegistrationFailed`), and a host refusing a call returns
+its own refusal to the agent.
 
 ## 6. The UI SDK slot
 

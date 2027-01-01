@@ -347,6 +347,10 @@ export class WebMCPDemo extends AsWebMCPElement(NdElement) {
   exposes the same registration as an `AgentToolHost`. Code written against
   the contract is host-agnostic — the planned UI SDK adapter implements the
   same types, so only the adapter changes.
+- Policy denials are data: return `webMcpDenied(reason)` from a handler for the
+  MCP-style `{ isError: true, content: [{ type: 'text', text }] }` result
+  (`AgentToolDeniedResult`). Throws stay reserved for bugs and validation
+  failures; browser-host registration/call refusals remain host-side.
 
 ## 8. Prove the parity
 

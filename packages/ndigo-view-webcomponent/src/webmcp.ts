@@ -10,6 +10,7 @@
 import {
     type AgentTool,
     type AgentToolAnnotations,
+    type AgentToolDeniedResult,
     type AgentToolHost,
     type AgentToolHostOptions,
     type AgentToolRegistration,
@@ -34,6 +35,35 @@ export type WebMCPToolAnnotations = AgentToolAnnotations;
 
 /** A tool registered with the browser's model context — the neutral {@link AgentTool} shape. */
 export type WebMCPTool = AgentTool;
+
+/** A handler's policy-denial result — the neutral `AgentToolDeniedResult` shape. */
+export type WebMCPDeniedResult = AgentToolDeniedResult;
+
+/**
+ * Builds a policy-denial result for a WebMCP handler.
+ *
+ * Return it from a handler when application policy refuses the request; the
+ * result keeps the MCP `isError` shape (`{ isError: true, content: [...] }`)
+ * so the agent can read the refusal instead of seeing a crash. Throw only for
+ * bugs and validation failures. A browser host refusing registration or
+ * execution is separate: registration rejects (and `AsWebMCPElement` reports
+ * it via `webMcpRegistrationFailed`), while a host call refusal is returned by
+ * the host itself.
+ *
+ * @param reason - The agent-readable refusal reason.
+ * @returns The denial result.
+ *
+ * @example
+ * ```ts
+ * import { webMcpDenied } from '@ndigo/view-webcomponent';
+ *
+ * const denied = webMcpDenied('Order changes require approval.');
+ * console.log(denied.isError); // true
+ * ```
+ */
+export function webMcpDenied(reason: string): WebMCPDeniedResult {
+    return { isError: true, content: [{ type: 'text', text: reason }] };
+}
 
 /**
  * Registration outcome — the neutral {@link AgentToolRegistration} handle.

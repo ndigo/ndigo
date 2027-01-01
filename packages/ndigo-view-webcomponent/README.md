@@ -188,6 +188,12 @@ flag for extractor-only parameters. Registration failures roll back partial
 registrations, and a rejecting host reaches `webMcpRegistrationFailed(error)`
 instead of becoming an unhandled rejection.
 
+For a policy refusal, return `webMcpDenied(reason)` from the handler: it yields
+`{ isError: true, content: [{ type: 'text', text: reason }] }` (the neutral
+`AgentToolDeniedResult` / MCP `isError` shape) instead of throwing. Throws stay
+reserved for bugs and validation failures; browser-host registration or call
+refusals remain host-side outcomes.
+
 The tool shape and safety hints are the neutral `AgentTool` /
 `AgentToolAnnotations` contract from `@ndigo/core`, and `webMcpAgentHost`
 exposes the same registration as an `AgentToolHost` — so a different host

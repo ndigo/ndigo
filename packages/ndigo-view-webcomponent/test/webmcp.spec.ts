@@ -11,6 +11,7 @@ import {
     declareWebMcpTool,
     provideWebMcpTools,
     webMcpAgentHost,
+    webMcpDenied,
     webMcpToolForHandler,
 } from '../src/webmcp';
 import type { WebMCPTool } from '../src/webmcp';
@@ -260,6 +261,36 @@ describe('webMcpToolForHandler', () => {
             properties: { limit: { type: 'string' } },
             required: ['limit'],
         });
+    });
+
+    it('returns policy denials as isError data distinct from thrown validation errors', async () => {
+        class PolicyController {
+            @parameters({ id: validatedBy(z.string().min(1), queryValue('id', { required: true })) })
+            update(id: string): unknown {
+                return webMcpDenied(`Updating order ${id} requires approval.`);
+            }
+        }
+        const tool = webMcpToolForHandler({
+            handler: new PolicyController(),
+            method: 'update',
+            name: 'update_order',
+            description: 'Update an order.',
+            readOnly: false,
+        });
+        const signal = new AbortController().signal;
+
+        const denied = await tool.execute({ id: '42' }, { signal });
+        expect(denied).toEqual({
+            isError: true,
+            content: [{ type: 'text', text: 'Updating order 42 requires approval.' }],
+        });
+        expect(webMcpDenied('Forbidden')).toEqual({
+            isError: true,
+            content: [{ type: 'text', text: 'Forbidden' }],
+        });
+        await expect(Promise.resolve().then(() => tool.execute({ id: '' }, { signal }))).rejects.toThrow(
+            /Failed to convert/u
+        );
     });
 
     it('passes arguments positionally and forwards the execute signal as the last argument', async () => {

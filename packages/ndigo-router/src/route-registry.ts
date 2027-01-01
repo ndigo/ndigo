@@ -2,7 +2,7 @@
  * Scans `routeMapping` decorator metadata from registered entries and builds.
  */
 import { type Registry } from '@ndigo/factory';
-import { URLGlobPathMatcher, getSymbolMetadata } from '@ndigo/core';
+import { annotationHandle, type CachePolicy, URLGlobPathMatcher, getSymbolMetadata } from '@ndigo/core';
 import type { HTTPMethod } from '@ndigo/http';
 import { RouteDefinition, type RouteDefinitionMetadata } from './route-definition';
 
@@ -35,6 +35,9 @@ export function deriveKey(path: string, name?: string): string {
     return segment;
 }
 
+/** Method documentation metadata read for the cache policy (mirrors `@apiDocs` without a package cycle). */
+const apiDocsMetadata = annotationHandle<{ cachePolicy?: CachePolicy }>('api:docs');
+
 /** Internal type for route mapping metadata stored by the `routeMapping` decorator. */
 interface RouteMappingMeta {
     value: string;
@@ -57,16 +60,20 @@ function parseConditions(raw: string | undefined): string[] {
 /** Builds the route-definition metadata from class/method mapping configs. */
 function metadataOf(
     classMeta: RouteMappingMeta | undefined,
-    methodMeta: RouteMappingMeta | undefined
+    methodMeta: RouteMappingMeta | undefined,
+    cachePolicy: CachePolicy | undefined
 ): RouteDefinitionMetadata | undefined {
     const method = methodMeta?.method ?? classMeta?.method;
     const queryParams = [...parseConditions(classMeta?.queryParams), ...parseConditions(methodMeta?.queryParams)];
     const matrixParams = [...parseConditions(classMeta?.matrixParams), ...parseConditions(methodMeta?.matrixParams)];
-    if (method === undefined && queryParams.length === 0 && matrixParams.length === 0) return undefined;
+    if (method === undefined && queryParams.length === 0 && matrixParams.length === 0 && cachePolicy === undefined) {
+        return undefined;
+    }
     return {
         ...(method === undefined ? {} : { method }),
         ...(queryParams.length === 0 ? {} : { queryParams }),
         ...(matrixParams.length === 0 ? {} : { matrixParams }),
+        ...(cachePolicy === undefined ? {} : { cachePolicy }),
     };
 }
 
@@ -181,7 +188,7 @@ export class RouteRegistry {
         // register it as a leaf (class-level only, e.g. @routeMapping('/login'))
         const methodKeys = getRouteMappingMethodKeys(source);
         if (methodKeys.length === 0 && classMeta) {
-            this.#addDef(classPath, classKey, context, metadataOf(classMeta, undefined));
+            this.#addDef(classPath, classKey, context, metadataOf(classMeta, undefined, undefined));
             return;
         }
 
@@ -195,7 +202,12 @@ export class RouteRegistry {
             const key = deriveKey(methodPath, methodMeta.name);
             const dottedKey = classKey === 'index' ? key : `${classKey}.${key}`;
 
-            this.#addDef(mergedPath, dottedKey, context, metadataOf(classMeta, methodMeta));
+            this.#addDef(
+                mergedPath,
+                dottedKey,
+                context,
+                metadataOf(classMeta, methodMeta, apiDocsMetadata.of(source, methodKey)?.cachePolicy)
+            );
         }
     }
 

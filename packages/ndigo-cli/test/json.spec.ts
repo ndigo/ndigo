@@ -19,7 +19,13 @@ const MANIFEST = {
     version: 1,
     generatedAt: '2026-11-09T00:00:00.000Z',
     app: { name: 'fixture', profiles: ['test'] },
-    routes: [{ name: 'greeting', path: '/greeting' }],
+    routes: [
+        {
+            name: 'greeting',
+            path: '/greeting',
+            cachePolicy: { etag: true, cacheControl: 'public, max-age=0, must-revalidate' },
+        },
+    ],
     mappings: [],
     config: [{ key: 'server.port', type: 'number', hasValue: true }],
 };

@@ -93,6 +93,12 @@ string or `Uint8Array` body (or takes an explicit `etag` for streams), adds the
 weakly matches (lists, `W/` prefixes, `*`) on a `GET`/`HEAD` `200` response.
 Non-matching responses return `status: 200` when the input omitted `status`.
 `deriveETag` and `ifNoneMatchMatches` are exported for custom validators.
+`ifNoneMatchMatches(header, etag)` accepts a raw `If-None-Match` string, a
+`string[]` of header lines, or `null`/`undefined`; it uses RFC 9110 weak
+comparison (`W/` ignored on both sides), supports `*`, and splits tags with a
+quote-aware scanner (an ETag containing a comma such as `"a,b"` stays one tag,
+unlike a naive `split(',')`). Odd-input migration wrappers that previously
+joined an array or split commas can pass arrays directly.
 
 `result.headers` are preserved on both the full response and the `304`, so put
 validator/cache headers (`Cache-Control`, `Vary`, `ETag`, `Expires`) there.

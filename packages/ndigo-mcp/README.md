@@ -73,6 +73,14 @@ and projects every `@toolMapping` handler:
   HTTP/tool invocation but are omitted from the schema, matching the
   OpenAPI generator's wire-parameter split.
 - **Read-only** — `readOnly: true` marks the tool; the default is mutating.
+- **Result normalization** — a tool result is normalized before it reaches the
+  MCP client: `ModelAndView` becomes its `model ?? null`, `ResponseEntity`
+  becomes its `body`, and other values pass through unchanged (`undefined`
+  becomes `null`). A `@toolMapping` handler can therefore return
+  `new ModelAndView(new ConditionalJSONView(...), dto)` so HTTP gets
+  conditional caching while MCP receives the plain `dto` model; the
+  `ResponseEntity` check is a brand check, so a plain payload carrying
+  `status`/`body` keys is not unwrapped.
 
 ### Policy
 

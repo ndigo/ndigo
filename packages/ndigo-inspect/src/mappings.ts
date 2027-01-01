@@ -5,7 +5,14 @@
  * read model and flattens them into sorted {@link InspectMapping} rows.
  */
 
-import { chainComparisons, compareBy, FrameworkError, stringComparator } from '@ndigo/core';
+import {
+    annotationHandle,
+    type CachePolicy,
+    chainComparisons,
+    compareBy,
+    FrameworkError,
+    stringComparator,
+} from '@ndigo/core';
 import { defaultToolName, getToolMapping, isSocketMapping } from '@ndigo/dispatcher';
 import type { RouteHandlerMethod, RouteMappingInfo } from '@ndigo/dispatcher';
 import type {
@@ -18,6 +25,13 @@ import type {
 } from './types';
 
 const SEPARATOR = '\u0000';
+
+/** Reads `@apiDocs` metadata without depending on `@ndigo/openapi` (same annotation key). */
+const apiDocsMetadata = annotationHandle<{ cachePolicy?: CachePolicy }>('api:docs');
+
+function cachePolicyOf(handlerMethod: RouteHandlerMethod): CachePolicy | undefined {
+    return apiDocsMetadata.of(handlerMethod.handler, handlerMethod.method)?.cachePolicy;
+}
 
 /**
  * The handler class name, falling back to `Object` for anonymous handlers.
@@ -86,6 +100,7 @@ function mappingsFor(info: RouteMappingInfo, handlerMethod: RouteHandlerMethod):
     const parameters = parameterRows(handlerMethod);
     const socket = isSocketHandler(handlerMethod);
     const tool = toolOf(handlerMethod);
+    const cachePolicy = cachePolicyOf(handlerMethod);
 
     return patterns.map((pattern) => {
         const row: InspectMapping = { pattern, handler };
@@ -100,6 +115,7 @@ function mappingsFor(info: RouteMappingInfo, handlerMethod: RouteHandlerMethod):
             if (tool.readOnly) row.toolReadOnly = true;
         }
         if (parameters.length > 0) row.parameters = parameters;
+        if (cachePolicy !== undefined) row.cachePolicy = cachePolicy;
         return row;
     });
 }

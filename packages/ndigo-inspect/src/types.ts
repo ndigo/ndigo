@@ -4,6 +4,7 @@
  */
 
 import type { ApplicationContext } from '@ndigo/context';
+import type { CachePolicy } from '@ndigo/core';
 import type { MappingEntry, RouteHandlerMethod, RouteMappingInfo } from '@ndigo/dispatcher';
 import type { RouteDefinition, RouteRegistry } from '@ndigo/router';
 
@@ -53,6 +54,8 @@ export interface InspectRoute {
     queryParams?: string[];
     /** Matrix-parameter condition expressions, when declared on the mapping. */
     matrixParams?: string[];
+    /** Declarative cache policy from the handler's `@apiDocs({ cachePolicy })`, when declared. */
+    cachePolicy?: CachePolicy;
 }
 
 /**
@@ -115,6 +118,8 @@ export interface InspectMapping {
     handler: InspectHandler;
     /** The handler method's parameters and their binding sources, when declared. */
     parameters?: InspectParameter[];
+    /** Declarative cache policy from `@apiDocs({ cachePolicy })`, when declared. */
+    cachePolicy?: CachePolicy;
 }
 
 /**

@@ -7,7 +7,7 @@
  * `@routeMapping` / `@parameters`.
  */
 import type { z } from 'zod';
-import { FrameworkError, methodAnnotation } from '@ndigo/core';
+import { type CachePolicy, FrameworkError, methodAnnotation } from '@ndigo/core';
 
 /**
  * Documentation for one response status.
@@ -60,6 +60,13 @@ export interface APIDocsMetadata {
      * Without it the operation inherits the document default.
      */
     security?: string[];
+    /**
+     * Optional declarative cache policy (ETag/conditional support,
+     * `Cache-Control`, `Vary`). Emitted as the `x-ndigo-cachePolicy` extension
+     * and carried into the inspect manifest; the handler or view still emits
+     * the actual response headers.
+     */
+    cachePolicy?: CachePolicy;
 }
 
 /**

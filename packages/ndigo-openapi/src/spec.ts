@@ -285,6 +285,9 @@ export class OpenAPISpecGenerator {
             if (docs.security !== undefined) {
                 operation.security = docs.security.map((name) => ({ [name]: [] }));
             }
+            if (docs.cachePolicy !== undefined) {
+                operation['x-ndigo-cachePolicy'] = docs.cachePolicy;
+            }
         }
         if (operation.operationId === undefined) operation.operationId = fallbackOperationId;
         const operationId = operation.operationId;

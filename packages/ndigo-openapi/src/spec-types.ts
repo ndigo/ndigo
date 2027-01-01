@@ -1,6 +1,7 @@
 /**
  * OpenAPI document and generator option types.
  */
+import type { CachePolicy } from '@ndigo/core';
 import type { RouteHandlerMethod, RouteMappingInfo } from '@ndigo/dispatcher';
 
 export interface RouteMappingTable {
@@ -173,6 +174,8 @@ export interface OpenAPIConditionedOperation {
     'x-ndigo-matrixParams'?: string[];
     /** Framework query-parameter conditions. */
     'x-ndigo-queryParams'?: string[];
+    /** Declarative cache policy from `@apiDocs({ cachePolicy })`, when declared. */
+    'x-ndigo-cachePolicy'?: CachePolicy;
 }
 
 /**

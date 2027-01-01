@@ -73,6 +73,13 @@ export class OrderTools {
   `inputSchema`; the registry appends the dispatcher's built-in context
   resolvers after the supplied `argumentResolvers`, so `routeValue()` and
   `requestSignalValue()` bind on tool calls without appearing as arguments.
+- Tool results are normalized before the transport returns them:
+  `ModelAndView` → `.model ?? null`, `ResponseEntity` → `.body`, and other
+  values unchanged (`undefined` → `null`). A handler can therefore return
+  `new ModelAndView(new ConditionalJSONView(...), dto)` for HTTP conditional
+  caching while MCP receives the plain `dto` model; the `ResponseEntity` check
+  is a brand check, so ordinary payloads with `status`/`body` keys are not
+  unwrapped.
 
 ## 3. Serve it over stdio and HTTP
 

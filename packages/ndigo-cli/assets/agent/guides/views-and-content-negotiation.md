@@ -424,6 +424,14 @@ directly with an application-chosen version tag. `deriveETag` and
 `ifNoneMatchMatches` are exported alongside `conditionalGet` for custom
 validators.
 
+`ifNoneMatchMatches(header, etag)` accepts the raw header string, a `string[]`
+of header lines (joined with `, ` before parsing), or `null`/`undefined`; empty
+input returns `false`. It uses RFC 9110 weak comparison (the `W/` prefix is
+ignored on both sides), accepts the `*` wildcard, and splits the list with a
+quote-aware scanner so an entity tag containing a comma (`"a,b"`) stays one
+tag — unlike a naive `header.split(',')`. Custom validators migrating from an
+array-accepting helper can pass the array directly; no wrapper is needed.
+
 ```ts
 import { MediaTypes } from '@ndigo/core';
 import { conditionalGet, type ProducerView, type RenderResult } from '@ndigo/view';
@@ -535,10 +543,18 @@ problem/error responses, which already set it). `no-cache` permits storage but
 requires revalidation on every reuse; `max-age=0, must-revalidate` is the
 explicit equivalent used in these recipes.
 
+**Declare the policy in metadata.** Add
+`@apiDocs({ cachePolicy: { etag: true, cacheControl: 'private, max-age=0, must-revalidate', vary: ['Cookie'] } })`
+to the handler so `x-ndigo-cachePolicy` in the OpenAPI document and the
+`cachePolicy` field on `ndigo inspect` / `ndigo routes --json` route and mapping
+rows carry the same policy. The metadata is descriptive — the handler or
+response view still writes the real headers — and lets tests and tools verify
+the validator/caching contract without a hand-maintained README table.
+
 **MCP handlers.** `@toolMapping` consumes the handler's return value; a
 `ModelAndView` returned for HTTP caching still resolves to its model for MCP
-tool calls. The handler's DTO stays plain data, and HTTP gets the conditional
-JSON representation.
+tool calls, and a `ResponseEntity` resolves to its body. The handler's DTO
+stays plain data, and HTTP gets the conditional JSON representation.
 
 ## 5. The resolver chain
 

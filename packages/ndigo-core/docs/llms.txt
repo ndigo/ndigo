@@ -203,6 +203,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `parseUrlGlob` — Parses a URL/route glob pattern into an anchored regular-expression source string.
 - `AgentToolAnnotations` *(type)* — Safety hints understood by agent hosts.
 - `AgentTool` *(type)* — A tool an agent host can call.
+- `AgentToolDeniedResult` *(type)* — A tool result reporting a policy refusal as data. Mirrors the MCP `isError` result shape so a host or agent can read the refusal without an exception.
 - `AgentToolRegistration` *(type)* — The outcome of a tool registration; `supported` is false when the host is absent.
 - `AgentToolHostOptions` *(type)* — Options for AgentToolHost.registerTools.
 - `AgentToolHost` *(type)* — The host-side registration contract: any agent host an adapter can register tools with — the browser's model context today, a UI SDK bridge later.

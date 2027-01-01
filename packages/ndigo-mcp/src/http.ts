@@ -23,6 +23,10 @@ import { FrameworkError } from '@ndigo/core';
  * ```
  */
 export interface MCPHTTPEndpointInit {
+    /** Server name reported in the `initialize` result's `serverInfo`; defaults to `'ndigo'`. */
+    readonly name?: string;
+    /** Server version reported in the `initialize` result's `serverInfo`; defaults to `'0.0.1'`. */
+    readonly version?: string;
     /** The application manifest, exposed as MCP resources. */
     readonly inspect?: InspectManifest;
     /** MCP Apps `ui://` resources served as `text/html;profile=mcp-app`. */
@@ -32,6 +36,12 @@ export interface MCPHTTPEndpointInit {
      * `gen_ai.tool.call.source`; the endpoint defaults to `'http'`.
      */
     readonly source?: string;
+    /**
+     * Answer POST JSON-RPC requests with `application/json` instead of the
+     * default `text/event-stream`; defaults to `false`. Notifications still
+     * answer `202` with an empty body.
+     */
+    readonly enableJsonResponse?: boolean;
 }
 
 /**
@@ -43,6 +53,13 @@ export interface MCPHTTPEndpointInit {
  * @requestMapping({ value: '/mcp' })
  * async mcp(route: Route) { await endpoint.handle(route); }
  * ```
+ *
+ * Each request gets a fresh transport (no session, and no `initialize`
+ * handshake is required). POST requires
+ * `Accept: application/json, text/event-stream` and
+ * `Content-Type: application/json`; DELETE returns an empty `200`. GET and
+ * other methods are refused with `405` (`Allow: POST, DELETE`) because a
+ * stateless endpoint has no server-initiated SSE stream to offer.
  *
  * @example
  * ```ts
@@ -100,8 +117,26 @@ export class MCPHTTPEndpoint {
         if (req === undefined || res === undefined) {
             throw new FrameworkError('@ndigo/mcp HTTP transport requires the Node platform adapter');
         }
-        const server = createMcpServer(this.#registry, { source: 'http', ...this.#config });
-        const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+        if (req.method !== 'POST' && req.method !== 'DELETE') {
+            res.writeHead(405, {
+                Allow: 'POST, DELETE',
+                'Content-Type': 'application/json',
+            });
+            res.end(
+                JSON.stringify({
+                    jsonrpc: '2.0',
+                    error: {
+                        code: -32000,
+                        message: 'Method not allowed. Stateless MCP endpoint accepts POST and DELETE only.',
+                    },
+                    id: null,
+                })
+            );
+            return;
+        }
+        const { enableJsonResponse = false, source = 'http', ...serverInit } = this.#config;
+        const server = createMcpServer(this.#registry, { ...serverInit, source });
+        const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse });
         const close = (): void => {
             void transport.close();
             void server.close();

@@ -118,7 +118,7 @@ and projects every `@toolMapping` handler:
 
 ### Streamable HTTP
 
-Mount one route; every HTTP method reaches the same endpoint:
+Mount one methodless route; every HTTP method reaches the same endpoint:
 
 ```ts
 import { MCPHTTPEndpoint } from '@ndigo/mcp';
@@ -131,7 +131,11 @@ declare const registry: MCPToolRegistry;
 declare const manifest: InspectManifest;
 
 class McpController {
-    readonly #endpoint = new MCPHTTPEndpoint(registry, { inspect: manifest });
+    readonly #endpoint = new MCPHTTPEndpoint(registry, {
+        name: 'orders',
+        version: '1.0.0',
+        inspect: manifest,
+    });
 
     @requestMapping({ value: '/mcp' })
     async mcp(route: Route): Promise<void> {
@@ -140,8 +144,23 @@ class McpController {
 }
 ```
 
-The endpoint is stateless: each request gets a fresh transport. It requires the
-Node platform adapter because Streamable HTTP owns the raw request/response.
+`name` and `version` set the `serverInfo` returned by `initialize`; they default
+to `'ndigo'` / `'0.0.1'`, matching `createMcpServer` and `startStdioServer`.
+`enableJsonResponse: true` answers POST JSON-RPC requests with
+`application/json` instead of the default `text/event-stream`.
+
+**Stateless wire contract.** Each request gets a fresh transport, so no
+`Mcp-Session-Id` is issued and an `initialize` handshake is not required before
+`tools/list` / `tools/call`. The endpoint requires the Node platform adapter
+because Streamable HTTP owns the raw request/response.
+
+| Request                       | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` JSON-RPC               | Requires `Accept` containing both `application/json` and `text/event-stream` (else `406` JSON-RPC `-32000`) and `Content-Type: application/json` (else `415` `-32000`). Requests answer `200 text/event-stream` with `event: message` / `data: {…}` frames (or `200 application/json` with `enableJsonResponse: true`). Notifications and responses answer `202` with an empty body; unknown methods return JSON-RPC `-32601`. |
+| `Mcp-Protocol-Version`        | On non-initialize requests, when present it must be a supported version (else `400` `-32000`); omitted means the negotiated default. `initialize` negotiates through `params.protocolVersion`.                                                                                                                                                                                                                                 |
+| `GET`                         | `405` with `Allow: POST, DELETE` and JSON-RPC `-32000` — a stateless endpoint has no server-to-client SSE stream to hold open. The SDK `StreamableHTTPClientTransport` treats GET `405` as expected and continues over POST.                                                                                                                                                                                                   |
+| `DELETE`                      | Empty `200`.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `PUT`, `PATCH`, other methods | `405` with `Allow: POST, DELETE` and JSON-RPC `-32000`.                                                                                                                                                                                                                                                                                                                                                                        |
 
 OAuth 2.1 protected-resource metadata is available as
 `protectedResourceMetadata({ resource, authorizationServers, scopesSupported })`

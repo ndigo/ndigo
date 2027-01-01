@@ -130,7 +130,11 @@ transport sees the request:
 ```ts
 @requestMapping('/')
 export class MCPHTTPController {
-    readonly #endpoint = new MCPHTTPEndpoint(registry, { uiResources: [ordersUi] });
+    readonly #endpoint = new MCPHTTPEndpoint(registry, {
+        name: 'relay',
+        version: '1.0.0',
+        uiResources: [ordersUi],
+    });
 
     @requestMapping('/mcp')
     @parameters({ route: routeValue() })
@@ -145,9 +149,23 @@ Notes:
 - `@requestMapping('/mcp')` with no HTTP method handles any method.
 - `routeValue` with no name binds the whole `Route`; without it the handler
   receives no arguments.
-- Build the endpoint lazily in the real app: the registry projects the
-  dispatcher's mappings, so it must run after every controller is registered
-  (see `#resolveEndpoint` in the demo).
+- `name`/`version` set `initialize`'s `serverInfo` (default `ndigo` / `0.0.1`,
+  same as `createMcpServer`/`startStdioServer`); `enableJsonResponse: true`
+  switches POST from SSE to `application/json`.
+- **Wire contract:** stateless per request (no session id; `initialize` is not
+  required before `tools/list`/`tools/call`). POST requires `Accept` with both
+  `application/json` and `text/event-stream` (else `406` `-32000`) and
+  `Content-Type: application/json` (else `415` `-32000`); JSON-RPC requests
+  answer `200 text/event-stream` (`event: message` / `data: {…}`, or JSON with
+  `enableJsonResponse`), notifications `202` empty, unknown methods `-32601`.
+  A present `Mcp-Protocol-Version` must be supported (`400` `-32000`), and
+  `DELETE` answers empty `200`. `GET` and other methods answer `405` with
+  `Allow: POST, DELETE`; stateless GET opens no SSE stream (the SDK client
+  treats GET `405` as expected).
+- Build the endpoint lazily: the registry projects the dispatcher's mappings,
+  so it must run after every controller is registered. Cache one endpoint per
+  instance from `this.applicationContext.getValue(DISPATCHER)` rather than
+  constructing it at module scope.
 - `ndigo add agent-surface` plans the wiring — a stdio entry, a shared
   `src/app-preparation.ts` hook, a `scripts.mcp` entry, and the `@ndigo/mcp`
   dependency; `--apply` writes it. The stdio entry boots

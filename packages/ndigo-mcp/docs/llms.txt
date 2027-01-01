@@ -7,6 +7,10 @@ Version-matched export index for the installed package. Read `README.md`
 for usage; the workspace guide index ships with `@ndigo/cli` as
 `assets/agent/docs-index.md`.
 
+## Subpaths
+
+- `@ndigo/mcp/apps`
+
 ## Capabilities
 
 - `agent-surface` — Expose an application's dispatch handlers as MCP tools over a stdio server. Packages: `@ndigo/mcp`. Guide: `agent-facing-surfaces`.
@@ -34,6 +38,51 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `MCPHTTPEndpoint` — A stateless Streamable HTTP MCP endpoint.
 - `ProtectedResourceMetadataOptions` *(type)* — Options for protectedResourceMetadata.
 - `protectedResourceMetadata` — Builds RFC 9728 protected-resource metadata for an MCP endpoint.
+- `MCP_APP_EXTENSION_ID` — The MCP Apps extension identifier advertised in MCP capabilities.
+- `MCP_APP_PROTOCOL_VERSION` — The SEP-1865 protocol version (`2026-01-26`) this package implements.
+- `MCP_APP_METHODS` — Method names used by the MCP Apps host ↔ View channel. The `ui/*` methods are extension-defined; `tools/call`, `ping`, and `resources/read` are the standard MC…
+- `MCPAppMethod` *(type)* — A method name from MCP_APP_METHODS.
+- `MCPAppImplementation` *(type)* — App or host identification (`Implementation` from MCP).
+- `MCPAppDisplayMode` *(type)* — Display mode supported by the View or host.
+- `MCPAppTheme` *(type)* — Host color theme preference.
+- `MCPAppVisibility` *(type)* — Tool visibility values (`McpUiToolVisibility`): model-visible and/or callable by the app only.
+- `MCPAppAppCapabilities` *(type)* — Capabilities the View declares in `ui/initialize`.
+- `MCPAppHostCapabilities` *(type)* — Capabilities the host returns in `ui/initialize`.
+- `MCPAppHostContext` *(type)* — Host environment context passed in `ui/initialize` and updated through `ui/notifications/host-context-changed`. Unknown fields are preserved.
+- `MCPAppJSONRPCRequest` *(type)* — JSON-RPC 2.0 request envelope.
+- `MCPAppJSONRPCNotification` *(type)* — JSON-RPC 2.0 notification envelope.
+- `MCPAppJSONRPCSuccessResponse` *(type)* — JSON-RPC 2.0 success response envelope.
+- `MCPAppJSONRPCErrorResponse` *(type)* — JSON-RPC 2.0 error response envelope.
+- `MCPAppJSONRPCResponse` *(type)* — Any JSON-RPC 2.0 response envelope.
+- `MCPAppInitializeParams` *(type)* — `ui/initialize` request parameters.
+- `MCPAppInitializeResult` *(type)* — `ui/initialize` result returned by the host.
+- `MCPAppInitializeRequest` *(type)* — `ui/initialize` request message (View → Host).
+- `MCPAppInitializedNotification` *(type)* — `ui/notifications/initialized` notification (View → Host).
+- `MCPAppToolInputParams` *(type)* — Parameters of `ui/notifications/tool-input` and `ui/notifications/tool-input-partial`.
+- `MCPAppToolInputNotification` *(type)* — `ui/notifications/tool-input` notification (Host → View).
+- `MCPAppToolInputPartialNotification` *(type)* — `ui/notifications/tool-input-partial` notification (Host → View).
+- `MCPAppToolContentBlock` *(type)* — One content block inside a `CallToolResult`.
+- `MCPAppCallToolResult` *(type)* — Standard MCP `CallToolResult`, delivered as `ui/notifications/tool-result` and returned by `tools/call`.
+- `MCPAppToolResultNotification` *(type)* — `ui/notifications/tool-result` notification (Host → View).
+- `MCPAppToolCancelledParams` *(type)* — Parameters of `ui/notifications/tool-cancelled`.
+- `MCPAppToolCancelledNotification` *(type)* — `ui/notifications/tool-cancelled` notification (Host → View).
+- `MCPAppHostContextChangedNotification` *(type)* — `ui/notifications/host-context-changed` notification (Host → View). Params are a partial context update to merge into the current host context.
+- `MCPAppSizeChangedParams` *(type)* — Parameters of `ui/notifications/size-changed`.
+- `MCPAppSizeChangedNotification` *(type)* — `ui/notifications/size-changed` notification (View → Host).
+- `MCPAppResourceTeardownParams` *(type)* — Parameters of the host's `ui/resource-teardown` request.
+- `MCPAppResourceTeardownRequest` *(type)* — `ui/resource-teardown` request (Host → View).
+- `MCPAppResourceTeardownResult` *(type)* — Success result for `ui/resource-teardown`.
+- `MCPAppRequestTeardownNotification` *(type)* — `ui/notifications/request-teardown` notification (View → Host).
+- `MCPAppCallToolParams` *(type)* — Parameters of a View's `tools/call` request.
+- `MCPAppCallToolRequest` *(type)* — `tools/call` request sent by the View through the host.
+- `MCPAppPingRequest` *(type)* — `ping` request (View ↔ Host).
+- `MCPAppInboundMessage` *(type)* — Incoming message shape handled by the bridge: a JSON-RPC request, notification, or response.
+- `MCPAppMessagePort` *(type)* — Minimal `postMessage` sink; `window.parent` satisfies it.
+- `MCPAppMessageEvent` *(type)* — Minimal incoming message event the bridge reads (`MessageEvent` satisfies it).
+- `MCPAppMessageWindow` *(type)* — Minimal window surface used by MCPAppBridge; a browser `window` satisfies it.
+- `MCPAppBridgeEventMap` *(type)* — Event payloads dispatched by MCPAppBridge. The keys mirror the inbound MCP Apps notifications plus the teardown request.
+- `MCPAppBridgeInit` *(type)* — Options for MCPAppBridge.
+- `MCPAppBridge` — Browser-side MCP Apps client for a View document.
 - `MCP_APP_MIME_TYPE` — The MCP Apps HTML resource media type.
 - `UIVisibility` *(type)* — Tool visibility inside an MCP App.
 - `UIPermission` *(type)* — A browser capability requested by an MCP App resource.

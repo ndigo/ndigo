@@ -86,6 +86,7 @@ export const ndigoAliases: { find: RegExp; replacement: string }[] = [
     { find: /^@ndigo\/auth-server$/, replacement: resolve(repoRoot, 'packages/ndigo-auth-server/src') },
     { find: /^@ndigo\/auth-client$/, replacement: resolve(repoRoot, 'packages/ndigo-auth-client/src') },
     { find: /^@ndigo\/openapi$/, replacement: resolve(repoRoot, 'packages/ndigo-openapi/src') },
+    { find: /^@ndigo\/mcp\/apps$/, replacement: resolve(repoRoot, 'packages/ndigo-mcp/src/apps.ts') },
     { find: /^@ndigo\/mcp$/, replacement: resolve(repoRoot, 'packages/ndigo-mcp/src') },
     { find: /^@ndigo\/ai$/, replacement: resolve(repoRoot, 'packages/ndigo-ai/src') },
     { find: /^@ndigo\/ai-sdk$/, replacement: resolve(repoRoot, 'packages/ndigo-ai-sdk/src') },

@@ -263,6 +263,17 @@ function payloadOf(result: {
 }
 ```
 
+- Import the browser-safe `@ndigo/mcp/apps` subpath for the View side: it
+  exports `MCPAppBridge`, `MCP_APP_PROTOCOL_VERSION` (`'2026-01-26'`),
+  `MCP_APP_METHODS`, and the typed message shapes for `ui/initialize`,
+  tool-input/result/cancelled, host-context-changed, size-changed, teardown,
+  `tools/call`, and `ping`. Bundle the UI entry and pass its script to
+  `createUiResource` (or load it in the iframe): register listeners before
+  `connect()`, then call `connect()`, which runs the handshake and sends
+  `ui/notifications/initialized`. `callTool(name, args)` proxies `tools/call`;
+  `sendSizeChanged({ width, height })` reports size; `onTeardown` hooks are
+  awaited before answering `ui/resource-teardown`; the bridge answers `ping`
+  itself. The `@ndigo/mcp` README carries the full method/message-type table.
 - Declare every external origin in `csp`; never use `*`.
 - Pass the resource to both transports: `startStdioServer(registry, {
    uiResources })` and `new MCPHTTPEndpoint(registry, { uiResources })`.

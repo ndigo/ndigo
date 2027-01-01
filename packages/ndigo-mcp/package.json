@@ -31,6 +31,10 @@
       "types": "./lib/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./apps": {
+      "types": "./lib/apps.d.ts",
+      "default": "./lib/apps.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "lib/index.d.ts",

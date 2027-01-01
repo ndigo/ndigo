@@ -1,5 +1,6 @@
 /**
- * MCP App documents: inlining, metadata, and breakout rejection.
+ * MCP App documents: inlining, SEP-1865 metadata shapes, validation, and
+ * breakout rejection.
  */
 import { describe, expect, it } from 'vitest';
 import { createUiResource, MCP_APP_MIME_TYPE } from '../src/ui-resource';
@@ -16,9 +17,8 @@ describe('createUiResource', () => {
             css: 'main { color: red; }',
             script: 'console.log("orders");',
             csp: { connectDomains: ['https://api.example.test'] },
-            permissions: ['clipboardWrite'],
+            permissions: { clipboardWrite: {} },
             prefersBorder: true,
-            visibility: ['model', 'app'],
         });
 
         expect(resource.html.startsWith('<!doctype html>')).toBe(true);
@@ -28,12 +28,21 @@ describe('createUiResource', () => {
         expect(resource.html).toContain('<main>Orders</main>');
         expect(resource.html).toContain('Orders &lt;app&gt;');
         expect(resource.ui).toEqual({
-            visibility: ['model', 'app'],
             csp: { connectDomains: ['https://api.example.test'] },
-            permissions: ['clipboardWrite'],
+            permissions: { clipboardWrite: {} },
             prefersBorder: true,
         });
         expect(MCP_APP_MIME_TYPE).toBe('text/html;profile=mcp-app');
+    });
+
+    it('accepts spec ui:// URIs with a server/path segment', () => {
+        for (const uri of ['ui://relay-incidents', 'ui://relay/incidents', 'ui://weather-server/dashboard-template']) {
+            expect(createUiResource({ uri, name: 'App', body: '' }).uri).toBe(uri);
+        }
+        expect(() => createUiResource({ uri: 'ui://', name: 'App', body: '' })).toThrow(/ui:\/\/ resource URI/u);
+        expect(() => createUiResource({ uri: 'ui://relay incidents', name: 'App', body: '' })).toThrow(
+            /ui:\/\/ resource URI/u
+        );
     });
 
     it('rejects CSS or JS that would close its inlined element', () => {
@@ -63,10 +72,12 @@ describe('createUiResource', () => {
         ).toThrow(/must be 'module' or 'classic'/u);
     });
 
-    it('rejects unsafe CSP domains', () => {
-        expect(() =>
-            createUiResource({ uri: 'ui://x', name: 'X', body: '', csp: { connectDomains: ['https:// ;'] } })
-        ).toThrow(/must be a valid URL/u);
+    it('reports unsafe CSP characters before URL parsing and rejects non-origin values', () => {
+        for (const domain of ['https:// ;', 'https://cdn.example.test; script-src *', 'https://cdn.example.test;']) {
+            expect(() =>
+                createUiResource({ uri: 'ui://x', name: 'X', body: '', csp: { connectDomains: [domain] } })
+            ).toThrow(/contains unsafe characters/u);
+        }
         expect(() =>
             createUiResource({
                 uri: 'ui://x',
@@ -75,6 +86,53 @@ describe('createUiResource', () => {
                 csp: { connectDomains: ['ftp://example.test'] },
             })
         ).toThrow(/must use http, https, ws, or wss/u);
+        expect(() =>
+            createUiResource({
+                uri: 'ui://x',
+                name: 'X',
+                body: '',
+                csp: { connectDomains: ['https://api.example.test/v1'] },
+            })
+        ).toThrow(/must be an origin without a path/u);
+    });
+
+    it('validates permissions as the spec object map with an allowlist', () => {
+        expect(() =>
+            createUiResource({
+                uri: 'ui://x',
+                name: 'X',
+                body: '',
+                // Test seam: a raw string array is the pre-spec shape.
+                permissions: ['clipboardWrite'] as unknown as UIResourceInput['permissions'],
+            })
+        ).toThrow(/must be an object map/u);
+        expect(() =>
+            createUiResource({
+                uri: 'ui://x',
+                name: 'X',
+                body: '',
+                permissions: { fullscreen: {} } as unknown as UIResourceInput['permissions'],
+            })
+        ).toThrow(/unsupported permission 'fullscreen'/u);
+        expect(() =>
+            createUiResource({
+                uri: 'ui://x',
+                name: 'X',
+                body: '',
+                permissions: { camera: { zoom: true } } as unknown as UIResourceInput['permissions'],
+            })
+        ).toThrow(/permissions\.camera .* must be an empty object/u);
+    });
+
+    it('rejects wildcard or URL-shaped sandbox domains', () => {
+        for (const domain of ['*.example.test', 'https://panel.example.test', 'panel example.test', 'panel;test']) {
+            expect(() => createUiResource({ uri: 'ui://x', name: 'X', body: '', domain })).toThrow(
+                /domain for 'ui:\/\/x' must be a host name/u
+            );
+        }
+        expect(createUiResource({ uri: 'ui://x', name: 'X', body: '', domain: 'panel.example.test' }).ui).toEqual({
+            domain: 'panel.example.test',
+        });
     });
 
     it('escapes untrusted body markup by default', () => {

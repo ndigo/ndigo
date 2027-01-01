@@ -36,8 +36,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `protectedResourceMetadata` — Builds RFC 9728 protected-resource metadata for an MCP endpoint.
 - `MCP_APP_MIME_TYPE` — The MCP Apps HTML resource media type.
 - `UIVisibility` *(type)* — Tool visibility inside an MCP App.
+- `UIPermission` *(type)* — A browser capability requested by an MCP App resource.
 - `UICSPConfig` *(type)* — Domains the host adds to the app's Content-Security-Policy.
-- `UIMetadata` *(type)* — `_meta.ui` metadata for a tool or resource.
+- `UIResourcePermissions` *(type)* — Sandbox permissions requested by an MCP App resource (SEP-1865 `McpUiResourcePermissions`).
+- `UIResourceMetadata` *(type)* — Resource-side `_meta.ui` metadata for an MCP App document (`McpUiResourceMeta`). Carried on `resources/list` and `resources/read`; `visibility` belongs on tool…
+- `UIToolMetadata` *(type)* — Tool-side `_meta.ui` metadata linking a tool to a UI resource (`McpUiToolMeta`).
 - `UIResource` *(type)* — A `ui://` resource with its self-contained HTML.
 - `UIResourceInput` *(type)* — Inputs for createUiResource.
 - `createUiResource` — Builds one self-contained MCP App document.

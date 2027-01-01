@@ -211,27 +211,58 @@ listOrders(): readonly Order[] {
 ## 5. MCP Apps
 
 An MCP App is a tool plus a `ui://` document the host renders in a sandboxed
-iframe. Link the tool with `ui`, then build the document:
+iframe. Link the tool with `ui` (a `ui://` URI, including the spec's
+server/path form such as `ui://orders/catalogue`), then build the document:
 
 ```ts
+const ORDERS_SHELL = '<main id="orders-app"><h1>Orders</h1><table id="orders"></table></main>';
+
 export const ordersUi = createUiResource({
-    uri: 'ui://orders',
+    uri: 'ui://orders/catalogue',
     name: 'Orders',
     description: 'The order catalogue rendered by an MCP Apps host.',
     trustedMarkup: true,
-    body: '<main><h1>Orders</h1><table>…</table></main>',
+    body: ORDERS_SHELL,
     css: 'table { border-collapse: collapse; }',
+    script: '/* render ui/notifications/tool-result into #orders with textContent */',
     csp: { connectDomains: ['https://api.example.test'] },
+    permissions: { clipboardWrite: {} },
 });
 ```
 
 - `createUiResource` inlines CSS and one script into a self-contained document
-  and rejects `</style>` / `</script>` breakouts.
-- `body` is HTML-escaped by default; set `trustedMarkup: true` only for markup
-  the application authored.
+  and rejects `</style>` / `</script>` breakouts. `csp` entries are origins
+  (http/https/ws/wss, no path or fragment); `domain` is a host name, not a URL.
+- `body` is HTML-escaped by default. For a UI that renders tool data, use a
+  module-constant static shell with `trustedMarkup: true` and write every
+  dynamic value from the inline script with `textContent` — never interpolate
+  tool results into HTML.
+- SEP-1865 splits metadata: tool `_meta.ui` carries `resourceUri` and
+  `visibility`; resource `_meta.ui` carries `csp`, `permissions` (an object
+  map like `{ clipboardWrite: {} }`), `prefersBorder`, and `domain`.
 - The server advertises `io.modelcontextprotocol/ui`, serves the document as
-  `text/html;profile=mcp-app`, and carries `_meta.ui` (CSP domains,
-  permissions, border, domain).
+  `text/html;profile=mcp-app`, and returns `CallToolResult` payloads: a
+  handler result becomes `{ content: [{ type: 'text', text: string | JSON }] }`,
+  and the UI receives that same shaped payload in `ui/notifications/tool-result`
+  (and from its own `tools/call`). Parse `content[0].text` as JSON for object
+  or array payloads; a string result is raw text; check `isError` first:
+
+```ts
+function payloadOf(result: {
+    readonly isError?: boolean;
+    readonly content?: readonly { readonly type: string; readonly text?: string }[];
+}): unknown {
+    if (result.isError === true) return null;
+    const text = result.content?.find((block) => block.type === 'text')?.text;
+    if (text === undefined) return null;
+    try {
+        return JSON.parse(text) as unknown;
+    } catch {
+        return text;
+    }
+}
+```
+
 - Declare every external origin in `csp`; never use `*`.
 - Pass the resource to both transports: `startStdioServer(registry, {
    uiResources })` and `new MCPHTTPEndpoint(registry, { uiResources })`.

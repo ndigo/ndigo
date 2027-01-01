@@ -57,6 +57,7 @@ that teaches it.
 | `persistence`      | `@ndigo/orm`, `@ndigo/orm-drizzle`               | Adds a durable entity, migration, and repository          |
 | `sse-stream`       | `@ndigo/platform-node`                           | Adds an SSE feed with replay and per-client backpressure  |
 | `shared-cache`     | `@ndigo/cache`, `@ndigo/redis`                   | Swaps the in-process cache for a shared store             |
+| `webmcp`           | `@ndigo/view-webcomponent` + a tool element      | Exposes browser handlers as WebMCP tools                  |
 
 Three separations keep the word useful:
 
@@ -201,7 +202,9 @@ install is exercisable; install fixtures resolve workspace packages with
   `@ndigo/ai-sdk` are not extracted: one `@parameters` + `validatedBy`
   declaration projects to the route, the OpenAPI operation, and `tools/list`,
   and that projection needs the dispatcher, the inspector, and the generators
-  in one tree.
+  in one tree. The `webmcp` capability complements `agent-surface` on the
+  browser side: it writes a tagged tool element plus a projection/call smoke
+  script, and `ndigo verify --capability webmcp` runs it.
 - **UI behaviours are vendored.** When UI SDK leaves beta, `@ndigo/ui` moves
   behind an integration adapter and registry items re-point at it. The
   capability layer reserves the slot and imports no `@ui-sdk/*` package.

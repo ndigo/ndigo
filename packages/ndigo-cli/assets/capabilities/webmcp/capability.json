@@ -1,0 +1,32 @@
+{
+  "id": "webmcp",
+  "kind": "capability",
+  "summary": "Expose browser handlers as WebMCP tools on a connected custom element, with a projection and call verifier.",
+  "packages": ["@ndigo/view-webcomponent"],
+  "guide": "agent-facing-surfaces",
+  "entry": ["AsWebMCPElement", "webMcpToolForHandler"],
+  "status": "verified",
+  "ops": [
+    {
+      "op": "addDependency",
+      "packages": ["@ndigo/view-webcomponent"]
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/webmcp-tools.ts.tmpl",
+      "path": "src/webmcp-tools.ts"
+    },
+    {
+      "op": "writeFile",
+      "template": "templates/webmcp-verify.ts.tmpl",
+      "path": "src/webmcp-verify.ts"
+    },
+    {
+      "op": "editJson",
+      "path": "package.json",
+      "pointer": "/scripts/webmcp:verify",
+      "value": "tsx src/webmcp-verify.ts"
+    }
+  ],
+  "checks": ["typecheck", "script:webmcp:verify"]
+}

@@ -4,6 +4,8 @@
  */
 /* oxlint-disable @ndigo/no-browser-globals -- jsdom-only harness: bootBrowserEntry throws before touching the DOM when none is installed */
 import { IllegalStateError } from '@ndigo/core';
+import { installModelContext } from './model-context';
+import type { ModelContextRecorder } from './model-context';
 
 /** The globals this harness may replace on `globalThis`. */
 interface ReplaceableGlobals {
@@ -56,6 +58,8 @@ export interface BrowserEntryPage {
     readonly document: Document;
     /** Restores the replaced globals and the previous markup. Idempotent. */
     close(): void;
+    /** The recording model context installed by `modelContext: true`, when requested. */
+    readonly modelContext?: ModelContextRecorder;
 }
 
 /**
@@ -95,6 +99,12 @@ export interface BrowserEntryOptions {
      * global by hand.
      */
     readonly webSocket?: typeof WebSocket;
+    /**
+     * Installs a recording `document.modelContext` (the WebMCP host surface,
+     * not in `lib.dom` yet) before the entry runs and restores it on close.
+     * The returned page exposes the recorder as `page.modelContext`.
+     */
+    readonly modelContext?: boolean;
 }
 
 /**
@@ -162,6 +172,7 @@ export async function bootBrowserEntry(options: BrowserEntryOptions): Promise<Br
     if (options.webSocket !== undefined) {
         globals.WebSocket = options.webSocket;
     }
+    const modelContext = options.modelContext === true ? installModelContext() : undefined;
 
     let closed = false;
     const close = (): void => {
@@ -189,6 +200,7 @@ export async function bootBrowserEntry(options: BrowserEntryOptions): Promise<Br
         if (window.location.hash !== previousHash) {
             window.location.hash = previousHash;
         }
+        modelContext?.restore();
     };
 
     try {
@@ -197,5 +209,5 @@ export async function bootBrowserEntry(options: BrowserEntryOptions): Promise<Br
         close();
         throw error;
     }
-    return { window, document, close };
+    return { window, document, close, ...(modelContext === undefined ? {} : { modelContext }) };
 }

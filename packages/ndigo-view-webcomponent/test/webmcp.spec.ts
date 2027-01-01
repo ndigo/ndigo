@@ -14,7 +14,7 @@ import {
     webMcpDenied,
     webMcpToolForHandler,
 } from '../src/webmcp';
-import type { WebMCPTool } from '../src/webmcp';
+import type { ModelContext, WebMCPTool } from '../src/webmcp';
 
 interface RegisterOptions {
     readonly signal?: AbortSignal;
@@ -49,6 +49,8 @@ afterEach(() => {
 describe('provideWebMcpTools', () => {
     it('registers tools and unregisters them when disposed', async () => {
         installFakeContext();
+        const typedContext: ModelContext | undefined = document.modelContext;
+        expect(typedContext).toBeDefined();
         const registration = await provideWebMcpTools([ECHO, { ...ECHO, name: 'echo_two' }]);
 
         expect(registration.supported).toBe(true);

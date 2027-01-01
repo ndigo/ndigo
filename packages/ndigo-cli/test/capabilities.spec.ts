@@ -94,6 +94,7 @@ describe('shipped catalog', () => {
             'scheduled-jobs',
             'shared-cache',
             'sse-stream',
+            'webmcp',
         ]);
         // The framework ships no UI registry items (the design system lives in
         // its own project); the generated index stays as an empty contract.
@@ -116,6 +117,7 @@ describe('shipped catalog', () => {
         expect(facts.get('@ndigo/dispatcher')?.capabilities).toEqual(['http-api']);
         expect(facts.get('@ndigo/platform-node')?.capabilities).toEqual(['http-api', 'sse-stream']);
         expect(facts.get('@ndigo/scheduler')?.capabilities).toEqual(['scheduled-jobs']);
+        expect(facts.get('@ndigo/view-webcomponent')?.capabilities).toEqual(['webmcp']);
     });
 });
 
@@ -273,7 +275,7 @@ describe('ndigo capabilities', () => {
         expect(result.code).toBe(0);
         expect(JSON.parse(result.out)).toEqual({
             valid: true,
-            capabilities: 13,
+            capabilities: 14,
             items: expect.any(Number),
             errors: [],
         });
@@ -281,6 +283,11 @@ describe('ndigo capabilities', () => {
 
     it('resolves entries by id', () => {
         expect(getCatalogEntry('agent-surface')?.record.kind).toBe('capability');
+        expect(getCatalogEntry('webmcp')?.record).toMatchObject({
+            id: 'webmcp',
+            guide: 'agent-facing-surfaces',
+            entry: ['AsWebMCPElement', 'webMcpToolForHandler'],
+        });
         expect(getCatalogEntry('no-such-capability')).toBeUndefined();
     });
 });

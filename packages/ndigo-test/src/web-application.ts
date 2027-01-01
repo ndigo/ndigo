@@ -5,6 +5,8 @@
 /* oxlint-disable @ndigo/no-browser-globals -- jsdom-only harness: bootWebApplication throws before touching the DOM when none is installed */
 import { IllegalStateError } from '@ndigo/core';
 import type { WebApplication, WebApplicationInit } from '@ndigo/platform-web';
+import { installModelContext } from './model-context';
+import type { ModelContextRecorder } from './model-context';
 
 /** The default markup installed when the caller supplies none. */
 const DEFAULT_MARKUP = '<div id="app"></div>';
@@ -26,6 +28,12 @@ export interface BootWebApplicationOptions {
      * `viewTargeters`, `initialPath`, `autoNavigate`, `properties`, …).
      */
     readonly init?: WebApplicationInit;
+    /**
+     * Installs a recording `document.modelContext` (the WebMCP host surface,
+     * not in `lib.dom` yet) before the app boots and restores it on destroy.
+     * The returned harness exposes the recorder as `harness.modelContext`.
+     */
+    readonly modelContext?: boolean;
 }
 
 /**
@@ -60,6 +68,8 @@ export interface WebApplicationTestApp {
      * the previous hash. Idempotent.
      */
     destroy(): void;
+    /** The recording model context installed by `modelContext: true`, when requested. */
+    readonly modelContext?: ModelContextRecorder;
 }
 
 /**
@@ -107,6 +117,7 @@ export async function bootWebApplication(
     const hadFetch = 'fetch' in globalThis;
     const previousHash = window.location.hash;
     const previousMarkup = { head: document.head.innerHTML, body: document.body.innerHTML };
+    const modelContext = options.modelContext === true ? installModelContext() : undefined;
 
     const parsed = new DOMParser().parseFromString(options.markup ?? DEFAULT_MARKUP, 'text/html');
     document.head.innerHTML = parsed.head.innerHTML;
@@ -128,6 +139,7 @@ export async function bootWebApplication(
         }
         document.head.innerHTML = previousMarkup.head;
         document.body.innerHTML = previousMarkup.body;
+        modelContext?.restore();
     };
 
     let app: WebApplication;
@@ -160,5 +172,6 @@ export async function bootWebApplication(
         viewTarget: booted.viewTarget,
         container,
         destroy,
+        ...(modelContext === undefined ? {} : { modelContext }),
     };
 }

@@ -180,6 +180,10 @@ class CatalogueView extends AsWebMCPElement(HTMLElement) {
 customElements.define('catalogue-view', CatalogueView);
 ```
 
+`ndigo add webmcp` writes a starter `src/webmcp-tools.ts` element and a
+`webmcp:verify` projection/call script; `ndigo verify --capability webmcp` runs
+it.
+
 #### Projecting a handler
 
 `webMcpToolForHandler({ handler, method, name, description, readOnly?, annotations?, exposedTo? })`
@@ -299,29 +303,21 @@ turns one decorated method into an `AgentTool` / `WebMCPTool`.
 
 #### Testing with a fake model context
 
-`document.modelContext` is not in `lib.dom` yet, so tests install a small fake
-with `Object.defineProperty` and observe `registerTool(tool, { signal, exposedTo })`.
-The fake must remove a tool when its `signal` aborts, matching the host
-contract:
+`document.modelContext` is not in `lib.dom`; importing
+`@ndigo/view-webcomponent` augments `Document` with the optional `ModelContext`
+contract typed in `@ndigo/core` (`ModelContext`, `ModelContextTool`,
+`ModelContextRegisterOptions` are re-exported here).
+`installModelContext()` from `@ndigo/test` installs a recording host that
+records active tools, removes them when their `signal` aborts, enforces
+`exposedTo` for cross-origin calls, invokes tool handlers, and restores
+`document.modelContext`:
 
 ```ts
+// @vitest-environment jsdom
 import { AsWebMCPElement, webMcpToolForHandler, type WebMCPTool } from '@ndigo/view-webcomponent';
+import { installModelContext } from '@ndigo/test';
 
-interface ModelContextOptions {
-    signal?: AbortSignal;
-    exposedTo?: readonly string[];
-}
-
-const active = new Map<string, ModelContextOptions>();
-Object.defineProperty(document, 'modelContext', {
-    configurable: true,
-    value: {
-        async registerTool(tool: { name: string }, options: ModelContextOptions = {}): Promise<void> {
-            active.set(tool.name, options);
-            options.signal?.addEventListener('abort', () => active.delete(tool.name));
-        },
-    },
-});
+const modelContext = installModelContext();
 
 class PingElement extends AsWebMCPElement(HTMLElement) {
     override webMcpTools(): readonly WebMCPTool[] {
@@ -342,21 +338,26 @@ class PingElement extends AsWebMCPElement(HTMLElement) {
 }
 
 customElements.define('ping-tool-element', PingElement);
-const element = document.createElement('ping-tool-element');
-document.body.append(element);
+document.body.append(document.createElement('ping-tool-element'));
 await new Promise((resolve) => setTimeout(resolve, 0)); // registration is asynchronous
 
-if (!active.has('ping')) throw new Error('expected the ping tool to register');
-element.remove(); // disconnectedCallback disposes the registration
-if (active.has('ping')) throw new Error('expected the ping tool to unregister');
-Reflect.deleteProperty(document, 'modelContext');
+if (!modelContext.tools.has('ping')) throw new Error('expected the ping tool to register');
+if ((await modelContext.call('ping')) !== 'pong') throw new Error('expected pong');
+modelContext.restore();
 ```
 
-For a handler with `@parameters`, call
+`bootBrowserEntry({ modelContext: true, ... })` and
+`bootWebApplication([...], { modelContext: true })` install and restore a
+recorder automatically and expose it as `page.modelContext` /
+`harness.modelContext`. Inspect `modelContext.tools` (the recorded `tool` and
+its `options`, including `signal` and `exposedTo`), invoke
+`modelContext.call(name, args, { origin?, signal? })` (a cross-origin `origin`
+must be listed in the tool's `exposedTo`), and await a macrotask after connect
+or remove before asserting. For a handler with `@parameters`, call
 `webMcpToolForHandler({ handler, method, name, description })` the same way and
-`await tool.execute(args, { signal: new AbortController().signal })` to exercise
-validation, refusal results, and cancellation in tests. The neutral tool and
-host contracts live in `@ndigo/core`.
+exercise validation, refusal results, and cancellation through
+`modelContext.call(...)`. The neutral tool and host contracts live in
+`@ndigo/core`.
 
 ## API
 
@@ -370,6 +371,7 @@ The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Prim
 - **Hydration** — `hydrateIslands` upgrades declarative-shadow islands in place (keeping the parser-created root) and replaces light-DOM markers otherwise; each marker is isolated (a throwing component is logged and skipped), a malformed `data-ndigo-model` keeps the server fallback, and hydrated markers (`data-ndigo-hydrated`) are skipped on a repeat scan
 - **Forms** — `AsFormAssociated(Base)` accepts abstract bases, marks a component form-associated, routes its value through `ElementInternals.setFormValue`, and implements the typed FACE lifecycle (`attributeChangedCallback`/`formAssociatedCallback`/`formResetCallback`/`formDisabledCallback`/`formStateRestoreCallback`), validity (`required`/`setValidity`/`setCustomValidity`/`validity`/`checkValidity`/`reportValidity` with optional `ElementInternals` mirroring), and `value`-attribute reflection, so native form submission and the existing server binding/Zod path work unchanged; a `reset` listener on the owning form restores defaults in browsers and jsdom
 - **Mapping** — tag-name ↔ component mapping and view mapping layers
+- **WebMCP** — `AsWebMCPElement`, `webMcpToolForHandler`, `webMcpDenied`, `provideWebMcpTools`/`declareWebMcpTool`, and the `ModelContext` host types typed on `Document.modelContext`
 
 ## Development
 

@@ -368,6 +368,38 @@ The entry is imported through the module cache: a second boot in the same test
 file reuses the first one's module instance (and listeners). Call
 `vi.resetModules()` before each boot when tests need a fresh entry.
 
+### WebMCP tools
+
+`document.modelContext` is not in `lib.dom`; `@ndigo/view-webcomponent` augments
+`Document` with the optional contract (the `ModelContext` types live in
+`@ndigo/core` and are re-exported there). For element tests, `installModelContext()`
+from `@ndigo/test` installs a recording host that removes tools on `signal`
+abort, enforces `exposedTo` on `call(name, args, { origin })`, and restores the
+previous property on `restore()`. `bootWebApplication` and `bootBrowserEntry`
+accept `modelContext: true` and expose the recorder as `harness.modelContext` /
+`page.modelContext`:
+
+```ts
+// @vitest-environment jsdom
+import { bootWebApplication } from '@ndigo/test';
+import '../src/app-view'; // connects the element that implements webMcpTools()
+
+const harness = await bootWebApplication([AppConfiguration], {
+    modelContext: true,
+    init: { initialPath: '/app' },
+});
+await new Promise((resolve) => setTimeout(resolve, 0)); // registration is async
+const result = await harness.modelContext?.call('search_catalogue', { query: 'tea' });
+console.log(harness.modelContext?.tools.has('search_catalogue'), result);
+harness.destroy(); // restores document.modelContext
+```
+
+`bootWebApp` uses a `MemoryViewTarget` and does not mount the element, so WebMCP
+elements never connect there; use `bootWebApplication`, `bootBrowserEntry`, or
+append the element to `document.body` directly. See the
+[`@ndigo/view-webcomponent` WebMCP section](../../packages/ndigo-view-webcomponent/README.md#webmcp-tools)
+for the projection and lifecycle details and the `webmcp` capability.
+
 ### Form-associated components (FACE)
 
 jsdom 31 does not implement FACE form participation (`ElementInternals` lacks

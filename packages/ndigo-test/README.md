@@ -234,6 +234,63 @@ FACE elements, and restores the original jsdom APIs on cleanup. See
 [Accessibility](../../docs/guides/accessibility.md#face-controls-under-jsdom)
 for the complete recipe.
 
+### Testing WebMCP tools
+
+`document.modelContext` is not in `lib.dom` yet. `installModelContext()` installs
+a recording WebMCP host that records active tools, honors registration `signal`
+abort, enforces `exposedTo` for cross-origin calls, invokes tool handlers, and
+restores the previous `document.modelContext`:
+
+```ts
+// @vitest-environment jsdom
+import { installModelContext } from '@ndigo/test';
+
+const modelContext = installModelContext();
+await modelContext.registerTool({
+    name: 'echo',
+    description: 'Echo a value.',
+    inputSchema: { type: 'object', properties: { value: { type: 'string' } } },
+    execute: (args) => args['value'],
+});
+console.log(modelContext.tools.size); // 1
+console.log(await modelContext.call('echo', { value: 'hi' })); // 'hi'
+modelContext.restore();
+```
+
+`modelContext.tools` maps active tool names to `{ tool, options }` (the
+registered definition and its `signal`/`exposedTo` options);
+`modelContext.call(name, args, { origin?, signal? })` triggers the tool and
+rejects a cross-origin `origin` not listed in `exposedTo`.
+
+For browser apps, opt `modelContext: true` into `bootWebApplication` or
+`bootBrowserEntry`: each installs a recorder before boot/entry, restores it on
+`destroy()`/`close()`, and returns it as `harness.modelContext` /
+`page.modelContext`. WebMCP registration is asynchronous, so wait a macrotask
+after the element connects:
+
+```ts
+// @vitest-environment jsdom
+import { bootWebApplication } from '@ndigo/test';
+import type { ModelContext } from '@ndigo/view-webcomponent';
+
+const harness = await bootWebApplication([], { modelContext: true });
+const context: ModelContext | undefined = document.modelContext;
+await context?.registerTool({
+    name: 'ping',
+    description: 'Report that the page is alive.',
+    inputSchema: { type: 'object' },
+    execute: () => 'pong',
+});
+console.log(await harness.modelContext?.call('ping')); // 'pong'
+harness.destroy();
+```
+
+`bootWebApp` uses `MemoryViewTarget` (no DOM mount), so WebMCP elements do not
+connect there; use `bootWebApplication`, `bootBrowserEntry`, or append the
+element to `document.body` directly. See the
+[`@ndigo/view-webcomponent` WebMCP docs](../ndigo-view-webcomponent/README.md#webmcp-tools)
+for the element and handler projection and the `webmcp` capability.
+
 ### Accessibility checks with axe-core
 
 `@ndigo/test` bundles `axe-core` and exports `runAxe(context, options?)` plus
@@ -273,8 +330,9 @@ Complete generated reference (all exports): [`api/`](api/README.md) (run `pnpm d
 - **`MockResult`** — `{ response, route, json(), text() }`. `response` is a `MemoryResponse` `{ status, headers, body, completed }`.
 - **`startNodeServer(app)`** — starts the managed HTTP server; returns `{ origin, port, server, close() }`.
 - **`SocketTestClient.connect(url, init?)`** — WebSocket test client whose handshake carries `headers`/`cookies`; `send()`, `nextMessage()`, `messages()`, `close()`, `closed`.
-- **`bootBrowserEntry(options)`** — installs server-rendered markup (document/body attributes included) and optional `fetch`/`EventSource`/`WebSocket` stubs, runs a hand-rolled browser entry, and returns the page with an idempotent `close()`.
-- **`bootWebApplication(sources, options?)`** — boots the real `createWebApplication` preset in jsdom (`markup`, `fetch`, `init`); returns the app, its `container`, and an idempotent `destroy()` that restores the page.
+- **`bootBrowserEntry(options)`** — installs server-rendered markup (document/body attributes included) and optional `fetch`/`EventSource`/`WebSocket` stubs plus an opt-in recording `document.modelContext` (`modelContext: true`), runs a hand-rolled browser entry, and returns the page with an idempotent `close()` and `page.modelContext`.
+- **`bootWebApplication(sources, options?)`** — boots the real `createWebApplication` preset in jsdom (`markup`, `fetch`, `init`, `modelContext`); returns the app, its `container`, and an idempotent `destroy()` that restores the page (and `harness.modelContext` when requested).
+- **`installModelContext()`** — installs a recording `document.modelContext` (`tools`, `call`, `restore`); honors `signal` abort, `exposedTo` origin scope, and restores the previous property.
 - **`installFormAssociatedFixture()`** — jsdom FACE fixture: adds `form`/`labels`/`setFormValue`/`setValidity` to `ElementInternals`, includes FACE elements in `FormData`/`form.elements`, and returns a restore function.
 - **`runAxe(context, options?)` / `axe` / `AXE_JSDOM_OPTIONS`** — accessibility checks over `axe-core` with jsdom-safe rule defaults; `axe` is the underlying engine for custom runs.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).

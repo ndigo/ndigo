@@ -39,6 +39,7 @@ generated table.
 | [Scheduled jobs](../guides/scheduling.md)                  | Run recurring work with a zero-wiring @scheduled method and a deterministic fixed-clock tick for tests.                                   | `@scheduled`, `TASK_SCHEDULER`                       | `ndigo add scheduled-jobs` / `ndigo verify --capability scheduled-jobs`   | **Verified** |
 | [Shared cache](../guides/persistence-and-shared-stores.md) | Share the cache across processes: a Redis-backed CacheManager replaces the per-process memory default.                                    | `CacheManager`, `RedisCacheManager`                  | `ndigo add shared-cache`                                                  | Cataloged    |
 | [SSE stream](../guides/typed-service-clients-and-sse.md)   | Add a Server-Sent Events feed with monotonic ids, bounded replay, and per-client backpressure.                                            | `ServerSentEventView`                                | `ndigo add sse-stream` / `ndigo verify --capability sse-stream`           | **Verified** |
+| [WebMCP](../guides/agent-facing-surfaces.md)               | Expose browser handlers as WebMCP tools on a connected custom element, with a projection and call verifier.                               | `AsWebMCPElement`, `webMcpToolForHandler`            | `ndigo add webmcp` / `ndigo verify --capability webmcp`                   | **Verified** |
 
 <!-- capability-table:end -->
 

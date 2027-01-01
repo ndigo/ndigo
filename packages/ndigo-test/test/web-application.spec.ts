@@ -6,7 +6,7 @@
 import { describe, test, expect, afterEach, vi } from 'vitest';
 import { configuration, entry } from '@ndigo/context';
 import { getMapping, ModelAndView, requestMapping } from '@ndigo/dispatcher';
-import { AbstractWebComponent, tagMapping } from '@ndigo/view-webcomponent';
+import { AbstractWebComponent, AsWebMCPElement, tagMapping, type WebMCPTool } from '@ndigo/view-webcomponent';
 import { bootWebApplication, type WebApplicationTestApp } from '../src/index';
 
 /** A minimal custom element that paints its model as text. */
@@ -18,6 +18,42 @@ class HarnessView extends AbstractWebComponent {
 
     set model(value: { message?: string }) {
         this.textContent = value?.message ?? '';
+    }
+}
+
+class HarnessComponent extends AbstractWebComponent {
+    render(): void {
+        // Rendering is driven by the model setter below.
+    }
+}
+
+@tagMapping('webmcp-harness-view')
+class WebMCPHarnessView extends AsWebMCPElement(HarnessComponent) {
+    override webMcpTools(): readonly WebMCPTool[] {
+        return [
+            {
+                name: 'ping',
+                description: 'Report that the page is alive.',
+                inputSchema: { type: 'object' },
+                execute: () => 'pong',
+            },
+        ];
+    }
+}
+
+@requestMapping('/webmcp')
+class WebMCPController {
+    @getMapping('/')
+    index(): ModelAndView {
+        return new ModelAndView('webmcp-harness-view', {});
+    }
+}
+
+@configuration
+class WebMCPConfiguration {
+    @entry()
+    controller(): WebMCPController {
+        return new WebMCPController();
     }
 }
 
@@ -85,5 +121,19 @@ describe('bootWebApplication', () => {
 
         expect(document.getElementById('outside')).not.toBeNull();
         expect(document.getElementById('extra')).toBeNull();
+    });
+
+    test('modelContext records tools from connected views and restores on destroy', async () => {
+        harness = await bootWebApplication([WebMCPConfiguration], {
+            modelContext: true,
+            init: { initialPath: '/webmcp' },
+        });
+
+        await vi.waitFor(() => expect(harness?.modelContext?.tools.has('ping')).toBe(true));
+        expect(await harness.modelContext?.call('ping')).toBe('pong');
+
+        harness.destroy();
+        expect(document.modelContext).toBeUndefined();
+        harness = undefined;
     });
 });

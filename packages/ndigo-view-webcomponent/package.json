@@ -43,5 +43,13 @@
     "@ndigo/view": "~0.0.1",
     "@tsmetadata/polyfill": "catalog:",
     "zod": "catalog:"
+  },
+  "ndigo": {
+    "capabilities": [
+      "webmcp"
+    ],
+    "surfaces": [
+      "webmcp-tools"
+    ]
   }
 }

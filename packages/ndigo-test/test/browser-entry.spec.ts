@@ -103,6 +103,28 @@ describe('bootBrowserEntry', () => {
         expect(FakeEventSource.opened[0]?.closed).toBe(false);
     });
 
+    test('modelContext installs a recording host for the entry and restores it on close', async () => {
+        const page = await bootBrowserEntry({
+            markup: '<main></main>',
+            modelContext: true,
+            entry: async () => {
+                expect(document.modelContext).toBeDefined();
+                await document.modelContext?.registerTool({
+                    name: 'entry-tool',
+                    description: 'Registered by the entry.',
+                    inputSchema: { type: 'object' },
+                    execute: () => 'ok',
+                });
+            },
+        });
+
+        expect(page.modelContext?.tools.has('entry-tool')).toBe(true);
+        expect(await page.modelContext?.call('entry-tool')).toBe('ok');
+
+        page.close();
+        expect(document.modelContext).toBeUndefined();
+    });
+
     test('close is idempotent', async () => {
         const page = await bootBrowserEntry({ markup: '<main></main>', entry: async () => {} });
 

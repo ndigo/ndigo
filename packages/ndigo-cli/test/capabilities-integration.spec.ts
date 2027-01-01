@@ -34,6 +34,7 @@ const LINKED = [
     'ai',
     'ai-sdk',
     'redis',
+    'view-webcomponent',
 ];
 
 let app: string;
@@ -95,6 +96,8 @@ beforeAll(() => {
     const polyfill = join(ROOT, 'node_modules', '@tsmetadata', 'polyfill');
     dependencies['@tsmetadata/polyfill'] = `link:${polyfill}`;
     linkPackage('@tsmetadata/polyfill', polyfill);
+    mkdirSync(join(app, 'node_modules', '.bin'), { recursive: true });
+    symlinkSync(join(ROOT, 'node_modules', '.bin', 'tsx'), join(app, 'node_modules', '.bin', 'tsx'));
 
     // A scaffolded app ships zod; the agent-model verifier validates with it.
     // Resolved through the package that declares it, so the pnpm layout stays
@@ -195,6 +198,29 @@ describe('capability apply (fixture app)', () => {
         ]);
         expect(again.code).toBe(0);
         expect((JSON.parse(again.out) as { applied: boolean }).applied).toBe(false);
+    });
+
+    it('applies webmcp and runs its projection verifier', async () => {
+        const result = await runCli(['add', 'webmcp', '--apply', '--json']);
+        expect(result.code).toBe(0);
+        expect(JSON.parse(result.out)).toMatchObject({
+            applied: true,
+            written: ['src/webmcp-tools.ts', 'src/webmcp-verify.ts'],
+            edited: ['package.json#/scripts/webmcp:verify'],
+        });
+
+        const verify = await runTsx('src/webmcp-verify.ts');
+        expect(verify.code).toBe(0);
+        expect(verify.out).toContain('webmcp:verify: ok');
+
+        const reportResult = await runCli(['verify', '--capability', 'webmcp', '--json']);
+        expect(reportResult.code).toBe(0);
+        const report = JSON.parse(reportResult.out) as {
+            ok: boolean;
+            checks: { id: string; status: string }[];
+        };
+        expect(report.ok).toBe(true);
+        expect(report.checks.find((check) => check.id === 'script:webmcp:verify')?.status).toBe('pass');
     });
 
     it('boots the fixture and answers the inspect script', async () => {

@@ -15,6 +15,9 @@ import {
     type AgentToolHostOptions,
     type AgentToolRegistration,
     type Constructable,
+    type ModelContext,
+    type ModelContextRegisterOptions,
+    type ModelContextTool,
 } from '@ndigo/core';
 import { type MethodParameter, resolveParameters } from '@ndigo/dispatcher';
 import { getLogger } from '@ndigo/log';
@@ -38,6 +41,27 @@ export type WebMCPTool = AgentTool;
 
 /** A handler's policy-denial result — the neutral `AgentToolDeniedResult` shape. */
 export type WebMCPDeniedResult = AgentToolDeniedResult;
+
+/**
+ * The browser WebMCP host contract (`ModelContext`, `ModelContextTool`,
+ * `ModelContextRegisterOptions`), re-exported from `@ndigo/core` and typed on
+ * `Document.modelContext`.
+ *
+ * @example
+ * ```ts
+ * import type { ModelContext, ModelContextTool } from '@ndigo/view-webcomponent';
+ *
+ * const tool: ModelContextTool = {
+ *     name: 'echo',
+ *     description: 'Echo a value.',
+ *     inputSchema: { type: 'object', properties: { value: { type: 'string' } } },
+ *     execute: (args) => args['value'],
+ * };
+ * declare const context: ModelContext;
+ * await context.registerTool(tool);
+ * ```
+ */
+export type { ModelContext, ModelContextRegisterOptions, ModelContextTool };
 
 /**
  * Builds a policy-denial result for a WebMCP handler.
@@ -79,30 +103,25 @@ export type WebMCPRegistration = AgentToolRegistration;
 /** Options for {@link provideWebMcpTools}. */
 export type WebMCPOptions = AgentToolHostOptions;
 
-interface ModelContextTool {
-    readonly name: string;
-    readonly description: string;
-    readonly inputSchema: Record<string, unknown>;
-    readonly execute: WebMCPTool['execute'];
-    readonly annotations?: WebMCPToolAnnotations;
+declare global {
+    interface Document {
+        /**
+         * The browser's WebMCP model context, when the host provides it.
+         * Feature-detect `document.modelContext?.registerTool` before use;
+         * `@ndigo/view-webcomponent` augments `Document` because the API is
+         * not in `lib.dom` yet.
+         */
+        readonly modelContext?: ModelContext;
+    }
 }
 
-interface ModelContextLike {
-    registerTool(
-        tool: ModelContextTool,
-        options?: { readonly signal?: AbortSignal; readonly exposedTo?: readonly string[] }
-    ): Promise<void>;
-}
-
-function getModelContext(): ModelContextLike | undefined {
+function getModelContext(): ModelContext | undefined {
     if (typeof document === 'undefined') return undefined;
-    const candidate: unknown = document;
-    if (typeof candidate !== 'object' || candidate === null || !('modelContext' in candidate)) return undefined;
-    const context = candidate.modelContext;
-    if (typeof context !== 'object' || context === null || !('registerTool' in context)) return undefined;
-    if (typeof context.registerTool !== 'function') return undefined;
-    // The WebMCP API is not in lib.dom yet; the shape above matches the spec.
-    return context as unknown as ModelContextLike;
+    const context: unknown = document.modelContext;
+    if (typeof context !== 'object' || context === null) return undefined;
+    const candidate = context as { readonly registerTool?: unknown };
+    if (typeof candidate.registerTool !== 'function') return undefined;
+    return context as ModelContext;
 }
 
 /**

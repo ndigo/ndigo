@@ -112,7 +112,11 @@ registration-only view an adapter can implement on its own.
 Adapters map a host's own shapes onto the contract. `@ndigo/view-webcomponent`
 ships the WebMCP adapter (`webMcpAgentHost`) today; the planned UI SDK adapter
 implements the same types, so application code written against the contract
-survives the swap.
+survives the swap. The browser host contract — `ModelContext`,
+`ModelContextTool`, and `ModelContextRegisterOptions` for
+`document.modelContext` — is typed beside the neutral vocabulary;
+`@ndigo/view-webcomponent` re-exports it and augments `Document`, and
+`@ndigo/test` ships a recording `installModelContext()` implementation.
 
 ### Matching and comparison contracts
 

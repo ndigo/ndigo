@@ -214,3 +214,6 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AgentQuery` *(type)* — A filter for AgentBridge.query.
 - `AgentQueryMatch` *(type)* — A match returned by AgentBridge.query.
 - `AgentBridge` *(type)* — The in-page agent bridge: what a complete adapter (the planned UI SDK adapter included) provides. The read and act verbs let an agent inspect and operate the p…
+- `ModelContextTool` *(type)* — A tool definition handed to ModelContext.registerTool.
+- `ModelContextRegisterOptions` *(type)* — Options for ModelContext.registerTool.
+- `ModelContext` *(type)* — The browser's WebMCP model context (`document.modelContext`), when the host provides one. Feature-detect `registerTool` before registering.

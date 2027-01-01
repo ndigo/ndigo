@@ -1,0 +1,48 @@
+/**
+ * Behavioral smoke for the webmcp capability: boot the element module against
+ * minimal DOM globals, confirm tag registration, projection, validation, and a
+ * read-only tool call.
+ */
+import '@tsmetadata/polyfill';
+import assert from 'node:assert/strict';
+
+/** Minimal base whose only job is to let the element class evaluate in Node. */
+class StubHTMLElement {}
+
+const registry = new Map<string, CustomElementConstructor>();
+Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: StubHTMLElement });
+Object.defineProperty(globalThis, 'customElements', {
+    configurable: true,
+    value: {
+        get: (name: string): CustomElementConstructor | undefined => registry.get(name),
+        define: (name: string, constructor: CustomElementConstructor): void => {
+            registry.set(name, constructor);
+        },
+    },
+});
+
+const TAG = '{{appName}}-webmcp-tools';
+const { WebMCPToolsElement } = await import('./webmcp-tools.js');
+assert.equal(registry.get(TAG), WebMCPToolsElement, `expected @tagMapping to define <${TAG}>`);
+
+const element = new WebMCPToolsElement();
+element.items = [
+    { id: '1', name: 'Green tea' },
+    { id: '2', name: 'Oolong' },
+];
+const tools = element.webMcpTools();
+assert.equal(tools.length, 1);
+const tool = tools[0];
+assert.ok(tool !== undefined);
+assert.equal(tool.name, 'search_items');
+assert.equal(tool.annotations?.readOnlyHint, true);
+assert.deepEqual(tool.inputSchema.required, ['query']);
+
+const signal = new AbortController().signal;
+const result = await tool.execute({ query: 'tea' }, { signal });
+assert.deepEqual(result, [{ id: '1', name: 'Green tea' }]);
+await assert.rejects(
+    async () => tool.execute({ query: '' }, { signal }),
+    /Failed to convert validated parameter 'query'/u
+);
+process.stdout.write('webmcp:verify: ok\n');

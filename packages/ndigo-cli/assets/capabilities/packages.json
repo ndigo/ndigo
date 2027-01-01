@@ -150,6 +150,16 @@
         "a2ui"
       ],
       "surfaces": []
+    },
+    {
+      "name": "@ndigo/view-webcomponent",
+      "description": "Web Component view technology for Ndigo — component creation and event binding",
+      "capabilities": [
+        "webmcp"
+      ],
+      "surfaces": [
+        "webmcp-tools"
+      ]
     }
   ]
 }

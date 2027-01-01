@@ -37,4 +37,6 @@ export { MemoryViewTarget } from './memory-view-target';
 export type { CapturedRender } from './memory-view-target';
 export { delay, installSynchronousAnimationFrames } from './timing';
 export { installFormAssociatedFixture } from './form-associated-fixture';
+export { installModelContext } from './model-context';
+export type { ModelContextCallOptions, ModelContextRecorder, RecordedModelContextTool } from './model-context';
 export { AXE_JSDOM_OPTIONS, axe, runAxe } from './axe';

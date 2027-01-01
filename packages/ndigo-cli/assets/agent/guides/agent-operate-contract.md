@@ -117,6 +117,10 @@ Registration lifecycle is part of the contract:
 - `AsWebMCPElement` reports asynchronous registration failures through
   `webMcpRegistrationFailed(error)` (the default logs a warning); it does not
   produce an unhandled rejection.
+- The host surface is typed in `@ndigo/core` as `ModelContext`,
+  `ModelContextTool`, and `ModelContextRegisterOptions`;
+  `@ndigo/view-webcomponent` re-exports them and augments `Document.modelContext`,
+  and `@ndigo/test` ships `installModelContext()` for tests.
 
 ## 7. Conformance
 
@@ -126,9 +130,12 @@ Shipped with the installed packages:
 
 - The [`@ndigo/view-webcomponent` README](../../packages/ndigo-view-webcomponent/README.md)
   WebMCP section carries the full option, error, lifecycle, and testing
-  contract, including a copy-pasteable fake `document.modelContext`
-  (`registerTool(tool, { signal, exposedTo }) => Promise<void>`) that records
-  active tools and removes them when `signal` aborts.
+  contract.
+- `@ndigo/test` ships `installModelContext()` — a recording
+  `document.modelContext` that records active tools, removes them on `signal`
+  abort, enforces `exposedTo` for cross-origin calls, invokes handlers, and
+  restores the property. `bootBrowserEntry` / `bootWebApplication` accept
+  `modelContext: true` and expose the recorder on the returned page/harness.
 - [Agent-Facing Surfaces](agent-facing-surfaces.md) §7 documents projection,
   minification and JSON Schema traps, `exposedTo`, annotation precedence,
   visibility versus DOM connectivity, plain-element data, refusals, and the
@@ -150,6 +157,9 @@ In this repository (source tests, not shipped in installed packages):
 - `packages/ndigo-view-webcomponent/test/webmcp.spec.ts` — required projection,
   cancellation, rollback/disposal modes, rejection hook, refusal results, and
   async registration disposal.
+- `packages/ndigo-test/test/model-context.spec.ts` — recording host
+  install/restore, active tools, abort removal, `exposedTo` origin scoping, and
+  element registration integration.
 
 A new host adapter is done when a stub-backed conformance test covers
 `registerTools`, annotations, refusal, and disposal — not when the happy path

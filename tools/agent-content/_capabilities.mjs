@@ -33,6 +33,9 @@ const CAPABILITY_KEYS = new Set([
 /** Public symbols a reader calls: `JOB_RUNNER`, `MCPToolRegistry.from`, `@authorized`. */
 const entryPattern = /^@?[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/u;
 
+/** Parts whose generated title has a fixed mixed-case spelling. */
+const TITLE_OVERRIDES = new Map([['webmcp', 'WebMCP']]);
+
 /** Acronyms that keep their casing in a generated capability title. */
 const TITLE_ACRONYMS = new Set([
     'a2ui',
@@ -330,7 +333,7 @@ export function renderCapabilityTable(capabilities) {
 function capabilityTitle(id) {
     return id
         .split('-')
-        .map((part) => (TITLE_ACRONYMS.has(part) ? part.toUpperCase() : part))
+        .map((part) => TITLE_OVERRIDES.get(part) ?? (TITLE_ACRONYMS.has(part) ? part.toUpperCase() : part))
         .join(' ')
         .replace(/^./u, (letter) => letter.toUpperCase());
 }

@@ -1,0 +1,51 @@
+/**
+ * WebMCP tool surface for {{appName}}.
+ *
+ * Importing this module registers <{{appName}}-webmcp-tools> through
+ * `@tagMapping`. Mount the element hidden inside the view whose data it
+ * exposes, assign `items` before appending (connectedCallback registers with
+ * the data in place), and remove it when the view unmounts. Registration
+ * follows DOM connectivity, not CSS visibility or the active route.
+ */
+import '@tsmetadata/polyfill';
+import { parameters, queryValue, validatedBy } from '@ndigo/dispatcher';
+import { AsWebMCPElement, tagMapping, webMcpToolForHandler, type WebMCPTool } from '@ndigo/view-webcomponent';
+import { z } from 'zod';
+
+/** One item the example tool searches. Replace with the app's model. */
+export interface WebMCPItem {
+    id: string;
+    name: string;
+}
+
+/** The element that registers the app's WebMCP tools while connected. */
+@tagMapping('{{appName}}-webmcp-tools')
+export class WebMCPToolsElement extends AsWebMCPElement(HTMLElement) {
+    /** Data loaded by the parent view; assign before appending the element. */
+    items: readonly WebMCPItem[] = [];
+
+    /**
+     * Search the loaded items by name. The method keeps its parameter names:
+     * `@parameters` maps them from the method signature.
+     *
+     * @param query - The search text.
+     * @returns The matching items.
+     */
+    @parameters({ query: validatedBy(z.string().min(1), queryValue('query', { required: true })) })
+    search(query: string): readonly WebMCPItem[] {
+        const needle = query.toLowerCase();
+        return this.items.filter((item) => item.name.toLowerCase().includes(needle));
+    }
+
+    override webMcpTools(): readonly WebMCPTool[] {
+        return [
+            webMcpToolForHandler({
+                handler: this,
+                method: 'search',
+                name: 'search_items',
+                description: 'Search the loaded items by name.',
+                readOnly: true,
+            }),
+        ];
+    }
+}

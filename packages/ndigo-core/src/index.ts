@@ -66,3 +66,4 @@ export { WildcardConverter } from './wildcard-converter.js';
 export type { KeypathToken } from './keypath-converter.js';
 export { parseUrlGlob } from './url-glob.js';
 export * from './agent-bridge.js';
+export * from './model-context.js';

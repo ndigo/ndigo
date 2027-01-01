@@ -350,6 +350,13 @@ export class WebMCPDemo extends AsWebMCPElement(HTMLElement) {
 customElements.define('web-mcp-demo', WebMCPDemo);
 ```
 
+`ndigo add webmcp` writes a starter `src/webmcp-tools.ts` (the tagged element,
+handler projection, and `webMcpToolForHandler`) plus a `webmcp:verify` script;
+`ndigo verify --capability webmcp` runs it. It complements `agent-surface`:
+MCP exposes Node dispatch handlers through `@toolMapping`, WebMCP exposes
+browser handlers through `webMcpToolForHandler`, and both share `@parameters` +
+`validatedBy`.
+
 - **Options.** `webMcpToolForHandler({ handler, method, name, description, readOnly?, annotations?, exposedTo? })`
   projects one decorated method into an `AgentTool` / `WebMCPTool`. Arguments
   are passed positionally in declaration order (every argument up to the last
@@ -426,13 +433,20 @@ customElements.define('web-mcp-demo', WebMCPDemo);
   `webMcpDenied(reason)` → `{ isError: true, content: [{ type: 'text', text }] }`
   instead of throwing; a host refusing registration rejects it (or calls the
   element hook), and a host refusing a call reports its own refusal.
-- **Testing.** The `@ndigo/view-webcomponent` README ships a copy-pasteable fake
-  `document.modelContext` (not in `lib.dom` yet): it implements
-  `registerTool(tool, { signal, exposedTo }) => Promise<void>`, records active
-  tools, and removes a tool when its `signal` aborts. Install it with
-  `Object.defineProperty(document, 'modelContext', ...)`, await a macrotask
-  after connect/remove, and delete the property afterwards. The neutral
-  conformance contract is `AgentToolHost` / `AgentTool` in `@ndigo/core`.
+- **Host typings and testing.** `ModelContext`, `ModelContextTool`, and
+  `ModelContextRegisterOptions` live in `@ndigo/core`; importing
+  `@ndigo/view-webcomponent` re-exports them and augments the optional
+  `Document.modelContext` (not in `lib.dom` yet). `@ndigo/test` ships
+  `installModelContext()` — a recording host with `tools` (active `{ tool,
+  options }` by name), `call(name, args, { signal, origin })`, removal on
+  `signal` abort, `exposedTo` origin enforcement, and an idempotent `restore()`.
+  `bootBrowserEntry({ modelContext: true })` and
+  `bootWebApplication(..., { modelContext: true })` install/restore it and
+  expose `page.modelContext` / `harness.modelContext`; `bootWebApp` has no DOM
+  mount. Registration is asynchronous: await a macrotask after connect/remove.
+  The neutral conformance contract is `AgentToolHost` / `AgentTool` in
+  `@ndigo/core`; see the [`@ndigo/view-webcomponent` README](../../packages/ndigo-view-webcomponent/README.md#webmcp-tools)
+  for a complete test example.
 
 ## 8. Prove the parity
 

@@ -7,6 +7,10 @@ Version-matched export index for the installed package. Read `README.md`
 for usage; the workspace guide index ships with `@ndigo/cli` as
 `assets/agent/docs-index.md`.
 
+## Capabilities
+
+- `webmcp` — Expose browser handlers as WebMCP tools on a connected custom element, with a projection and call verifier. Packages: `@ndigo/view-webcomponent`. Guide: `agent-facing-surfaces`.
+
 ## Public exports
 
 - `AbstractWebComponent` — Base class for Ndigo custom elements.
@@ -44,6 +48,9 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `WebMCPToolAnnotations` *(type)* — Safety hints understood by WebMCP hosts — the neutral AgentToolAnnotations vocabulary.
 - `WebMCPTool` *(type)* — A tool registered with the browser's model context — the neutral AgentTool shape.
 - `WebMCPDeniedResult` *(type)* — A handler's policy-denial result — the neutral `AgentToolDeniedResult` shape.
+- `ModelContext` *(type)*
+- `ModelContextRegisterOptions` *(type)*
+- `ModelContextTool` *(type)*
 - `webMcpDenied` — Builds a policy-denial result for a WebMCP handler.
 - `WebMCPRegistration` *(type)* — Registration outcome — the neutral AgentToolRegistration handle. `supported` is false when the browser lacks WebMCP.
 - `WebMCPOptions` *(type)* — Options for provideWebMcpTools.

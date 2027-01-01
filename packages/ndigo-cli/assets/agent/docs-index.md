@@ -83,6 +83,7 @@ Published copies live at https://ndigo.dev/guides/<slug>/.
 - `scheduled-jobs` — Run recurring work with a zero-wiring @scheduled method and a deterministic fixed-clock tick for tests. Packages: `@ndigo/scheduler`. Guide: `scheduling`.
 - `shared-cache` — Share the cache across processes: a Redis-backed CacheManager replaces the per-process memory default. Packages: `@ndigo/redis`. Guide: `persistence-and-shared-stores`.
 - `sse-stream` — Add a Server-Sent Events feed with monotonic ids, bounded replay, and per-client backpressure. Packages: `@ndigo/platform-node`. Guide: `typed-service-clients-and-sse`.
+- `webmcp` — Expose browser handlers as WebMCP tools on a connected custom element, with a projection and call verifier. Packages: `@ndigo/view-webcomponent`. Guide: `agent-facing-surfaces`.
 
 ## Packages
 

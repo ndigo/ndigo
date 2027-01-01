@@ -265,8 +265,14 @@ rejects a cross-origin `origin` not listed in `exposedTo`.
 For browser apps, opt `modelContext: true` into `bootWebApplication` or
 `bootBrowserEntry`: each installs a recorder before boot/entry, restores it on
 `destroy()`/`close()`, and returns it as `harness.modelContext` /
-`page.modelContext`. WebMCP registration is asynchronous, so wait a macrotask
-after the element connects:
+`page.modelContext`. `bootBrowserEntry` also passes the typed recorder into the
+entry callback as `entry: async ({ modelContext }) => …`, so the entry can
+register/inspect tools while it runs without casting `document.modelContext`.
+WebMCP element registration is asynchronous but observable through
+`element.webMcpRegistrationState` and `await element.webMcpRegistrationReady()`
+(no macrotask wait needed). `installModelContext()` is strict: a duplicate active
+tool name rejects rather than overwriting, so render a tool element once per
+mount (prefer the model setter over re-rendering in `connectedCallback`):
 
 ```ts
 // @vitest-environment jsdom
@@ -283,6 +289,25 @@ await context?.registerTool({
 });
 console.log(await harness.modelContext?.call('ping')); // 'pong'
 harness.destroy();
+```
+
+For an entry with its own model context, use the callback argument:
+
+```ts
+const page = await bootBrowserEntry({
+    markup: '<main id="app"></main>',
+    modelContext: true,
+    entry: async ({ modelContext }) => {
+        await modelContext?.registerTool({
+            name: 'ping',
+            description: 'Report that the page is alive.',
+            inputSchema: { type: 'object' },
+            execute: () => 'pong',
+        });
+        console.log(await modelContext?.call('ping')); // 'pong'
+    },
+});
+page.close();
 ```
 
 `bootWebApp` uses `MemoryViewTarget` (no DOM mount), so WebMCP elements do not
@@ -317,6 +342,35 @@ against the `createMcpServer` server (including `ui://` MCP Apps resources);
 [Integration Testing guide](../../docs/guides/testing.md#in-process-mcp-servers)
 for the complete example and the jsdom recipe for testing a `createUiResource`
 inline module script.
+
+### Recording a neutral AgentTool host
+
+`RecordingAgentToolHost` implements the neutral `AgentToolHost`/`AgentBridge`
+registration contract without DOM or WebMCP. It tracks active tools, every
+registration's options and `active` flag, and every call's arguments, signal,
+result, or error; it rejects duplicate active names, honors registration
+signals, and offers a `beforeRegister` hook for slow-host/async cases:
+
+```ts
+import { RecordingAgentToolHost } from '@ndigo/test';
+
+const host = new RecordingAgentToolHost();
+const registration = await host.registerTools([
+    {
+        name: 'echo',
+        description: 'Echo a value.',
+        inputSchema: { type: 'object', properties: { value: { type: 'string' } } },
+        execute: (args, { signal }) => {
+            signal.throwIfAborted();
+            return args['value'];
+        },
+    },
+]);
+console.log(await host.call('echo', { value: 'ok' }), host.tools.has('echo')); // 'ok' true
+console.log(host.registrations[0]?.active, host.calls[0]?.result); // true 'ok'
+registration.dispose();
+console.log(host.tools.size, host.registrations[0]?.active); // 0 false
+```
 
 ### Accessibility checks with axe-core
 
@@ -357,7 +411,8 @@ Complete generated reference (all exports): [`api/`](api/README.md) (run `pnpm d
 - **`MockResult`** — `{ response, route, json(), text() }`. `response` is a `MemoryResponse` `{ status, headers, body, completed }`.
 - **`startNodeServer(app)`** — starts the managed HTTP server; returns `{ origin, port, server, close() }`.
 - **`SocketTestClient.connect(url, init?)`** — WebSocket test client whose handshake carries `headers`/`cookies`; `send()`, `nextMessage()`, `messages()`, `close()`, `closed`.
-- **`bootBrowserEntry(options)`** — installs server-rendered markup (document/body attributes included) and optional `fetch`/`EventSource`/`WebSocket` stubs plus an opt-in recording `document.modelContext` (`modelContext: true`), runs a hand-rolled browser entry, and returns the page with an idempotent `close()` and `page.modelContext`.
+- **`bootBrowserEntry(options)`** — installs server-rendered markup (document/body attributes included) and optional `fetch`/`EventSource`/`WebSocket` stubs plus an opt-in recording `document.modelContext` (`modelContext: true`), passes `{ modelContext }` to the entry callback, runs a hand-rolled browser entry, and returns the page with an idempotent `close()` and `page.modelContext`.
+- **`RecordingAgentToolHost`** — recording neutral `AgentToolHost` (`tools`, `registrations`, `calls`, `call(name, args?, { signal? })`, `registerTools`, optional `beforeRegister` slow-host hook); rejects duplicate names, honors/cancels registration signals, and never aborts a caller signal.
 - **`bootWebApplication(sources, options?)`** — boots the real `createWebApplication` preset in jsdom (`markup`, `fetch`, `init`, `modelContext`); returns the app, its `container`, and an idempotent `destroy()` that restores the page (and `harness.modelContext` when requested).
 - **`installModelContext()`** — installs a recording `document.modelContext` (`tools`, `call`, `restore`); honors `signal` abort, `exposedTo` origin scope, and restores the previous property.
 - **`connectMcpServer(server, options?)`** — links an MCP SDK `Client` to an MCP server over `InMemoryTransport`; returns `{ client, close }` (`close()` idempotent) for in-process `tools/list`, `tools/call`, `resources/list`, and `resources/read` tests without spawning a process or importing the SDK directly.

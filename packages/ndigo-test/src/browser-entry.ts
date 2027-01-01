@@ -63,6 +63,26 @@ export interface BrowserEntryPage {
 }
 
 /**
+ * Context passed to {@link BrowserEntryOptions.entry}, so an entry can reach
+ * harness facilities while it is still running (not only from the returned
+ * page after boot).
+ *
+ * @example
+ * ```ts
+ * const context: BrowserEntryContext = {};
+ * console.log(context.modelContext?.tools.size);
+ * ```
+ */
+export interface BrowserEntryContext {
+    /**
+     * The recording `document.modelContext` recorder installed when
+     * `modelContext: true`; `undefined` otherwise. Inside the entry this is the
+     * typed recorder (no `ModelContext | undefined` cast from `document`).
+     */
+    readonly modelContext?: ModelContextRecorder;
+}
+
+/**
  * Options for {@link bootBrowserEntry}.
  *
  * @example
@@ -80,15 +100,18 @@ export interface BrowserEntryOptions {
     readonly markup: string;
     /**
      * Imports or otherwise executes the entry, e.g.
-     * `() => import('../web/dashboard')`. Pass a callback rather than a path
-     * so the import resolves from the test file, through its own bundler.
+     * `() => import('../web/dashboard')` or `async ({ modelContext }) => …`.
+     * Pass a callback rather than a path so the import resolves from the test
+     * file, through its own bundler. The callback receives the harness
+     * {@link BrowserEntryContext} (with the `modelContext` recorder when
+     * `modelContext: true`), so the entry can inspect or use it while running.
      *
      * The import goes through the module cache: a second boot of the same
      * entry in one test file is a no-op that reuses the first boot's
      * listeners. Call `vi.resetModules()` before each boot that needs a
      * fresh entry.
      */
-    readonly entry: () => Promise<unknown>;
+    readonly entry: (context: BrowserEntryContext) => unknown | Promise<unknown>;
     /** Replaces `fetch` for the entry; defaults to a stub that rejects every request. */
     readonly fetch?: typeof fetch;
     /** Replaces `EventSource` for the entry when provided. */
@@ -102,7 +125,8 @@ export interface BrowserEntryOptions {
     /**
      * Installs a recording `document.modelContext` (the WebMCP host surface,
      * not in `lib.dom` yet) before the entry runs and restores it on close.
-     * The returned page exposes the recorder as `page.modelContext`.
+     * The recorder is passed to the entry as `context.modelContext` and exposed
+     * on the returned page as `page.modelContext`.
      */
     readonly modelContext?: boolean;
 }
@@ -204,7 +228,7 @@ export async function bootBrowserEntry(options: BrowserEntryOptions): Promise<Br
     };
 
     try {
-        await options.entry();
+        await options.entry(modelContext === undefined ? {} : { modelContext });
     } catch (error) {
         close();
         throw error;

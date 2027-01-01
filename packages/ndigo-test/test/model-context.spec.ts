@@ -101,13 +101,49 @@ describe('installModelContext', () => {
         }
         customElements.define('model-context-recording-element', RecordingElement);
 
-        const element = document.createElement('model-context-recording-element');
+        const element = document.createElement('model-context-recording-element') as RecordingElement;
         document.body.append(element);
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await element.webMcpRegistrationReady();
+        expect(element.webMcpRegistrationState).toBe('registered');
         expect(host.tools.has('echo')).toBe(true);
         expect(await host.call('echo', { value: 'connected' })).toBe('connected');
 
         element.remove();
         expect(host.tools.has('echo')).toBe(false);
+    });
+
+    test('rejects a duplicate active tool from a second element and reports the failure', async () => {
+        const host = installModelContext();
+        installed = host;
+        class FirstElement extends AsWebMCPElement(HTMLElement) {
+            override webMcpTools(): readonly WebMCPTool[] {
+                return [ECHO];
+            }
+        }
+        customElements.define('model-context-duplicate-first', FirstElement);
+        const failures: unknown[] = [];
+        class SecondElement extends AsWebMCPElement(HTMLElement) {
+            override webMcpTools(): readonly WebMCPTool[] {
+                return [ECHO];
+            }
+
+            override webMcpRegistrationFailed(error: unknown): void {
+                failures.push(error);
+            }
+        }
+        customElements.define('model-context-duplicate-second', SecondElement);
+
+        const first = new FirstElement();
+        document.body.append(first);
+        await first.webMcpRegistrationReady();
+        expect(first.webMcpRegistrationState).toBe('registered');
+
+        const second = new SecondElement();
+        document.body.append(second);
+        await expect(second.webMcpRegistrationReady()).resolves.toBeUndefined();
+        expect(second.webMcpRegistrationState).toBe('failed');
+        expect(failures).toHaveLength(1);
+        expect(String(failures[0])).toContain("WebMCP tool 'echo' is already registered");
+        expect([...host.tools.keys()]).toEqual(['echo']);
     });
 });

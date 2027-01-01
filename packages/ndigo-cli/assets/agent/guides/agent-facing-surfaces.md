@@ -489,10 +489,12 @@ browser handlers through `webMcpToolForHandler`, and both share `@parameters` +
   disposes the registration, and a reconnect registers again. Browsers without
   WebMCP get `{ supported: false, dispose() {} }` without throwing.
 - **Async registration boundary.** `connectedCallback` does not await the
-  registration (`#registration` is private; there is no public promise/state).
-  Tests wait a macrotask (`await new Promise((resolve) => setTimeout(resolve, 0))`)
-  after append/remove before asserting the fake host. A handle that resolves
-  after the element already disconnected is disposed immediately.
+  registration, but the element exposes `webMcpRegistrationState`
+  (`disconnected`/`registering`/`registered`/`unsupported`/`failed`) and
+  `webMcpRegistrationReady()` (resolves with the registration handle, or
+  `undefined` when disconnected before settling or failed). Tests await that
+  promise instead of waiting on macrotasks. A handle that resolves after the
+  element already disconnected is disposed immediately.
 - **Failures.** A rejecting registration rolls back partial registrations and
   rejects the host call; on an element it reaches `webMcpRegistrationFailed(error)`
   (default logs a warning via `@ndigo/log`; override to surface it, and a
@@ -507,7 +509,10 @@ browser handlers through `webMcpToolForHandler`, and both share `@parameters` +
   data property (e.g. `tools.incidents = incidents`), append it (so
   `connectedCallback` registers with data in place), and remove it when the
   view unmounts. The handler reads the live property; only the set of tools
-  needs `webMcpTools()` at connect time.
+  needs `webMcpTools()` at connect time. Append the tool element once per
+  mount: recreating it in both a `set model` render and `connectedCallback`/
+  `onConnect` registers duplicate tool names, which the strict recorder (and a
+  real host) rejects — rollback can leave zero active tools.
 - **Cancellation modes.** `provideWebMcpTools(tools, options)` and
   `declareWebMcpTool(tool, options)` take an external `options.signal`: aborting
   it cancels the registration, but it stays caller-owned. `dispose()` aborts
@@ -533,15 +538,20 @@ browser handlers through `webMcpToolForHandler`, and both share `@parameters` +
   `ModelContextRegisterOptions` live in `@ndigo/core`; importing
   `@ndigo/view-webcomponent` re-exports them and augments the optional
   `Document.modelContext` (not in `lib.dom` yet). `@ndigo/test` ships
-  `installModelContext()` — a recording host with `tools` (active `{ tool,
-  options }` by name), `call(name, args, { signal, origin })`, removal on
-  `signal` abort, `exposedTo` origin enforcement, and an idempotent `restore()`.
-  `bootBrowserEntry({ modelContext: true })` and
-  `bootWebApplication(..., { modelContext: true })` install/restore it and
-  expose `page.modelContext` / `harness.modelContext`; `bootWebApp` has no DOM
-  mount. Registration is asynchronous: await a macrotask after connect/remove.
-  The neutral conformance contract is `AgentToolHost` / `AgentTool` in
-  `@ndigo/core`; see the [`@ndigo/view-webcomponent` README](../../packages/ndigo-view-webcomponent/README.md#webmcp-tools)
+  `installModelContext()` — a strict recording host with `tools` (active
+  `{ tool, options }` by name; duplicate names reject), `call(name, args,
+  { signal, origin })`, removal on `signal` abort, `exposedTo` origin
+  enforcement, and an idempotent `restore()`. `bootBrowserEntry({
+  modelContext: true })` and `bootWebApplication(..., { modelContext: true })`
+  install/restore it and expose `page.modelContext` /
+  `harness.modelContext`; `bootBrowserEntry` also passes `{ modelContext }` to
+  the entry callback while it runs, and `bootWebApp` has no DOM mount. Await
+  `element.webMcpRegistrationReady()` rather than a macrotask. For neutral
+  `AgentToolHost`/`AgentBridge` tests, `@ndigo/test` also ships
+  `RecordingAgentToolHost` (`tools`, `registrations`, `calls`, signals,
+  duplicate rejection, optional `beforeRegister` slow-host hook). The neutral
+  conformance contract is `AgentToolHost` / `AgentTool` in `@ndigo/core`; see
+  the [`@ndigo/view-webcomponent` README](../../packages/ndigo-view-webcomponent/README.md#webmcp-tools)
   for a complete test example.
 
 ## 8. Prove the parity

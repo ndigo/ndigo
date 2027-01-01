@@ -378,28 +378,68 @@ from `@ndigo/test` installs a recording host that removes tools on `signal`
 abort, enforces `exposedTo` on `call(name, args, { origin })`, and restores the
 previous property on `restore()`. `bootWebApplication` and `bootBrowserEntry`
 accept `modelContext: true` and expose the recorder as `harness.modelContext` /
-`page.modelContext`:
+`page.modelContext`; `bootBrowserEntry` also passes the typed recorder to the
+entry callback as `entry: async ({ modelContext }) => …`. `AsWebMCPElement`
+exposes `webMcpRegistrationState` (`disconnected`/`registering`/`registered`/
+`unsupported`/`failed`) and `webMcpRegistrationReady()`; await that instead of a
+macrotask:
 
 ```ts
 // @vitest-environment jsdom
 import { bootWebApplication } from '@ndigo/test';
+import type { WebMCPElement } from '@ndigo/view-webcomponent';
 import '../src/app-view'; // connects the element that implements webMcpTools()
 
 const harness = await bootWebApplication([AppConfiguration], {
     modelContext: true,
     init: { initialPath: '/app' },
 });
-await new Promise((resolve) => setTimeout(resolve, 0)); // registration is async
+const view = harness.container.querySelector('app-view') as WebMCPElement | null;
+await view?.webMcpRegistrationReady();
 const result = await harness.modelContext?.call('search_catalogue', { query: 'tea' });
-console.log(harness.modelContext?.tools.has('search_catalogue'), result);
+console.log(view?.webMcpRegistrationState, harness.modelContext?.tools.has('search_catalogue'), result);
 harness.destroy(); // restores document.modelContext
 ```
+
+`installModelContext()` is strict: it rejects a duplicate active tool name
+rather than silently overwriting it. Do not recreate a child tool element in
+both `set model` and `connectedCallback`/`onConnect` — the second mount
+registers duplicate names, the strict recorder rejects it, and rollback can
+leave zero active tools. Render children once from the model setter (or guard
+with a rendered flag) and append the tool element once per mount. Permissive
+test fakes that overwrite on duplicate hide this failure; use the shipped
+recorder.
 
 `bootWebApp` uses a `MemoryViewTarget` and does not mount the element, so WebMCP
 elements never connect there; use `bootWebApplication`, `bootBrowserEntry`, or
 append the element to `document.body` directly. See the
 [`@ndigo/view-webcomponent` WebMCP section](../../packages/ndigo-view-webcomponent/README.md#webmcp-tools)
 for the projection and lifecycle details and the `webmcp` capability.
+
+### Neutral AgentTool hosts
+
+`RecordingAgentToolHost` tests the neutral `AgentToolHost`/`AgentBridge`
+contract without DOM, WebMCP, or a hand-written stub host. It records active
+tools, registration options and `active` state, and every call (args, signal,
+result, or error); duplicate active names reject, registration signals remove
+their tools, and `beforeRegister` models a slow host:
+
+```ts
+import { RecordingAgentToolHost } from '@ndigo/test';
+
+const host = new RecordingAgentToolHost();
+const registration = await host.registerTools([
+    {
+        name: 'echo',
+        description: 'Echo a value.',
+        inputSchema: { type: 'object', properties: { value: { type: 'string' } } },
+        execute: (args) => args['value'],
+    },
+]);
+console.log(await host.call('echo', { value: 'ok' }), host.registrations[0]?.active); // 'ok' true
+registration.dispose();
+console.log(host.tools.size, host.calls[0]?.result); // 0 'ok'
+```
 
 ### MCP App UI documents
 

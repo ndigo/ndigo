@@ -256,13 +256,16 @@ turns one decorated method into an `AgentTool` / `WebMCPTool`.
   ordinary properties. For a child tool element, assign its data property
   before appending it (as the `catalogue` property above shows), and keep the
   handler reading live properties so later data updates need no re-registration.
-- **Registration is asynchronous.** `connectedCallback` starts registration and
-  does not await it; `disconnectedCallback` disposes an installed handle
-  synchronously, and a handle that resolves after the element already
-  disconnected is disposed immediately. Tests must wait a macrotask
-  (`await new Promise((resolve) => setTimeout(resolve, 0))`) after append or
-  remove before asserting against the fake host. There is no public
-  registration promise or state property.
+- **Registration is asynchronous but observable.** `connectedCallback` starts
+  registration and does not await it; `disconnectedCallback` disposes an
+  installed handle synchronously, and a handle that resolves after the element
+  already disconnected is disposed immediately. Each element exposes
+  `webMcpRegistrationState` (`disconnected`, `registering`, `registered`,
+  `unsupported`, `failed`) and `webMcpRegistrationReady()`, which resolves with
+  the `WebMCPRegistration` handle once the current attempt settles (`undefined`
+  when disconnected before settling or failed). Await the promise instead of
+  waiting on macrotasks; a reconnect starts a new attempt and stale resolutions
+  are discarded.
 - **Failures are reported, not unhandled.** A rejecting host rejects the
   registration (rolling back partial registrations) and `AsWebMCPElement`
   routes it to `webMcpRegistrationFailed(error)`. The default hook logs a
@@ -347,9 +350,11 @@ class PingElement extends AsWebMCPElement(HTMLElement) {
 }
 
 customElements.define('ping-tool-element', PingElement);
-document.body.append(document.createElement('ping-tool-element'));
-await new Promise((resolve) => setTimeout(resolve, 0)); // registration is asynchronous
+const element = new PingElement();
+document.body.append(element);
+await element.webMcpRegistrationReady(); // no macrotask timing needed
 
+if (element.webMcpRegistrationState !== 'registered') throw new Error('expected registered state');
 if (!modelContext.tools.has('ping')) throw new Error('expected the ping tool to register');
 if ((await modelContext.call('ping')) !== 'pong') throw new Error('expected pong');
 modelContext.restore();
@@ -357,16 +362,29 @@ modelContext.restore();
 
 `bootBrowserEntry({ modelContext: true, ... })` and
 `bootWebApplication([...], { modelContext: true })` install and restore a
-recorder automatically and expose it as `page.modelContext` /
-`harness.modelContext`. Inspect `modelContext.tools` (the recorded `tool` and
-its `options`, including `signal` and `exposedTo`), invoke
-`modelContext.call(name, args, { origin?, signal? })` (a cross-origin `origin`
-must be listed in the tool's `exposedTo`), and await a macrotask after connect
-or remove before asserting. For a handler with `@parameters`, call
+recorder automatically. The recorder is exposed on the returned
+`page.modelContext` / `harness.modelContext`, and `bootBrowserEntry` also passes
+it to the entry callback as `entry: async ({ modelContext }) => …` so the entry
+can use the typed recorder while it runs (no `document.modelContext` cast).
+Inspect `modelContext.tools` (the recorded `tool` and its `options`, including
+`signal` and `exposedTo`), and invoke `modelContext.call(name, args, { origin?,
+signal? })` (a cross-origin `origin` must be listed in the tool's `exposedTo`).
+For a handler with `@parameters`, call
 `webMcpToolForHandler({ handler, method, name, description })` the same way and
 exercise validation, refusal results, and cancellation through
 `modelContext.call(...)`. The neutral tool and host contracts live in
-`@ndigo/core`.
+`@ndigo/core`; `RecordingAgentToolHost` in `@ndigo/test` is the equivalent
+recording host for neutral `AgentToolHost`/bridge tests.
+
+**Strict recorder and connect-order trap.** `installModelContext()` rejects a
+duplicate active tool name (like a real host) instead of silently overwriting
+it. In particular, do not recreate a `<tool-element>` in both a `set model`
+property setter and a `connectedCallback`/`onConnect` path: replacing the
+just-connected element registers duplicate names, the strict recorder rejects
+the second registration, and rollback can leave zero active tools. Render
+children once from the model setter (or guard with a rendered flag), and append
+the tool element once per mount. A permissive test fake that overwrites on
+duplicate hides this bug, so keep the shipped strict recorder.
 
 ## API
 
@@ -380,7 +398,7 @@ The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Prim
 - **Hydration** — `hydrateIslands` upgrades declarative-shadow islands in place (keeping the parser-created root) and replaces light-DOM markers otherwise; each marker is isolated (a throwing component is logged and skipped), a malformed `data-ndigo-model` keeps the server fallback, and hydrated markers (`data-ndigo-hydrated`) are skipped on a repeat scan
 - **Forms** — `AsFormAssociated(Base)` accepts abstract bases, marks a component form-associated, routes its value through `ElementInternals.setFormValue`, and implements the typed FACE lifecycle (`attributeChangedCallback`/`formAssociatedCallback`/`formResetCallback`/`formDisabledCallback`/`formStateRestoreCallback`), validity (`required`/`setValidity`/`setCustomValidity`/`validity`/`checkValidity`/`reportValidity` with optional `ElementInternals` mirroring), and `value`-attribute reflection, so native form submission and the existing server binding/Zod path work unchanged; a `reset` listener on the owning form restores defaults in browsers and jsdom
 - **Mapping** — tag-name ↔ component mapping and view mapping layers
-- **WebMCP** — `AsWebMCPElement`, `webMcpToolForHandler`, `webMcpDenied`, `provideWebMcpTools`/`declareWebMcpTool`, and the `ModelContext` host types typed on `Document.modelContext`
+- **WebMCP** — `AsWebMCPElement` (with `webMcpRegistrationState`/`webMcpRegistrationReady`), `webMcpToolForHandler`, `webMcpDenied`, `provideWebMcpTools`/`declareWebMcpTool`, and the `ModelContext` host types typed on `Document.modelContext`
 
 ## Development
 

@@ -114,7 +114,16 @@ function getModelContext(): ModelContextLike | undefined {
  *
  * @example
  * ```ts
- * declareWebMcpTool();
+ * import { declareWebMcpTool } from '@ndigo/view-webcomponent';
+ *
+ * const tool = {
+ *     name: 'echo',
+ *     description: 'Echo a value.',
+ *     inputSchema: { type: 'object', properties: { value: { type: 'string' } } },
+ *     execute: (args: Record<string, unknown>) => args['value'],
+ * };
+ * const registration = await declareWebMcpTool(tool);
+ * console.log(registration.supported);
  * ```
  */
 export async function declareWebMcpTool(tool: WebMCPTool, options: WebMCPOptions = {}): Promise<WebMCPRegistration> {
@@ -136,7 +145,16 @@ export async function declareWebMcpTool(tool: WebMCPTool, options: WebMCPOptions
  *
  * @example
  * ```ts
- * provideWebMcpTools();
+ * import { provideWebMcpTools } from '@ndigo/view-webcomponent';
+ *
+ * const tool = {
+ *     name: 'echo',
+ *     description: 'Echo a value.',
+ *     inputSchema: { type: 'object', properties: { value: { type: 'string' } } },
+ *     execute: (args: Record<string, unknown>) => args['value'],
+ * };
+ * const registration = await provideWebMcpTools([tool]);
+ * registration.dispose();
  * ```
  */
 export async function provideWebMcpTools(
@@ -209,11 +227,23 @@ export interface WebMCPHandlerToolOptions {
     readonly name: string;
     /** Tool description. */
     readonly description: string;
-    /** Read-only hint. */
+    /**
+     * Read-only hint. When present it overwrites `annotations.readOnlyHint`;
+     * when omitted, an `annotations.readOnlyHint` value passes through.
+     */
     readonly readOnly?: boolean;
-    /** Additional safety hints. */
+    /**
+     * Neutral safety hints. The projected tool always carries an `annotations`
+     * object: these fields pass through, `readOnly` overwrites `readOnlyHint`
+     * when set, and the object is `{}` when no hint is provided.
+     */
     readonly annotations?: WebMCPToolAnnotations;
-    /** Origins allowed to use the tool. */
+    /**
+     * Secure origins allowed to call this tool from a cross-origin embedding.
+     * Omitted leaves the host's same-origin default; the page's own origin
+     * does not need to be listed. Stripped from the tool definition and passed
+     * as the `registerTool` option.
+     */
     readonly exposedTo?: readonly string[];
 }
 
@@ -226,15 +256,50 @@ export interface WebMCPHandlerToolOptions {
  * observe cancellation (handlers without one ignore the extra argument).
  *
  * `required` combines the extractor's `required` flag with whether the Zod
- * schema accepts a missing (`undefined`) value.
+ * schema's input projection marks the property required (`z.string()` does;
+ * `.optional()` and `.default(...)` do not).
+ *
+ * Schemas are converted to draft 2020-12 input JSON Schema; the top-level
+ * `$schema` is stripped, and constructs `z.toJSONSchema` cannot represent
+ * (for example `z.date()` or `z.custom()`) throw when the tool is built.
+ * Extractor `defaultValue` is neither projected nor applied here — declare
+ * `.default(...)` on the Zod schema so it appears in the schema and runs at
+ * call time.
+ *
+ * The method does not need `@routeMapping`: `@parameters` alone resolves as
+ * the dispatcher's `'route'` mapping kind. Parameter names come from the
+ * method signature (`function.toString()`), so minification or renaming
+ * parameters breaks projection — keep tool handlers' parameter names intact.
+ *
+ * A `validatedBy` argument failure throws `ParameterConversionError` (its
+ * `cause` is a `ZodValidationError`) synchronously before the handler runs.
+ * For a policy refusal, return `webMcpDenied(reason)` instead of throwing.
  *
  * @param options - Handler, method, and tool description.
  * @returns The WebMCP tool.
- * @throws When the method does not exist.
+ * @throws When the method does not exist or a schema cannot be projected to JSON Schema.
  *
  * @example
  * ```ts
- * webMcpToolForHandler();
+ * import { parameters, queryValue, validatedBy } from '@ndigo/dispatcher';
+ * import { webMcpToolForHandler } from '@ndigo/view-webcomponent';
+ * import { z } from 'zod';
+ *
+ * class CatalogueController {
+ *     @parameters({ query: validatedBy(z.string().min(2), queryValue('query', { required: true })) })
+ *     search(query: string, signal: AbortSignal): string[] {
+ *         return signal.aborted ? [] : [query];
+ *     }
+ * }
+ *
+ * const tool = webMcpToolForHandler({
+ *     handler: new CatalogueController(),
+ *     method: 'search',
+ *     name: 'search_catalogue',
+ *     description: 'Search the catalogue.',
+ *     readOnly: true,
+ * });
+ * console.log(tool.inputSchema.required); // ['query']
  * ```
  */
 export function webMcpToolForHandler(options: WebMCPHandlerToolOptions): WebMCPTool {
@@ -304,19 +369,39 @@ export interface WebMCPElementBase extends HTMLElement {
 
 /**
  * Mixin that registers an element's WebMCP tools on connect and aborts them on
- * disconnect. Subclasses implement {@link WebMCPElement.webMcpTools}; they can
- * read dependencies from `this.applicationContext` on `AbstractWebComponent`.
+ * disconnect. Subclasses implement {@link WebMCPElement.webMcpTools}. The
+ * base may be a plain `HTMLElement`; `this.applicationContext` exists only on
+ * `AbstractWebComponent` mounted through a view target that sets it.
  *
- * Registration is asynchronous and failures are routed to
- * {@link WebMCPElement.webMcpRegistrationFailed} instead of becoming unhandled
- * rejections; the default hook logs a warning.
+ * Registration is asynchronous: `connectedCallback` starts it and does not
+ * await it, and `disconnectedCallback` disposes the installed handle (or the
+ * resolved registration is disposed immediately if the element disconnected
+ * first). Tests wait a macrotask after append/remove before asserting against
+ * a fake host. Registration follows DOM connectivity, not CSS/route
+ * visibility: a hidden element stays registered, and removing it unregisters.
+ * Failures are routed to {@link WebMCPElement.webMcpRegistrationFailed}
+ * instead of becoming unhandled rejections; the default hook logs a warning.
  *
  * @param superclass - The element base class.
  * @returns A subclass with the WebMCP lifecycle.
  *
  * @example
  * ```ts
- * AsWebMCPElement();
+ * import { AsWebMCPElement, type WebMCPTool } from '@ndigo/view-webcomponent';
+ *
+ * class EchoElement extends AsWebMCPElement(HTMLElement) {
+ *     override webMcpTools(): readonly WebMCPTool[] {
+ *         return [
+ *             {
+ *                 name: 'echo',
+ *                 description: 'Echo a value.',
+ *                 inputSchema: { type: 'object', properties: { value: { type: 'string' } } },
+ *                 execute: (args) => args['value'],
+ *             },
+ *         ];
+ *     }
+ * }
+ * customElements.define('echo-element', EchoElement);
  * ```
  */
 

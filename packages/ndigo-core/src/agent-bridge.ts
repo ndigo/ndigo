@@ -92,7 +92,7 @@ export interface AgentToolDeniedResult {
 export interface AgentToolRegistration {
     /** Whether the host was available and the tools registered. */
     readonly supported: boolean;
-    /** Unregisters the tools (aborts the registration's controller). */
+    /** Unregisters the tools by cancelling the adapter's internal registration (never a caller-supplied signal). */
     dispose(): void;
 }
 
@@ -106,7 +106,7 @@ export interface AgentToolRegistration {
  * ```
  */
 export interface AgentToolHostOptions {
-    /** External cancellation signal; when supplied, `dispose` cannot abort it. */
+    /** External cancellation signal; aborting it cancels the registration, but it stays caller-owned — `dispose()` unregisters tools without aborting this signal. */
     readonly signal?: AbortSignal;
 }
 

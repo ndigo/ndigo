@@ -310,14 +310,28 @@ just controls.
 
 ## 7. WebMCP
 
-A browser view exposes a handler as a WebMCP tool with the same metadata an
-HTTP route binds:
+A browser element exposes a handler as a WebMCP tool with the same
+`@parameters` + `validatedBy` metadata the HTTP route uses. The method needs no
+`@routeMapping`: a bare `@parameters` method resolves as the dispatcher's
+`'route'` mapping kind.
 
 ```ts
-export class WebMCPDemo extends AsWebMCPElement(NdElement) {
+import { parameters, queryValue, validatedBy } from '@ndigo/dispatcher';
+import { AsWebMCPElement, webMcpToolForHandler, type WebMCPTool } from '@ndigo/view-webcomponent';
+import { z } from 'zod';
+
+interface CatalogueItem {
+    name: string;
+}
+
+export class WebMCPDemo extends AsWebMCPElement(HTMLElement) {
+    /** Assigned by the parent view before appending; the handler reads the live data. */
+    catalogue: readonly CatalogueItem[] = [];
+
     @parameters({ query: validatedBy(z.string().min(2), queryValue('query', { required: true })) })
     search(query: string): readonly CatalogueItem[] {
-        return CATALOGUE.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
+        const needle = query.toLowerCase();
+        return this.catalogue.filter((item) => item.name.toLowerCase().includes(needle));
     }
 
     override webMcpTools(): readonly WebMCPTool[] {
@@ -332,25 +346,93 @@ export class WebMCPDemo extends AsWebMCPElement(NdElement) {
         ];
     }
 }
+
+customElements.define('web-mcp-demo', WebMCPDemo);
 ```
 
-- `AsWebMCPElement` registers the tools on connect and aborts the registration
-  on disconnect; a reconnect registers again.
-- The input schema comes from the same `@parameters` + `validatedBy` metadata.
-- Browsers without `document.modelContext` get a no-op registration
-  (`supported: false`), so the element ships everywhere.
-- `exposedTo` lists secure origins allowed to call a cross-origin tool.
-- Non-element code uses `provideWebMcpTools` or `declareWebMcpTool`.
-- The tool shape and safety hints (`readOnlyHint`, `untrustedContentHint`,
-  `consequentialHint`, `debugging`) are the neutral `AgentTool` /
-  `AgentToolAnnotations` contract from `@ndigo/core`, and `webMcpAgentHost`
-  exposes the same registration as an `AgentToolHost`. Code written against
-  the contract is host-agnostic — the planned UI SDK adapter implements the
-  same types, so only the adapter changes.
-- Policy denials are data: return `webMcpDenied(reason)` from a handler for the
-  MCP-style `{ isError: true, content: [{ type: 'text', text }] }` result
-  (`AgentToolDeniedResult`). Throws stay reserved for bugs and validation
-  failures; browser-host registration/call refusals remain host-side.
+- **Options.** `webMcpToolForHandler({ handler, method, name, description, readOnly?, annotations?, exposedTo? })`
+  projects one decorated method into an `AgentTool` / `WebMCPTool`. Arguments
+  are passed positionally in declaration order (every argument up to the last
+  mapped one must be declared in `@parameters`), and the execute context's
+  `AbortSignal` is appended as the final argument so a trailing undeclared
+  `signal: AbortSignal` parameter can observe cancellation.
+- **Minification trap.** `@parameters` maps keys to arguments by parsing
+  `Function.prototype.toString()`. Minifying or renaming handler parameters
+  breaks projection (`webMcpToolForHandler` throws when a mapped name is not
+  found); keep WebMCP handler parameter names intact in production builds and
+  test the built bundle.
+- **Schema projection.** `validatedBy(schema, extractor)` supplies both the
+  JSON Schema (`z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input' })`,
+  top-level `$schema` stripped) and runtime validation. Zod constructs that
+  cannot be represented as JSON Schema (for example `z.date()` or
+  `z.custom(...)`) throw while the tool is built. Extractor-only parameters
+  skip runtime validation and platform conversion and get a fallback schema
+  from `convertType?.target`.
+- **Required and defaults.** A property is required when the extractor sets
+  `required: true` or the Zod schema's input projection marks it required (for
+  example `z.string()`). `.optional()` and `.default(...)` are optional unless
+  the extractor also requires them.
+  Extractor `defaultValue` is neither projected nor applied — use
+  `validatedBy(z.string().default('20'), queryValue('limit'))`, which projects
+  the default, omits `limit` from `required`, and applies it at call time.
+- **Annotations and `readOnly` precedence.** `annotations` passes the neutral
+  `AgentToolAnnotations` hints (`readOnlyHint`, `untrustedContentHint`,
+  `consequentialHint`, `idempotentHint`, `debugging`) through. When `readOnly`
+  is supplied it overwrites `annotations.readOnlyHint` (both `true` and
+  `false`); omit `readOnly` to keep the annotation. The projected tool always
+  carries an `annotations` object (`{}` when no hint is set).
+- **`exposedTo`.** Lists secure origins allowed to call a tool from a
+  cross-origin embedding. Omit it for the host's same-origin default; the
+  page's own origin need not be listed. The adapter strips `exposedTo` from the
+  tool definition and passes it as `registerTool(tool, { exposedTo })`.
+- **Lifecycle.** `AsWebMCPElement` calls `webMcpTools()` on connect and
+  registers through `document.modelContext.registerTool`; `disconnectedCallback`
+  disposes the registration, and a reconnect registers again. Browsers without
+  WebMCP get `{ supported: false, dispose() {} }` without throwing.
+- **Async registration boundary.** `connectedCallback` does not await the
+  registration (`#registration` is private; there is no public promise/state).
+  Tests wait a macrotask (`await new Promise((resolve) => setTimeout(resolve, 0))`)
+  after append/remove before asserting the fake host. A handle that resolves
+  after the element already disconnected is disposed immediately.
+- **Failures.** A rejecting registration rolls back partial registrations and
+  rejects the host call; on an element it reaches `webMcpRegistrationFailed(error)`
+  (default logs a warning via `@ndigo/log`; override to surface it, and a
+  throwing hook is caught and logged).
+- **Visibility is DOM connectivity, not route/CSS visibility.** A hidden tool
+  element or a route that hides a container instead of unmounting it leaves
+  its tools registered. Remove/unmount the element to unregister its tools.
+- **Plain elements and data.** `AsWebMCPElement` accepts any `HTMLElement`
+  base. `this.applicationContext` exists only on `AbstractWebComponent`
+  mounted by a view target that set it; plain `HTMLElement` views use ordinary
+  properties. The hidden-child pattern is: create the tool element, assign its
+  data property (e.g. `tools.incidents = incidents`), append it (so
+  `connectedCallback` registers with data in place), and remove it when the
+  view unmounts. The handler reads the live property; only the set of tools
+  needs `webMcpTools()` at connect time.
+- **Cancellation modes.** `provideWebMcpTools(tools, options)` and
+  `declareWebMcpTool(tool, options)` take an external `options.signal`: aborting
+  it cancels the registration, but it stays caller-owned. `dispose()` aborts
+  only the adapter's internal controller, unregisters the tools, and never
+  aborts a caller-supplied signal. A failed registration aborts the internal
+  controller to roll back partial tools and leaves the external signal
+  untouched. `webMcpAgentHost` exposes the same lifecycle through the neutral
+  `AgentToolHost` contract.
+- **Errors and policy denials.** Invalid arguments throw `ParameterConversionError`
+  synchronously from `execute` before the handler runs, with a
+  `ZodValidationError` `cause` carrying `.issues`; tests use a `try`/`catch` or
+  `Promise.resolve().then(() => tool.execute(...))`. (The fallback schema check
+  throws `TypeError: WebMCP argument '<key>' does not match its schema: …`.)
+  Handler exceptions propagate. For a policy refusal return
+  `webMcpDenied(reason)` → `{ isError: true, content: [{ type: 'text', text }] }`
+  instead of throwing; a host refusing registration rejects it (or calls the
+  element hook), and a host refusing a call reports its own refusal.
+- **Testing.** The `@ndigo/view-webcomponent` README ships a copy-pasteable fake
+  `document.modelContext` (not in `lib.dom` yet): it implements
+  `registerTool(tool, { signal, exposedTo }) => Promise<void>`, records active
+  tools, and removes a tool when its `signal` aborts. Install it with
+  `Object.defineProperty(document, 'modelContext', ...)`, await a macrotask
+  after connect/remove, and delete the property afterwards. The neutral
+  conformance contract is `AgentToolHost` / `AgentTool` in `@ndigo/core`.
 
 ## 8. Prove the parity
 

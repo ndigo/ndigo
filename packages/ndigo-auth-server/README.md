@@ -77,7 +77,12 @@ mapping.interceptors.push(guard);
 
 Denials fail closed with an explicit `InterceptorDenial` — `401` for a
 missing or invalid token, `403` for missing roles — overridable through the
-fourth constructor argument (`{ unauthenticatedStatus, forbiddenStatus }`).
+fourth constructor argument
+(`{ unauthenticatedStatus, forbiddenStatus, wwwAuthenticate }`). A `401` sends
+`WWW-Authenticate: Bearer` by default; pass `wwwAuthenticate: null` for
+cookie-session routes (so MCP clients do not try OAuth) or a custom scheme
+string such as `'Cookie'`. `AuthMatrixGuard` accepts the same `wwwAuthenticate`
+option in its init object.
 
 Roles are exact-match (`principal.hasRole`), with no hierarchy, and stacked
 `@authorized` decorators require every listed role. For "observer or above",
@@ -233,7 +238,8 @@ export function installAuthInterceptors(context: ApplicationContext): void {
 
     // Fail closed: a missing cookie is `null`, not `undefined`.
     const sessionToken = (route: Route): string | null => getNodeRequest(route)?.cookies?.[SESSION_COOKIE] ?? null;
-    mapping.interceptors.push(new AuthRouteGuard(authServer, sessionToken, 'credentials'));
+    // Cookie session: omit `WWW-Authenticate: Bearer` so clients do not try OAuth.
+    mapping.interceptors.push(new AuthRouteGuard(authServer, sessionToken, 'credentials', { wwwAuthenticate: null }));
 }
 ```
 

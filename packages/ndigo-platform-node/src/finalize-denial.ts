@@ -36,10 +36,12 @@ export interface DenialResponseWriter extends ProblemResponseWriter {
 
 /**
  * Finalizes an interceptor denial. A `401` denial carries
- * `WWW-Authenticate: Bearer` (RFC 9110 §15.5.2); `401`/`403` are problem
- * documents with registered types; other `4xx/5xx` denials are an
- * about:blank problem at the given status; a status `<= 399` (CORS
- * preflight `204`, browser redirects) writes headers with no body.
+ * `WWW-Authenticate: Bearer` (RFC 9110 §15.5.2) unless
+ * `denial.wwwAuthenticate` overrides the challenge or sets it to `null` to
+ * omit the header (cookie-session routes); `401`/`403` are problem documents
+ * with registered types; other `4xx/5xx` denials are an about:blank problem
+ * at the given status; a status `<= 399` (CORS preflight `204`, browser
+ * redirects) writes headers with no body.
  * `denial.body` is folded into the problem document: its fields become
  * problem members/extension members while the status and a known status
  * `title` (and the registered `type` on `401`/`403`) stay framework-owned —
@@ -82,6 +84,7 @@ export function finalizeInterceptorDenial(res: DenialResponseWriter, denial: Int
     }
     const body = denial.body ?? {};
     if (statusCode === 401) {
+        const challenge = denial.wwwAuthenticate === undefined ? 'Bearer' : denial.wwwAuthenticate;
         writeProblem(
             res,
             {
@@ -90,7 +93,7 @@ export function finalizeInterceptorDenial(res: DenialResponseWriter, denial: Int
                 title: 'Unauthorized',
                 status: 401,
             },
-            { [HTTPHeaders.WWW_AUTHENTICATE.name]: 'Bearer' }
+            challenge === null ? {} : { [HTTPHeaders.WWW_AUTHENTICATE.name]: challenge }
         );
         return;
     }

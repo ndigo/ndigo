@@ -18,6 +18,12 @@ export interface AuthGuardDenialInit {
     unauthenticatedStatus?: number;
     /** Status for insufficient roles (default `403`). */
     forbiddenStatus?: number;
+    /**
+     * `WWW-Authenticate` challenge for a `401` denial. Omitted defaults to
+     * `'Bearer'`; `null` omits the header for cookie-session routes so MCP
+     * clients do not try a bearer/OAuth flow. A custom string is sent verbatim.
+     */
+    wwwAuthenticate?: string | null;
 }
 
 /**
@@ -98,6 +104,9 @@ export class AuthRouteGuard implements RouteHandlerInterceptor {
     #deny(statusCode: number): InterceptorDenial {
         return denialOf(statusCode, {
             body: { error: statusCode === 401 ? 'Unauthorized' : 'Forbidden' },
+            ...(statusCode === 401 && this.#denialOptions.wwwAuthenticate !== undefined
+                ? { wwwAuthenticate: this.#denialOptions.wwwAuthenticate }
+                : {}),
         });
     }
 

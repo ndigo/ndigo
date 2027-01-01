@@ -70,6 +70,19 @@ describe('finalizeInterceptorDenial', () => {
         });
     });
 
+    test('uses a custom or omitted WWW-Authenticate challenge on 401', () => {
+        const custom = capture();
+        finalizeInterceptorDenial(custom.res, { statusCode: 401, wwwAuthenticate: 'Cookie' });
+        expect(custom.status()).toBe(401);
+        expect(custom.headers()?.['WWW-Authenticate']).toBe('Cookie');
+
+        const omitted = capture();
+        finalizeInterceptorDenial(omitted.res, { statusCode: 401, wwwAuthenticate: null });
+        expect(omitted.status()).toBe(401);
+        expect(omitted.headers()).not.toHaveProperty('WWW-Authenticate');
+        expect(omitted.json()).toMatchObject({ type: 'urn:ndigo:unauthorized', status: 401 });
+    });
+
     test('a 403 body appears, while canonical problem fields stay framework-owned', () => {
         const captured = capture();
 

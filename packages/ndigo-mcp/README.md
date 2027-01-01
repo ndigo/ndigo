@@ -111,7 +111,8 @@ and projects every `@toolMapping` handler:
   would silently not apply. Projecting a guarded handler into a registry
   without an `authorize` policy fails at construction; pass an `authorize`
   policy (the application then owns each call) or keep the guarded handler
-  HTTP-only.
+  HTTP-only. `readOnly: true` only hides mutating tools — a read-only tool on a
+  guarded handler still triggers this check.
 - The HTTP endpoint is an ordinary dispatcher route, so the interceptor chain
   (auth, rate limit, CSRF, feature gates) runs before the transport sees the
   request.
@@ -175,7 +176,11 @@ application/problem+json` (`urn:ndigo:malformed-body`) instead of JSON-RPC
 OAuth 2.1 protected-resource metadata is available as
 `protectedResourceMetadata({ resource, authorizationServers, scopesSupported })`
 (RFC 9728). Pair it with `AuthRouteGuard` for bearer validation and scopes; the
-guard denies before the transport runs.
+guard denies before the transport runs. For a cookie-session route, install
+`NodeSessionRouteHandlerInterceptor` and use `AuthRouteGuard` with
+`wwwAuthenticate: null` so `401` omits `WWW-Authenticate: Bearer` and MCP
+clients do not start an OAuth flow the app does not implement; see the
+[Agent-Facing Surfaces guide](../../docs/guides/agent-facing-surfaces.md#4-policy-auth-and-telemetry).
 
 ### MCP Apps
 

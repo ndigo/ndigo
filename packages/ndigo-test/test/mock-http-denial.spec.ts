@@ -81,6 +81,18 @@ describe('MockHTTP interceptor-denial parity (IN-1)', () => {
         }
     });
 
+    test('omits WWW-Authenticate when the denial disables the challenge', async () => {
+        const { app, mockHTTP } = bootGuarded(() => denialOf(401, { wwwAuthenticate: null }));
+        try {
+            const res = await mockHTTP.get('/secure/resource').exec();
+            expect(res.response.status).toBe(401);
+            expect(res.response.headers['www-authenticate']).toBeUndefined();
+            expect(res.json()).toMatchObject({ type: 'urn:ndigo:unauthorized', status: 401 });
+        } finally {
+            app.close();
+        }
+    });
+
     test('a custom denial body appears on a 403 problem document', async () => {
         const { app, mockHTTP } = bootGuarded(() =>
             denialOf(403, { body: { error: 'management access denied', reason: 'missing-role' } })

@@ -41,6 +41,12 @@ export interface AuthMatrixGuardInit {
      * pure allow/deny guard.
      */
     readonly onAuthenticated?: (route: Route, principal: Principal, token: string) => void;
+    /**
+     * `WWW-Authenticate` challenge for a `401` denial. Omitted defaults to
+     * `'Bearer'`; `null` omits the header for cookie-session routes so MCP
+     * clients do not try a bearer/OAuth flow. A custom string is sent verbatim.
+     */
+    readonly wwwAuthenticate?: string | null;
 }
 
 /**
@@ -99,6 +105,7 @@ export class AuthMatrixGuard implements RouteHandlerInterceptor {
     #authServer: AuthServer;
     #schemes: readonly AuthScheme[];
     #onAuthenticated?: (route: Route, principal: Principal, token: string) => void;
+    #wwwAuthenticate: string | null | undefined;
 
     /**
      * Creates the guard with the explicit scheme list.
@@ -110,11 +117,15 @@ export class AuthMatrixGuard implements RouteHandlerInterceptor {
         this.#authServer = authServer;
         this.#schemes = [...init.schemes];
         this.#onAuthenticated = init.onAuthenticated;
+        this.#wwwAuthenticate = init.wwwAuthenticate;
     }
 
     #deny(statusCode: number): InterceptorDenial {
         return denialOf(statusCode, {
             body: { error: statusCode === 401 ? 'Unauthorized' : 'Forbidden' },
+            ...(statusCode === 401 && this.#wwwAuthenticate !== undefined
+                ? { wwwAuthenticate: this.#wwwAuthenticate }
+                : {}),
         });
     }
 

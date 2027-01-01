@@ -240,6 +240,17 @@ board(principal: Principal) {
 `hasRole` is exact, `hasAnyRole` is any-of; neither knows about rank. The
 guard's `403` only ever reflects the literal roles you listed.
 
+**Denial shapes and challenge headers.** `AuthRouteGuard` / `AuthMatrixGuard`
+`401` is `application/problem+json` with `type: 'urn:ndigo:unauthorized'`,
+`title: 'Unauthorized'`, `status: 401`, `error: 'Unauthorized'`, and by default
+`WWW-Authenticate: Bearer`. Pass `wwwAuthenticate: null` to the guard to omit
+the challenge on cookie-session routes (MCP clients may otherwise try OAuth),
+or a custom string such as `'Cookie'`. Guard `403` carries
+`type: 'urn:ndigo:forbidden'` with `error: 'Forbidden'`; an in-handler rank
+denial using `ApplicationError` carries `type: 'urn:ndigo:auth:forbidden'` and
+`detail` instead. For a shared MCP HTTP route, see
+[Agent-Facing Surfaces §4](agent-facing-surfaces.md#4-policy-auth-and-telemetry).
+
 ### Admin surfaces are app-owned
 
 `UserStore` is a lookup contract (`findByUsername`, `findById`,

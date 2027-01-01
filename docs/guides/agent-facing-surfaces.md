@@ -252,7 +252,13 @@ Notes:
   (`authorize: ({ tool }) => tool.annotations?.readOnlyHint === true`). A
   read-only registry needs no policy for the mutating tools it hides, and
   calling one of those raises `MCPToolDeniedError` with the surface reason
-  instead of the unknown-tool error.
+  instead of the unknown-tool error. **Guarded read-only tools still need
+  `authorize`.** Route guards never run for tool calls, so a read-only
+  `@toolMapping` whose handler carries `@authenticated`/`@authorized`/
+  `@authorizedScopes` still fails `MCPToolRegistry.from(..., { readOnly: true })`
+  at construction unless an `authorize` policy is supplied. Make that policy
+  enforce the same access rule, or stop projecting the guarded handler as a
+  tool.
 - **Consequential tools.** `@toolMapping({ consequential: true })` projects
   `destructiveHint` and pairs with `confirm`; `consequential: false` is the
   neutral declaration for a non-destructive mutation (an append), and
@@ -299,6 +305,52 @@ listOrders(): readonly Order[] {
     return ORDERS;
 }
 ```
+
+**Shared HTTP route auth.** The interceptor chain protects the `/mcp` route;
+tool calls still rely on the registry `authorize` policy. Both cookie-session
+and bearer routes work:
+
+- **Cookie session.** Install `NodeSessionRouteHandlerInterceptor(sessionStore)`
+  then `AuthRouteGuard(authServer, sessionToken, 'credentials', { wwwAuthenticate: null })`,
+  where `sessionToken` reads `getNodeRequest(route)?.cookies?.[SESSION_COOKIE]`.
+  `wwwAuthenticate: null` makes a `401` omit `WWW-Authenticate: Bearer` so an
+  MCP client does not start an OAuth flow the app does not implement. Do not
+  serve `protectedResourceMetadata` on a cookie-only route; add a bearer
+  adapter if OAuth is required.
+- **Bearer/OAuth.** Use a bearer extractor with `AuthRouteGuard` and
+  `@authorizedScopes`; serve `protectedResourceMetadata` beside the route.
+- **Any-of-ranks.** `@authorized('observer')` is exact membership and stacked
+  decorators are ANDed. For "observer or above", put `@authenticated` on the
+  route and check `hasAnyRole` in the handler (the method here is on the
+  `/mcp` controller from §3):
+
+```ts
+@requestMapping('/')
+@authenticated
+@parameters({ route: routeValue(), principal: requestSessionValue('principal', { required: true }) })
+async mcp(route: Route, principal: Principal): Promise<void> {
+    if (!principal.hasAnyRole('observer', 'responder', 'commander')) {
+        throw new ApplicationError('Forbidden', {
+            disposition: 'client',
+            problemStatus: { code: 403, text: 'Forbidden' },
+            problemType: 'urn:ndigo:auth:forbidden',
+        });
+    }
+    await this.#resolveEndpoint().handle(route);
+}
+```
+
+**Denial shapes and headers.** Tests and clients see:
+
+- Guard `401` — `application/problem+json`
+  `{ "type": "urn:ndigo:unauthorized", "title": "Unauthorized", "status": 401, "error": "Unauthorized" }`
+  plus `WWW-Authenticate: Bearer` by default (`wwwAuthenticate: null` omits it;
+  a string overrides it). `denial.body` fields fold into the problem.
+- Guard `403` — `{ "type": "urn:ndigo:forbidden", "title": "Forbidden", "status": 403, "error": "Forbidden" }`.
+- Handler `403` from the rank check above — `ApplicationError` renders
+  `{ "type": "urn:ndigo:auth:forbidden", "title": "Forbidden", "status": 403, "detail": "Forbidden" }`
+  (different `type` from the guard's `urn:ndigo:forbidden`, and `detail`
+  instead of `error`).
 
 ## 5. MCP Apps
 

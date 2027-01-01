@@ -62,6 +62,30 @@ describe('projectTools', () => {
         expect(tools[0]?.descriptor._meta).toEqual({ ui: { resourceUri: 'ui://orders' } });
     });
 
+    it('projects tool-side UI visibility beside the resource URI', () => {
+        class OrdersController {
+            @toolMapping({
+                name: 'get_order',
+                readOnly: true,
+                ui: { resourceUri: 'ui://orders/catalogue', visibility: ['app'] },
+            })
+            getOrder(): unknown {
+                return { ok: true };
+            }
+        }
+        const tools = projectTools(
+            table([
+                {
+                    mapping: mapping('/orders/:id'),
+                    handlerMethod: handlerMethod(new OrdersController(), 'getOrder', []),
+                },
+            ])
+        );
+        expect(tools[0]?.descriptor._meta).toEqual({
+            ui: { resourceUri: 'ui://orders/catalogue', visibility: ['app'] },
+        });
+    });
+
     it('marks path variables required even when the extractor is optional', () => {
         // `pathVariable()` defaults `required: false` because the HTTP router
         // guarantees the value; a tool caller does not, so the schema must say

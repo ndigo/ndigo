@@ -122,7 +122,11 @@ describe('createMcpServer', () => {
 
     it('serves MCP Apps resources and advertises the extension', async () => {
         class UIController {
-            @toolMapping({ name: 'render_orders', readOnly: true, ui: 'ui://orders' })
+            @toolMapping({
+                name: 'render_orders',
+                readOnly: true,
+                ui: { resourceUri: 'ui://orders', visibility: ['model', 'app'] },
+            })
             render(): unknown {
                 return null;
             }
@@ -149,7 +153,9 @@ describe('createMcpServer', () => {
         expect(client.getServerCapabilities()?.extensions?.['io.modelcontextprotocol/ui']).toEqual({});
 
         const tools = (await client.listTools()).tools;
-        expect(tools[0]?._meta).toEqual({ ui: { resourceUri: 'ui://orders' } });
+        expect(tools[0]?._meta).toEqual({
+            ui: { resourceUri: 'ui://orders', visibility: ['model', 'app'] },
+        });
 
         const resources = (await client.listResources()).resources;
         const listed = resources.find((entry) => entry.uri === 'ui://orders');
@@ -171,6 +177,33 @@ describe('createMcpServer', () => {
                 permissions: { clipboardWrite: {} },
             },
         });
+    });
+
+    it('rejects a tool linking a UI resource that was not supplied', () => {
+        class MissingUIController {
+            @toolMapping({
+                name: 'render_missing',
+                readOnly: true,
+                ui: { resourceUri: 'ui://missing', visibility: ['app'] },
+            })
+            render(): unknown {
+                return null;
+            }
+        }
+        const missingRegistry = MCPToolRegistry.from(
+            table([
+                {
+                    mapping: mapping('/missing/ui'),
+                    handlerMethod: handlerMethod(new MissingUIController(), 'render', [], () => ({ rendered: true })),
+                },
+            ])
+        );
+        expect(() => createMcpServer(missingRegistry)).toThrow(/ui:\/\/missing/u);
+        expect(() => createMcpServer(missingRegistry)).toThrow(/not among uiResources/u);
+        const unrelated = createUiResource({ uri: 'ui://orders', name: 'Orders', body: '' });
+        expect(() => createMcpServer(missingRegistry, { uiResources: [unrelated] })).toThrow(
+            /render_missing.*ui:\/\/missing/u
+        );
     });
 
     it('reports tool failures as isError results', async () => {

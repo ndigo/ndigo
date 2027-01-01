@@ -114,6 +114,8 @@ export interface InspectMapping {
     tool?: string;
     /** `true` when the tool is read-only (`@toolMapping({ readOnly: true })`); omitted otherwise (only present with `tool`). */
     toolReadOnly?: boolean;
+    /** The `ui://` resource URI linked by `@toolMapping({ ui })`, when declared (only present with `tool`). */
+    toolUi?: string;
     /** The resolved handler class + method. */
     handler: InspectHandler;
     /** The handler method's parameters and their binding sources, when declared. */

@@ -63,8 +63,11 @@ export class OrderTools {
 - `readOnly: true` marks the tool as non-mutating. A read-only registry omits
   mutating tools from `tools/list` **and** rejects them on call.
 - `description` defaults to the route summary.
-- `ui` is an MCP Apps resource URI (`ui://…`); it is projected as
-  `_meta.ui.resourceUri`.
+- `ui` is an MCP Apps link: a `ui://…` resource URI string, or
+  `{ resourceUri, visibility: ['model' | 'app'] }`. It is projected as
+  `_meta.ui` (`resourceUri` and optional `visibility`). `csp`/`permissions` are
+  SEP-1865 resource metadata and belong on `createUiResource`, not the tool
+  link.
 - `@whenFeature('flag')` removes a gated tool from `tools/list` entirely — fail
   closed when the evaluator is absent.
 - Request-context `@parameters` bindings (`routeValue()`,
@@ -83,31 +86,42 @@ export class OrderTools {
 
 ## 3. Serve it over stdio and HTTP
 
-Build one registry from the dispatcher, then attach a transport:
-
-```ts
-const registry = MCPToolRegistry.from(context.getValue(DISPATCHER), {
-    readOnly: true,
-    argumentResolvers: context.getValue(ARGUMENT_RESOLVERS),
-});
-await startStdioServer(registry, { name: 'ndigo-agent-lab', uiResources: [ordersUi] });
-```
-
-The stdio entry is a **separate application boot**. If the app prepares
-persistence or security in a `beforeStart` hook, share that function with the
-MCP entry and pass it to `createNodeContext({ beforeStart })`:
+Build one registry from the dispatcher, build the inspect manifest from the
+same booted context, and attach a transport:
 
 ```ts
 const context = await createNodeContext([NodeAutoConfiguration, AppConfiguration], {
     beforeStart: prepareApplication,
 });
+const registry = MCPToolRegistry.from(context.getValue(DISPATCHER), {
+    readOnly: true,
+    argumentResolvers: context.getValue(ARGUMENT_RESOLVERS),
+});
+const manifest = inspectApplication({ context });
+await startStdioServer(registry, {
+    name: 'ndigo-agent-lab',
+    inspect: manifest,
+    uiResources: [ordersUi],
+});
 ```
 
-`ApplicationBuilder.run()` does **not** run `beforeStart`: the server would
-answer `tools/list` and the first read would fail with a missing-table error.
-`ndigo add agent-surface` writes `src/app-preparation.ts` and calls it from the
-stdio entry; fill that function with the app's shared preparation (migrations,
-auth interceptors) or replace it with the existing boot hook.
+The stdio entry is a **separate application boot**. Share the same
+`beforeStart` preparation and the **same full configuration assembly** with
+`src/inspect.ts` (one `createAppContext()` factory calling `createNodeContext`
+for both): if the inspect script boots extra capability configurations or
+management while the stdio entry boots only its configuration class, MCP serves
+fewer routes/mappings and omits the management block, so its
+`ndigo://manifest` no longer matches `ndigo inspect`. `ApplicationBuilder.run()`
+does **not** run `beforeStart`: the server would answer `tools/list` and the
+first read would fail with a missing-table error. `ndigo add agent-surface`
+writes `src/app-preparation.ts` and calls it from the stdio entry; fill that
+function with the app's shared preparation (migrations, auth interceptors) or
+replace it with the existing boot hook.
+
+`ndigo://manifest`, `ndigo://routes`, and `ndigo://config` are served only when
+you pass the `inspect` manifest (`createMcpServer`, `startStdioServer`, or
+`MCPHTTPEndpoint`); without `inspect`, `resources/list` contains only the
+`uiResources`.
 
 Streamable HTTP mounts the same registry on an ordinary route, so the normal
 interceptor chain (auth, rate limits, CSRF, feature gates) runs before the
@@ -238,8 +252,20 @@ export const ordersUi = createUiResource({
   dynamic value from the inline script with `textContent` — never interpolate
   tool results into HTML.
 - SEP-1865 splits metadata: tool `_meta.ui` carries `resourceUri` and
-  `visibility`; resource `_meta.ui` carries `csp`, `permissions` (an object
-  map like `{ clipboardWrite: {} }`), `prefersBorder`, and `domain`.
+  `visibility` (`@toolMapping({ ui: { resourceUri, visibility: ['model', 'app'] } })`);
+  resource `_meta.ui` carries `csp`, `permissions` (an object map like
+  `{ clipboardWrite: {} }`), `prefersBorder`, and `domain`. `csp` belongs on
+  `createUiResource`, not the tool link.
+- `createMcpServer` validates every tool's `_meta.ui.resourceUri` against the
+  supplied `uiResources` at creation, so a typo fails at startup. The inspect
+  manifest exposes the link as `toolUi` on the mapping row; `ndigo verify`'s
+  route-parity check compares it with `tools/list`, confirms the URI is in
+  `resources/list`, and reads it back as `text/html;profile=mcp-app`.
+- `uiResources` are static: `resources/read` matches the exact URI and returns
+  the prebuilt document. There is no per-request/dynamic resource hook —
+  render request- or tool-specific data client-side from
+  `ui/notifications/tool-result` or `tools/call`, and register a separate
+  `uiResource` anywhere the static HTML itself must differ.
 - The server advertises `io.modelcontextprotocol/ui`, serves the document as
   `text/html;profile=mcp-app`, and returns `CallToolResult` payloads: a
   handler result becomes `{ content: [{ type: 'text', text: string | JSON }] }`,

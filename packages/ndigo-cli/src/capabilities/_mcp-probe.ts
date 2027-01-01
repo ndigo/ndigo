@@ -1,7 +1,8 @@
 /**
  * Minimal MCP stdio probe for `ndigo verify`: spawn the application's `mcp`
- * script, perform the initialize handshake, read `tools/list`, and optionally
- * call read-only tools with empty arguments.
+ * script, perform the initialize handshake, read `tools/list`, check every
+ * linked UI resource's listing and MIME type, and optionally call read-only
+ * tools with empty arguments.
  *
  * The script runs in the application directory with the invoking environment
  * (`appScriptCommand`), so the application boots normally — including its
@@ -49,6 +50,37 @@ interface ToolEntry {
     readonly name?: unknown;
     readonly annotations?: { readonly readOnlyHint?: unknown };
     readonly inputSchema?: { readonly properties?: unknown };
+    readonly _meta?: {
+        readonly ui?: { readonly resourceUri?: unknown };
+    };
+}
+
+/** One `resources/list` entry, as far as the probe reads it. */
+interface ResourceEntry {
+    readonly uri?: unknown;
+    readonly mimeType?: unknown;
+}
+
+/** One tool's `_meta.ui.resourceUri` link from `tools/list`. */
+export interface MCPProbeUILink {
+    /** Tool name reporting the link. */
+    readonly tool: string;
+    /** Linked `ui://` resource URI. */
+    readonly resourceUri: string;
+}
+
+/** What `resources/list` and `resources/read` reported for one UI resource. */
+export interface MCPProbeUIResource {
+    /** Resource URI linked from a tool. */
+    readonly uri: string;
+    /** Whether `resources/list` included the URI. */
+    readonly listed: boolean;
+    /** MIME type reported by `resources/list`, when present. */
+    readonly listedMimeType?: string;
+    /** MIME type reported by `resources/read`, when present. */
+    readonly readMimeType?: string;
+    /** `resources/read` failure, when the read failed. */
+    readonly error?: string;
 }
 
 /** Extra work the probe performs after `tools/list`. */
@@ -76,15 +108,22 @@ export interface MCPProbeResult {
     readonly callMessage?: string;
     /** A transport or JSON-RPC failure from the call, when the list succeeded. */
     readonly callError?: string;
+    /** UI resource links declared by `tools/list`, when any tool declares one. */
+    readonly uiLinks?: readonly MCPProbeUILink[];
+    /** Listing and read outcome for each linked UI resource. */
+    readonly uiResources?: readonly MCPProbeUIResource[];
+    /** `resources/list` failure, when the probe could not list resources. */
+    readonly resourcesError?: string;
 }
 
 /**
- * Reads the tool names an application's stdio MCP server publishes, and
- * optionally calls read-only tools with empty arguments.
+ * Reads the tool names an application's stdio MCP server publishes, checks any
+ * linked MCP Apps UI resource, and optionally calls read-only tools with empty
+ * arguments.
  *
  * @param dir - Application directory.
  * @param options - Whether to exercise `tools/call` after the list.
- * @returns The published tools and the call outcome, when asked.
+ * @returns The published tools, linked UI checks, and the call outcome, when asked.
  * @throws When the script is missing or fails before `tools/list`; a call
  * failure after a good list is reported in the result, so the list check can
  * still pass.
@@ -191,77 +230,84 @@ async function stopProcessTree(child: ChildProcess): Promise<void> {
 function handshake(child: ChildProcess, callFirst: boolean): Promise<MCPProbeResult> {
     return new Promise<MCPProbeResult>((resolvePromise, rejectPromise) => {
         const tools: string[] = [];
+        const uiLinks: MCPProbeUILink[] = [];
+        let uiResourceResults: MCPProbeUIResource[] = [];
+        let resourcesError: string | undefined;
         let buffer = '';
         let stderr = '';
         let settled = false;
         let initialized = false;
         let listed = false;
-        let candidates: string[] = [];
-        let nextCandidate = 0;
+        let currentStep = 'tools/list';
+        let nextId = 1;
+        let pending: { readonly id: number; readonly resolve: (message: JSONRPCResponse) => void } | undefined;
         let called: string | undefined;
         let noCandidates = false;
         let attempts = 0;
         let callMessage: string | undefined;
 
-        const finish = (error: Error | null): void => {
+        const buildResult = (): MCPProbeResult => ({
+            tools: [...tools],
+            ...(uiLinks.length === 0 ? {} : { uiLinks: [...uiLinks] }),
+            ...(uiResourceResults.length === 0 ? {} : { uiResources: [...uiResourceResults] }),
+            ...(resourcesError === undefined ? {} : { resourcesError }),
+            ...(called === undefined ? {} : { called }),
+            ...(noCandidates ? { noCandidates } : {}),
+            ...(attempts === 0 ? {} : { attempts }),
+            ...(callMessage === undefined ? {} : { callMessage }),
+        });
+
+        const settleError = (error: Error): void => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
-            if (error === null) {
-                resolvePromise({
-                    tools,
-                    ...(called === undefined ? {} : { called }),
-                    ...(noCandidates ? { noCandidates } : {}),
-                    ...(attempts === 0 ? {} : { attempts }),
-                    ...(callMessage === undefined ? {} : { callMessage }),
-                });
-            } else if (listed) {
-                // The list already succeeded; report the call failure without
+            if (listed) {
+                // The list already succeeded; report the later failure without
                 // discarding what the server published.
-                resolvePromise({ tools, ...(called === undefined ? {} : { called }), callError: error.message });
+                resolvePromise({ ...buildResult(), callError: error.message });
             } else {
                 rejectPromise(error);
             }
         };
 
+        const settle = (): void => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolvePromise(buildResult());
+        };
+
         const timer = setTimeout(() => {
-            const step = listed ? 'tools/call' : 'tools/list';
-            finish(new Error(`no ${step} response within ${PROBE_TIMEOUT_MS} ms${tail(stderr)}`));
+            const step = listed ? currentStep : 'tools/list';
+            settleError(new Error(`no ${step} response within ${PROBE_TIMEOUT_MS} ms${tail(stderr)}`));
         }, PROBE_TIMEOUT_MS);
 
-        const callNext = (): void => {
-            const name = candidates[nextCandidate];
-            nextCandidate += 1;
-            if (name === undefined) {
-                finish(null);
-                return;
-            }
-            attempts = nextCandidate;
-            child.stdin?.write(
-                `${JSON.stringify({
-                    jsonrpc: '2.0',
-                    id: 3,
-                    method: 'tools/call',
-                    params: { name, arguments: {} },
-                })}\n`
-            );
+        const request = (method: string, params: Record<string, unknown>): Promise<JSONRPCResponse> => {
+            currentStep = method;
+            return new Promise<JSONRPCResponse>((resolveRequest) => {
+                if (settled) return;
+                const id = nextId;
+                nextId += 1;
+                pending = { id, resolve: resolveRequest };
+                child.stdin?.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+            });
         };
 
         child.stderr?.setEncoding('utf8');
         child.stderr?.on('data', (chunk: string) => {
             stderr = `${stderr}${chunk}`.slice(-2_000);
         });
-        child.once('error', (error) => finish(new Error(`cannot start the "mcp" script: ${error.message}`)));
+        child.once('error', (error) => settleError(new Error(`cannot start the "mcp" script: ${error.message}`)));
         child.once('exit', (code) => {
-            const step = listed ? 'tools/call' : 'tools/list';
-            finish(new Error(`the "mcp" script exited (${String(code)}) before ${step}${tail(stderr)}`));
+            const step = listed ? currentStep : 'tools/list';
+            settleError(new Error(`the "mcp" script exited (${String(code)}) before ${step}${tail(stderr)}`));
         });
         // A dying server takes its stdin with it, and the handshake's
         // follow-up writes then surface as EPIPE on this stream. Route the
-        // error into `finish` instead of letting the unhandled event crash
+        // error into the result instead of letting the unhandled event crash
         // the whole CLI — verify exists to check broken apps.
         child.stdin?.on('error', (error: Error) => {
-            finish(new Error(`cannot write to the "mcp" script: ${error.message}${tail(stderr)}`));
+            settleError(new Error(`cannot write to the "mcp" script: ${error.message}${tail(stderr)}`));
         });
 
         child.stdout?.setEncoding('utf8');
@@ -272,7 +318,7 @@ function handshake(child: ChildProcess, callFirst: boolean): Promise<MCPProbeRes
             if (settled) return;
             buffer += chunk;
             if (buffer.length > MAX_PROBE_BUFFER_CHARS) {
-                finish(
+                settleError(
                     new Error(
                         `the "mcp" script wrote more than ${MAX_PROBE_BUFFER_CHARS} characters without a complete response${tail(stderr)}`
                     )
@@ -291,74 +337,144 @@ function handshake(child: ChildProcess, callFirst: boolean): Promise<MCPProbeRes
                 } catch {
                     continue;
                 }
-                if (message.id === 1) {
-                    if (message.error?.message !== undefined) {
-                        finish(new Error(`initialize failed: ${message.error.message}`));
-                        return;
-                    }
-                    // The peer accepted initialize; declare the session ready
-                    // before asking for the tool list.
-                    child.stdin?.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
-                    child.stdin?.write(
-                        `${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} })}\n`
-                    );
-                    initialized = true;
-                } else if (message.id === 2) {
-                    if (message.error?.message !== undefined) {
-                        finish(new Error(`tools/list failed: ${message.error.message}`));
-                        return;
-                    }
-                    const result = message.result as { tools?: readonly ToolEntry[] } | undefined;
-                    for (const tool of result?.tools ?? []) {
-                        if (typeof tool.name === 'string') tools.push(tool.name);
-                    }
-                    listed = true;
-                    if (!callFirst) {
-                        finish(null);
-                        return;
-                    }
-                    candidates = selectCandidates(result?.tools ?? []);
-                    if (candidates.length === 0) {
-                        noCandidates = true;
-                        finish(null);
-                        return;
-                    }
-                    callNext();
-                } else if (message.id === 3) {
-                    if (message.error?.message !== undefined) {
-                        finish(new Error(`tools/call failed: ${message.error.message}`));
-                        return;
-                    }
-                    const result = message.result as
-                        | { isError?: unknown; content?: readonly { type?: unknown; text?: unknown }[] }
-                        | undefined;
-                    if (result?.isError === true) {
-                        const text = result.content?.find((entry) => entry.type === 'text')?.text;
-                        callMessage ??= typeof text === 'string' ? firstLine(text) : 'tool error';
-                        callNext();
-                        return;
-                    }
-                    called = candidates[nextCandidate - 1];
-                    finish(null);
-                    return;
-                } else if (initialized === false && message.id === undefined && message.error?.message !== undefined) {
-                    finish(new Error(message.error.message));
+                if (message.id !== undefined && pending !== undefined && message.id === pending.id) {
+                    const requestPending = pending;
+                    pending = undefined;
+                    requestPending.resolve(message);
+                    continue;
+                }
+                if (message.id === undefined && !initialized && message.error?.message !== undefined) {
+                    settleError(new Error(message.error.message));
                     return;
                 }
             }
         });
 
-        child.stdin?.write(
-            `${JSON.stringify({
-                jsonrpc: '2.0',
-                id: 1,
-                method: 'initialize',
-                params: {
-                    protocolVersion: '2024-11-05',
-                    capabilities: {},
-                    clientInfo: { name: 'ndigo-verify', version: '0.0.1' },
-                },
-            })}\n`
+        const probeUiResources = async (): Promise<void> => {
+            const uniqueUris = [...new Set(uiLinks.map((link) => link.resourceUri))];
+            const results = uniqueUris.map((uri) => ({ uri, listed: false })) as Array<{
+                uri: string;
+                listed: boolean;
+                listedMimeType?: string;
+                readMimeType?: string;
+                error?: string;
+            }>;
+            const listMessage = await request('resources/list', {});
+            if (listMessage.error?.message !== undefined) {
+                resourcesError = `resources/list failed: ${listMessage.error.message}`;
+            } else {
+                const resources =
+                    (listMessage.result as { resources?: readonly ResourceEntry[] } | undefined)?.resources ?? [];
+                const listedByUri = new Map<string, string | undefined>();
+                for (const resource of resources) {
+                    if (typeof resource.uri === 'string') {
+                        listedByUri.set(
+                            resource.uri,
+                            typeof resource.mimeType === 'string' ? resource.mimeType : undefined
+                        );
+                    }
+                }
+                for (const result of results) {
+                    if (!listedByUri.has(result.uri)) continue;
+                    result.listed = true;
+                    const mimeType = listedByUri.get(result.uri);
+                    if (mimeType !== undefined) result.listedMimeType = mimeType;
+                }
+                for (const result of results) {
+                    // oxlint-disable-next-line no-await-in-loop -- sequential stdio probe request per resource
+                    const readMessage = await request('resources/read', { uri: result.uri });
+                    if (readMessage.error?.message !== undefined) {
+                        result.error = `resources/read failed: ${readMessage.error.message}`;
+                        continue;
+                    }
+                    const contents = (
+                        readMessage.result as
+                            | { contents?: readonly { uri?: unknown; mimeType?: unknown }[] }
+                            | undefined
+                    )?.contents;
+                    const content = contents?.find((entry) => entry.uri === result.uri) ?? contents?.[0];
+                    if (content === undefined) {
+                        result.error = 'resources/read returned no content';
+                    } else if (typeof content.mimeType !== 'string') {
+                        result.error = 'resources/read content had no mimeType';
+                    } else {
+                        result.readMimeType = content.mimeType;
+                    }
+                }
+            }
+            uiResourceResults = results.map((result) => ({
+                uri: result.uri,
+                listed: result.listed,
+                ...(result.listedMimeType === undefined ? {} : { listedMimeType: result.listedMimeType }),
+                ...(result.readMimeType === undefined ? {} : { readMimeType: result.readMimeType }),
+                ...(result.error === undefined ? {} : { error: result.error }),
+            }));
+        };
+
+        const run = async (): Promise<void> => {
+            const initializeMessage = await request('initialize', {
+                protocolVersion: '2024-11-05',
+                capabilities: {},
+                clientInfo: { name: 'ndigo-verify', version: '0.0.1' },
+            });
+            if (initializeMessage.error?.message !== undefined) {
+                throw new Error(`initialize failed: ${initializeMessage.error.message}`);
+            }
+            initialized = true;
+            // The peer accepted initialize; declare the session ready before
+            // asking for the tool list.
+            child.stdin?.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
+            const listMessage = await request('tools/list', {});
+            if (listMessage.error?.message !== undefined) {
+                throw new Error(`tools/list failed: ${listMessage.error.message}`);
+            }
+            const entries = (listMessage.result as { tools?: readonly ToolEntry[] } | undefined)?.tools ?? [];
+            for (const entry of entries) {
+                if (typeof entry.name !== 'string') continue;
+                tools.push(entry.name);
+                const resourceUri = entry._meta?.ui?.resourceUri;
+                if (typeof resourceUri === 'string') {
+                    uiLinks.push({ tool: entry.name, resourceUri });
+                }
+            }
+            listed = true;
+
+            if (uiLinks.length > 0) {
+                await probeUiResources();
+            }
+
+            if (callFirst) {
+                const candidates = selectCandidates(entries);
+                if (candidates.length === 0) {
+                    noCandidates = true;
+                } else {
+                    for (const name of candidates) {
+                        attempts += 1;
+                        // oxlint-disable-next-line no-await-in-loop -- sequential stdio probe request per candidate
+                        const callResponse = await request('tools/call', { name, arguments: {} });
+                        if (callResponse.error?.message !== undefined) {
+                            throw new Error(`tools/call failed: ${callResponse.error.message}`);
+                        }
+                        const callResult = callResponse.result as
+                            | { isError?: unknown; content?: readonly { type?: unknown; text?: unknown }[] }
+                            | undefined;
+                        if (callResult?.isError === true) {
+                            const text = callResult.content?.find((entry) => entry.type === 'text')?.text;
+                            callMessage ??= typeof text === 'string' ? firstLine(text) : 'tool error';
+                            continue;
+                        }
+                        called = name;
+                        break;
+                    }
+                }
+            }
+        };
+
+        void run().then(
+            () => settle(),
+            (error: unknown) => {
+                settleError(error instanceof Error ? error : new Error(String(error)));
+            }
         );
     });
 }

@@ -164,7 +164,11 @@ const ORDERS_SHELL = '<main id="orders-app"><h1>Orders</h1><ul id="orders"></ul>
 const ORDERS_SCRIPT = '/* read ui/notifications/tool-result and render into #orders */';
 
 class OrdersTools {
-    @toolMapping({ name: 'get_orders', readOnly: true, ui: 'ui://orders/catalogue' })
+    @toolMapping({
+        name: 'get_orders',
+        readOnly: true,
+        ui: { resourceUri: 'ui://orders/catalogue', visibility: ['model', 'app'] },
+    })
     getOrders() {
         /* … */
     }
@@ -187,12 +191,22 @@ The server advertises `io.modelcontextprotocol/ui`, serves the document as
 `text/html;profile=mcp-app`, and follows the SEP-1865 metadata split:
 
 - **Tool metadata** (`_meta.ui` on `tools/list`) carries `resourceUri` and,
-  when declared, `visibility` (`'model'` and/or `'app'`).
+  when declared, `visibility` (`'model'` and/or `'app'`). `@toolMapping({ ui })`
+  accepts either the `ui://` URI string or `{ resourceUri, visibility }`;
+  `csp` and `permissions` are resource metadata and are rejected on the tool
+  link — declare them on `createUiResource`.
 - **Resource metadata** (`_meta.ui` on `resources/list` and `resources/read`)
   carries `csp`, `permissions`, `prefersBorder`, and `domain`. `permissions` is
   an object map (`{ clipboardWrite: {} }`) with the allowlisted keys `camera`,
   `microphone`, `geolocation`, and `clipboardWrite`; `visibility` never appears
   on a resource.
+- `createMcpServer` validates every tool's `_meta.ui.resourceUri` against
+  `uiResources` at creation, so a typo or missing `createUiResource` call fails
+  loudly instead of advertising a missing document. `@ndigo/inspect` carries
+  the same link as `toolUi` on the mapping row, and `ndigo verify`'s
+  route-parity check compares manifest `toolUi` with `tools/list`, checks the
+  URI appears in `resources/list`, and reads it back as
+  `text/html;profile=mcp-app`.
 
 `createUiResource` inlines CSS and a module script into one self-contained
 document and rejects `</style>`/`</script>` breakouts. `csp` entries must be
@@ -323,10 +337,21 @@ the same subpath and root entry for custom hosts, bridges, and tests.
 
 `createMcpServer(registry, { inspect })` exposes the inspect manifest as
 `ndigo://manifest`, `ndigo://routes`, and `ndigo://config` resources, plus the
-`ui://` MCP Apps resources registered through `uiResources`. **Application-defined
-resources are not supported** — `MCPServerInit` has no `resources` option, so an
-app cannot register its own resource URIs. **Prompts are not supported either**:
-`prompts/list` always returns `[]`.
+`ui://` MCP Apps resources registered through `uiResources`. The `ndigo://`
+resources are served **only when you pass `inspect`** (to `createMcpServer`,
+`startStdioServer`, or `MCPHTTPEndpoint`); without it `resources/list` carries
+only the `uiResources`. Build the manifest from the same application assembly
+the `inspect` script boots so its routes, mappings, and management block match
+`ndigo inspect`.
+
+`uiResources` are **static documents**: `resources/read` matches the exact URI
+and returns the prebuilt `html`, with no per-request or dynamic resource hook
+(`MCPServerInit` has no `resources` callback). Render request- or tool-specific
+data client-side from `ui/notifications/tool-result` or `tools/call`; a new
+document per request requires a new `uiResource` entry. **Application-defined
+resources are not supported** — `MCPServerInit` has no `resources` option, so
+an app cannot register its own resource URIs. **Prompts are not supported
+either**: `prompts/list` always returns `[]`.
 
 Tool annotations project from `@toolMapping`: `readOnly` → `readOnlyHint`,
 `consequential` → `destructiveHint` (declare `consequential: false` for a

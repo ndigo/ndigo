@@ -215,6 +215,25 @@ export class MCPToolRegistry {
     }
 
     /**
+     * Asserts every projected tool's `_meta.ui.resourceUri` names a declared
+     * UI resource, so a typo cannot advertise a missing `ui://` document.
+     *
+     * @param resourceUris - The URIs served by the transport's `uiResources`.
+     * @throws `IllegalStateError` naming the tool and missing resource URI.
+     */
+    validateUiResources(resourceUris: readonly string[]): void {
+        const declared = new Set(resourceUris);
+        for (const tool of this.#tools) {
+            const resourceUri = tool.descriptor._meta?.ui?.resourceUri;
+            if (resourceUri === undefined || declared.has(resourceUri)) continue;
+            throw new IllegalStateError(
+                `MCP tool '${tool.descriptor.name}' links UI resource '${resourceUri}', which is not among uiResources — ` +
+                    'add the resource to createMcpServer/startStdioServer/MCPHTTPEndpoint or fix the @toolMapping ui URI.'
+            );
+        }
+    }
+
+    /**
      * Invokes one tool through the handler's normal binding pipeline.
      *
      * @param name - The tool name.

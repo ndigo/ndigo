@@ -44,7 +44,7 @@ class DemoController {
 @routeMapping('/tools')
 class ToolController {
     @requestMapping({ value: '/orders/{id}', method: 'GET', private: false })
-    @toolMapping()
+    @toolMapping({ ui: { resourceUri: 'ui://tools/orders', visibility: ['app'] } })
     lookupOrder(): string {
         return 'a-1';
     }
@@ -303,6 +303,7 @@ describe('inspectApplication', () => {
                 pattern: '/tools/orders/{id}',
                 httpMethods: ['GET'],
                 tool: 'lookup_order',
+                toolUi: 'ui://tools/orders',
                 handler: { class: 'ToolController', method: 'lookupOrder' },
             },
         ]);

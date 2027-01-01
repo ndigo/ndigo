@@ -64,6 +64,7 @@ export interface MCPServerInit {
  */
 export function createMcpServer(registry: MCPToolRegistry, init: MCPServerInit = {}): Server {
     const uiResources = init.uiResources ?? [];
+    registry.validateUiResources(uiResources.map((resource) => resource.uri));
     // `undefined` makes JSON.stringify compact; compact is the default
     // because every tool result is fed to a model.
     const indent = init.prettyResults ? 2 : undefined;

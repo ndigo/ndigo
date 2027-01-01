@@ -11,7 +11,7 @@
     },
     {
       "id": "route-parity",
-      "summary": "The OpenAPI document and the MCP tools/list describe the same operations.",
+      "summary": "The OpenAPI document, MCP tools/list, and linked MCP Apps UI resources describe the same operations.",
       "targets": ["*"]
     },
     {

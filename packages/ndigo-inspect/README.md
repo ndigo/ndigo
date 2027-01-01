@@ -125,7 +125,9 @@ wins, mirroring dispatch precedence. Each row carries the handler `class` +
 `method`, `httpMethods` when fixed, the explicit mapping `name` when declared
 (`@routeMapping({ name })`), the canonical `queryParams` / `matrixParams`
 condition expressions when present, and the optional `cachePolicy` declared by
-`@apiDocs({ cachePolicy })`. An explicit `null` source is rejected with
+`@apiDocs({ cachePolicy })`. Handlers declaring `@toolMapping` also carry the
+projected `tool` name, `toolReadOnly: true` for read-only tools, and `toolUi`
+(the `ui://` resource URI linked from the tool's `ui` option). An explicit `null` source is rejected with
 a `FrameworkError`; omit `mappings` (or pass `undefined`) to derive from the
 context's dispatcher, or to inspect none when the context has no `DISPATCHER`
 entry.

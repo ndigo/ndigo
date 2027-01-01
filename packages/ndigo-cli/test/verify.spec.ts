@@ -38,6 +38,18 @@ interface FixtureOptions {
     readonly mutatingTool?: boolean;
     /** Make the openapi script throw a schema-projection stack. */
     readonly openapiError?: boolean;
+    /** Link lookup_order to an MCP Apps UI resource in the manifest and tools/list. */
+    readonly ui?: boolean;
+    /** Manifest toolUi override (`false` omits it). */
+    readonly manifestUi?: string | false;
+    /** tools/list `_meta.ui.resourceUri` override (`false` omits it). */
+    readonly toolUi?: string | false;
+    /** resources/list entries; defaults to the linked toolUi with the app MIME type. */
+    readonly resources?: readonly { readonly uri: string; readonly mimeType?: string }[];
+    /** resources/read mimeType override. */
+    readonly readMimeType?: string;
+    /** resources/read error message instead of a content block. */
+    readonly readError?: string;
 }
 
 /** The manifest the fixture's inspect script prints. */
@@ -62,12 +74,24 @@ function createApp(options: FixtureOptions = {}): string {
     const dir = mkdtempSync(join(tmpdir(), 'ndigo-verify-'));
     dirs.push(dir);
     const tool = options.tool ?? 'lookup_order';
+    const linkedToolUi =
+        options.ui === true
+            ? options.toolUi === undefined
+                ? 'ui://orders'
+                : options.toolUi
+            : options.toolUi === false
+              ? false
+              : options.toolUi;
+    const uiMeta =
+        typeof linkedToolUi === 'string' ? `, _meta: { ui: { resourceUri: ${JSON.stringify(linkedToolUi)} } }` : '';
+    const toolEntry = (name: string, rest: string, schema = "{ type: 'object' }"): string =>
+        `{ name: ${JSON.stringify(name)}, inputSchema: ${schema}${rest}${name === tool ? uiMeta : ''} }`;
     const tools =
         options.readOnlySecond === true
-            ? `[{ name: 'lookup_order', inputSchema: { type: 'object', properties: { id: { type: 'string' } } }, annotations: { readOnlyHint: true } }, { name: 'list_orders', inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } }]`
+            ? `[${toolEntry(tool, ', annotations: { readOnlyHint: true }', "{ type: 'object', properties: { id: { type: 'string' } } }")}, ${toolEntry('list_orders', ', annotations: { readOnlyHint: true }')}]`
             : options.noReadOnlyTool === true
-              ? `[{ name: ${JSON.stringify(tool)}, inputSchema: { type: 'object' } }]`
-              : `[{ name: ${JSON.stringify(tool)}, inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } }]`;
+              ? `[${toolEntry(tool, '')}]`
+              : `[${toolEntry(tool, ', annotations: { readOnlyHint: true }')}]`;
     const scripts: Record<string, string> = {
         inspect: 'node inspect.mjs',
         typecheck: 'node ok.mjs',
@@ -79,8 +103,14 @@ function createApp(options: FixtureOptions = {}): string {
         join(dir, 'package.json'),
         `${JSON.stringify({ name: 'verify-fixture', private: true, type: 'module', scripts }, null, 2)}\n`
     );
+    const manifestToolUi =
+        options.manifestUi !== undefined ? options.manifestUi : options.ui === true ? 'ui://orders' : false;
+    const baseMapping = {
+        ...FIXTURE_MANIFEST.mappings[0],
+        ...(manifestToolUi === false ? {} : { toolUi: manifestToolUi }),
+    };
     const manifestMappings = [
-        ...FIXTURE_MANIFEST.mappings,
+        baseMapping,
         ...(options.readOnlySecond === true
             ? [
                   {
@@ -103,10 +133,7 @@ function createApp(options: FixtureOptions = {}): string {
               ]
             : []),
     ];
-    const manifest =
-        manifestMappings.length === FIXTURE_MANIFEST.mappings.length
-            ? FIXTURE_MANIFEST
-            : { ...FIXTURE_MANIFEST, mappings: manifestMappings };
+    const manifest = { ...FIXTURE_MANIFEST, mappings: manifestMappings };
     writeFileSync(join(dir, 'inspect.mjs'), `process.stdout.write(${JSON.stringify(JSON.stringify(manifest))});\n`);
     const openapi =
         options.readOnlySecond === true
@@ -142,6 +169,14 @@ rl.on('line', (line) => {
         send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'handler exploded' } });
     } else if (message.method === 'tools/call') {
         send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text: '${options.callIsError === true ? 'handler exploded' : 'ok'}' }], isError: ${String(options.callIsError === true)} } });
+    } else if (message.method === 'resources/list') {
+        send({ jsonrpc: '2.0', id: message.id, result: { resources: ${JSON.stringify(options.resources ?? (typeof linkedToolUi === 'string' ? [{ uri: linkedToolUi, mimeType: 'text/html;profile=mcp-app' }] : []))} } });
+    } else if (message.method === 'resources/read') {
+        ${
+            options.readError === undefined
+                ? `send({ jsonrpc: '2.0', id: message.id, result: { contents: [{ uri: message.params.uri, mimeType: ${JSON.stringify(options.readMimeType ?? 'text/html;profile=mcp-app')}, text: '<main></main>' }] } });`
+                : `send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: ${JSON.stringify(options.readError)} } });`
+        }
     }
 });
 `
@@ -283,6 +318,73 @@ describe('ndigo verify', () => {
         expect(result.code).toBe(1);
         expect(result.out).toContain("tool 'lookup_order' is missing from tools/list");
         expect(result.out).toContain("tool 'other_tool' has no @toolMapping in the manifest");
+    });
+
+    it('verifies linked MCP Apps UI resources are listed and served with the app MIME type', async () => {
+        const dir = createApp({ ui: true });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(0);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'route-parity:*')).toMatchObject({
+            status: 'pass',
+            message: expect.stringContaining('1 UI resource(s) checked'),
+        });
+    });
+
+    it('fails parity when a linked UI resource is missing from resources/list', async () => {
+        const dir = createApp({ ui: true, resources: [] });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(1);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'route-parity:*')?.message).toContain(
+            "UI resource 'ui://orders' is missing from resources/list"
+        );
+    });
+
+    it('fails parity when a linked UI resource is served with the wrong MIME type', async () => {
+        const dir = createApp({ ui: true, readMimeType: 'text/plain' });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(1);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'route-parity:*')?.message).toContain(
+            "UI resource 'ui://orders' is served as 'text/plain' instead of 'text/html;profile=mcp-app'"
+        );
+    });
+
+    it('fails parity when a linked UI resource errors on resources/read', async () => {
+        const dir = createApp({ ui: true, readError: 'missing document' });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(1);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'route-parity:*')?.message).toContain(
+            "UI resource 'ui://orders' is not served: resources/read failed: missing document"
+        );
+    });
+
+    it('fails parity when manifest toolUi and tools/list links disagree', async () => {
+        const dir = createApp({ ui: true, manifestUi: 'ui://manifest-orders', toolUi: 'ui://catalogue' });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(1);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'route-parity:*')?.message).toContain(
+            "tool 'lookup_order' links UI resource 'ui://catalogue' in tools/list but the manifest declares 'ui://manifest-orders'"
+        );
+    });
+
+    it('fails parity when a tool UI link is missing from the manifest or tools/list', async () => {
+        const omittedManifest = createApp({ ui: true, manifestUi: false });
+        const manifestResult = await runCli(['verify', '--capability', 'agent-surface', '--json', omittedManifest]);
+        expect(manifestResult.code).toBe(1);
+        expect(
+            JSON.parse(manifestResult.out).checks.find((check: { id: string }) => check.id === 'route-parity:*').message
+        ).toContain("tool 'lookup_order' links UI resource 'ui://orders' in tools/list but the manifest has no toolUi");
+
+        const omittedTool = createApp({ ui: true, toolUi: false });
+        const toolResult = await runCli(['verify', '--capability', 'agent-surface', '--json', omittedTool]);
+        expect(toolResult.code).toBe(1);
+        expect(
+            JSON.parse(toolResult.out).checks.find((check: { id: string }) => check.id === 'route-parity:*').message
+        ).toContain("tool 'lookup_order' is missing its UI resource 'ui://orders' in tools/list");
     });
 
     it('tolerates a mutating tool hidden by the read-only default', async () => {

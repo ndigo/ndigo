@@ -41,7 +41,10 @@ function registry(): MCPToolRegistry {
 }
 
 let httpServer: Server | undefined;
+let httpOrigin: string | undefined;
 let client: Client | undefined;
+
+const ACCEPT = 'application/json, text/event-stream';
 
 afterEach(async () => {
     await client?.close();
@@ -50,9 +53,10 @@ afterEach(async () => {
         await new Promise<void>((resolve) => httpServer?.close(() => resolve()));
         httpServer = undefined;
     }
+    httpOrigin = undefined;
 });
 
-async function start(options: MCPHTTPEndpointInit = {}): Promise<Client> {
+async function startServer(options: MCPHTTPEndpointInit = {}): Promise<string> {
     const endpoint = new MCPHTTPEndpoint(registry(), options);
     const server = createServer((req, res) => {
         void (async () => {
@@ -89,16 +93,64 @@ async function start(options: MCPHTTPEndpointInit = {}): Promise<Client> {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
     const address = server.address();
     if (address === null || typeof address === 'string') throw new Error('expected a TCP address');
-    const transport = new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${address.port}/mcp`));
+    httpOrigin = `http://127.0.0.1:${address.port}`;
+    return httpOrigin;
+}
+
+async function start(options: MCPHTTPEndpointInit = {}): Promise<Client> {
+    const origin = await startServer(options);
+    const transport = new StreamableHTTPClientTransport(new URL(`${origin}/mcp`));
     const mcp = new Client({ name: 'ndigo-http-client', version: '1.0.0' });
     client = mcp;
     await mcp.connect(transport);
     return mcp;
 }
 
+function initializeRequest(id = 1): Record<string, unknown> {
+    return {
+        jsonrpc: '2.0',
+        id,
+        method: 'initialize',
+        params: {
+            protocolVersion: '2025-06-18',
+            capabilities: {},
+            clientInfo: { name: 'ndigo-http-test', version: '1.0.0' },
+        },
+    };
+}
+
+async function postJson(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
+    if (httpOrigin === undefined) throw new Error('expected a running HTTP server');
+    return fetch(`${httpOrigin}/mcp`, {
+        method: 'POST',
+        headers: {
+            Accept: ACCEPT,
+            'Content-Type': 'application/json',
+            ...headers,
+        },
+        body: JSON.stringify(body),
+    });
+}
+
+async function sseMessages(response: Response): Promise<unknown[]> {
+    const text = await response.text();
+    return text
+        .split('\n\n')
+        .filter((block) => block.includes('data: '))
+        .map((block) => {
+            const data = block
+                .split('\n')
+                .filter((line) => line.startsWith('data: '))
+                .map((line) => line.slice('data: '.length))
+                .join('\n');
+            return JSON.parse(data) as unknown;
+        });
+}
+
 describe('MCPHTTPEndpoint', () => {
     it('serves tools/list and tools/call over Streamable HTTP', async () => {
         const mcp = await start();
+        expect(mcp.getServerVersion()).toEqual({ name: 'ndigo', version: '0.0.1' });
         const { tools } = await mcp.listTools();
         expect(tools.map((tool) => tool.name)).toEqual(['get_order']);
 
@@ -107,6 +159,110 @@ describe('MCPHTTPEndpoint', () => {
         );
         const block = result.content.find((entry) => entry.type === 'text');
         expect(block?.type === 'text' ? JSON.parse(block.text) : null).toEqual({ id: '42' });
+    });
+
+    it('reports the configured server name and version', async () => {
+        const mcp = await start({ name: 'relay', version: '2.0.0' });
+        expect(mcp.getServerVersion()).toEqual({ name: 'relay', version: '2.0.0' });
+    });
+
+    it('answers stateless POST requests without an initialize handshake', async () => {
+        await startServer();
+        const list = await postJson(
+            { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+            { 'Mcp-Protocol-Version': '2025-06-18' }
+        );
+        expect(list.status).toBe(200);
+        expect(list.headers.get('content-type')).toBe('text/event-stream');
+        const messages = await sseMessages(list);
+        expect(messages[0]).toMatchObject({ jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'get_order' }] } });
+
+        const unknown = await postJson({ jsonrpc: '2.0', id: 2, method: 'unknown/method', params: {} });
+        expect(await sseMessages(unknown)).toEqual([
+            { jsonrpc: '2.0', id: 2, error: { code: -32601, message: 'Method not found' } },
+        ]);
+
+        const notification = await postJson({ jsonrpc: '2.0', method: 'notifications/initialized' });
+        expect(notification.status).toBe(202);
+        expect(await notification.text()).toBe('');
+    });
+
+    it('returns JSON responses when enableJsonResponse is true', async () => {
+        await startServer({ enableJsonResponse: true });
+        const response = await postJson(initializeRequest());
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toBe('application/json');
+        await expect(response.json()).resolves.toMatchObject({
+            jsonrpc: '2.0',
+            id: 1,
+            result: { serverInfo: { name: 'ndigo', version: '0.0.1' } },
+        });
+    });
+
+    it('enforces Accept, Content-Type, and protocol-version headers', async () => {
+        await startServer();
+        const wrongAccept = await postJson(initializeRequest(), { Accept: 'application/json' });
+        expect(wrongAccept.status).toBe(406);
+        expect(wrongAccept.headers.get('content-type')).toBe('application/json');
+        await expect(wrongAccept.json()).resolves.toMatchObject({
+            jsonrpc: '2.0',
+            error: {
+                code: -32000,
+                message: 'Not Acceptable: Client must accept both application/json and text/event-stream',
+            },
+            id: null,
+        });
+
+        const wrongType = await postJson(initializeRequest(), { 'Content-Type': 'text/plain' });
+        expect(wrongType.status).toBe(415);
+        await expect(wrongType.json()).resolves.toMatchObject({
+            error: { code: -32000, message: 'Unsupported Media Type: Content-Type must be application/json' },
+        });
+
+        const badVersion = await postJson(
+            { jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} },
+            { 'Mcp-Protocol-Version': '1999-01-01' }
+        );
+        expect(badVersion.status).toBe(400);
+        await expect(badVersion.json()).resolves.toMatchObject({
+            error: { code: -32000, message: expect.stringContaining('Unsupported protocol version') },
+        });
+    });
+
+    it('refuses GET and other unsupported methods without opening an SSE stream', async () => {
+        await startServer();
+        expect(httpOrigin).toBeDefined();
+        const getWithAccept = await fetch(`${httpOrigin}/mcp`, {
+            method: 'GET',
+            headers: { Accept: 'text/event-stream' },
+        });
+        expect(getWithAccept.status).toBe(405);
+        expect(getWithAccept.headers.get('allow')).toBe('POST, DELETE');
+        await expect(getWithAccept.json()).resolves.toMatchObject({
+            jsonrpc: '2.0',
+            error: { code: -32000, message: expect.stringContaining('Method not allowed') },
+            id: null,
+        });
+
+        const getPlain = await fetch(`${httpOrigin}/mcp`, { method: 'GET' });
+        expect(getPlain.status).toBe(405);
+        expect(getPlain.headers.get('allow')).toBe('POST, DELETE');
+
+        const expectMethodNotAllowed = async (method: string): Promise<void> => {
+            const response = await fetch(`${httpOrigin}/mcp`, {
+                method,
+                headers: { Accept: ACCEPT, 'Content-Type': 'application/json' },
+                body: JSON.stringify({}),
+            });
+            expect(response.status).toBe(405);
+            expect(response.headers.get('allow')).toBe('POST, DELETE');
+        };
+        await expectMethodNotAllowed('PUT');
+        await expectMethodNotAllowed('PATCH');
+
+        const deleted = await fetch(`${httpOrigin}/mcp`, { method: 'DELETE' });
+        expect(deleted.status).toBe(200);
+        expect(await deleted.text()).toBe('');
     });
 
     it('serves MCP Apps UI resources over Streamable HTTP', async () => {

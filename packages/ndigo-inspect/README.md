@@ -43,6 +43,11 @@ console.log(JSON.stringify(manifest, null, 2));
 context.close();
 ```
 
+`context` is typed `ApplicationContext`, so the same `inspectApplication` call
+works with the context injected by `AsApplicationContextAware`; type manifest
+helper functions with `ApplicationContext` rather than
+`ConfigurableApplicationContext`.
+
 ## Usage
 
 ### The manifest shape
@@ -122,10 +127,13 @@ exposes `getMappingEntries()` — the read-only enumeration seam this package
 reads — with a `getHandlerMethods()` fallback for structural compatibility.
 Rows are flattened per claimed pattern and de-duplicated first-registration
 wins, mirroring dispatch precedence. Each row carries the handler `class` +
-`method`, `httpMethods` when fixed, the explicit mapping `name` when declared
+`method`, `httpMethods` when fixed (omitted for methodless `@requestMapping`
+mappings such as a `/mcp` catch-all), the explicit mapping `name` when declared
 (`@routeMapping({ name })`), the canonical `queryParams` / `matrixParams`
 condition expressions when present, and the optional `cachePolicy` declared by
-`@apiDocs({ cachePolicy })`. Handlers declaring `@toolMapping` also carry the
+`@apiDocs({ cachePolicy })`. A methodless route still appears in
+`ndigo routes`, named from its class and method paths (class `/mcp` + method
+`/` → `mcp.index`). Handlers declaring `@toolMapping` also carry the
 projected `tool` name, `toolReadOnly: true` for read-only tools, and `toolUi`
 (the `ui://` resource URI linked from the tool's `ui` option). An explicit `null` source is rejected with
 a `FrameworkError`; omit `mappings` (or pass `undefined`) to derive from the

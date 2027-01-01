@@ -119,6 +119,13 @@ Route decorators do not stack: a method carries one mapping, so
 `@getMapping('/a') @getMapping('/b')` on one method keeps only `/b`. Declare one
 method per route.
 
+A methodless `@requestMapping` accepts every HTTP method. `RouteRegistry`
+derives its dotted key from the class and method paths: class
+`@requestMapping('/mcp')` plus method `@requestMapping('/')` yields `mcp.index`
+(the root method path derives `index`); pass an explicit `name` to override the
+derived key. `ndigo inspect` mapping rows omit `httpMethods` for methodless
+mappings, and [OpenAPI](openapi-and-api-docs.md) omits them entirely.
+
 **HEAD falls back to GET.** A `HEAD` request matches a `GET`-constrained mapping
 when no explicit `HEAD` mapping exists (RFC 9110 §9.3.2); an explicit `HEAD`
 mapping is more specific and wins regardless of registration order. The Node

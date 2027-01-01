@@ -95,7 +95,60 @@ refusing registration rejects the registration (reported through
 `AsWebMCPElement.webMcpRegistrationFailed`), and a host refusing a call returns
 its own refusal to the agent.
 
-## 6. The UI SDK slot
+## 6. Agent bridge semantics
+
+`@ndigo/core` ships `createAgentBridge({ entities, apply, toolHost? })`, the
+reference `AgentBridge` implementation. An application provides `entities()`
+(the current snapshot) and `apply(entity, action, args)` (return `undefined` on
+success, an error string for a refusal, and throw only for bugs). The factory
+implements the semantics below; use it directly or mirror these rules when a
+bridge needs different behaviour.
+
+### Entity declarations
+
+| Field       | Meaning                                                                                                                                                                                                                             |
+| :---------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ref`       | Stable, unique identity within a snapshot; exact refs beat labels during resolution.                                                                                                                                                |
+| `component` | App-defined kind, matched exactly and case-sensitively by `query.kind`. It may be a custom-element tag or a logical kind such as `incident-row` / `incident-card`; it need not be a DOM tag.                                        |
+| `label`     | Human-readable name used for label references and text matching; may repeat, in which case a label reference is ambiguous.                                                                                                          |
+| `value`     | Public JSON-serializable state (scalar or structured record). Returned in `snapshot()` and `query` matches; **not** searched by `query.text`.                                                                                       |
+| `actions`   | Action names the entity accepts; an action outside this list fails `act` before `apply`.                                                                                                                                            |
+| `items`     | Closed set of **selectable choices** (`{ value, label? }`) for select / radio / listbox / combobox entities. Do not use it for tags, status badges, or other informational metadata; omit it when the entity has no closed choices. |
+
+`query` matches project the entity's `ref`, optional `label`, optional `value`,
+and `items` (closed-choice entities only), so an agent gets values in one call.
+
+### Query matching
+
+- `{}` is valid and matches every entity. Valid fields are `within`, `text`,
+  and `kind`; unknown fields, non-string fields, and blank field values return
+  `{ error: string }` (never throw).
+- `text` splits on whitespace. Every token must match as a whole word (Unicode
+  letter/number boundaries, case-insensitive) somewhere in the entity's `label`
+  or one of its items' `label`/`value` — tokens are ANDed, never ORed. Entity
+  `value` and `component` are not searched.
+- `kind` matches `component` exactly (case-sensitive).
+- `within` resolves one entity by exact `ref`, or by trimmed case-insensitive
+  `label` when no ref matches. No match or several label matches returns
+  `{ error: string }` (ambiguous scope cannot be served).
+- A well-formed query with no matches returns `[]`; `{ error }` is reserved for
+  malformed or unresolvable queries. Results preserve snapshot order.
+
+### `act` execution
+
+- Steps apply sequentially; execution stops at the first failure. Earlier steps
+  stay applied — there is no rollback.
+- `step.ref` follows the same resolution as `within`: exact ref first, then
+  unique trimmed case-insensitive label. Missing or ambiguous refs fail the
+  step.
+- A failure returns `{ ok: false, error, failedStep }`, where `failedStep` is
+  the zero-based failing step index. A malformed step object at index _N_
+  reports `failedStep: N`; when `steps` itself is not an array there is no
+  step, so `failedStep` is omitted. `[]` returns `{ ok: true }`.
+- `apply` returns `undefined` on success or a refusal string (reported as
+  `error`); throwing is a bug and rejects `act`.
+
+## 7. The UI SDK slot
 
 `AgentToolHost` and `AgentBridge` are the swap point. Application code depends
 on the contract from `@ndigo/core`; the browser adapter today is
@@ -122,7 +175,7 @@ Registration lifecycle is part of the contract:
   `@ndigo/view-webcomponent` re-exports them and augments `Document.modelContext`,
   and `@ndigo/test` ships `installModelContext()` for tests.
 
-## 7. Conformance
+## 8. Conformance
 
 The contract is executable, not aspirational.
 
@@ -146,9 +199,12 @@ Shipped with the installed packages:
 
 In this repository (source tests, not shipped in installed packages):
 
-- `packages/ndigo-core/test/agent-bridge.spec.ts` — a stub adapter satisfies the
-  full surface, annotations survive registration, a denied action returns a
-  result, and an unservable query returns `{ error }`.
+- `@ndigo/core` ships the `createAgentBridge` reference implementation; the
+  repository conformance suite in `packages/ndigo-core/test/agent-bridge.spec.ts`
+  covers snapshot/matches (`value` included), whole-word/AND/item matching,
+  `within`/ref resolution and ambiguity, malformed query errors, sequential
+  `act` stop/no-rollback/`failedStep`, refusal strings vs thrown bugs, and host
+  delegation.
 - `packages/ndigo-mcp/test/project.spec.ts` — `readOnly`/`consequential` project
   to `readOnlyHint`/`destructiveHint`.
 - `packages/ndigo-mcp/test/parity.spec.ts` — the OpenAPI document and
@@ -165,7 +221,7 @@ A new host adapter is done when a stub-backed conformance test covers
 `registerTools`, annotations, refusal, and disposal — not when the happy path
 registers one tool.
 
-## 8. Measuring (optional)
+## 9. Measuring (optional)
 
 If you compare surfaces, measure the same operation end to end: schema
 projection, transport, model turn, and tool execution. A number from the

@@ -106,6 +106,7 @@
       "@ndigo/auth-server/*": ["./packages/ndigo-auth-server/src/*"],
       "@ndigo/auth-client": ["./packages/ndigo-auth-client/src"],
       "@ndigo/auth-client/*": ["./packages/ndigo-auth-client/src/*"],
+      "@ndigo/mcp/apps": ["./packages/ndigo-mcp/src/apps"],
       "@ndigo/openapi": ["./packages/ndigo-openapi/src"],
       "@ndigo/openapi/*": ["./packages/ndigo-openapi/src/*"],
       "@ndigo/generators": ["./tools/generators/src"],

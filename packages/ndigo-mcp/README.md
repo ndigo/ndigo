@@ -249,6 +249,76 @@ function ordersFromResult(result: {
 }
 ```
 
+### Browser bridge (`@ndigo/mcp/apps`)
+
+The browser-safe `@ndigo/mcp/apps` subpath ships the View half of the
+SEP-1865 channel with no Node imports: `MCPAppBridge`, the protocol version
+(`MCP_APP_PROTOCOL_VERSION`, `'2026-01-26'`), the method table
+(`MCP_APP_METHODS`), and typed message shapes for the handshake,
+notifications, `tools/call`, `ping`, teardown, and size changes. Bundle a UI
+entry that imports it and pass the bundled script to `createUiResource` (or
+load the same module inside the iframe document):
+
+```ts
+import { MCPAppBridge, MCP_APP_METHODS, MCP_APP_PROTOCOL_VERSION } from '@ndigo/mcp/apps';
+
+const bridge = new MCPAppBridge({
+    appInfo: { name: 'orders-view', version: '1.0.0' },
+    appCapabilities: { availableDisplayModes: ['inline'] },
+});
+bridge.onToolInput(({ arguments: args }) => {
+    console.log(args);
+});
+bridge.onToolResult((result) => {
+    console.log(result.isError === true);
+});
+bridge.onHostContextChanged((context) => {
+    console.log(context.theme);
+});
+bridge.onTeardown(() => {
+    // Cleanup hooks are awaited before the bridge answers ui/resource-teardown.
+});
+const initialized = await bridge.connect();
+console.log(initialized.protocolVersion, MCP_APP_PROTOCOL_VERSION, MCP_APP_METHODS.toolResult);
+```
+
+Register listeners before `connect()`: it sends `ui/initialize`, awaits the
+host result, and then sends `ui/notifications/initialized`. After that:
+
+- Host notifications reach `onToolInput`, `onToolInputPartial`, `onToolResult`,
+  `onToolCancelled`, and `onHostContextChanged`; context updates merge into
+  `bridge.hostContext` and listeners receive the merged object.
+- `bridge.callTool(name, args)` sends `tools/call` and returns the
+  `CallToolResult`; `bridge.sendSizeChanged({ width, height })` sends
+  `ui/notifications/size-changed`; `bridge.requestTeardown()` sends
+  `ui/notifications/request-teardown`.
+- The bridge answers the host's `ping` requests with `{}` and runs
+  `onTeardown` hooks before answering `ui/resource-teardown` (a failed hook
+  returns a JSON-RPC error so the host knows cleanup failed).
+- `close()` removes the message listener and rejects pending requests.
+- Options: `targetOrigin` (default `'*'`; set the host origin when known) and
+  `requestTimeoutMs` (default `15000`; `0` disables the timeout).
+
+| Direction   | Method                                  | Message type(s)                                                  |
+| :---------- | :-------------------------------------- | :--------------------------------------------------------------- |
+| View → Host | `ui/initialize`                         | `MCPAppInitializeRequest` → `MCPAppInitializeResult`             |
+| View → Host | `ui/notifications/initialized`          | `MCPAppInitializedNotification`                                  |
+| Host → View | `ui/notifications/tool-input`           | `MCPAppToolInputNotification`                                    |
+| Host → View | `ui/notifications/tool-input-partial`   | `MCPAppToolInputPartialNotification`                             |
+| Host → View | `ui/notifications/tool-result`          | `MCPAppToolResultNotification`                                   |
+| Host → View | `ui/notifications/tool-cancelled`       | `MCPAppToolCancelledNotification`                                |
+| Host → View | `ui/notifications/host-context-changed` | `MCPAppHostContextChangedNotification`                           |
+| View → Host | `ui/notifications/size-changed`         | `MCPAppSizeChangedNotification`                                  |
+| Host → View | `ui/resource-teardown`                  | `MCPAppResourceTeardownRequest` → `MCPAppResourceTeardownResult` |
+| View → Host | `ui/notifications/request-teardown`     | `MCPAppRequestTeardownNotification`                              |
+| View → Host | `tools/call`                            | `MCPAppCallToolRequest` → `MCPAppCallToolResult`                 |
+| View ↔ Host | `ping`                                  | `MCPAppPingRequest`                                              |
+
+`MCPAppHostContext`, `MCPAppHostCapabilities`, `MCPAppAppCapabilities`, and the
+JSON-RPC envelope types (`MCPAppJSONRPCRequest`, `MCPAppJSONRPCNotification`,
+`MCPAppJSONRPCSuccessResponse`, `MCPAppJSONRPCErrorResponse`) are exported from
+the same subpath and root entry for custom hosts, bridges, and tests.
+
 ### Resources, prompts, and telemetry
 
 `createMcpServer(registry, { inspect })` exposes the inspect manifest as

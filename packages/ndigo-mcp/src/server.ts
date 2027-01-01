@@ -16,6 +16,7 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import type { InspectManifest } from '@ndigo/inspect';
 import type { MCPToolRegistry, ToolCallContext } from './registry.js';
+import { MCP_APP_EXTENSION_ID } from './mcp-apps-protocol.js';
 import { MCP_APP_MIME_TYPE, type UIResource } from './ui-resource.js';
 import { IllegalStateError } from '@ndigo/core';
 
@@ -73,7 +74,7 @@ export function createMcpServer(registry: MCPToolRegistry, init: MCPServerInit =
                 tools: {},
                 resources: {},
                 prompts: {},
-                ...(uiResources.length === 0 ? {} : { extensions: { 'io.modelcontextprotocol/ui': {} } }),
+                ...(uiResources.length === 0 ? {} : { extensions: { [MCP_APP_EXTENSION_ID]: {} } }),
             },
         }
     );

@@ -63,6 +63,9 @@
     "packages/ndigo-util": {
       "entry": ["src/index.ts", "src/string/index.ts", "src/type/index.ts"]
     },
+    "packages/ndigo-mcp": {
+      "entry": ["src/index.ts", "src/apps.ts"]
+    },
     "packages/ndigo-view": {
       "entry": ["src/index.ts", "src/islands.ts"]
     }

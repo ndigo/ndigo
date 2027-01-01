@@ -222,6 +222,33 @@ list(from: string | undefined) { … }
 
 `hidden: true` drops the operation from the spec entirely.
 
+### Cache policy
+
+Declare an endpoint's validator/cache headers with
+`@apiDocs({ cachePolicy })`. The policy is emitted on the operation as the
+`x-ndigo-cachePolicy` extension and is also carried onto `ndigo inspect` /
+`ndigo routes --json` route and mapping rows — one source for tests and tools
+instead of prose:
+
+```ts
+@getMapping('/incidents')
+@apiDocs({
+    cachePolicy: {
+        etag: true,
+        cacheControl: 'private, max-age=0, must-revalidate',
+        vary: ['Cookie'],
+    },
+})
+list() { … }
+```
+
+`etag: true` documents that responses carry an `ETag` and support
+`If-None-Match` → `304`; `cacheControl` is the `Cache-Control` header value;
+`vary` lists the `Vary` field names. The fields are optional and descriptive:
+the handler or response view (`ConditionalJSONView`, `conditionalGet`) still
+sets the actual headers. Pair it with a `'304'` entry in `responses` when the
+spec should document the bodyless revalidation response.
+
 ### Responses
 
 Without `responses`, every operation documents the default

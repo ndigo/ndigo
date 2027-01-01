@@ -486,6 +486,30 @@ describe('OpenAPISpecGenerator', () => {
         });
     });
 
+    it('carries @apiDocs cachePolicy as x-ndigo-cachePolicy', () => {
+        @requestMapping('/cached')
+        class CachedController {
+            @getMapping('/items')
+            @apiDocs({
+                cachePolicy: {
+                    etag: true,
+                    cacheControl: 'private, max-age=0, must-revalidate',
+                    vary: ['Cookie'],
+                },
+            })
+            items() {
+                return [];
+            }
+        }
+        const doc = new OpenAPISpecGenerator().generate([register(new CachedController())]);
+
+        expect(doc.paths['/cached/items'].get?.['x-ndigo-cachePolicy']).toEqual({
+            etag: true,
+            cacheControl: 'private, max-age=0, must-revalidate',
+            vary: ['Cookie'],
+        });
+    });
+
     it('honors @apiDocs metadata and hidden exclusion', () => {
         const mapping = register(new APIController());
         const doc = new OpenAPISpecGenerator().generate([mapping]);

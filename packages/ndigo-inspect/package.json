@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@ndigo/boot": "~0.0.1",
+    "@ndigo/openapi": "~0.0.1",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"

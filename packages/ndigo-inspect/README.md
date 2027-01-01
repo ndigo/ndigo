@@ -62,6 +62,11 @@ context.close();
             "matrixParams": ["color=red"],
             "handler": { "class": "ItemController", "method": "item" },
             "parameters": [{ "name": "id", "source": "path:variable" }],
+            "cachePolicy": {
+                "etag": true,
+                "cacheControl": "private, max-age=0, must-revalidate",
+                "vary": ["Cookie"],
+            },
         },
     ],
     "config": [{ "key": "server.port", "type": "number", "origin": "boot", "hasValue": true }],
@@ -104,7 +109,9 @@ contribute the dotted registry key, and explicit descriptors contribute their
 to `deriveKey(pattern)`. Conditioned route definitions also carry optional
 `method`, `queryParams`, and `matrixParams` fields (present when the mapping
 declares conditions) — unconditioned rows keep the `{ name, path }` shape.
-Give same-path variants explicit `@routeMapping({ name })` values so the
+Handlers declaring `@apiDocs({ cachePolicy })` add the optional `cachePolicy`
+object (`etag`, `cacheControl`, `vary`) to the route row. Give same-path
+variants explicit `@routeMapping({ name })` values so the
 `RouteRegistry` keys (and therefore these rows) stay distinct.
 
 ### Mappings
@@ -116,8 +123,9 @@ reads — with a `getHandlerMethods()` fallback for structural compatibility.
 Rows are flattened per claimed pattern and de-duplicated first-registration
 wins, mirroring dispatch precedence. Each row carries the handler `class` +
 `method`, `httpMethods` when fixed, the explicit mapping `name` when declared
-(`@routeMapping({ name })`), and the canonical `queryParams` / `matrixParams`
-condition expressions when present. An explicit `null` source is rejected with
+(`@routeMapping({ name })`), the canonical `queryParams` / `matrixParams`
+condition expressions when present, and the optional `cachePolicy` declared by
+`@apiDocs({ cachePolicy })`. An explicit `null` source is rejected with
 a `FrameworkError`; omit `mappings` (or pass `undefined`) to derive from the
 context's dispatcher, or to inspect none when the context has no `DISPATCHER`
 entry.

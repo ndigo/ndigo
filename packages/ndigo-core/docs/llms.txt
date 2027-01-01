@@ -217,3 +217,4 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `ModelContextTool` *(type)* — A tool definition handed to ModelContext.registerTool.
 - `ModelContextRegisterOptions` *(type)* — Options for ModelContext.registerTool.
 - `ModelContext` *(type)* — The browser's WebMCP model context (`document.modelContext`), when the host provides one. Feature-detect `registerTool` before registering.
+- `CachePolicy` *(type)* — The cache policy a route or API operation advertises in metadata.

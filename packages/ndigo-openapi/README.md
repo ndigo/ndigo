@@ -79,7 +79,29 @@ shorthand for `{ description: 'OK', schema }`. Declaring `responses`
 **replaces** the implicit `200: { description: 'OK' }` (declare `'200'`
 yourself to keep it). `security` lists the scheme names the operation
 requires, overriding the document-level default; an empty array marks the
-operation explicitly anonymous.
+operation explicitly anonymous. `cachePolicy` declares the ETag/
+`Cache-Control`/`Vary` contract and is emitted as `x-ndigo-cachePolicy` and
+carried into `ndigo inspect` / `ndigo routes --json` metadata; it describes the
+policy only — the handler or response view still writes the headers:
+
+```ts
+import { apiDocs } from '@ndigo/openapi';
+import { getMapping } from '@ndigo/dispatcher';
+
+class ReportsController {
+    @getMapping('/reports')
+    @apiDocs({
+        cachePolicy: {
+            etag: true,
+            cacheControl: 'private, max-age=0, must-revalidate',
+            vary: ['Cookie'],
+        },
+    })
+    list() {
+        // handle the request
+    }
+}
+```
 
 Security schemes are declared once on the generator, then referenced by name:
 

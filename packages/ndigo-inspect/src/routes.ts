@@ -50,10 +50,12 @@ function rowOf(name: string, definition: RouteDefinition): InspectRoute {
     if (metadata === undefined) return row;
     const queryParams = metadata.queryParams === undefined ? [] : [...metadata.queryParams];
     const matrixParams = metadata.matrixParams === undefined ? [] : [...metadata.matrixParams];
-    if (queryParams.length === 0 && matrixParams.length === 0) return row;
-    if (metadata.method !== undefined) row.method = metadata.method;
-    if (queryParams.length > 0) row.queryParams = queryParams;
-    if (matrixParams.length > 0) row.matrixParams = matrixParams;
+    if (queryParams.length > 0 || matrixParams.length > 0) {
+        if (metadata.method !== undefined) row.method = metadata.method;
+        if (queryParams.length > 0) row.queryParams = queryParams;
+        if (matrixParams.length > 0) row.matrixParams = matrixParams;
+    }
+    if (metadata.cachePolicy !== undefined) row.cachePolicy = metadata.cachePolicy;
     return row;
 }
 
@@ -72,6 +74,7 @@ function toInspectRoute(item: RouteDefinition | InspectRoute): InspectRoute {
         if (typeof explicit.method === 'string') row.method = explicit.method;
         if (Array.isArray(explicit.queryParams)) row.queryParams = [...explicit.queryParams];
         if (Array.isArray(explicit.matrixParams)) row.matrixParams = [...explicit.matrixParams];
+        if (explicit.cachePolicy !== undefined) row.cachePolicy = explicit.cachePolicy;
         return row;
     }
     const definition = item as RouteDefinition;

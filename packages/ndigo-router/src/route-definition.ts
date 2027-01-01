@@ -6,7 +6,7 @@ import { PathRoute } from './path-route';
 import { type Registry } from '@ndigo/factory';
 import { ROUTER } from './context-tokens';
 import type { Router } from './router';
-import { IllegalStateError, type Matchable } from '@ndigo/core';
+import { type CachePolicy, IllegalStateError, type Matchable } from '@ndigo/core';
 import type { HTTPMethod } from '@ndigo/http';
 
 /**
@@ -28,6 +28,8 @@ export interface RouteDefinitionMetadata {
     readonly queryParams?: readonly string[];
     /** Matrix-parameter condition expressions (canonical strings). */
     readonly matrixParams?: readonly string[];
+    /** Declarative cache policy from the handler's `@apiDocs({ cachePolicy })`, when declared. */
+    readonly cachePolicy?: CachePolicy;
 }
 
 // ── Type helpers ────────────────────────────────────────────────────────────

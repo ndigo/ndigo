@@ -89,23 +89,38 @@ export async function deriveETag(body: string | Uint8Array): Promise<string> {
 /**
  * Tests whether an `If-None-Match` header matches an entity tag using the
  * RFC 9110 weak comparison (the `W/` prefix is ignored on both sides).
- * Handles comma-separated lists and the `*` wildcard.
+ * Handles comma-separated lists, multiple header lines (a `string[]` is
+ * joined first), and the `*` wildcard. Unlike a naive `split(',')`, the
+ * splitter honors quoted opaque-tags, so an entity tag containing a comma
+ * (`"a,b"`) is treated as one tag rather than two.
  *
- * @param ifNoneMatch - The raw `If-None-Match` header value.
+ * Migration note for custom validators: earlier helpers sometimes accepted
+ * `string[]` and split on commas directly. This function accepts either the
+ * raw header string or an array of header lines; callers passing an array no
+ * longer need to join it themselves.
+ *
+ * @param ifNoneMatch - The raw `If-None-Match` header value, header lines as
+ *   an array, or `null`/`undefined` when absent.
  * @param etag - The current representation's entity tag (quoted).
  * @returns `true` when a tag in the header matches, or the header is `*`.
  *
  * @example
  * ```ts
  * ifNoneMatchMatches('"old", W/"current"', '"current"'); // true
+ * ifNoneMatchMatches(['"old"', 'W/"current"'], '"current"'); // true
+ * ifNoneMatchMatches('"a,b", "current"', '"a,b"'); // true — quoted comma
  * ```
  */
-export function ifNoneMatchMatches(ifNoneMatch: string | null | undefined, etag: string): boolean {
-    if (!ifNoneMatch || !etag) {
+export function ifNoneMatchMatches(ifNoneMatch: string | readonly string[] | null | undefined, etag: string): boolean {
+    if (!etag) {
+        return false;
+    }
+    const header = typeof ifNoneMatch === 'string' ? ifNoneMatch : (ifNoneMatch ?? []).join(', ');
+    if (!header) {
         return false;
     }
     const current = opaqueTag(etag);
-    for (const tag of splitEntityTags(ifNoneMatch)) {
+    for (const tag of splitEntityTags(header)) {
         if (tag === '*' || opaqueTag(tag) === current) {
             return true;
         }

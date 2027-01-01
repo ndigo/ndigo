@@ -33,6 +33,10 @@ describe('ifNoneMatchMatches', () => {
         expect(ifNoneMatchMatches('"stale", W/"v1"', '"v1"')).toBe(true);
         expect(ifNoneMatchMatches('*', '"v1"')).toBe(true);
         expect(ifNoneMatchMatches('"a,b", "v1"', '"a,b"')).toBe(true);
+        // Multiple header lines (Node string[]) are joined before parsing.
+        expect(ifNoneMatchMatches(['"old"', 'W/"v1"'], '"v1"')).toBe(true);
+        expect(ifNoneMatchMatches(['"a,b"', '"v1"'], '"a,b"')).toBe(true);
+        expect(ifNoneMatchMatches([], '"v1"')).toBe(false);
     });
 
     test('rejects mismatches and absent values', () => {

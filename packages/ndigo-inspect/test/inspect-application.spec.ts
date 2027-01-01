@@ -17,6 +17,7 @@ import {
 import { RouteRegistry } from '@ndigo/router';
 import { configurationProperties } from '@ndigo/boot';
 import { property } from '@ndigo/context';
+import { apiDocs } from '@ndigo/openapi';
 import { inspectApplication, type MappingSource } from '../src/index';
 
 const FIXED_NOW = '2020-01-01T00:00:00.000Z';
@@ -327,6 +328,46 @@ describe('inspectApplication', () => {
                     { name: 'id', source: 'path:variable' },
                     { name: 'input', source: 'body:value' },
                 ],
+            },
+        ]);
+    });
+
+    test('carries @apiDocs cachePolicy on route and mapping rows', () => {
+        const cachePolicy = {
+            etag: true,
+            cacheControl: 'private, max-age=0, must-revalidate',
+            vary: ['Cookie'],
+        };
+        @routeMapping('/cached')
+        class CachedController {
+            @requestMapping({ value: '/items', method: 'GET', private: false })
+            @apiDocs({ cachePolicy })
+            items() {
+                return [];
+            }
+        }
+        const registry = new RouteRegistry();
+        registry.scanSources([CachedController], new GenericApplicationContext('routes-cached'));
+        const ctx = new GenericApplicationContext('inspect-cached');
+        ctx.setValue('cachedController', new CachedController());
+        const mapping = new RadixMetadataHandlerMapping();
+        mapping.setApplicationContext(ctx);
+        mapping.init();
+
+        const manifest = inspectApplication({
+            context: contextWith(),
+            routes: registry,
+            mappings: mapping,
+            now: FIXED_NOW,
+        });
+
+        expect(manifest.routes).toEqual([{ name: 'cached.items', path: '/cached/items', cachePolicy }]);
+        expect(manifest.mappings).toEqual([
+            {
+                pattern: '/cached/items',
+                httpMethods: ['GET'],
+                handler: { class: 'CachedController', method: 'items' },
+                cachePolicy,
             },
         ]);
     });

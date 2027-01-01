@@ -1,7 +1,7 @@
 {
   "id": "agent-surface",
   "kind": "capability",
-  "summary": "Expose an application's dispatch handlers as MCP tools over a stdio server.",
+  "summary": "Expose an application's dispatch handlers as MCP tools over stdio, and verify a mounted Streamable HTTP endpoint.",
   "packages": ["@ndigo/mcp"],
   "guide": "agent-facing-surfaces",
   "entry": ["MCPToolRegistry.from", "startStdioServer"],
@@ -38,5 +38,5 @@
       "value": "tsx src/mcp.ts"
     }
   ],
-  "checks": ["route-parity:*", "mcp-stdio:tools/list", "mcp-stdio:tools/call"]
+  "checks": ["route-parity:*", "mcp-stdio:tools/list", "mcp-stdio:tools/call", "mcp-http:*"]
 }

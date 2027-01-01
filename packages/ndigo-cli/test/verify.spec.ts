@@ -50,6 +50,16 @@ interface FixtureOptions {
     readonly readMimeType?: string;
     /** resources/read error message instead of a content block. */
     readonly readError?: string;
+    /** Serve the Streamable HTTP MCP route in a start script. */
+    readonly http?: boolean;
+    /** Add the `/mcp` methodless mapping without a start script. */
+    readonly httpStart?: boolean;
+    /** Require `Cookie: session=ok` on the HTTP MCP route. */
+    readonly httpAuth?: boolean;
+    /** Answer HTTP JSON-RPC with application/json instead of SSE. */
+    readonly httpJson?: boolean;
+    /** HTTP MCP route path (default `/mcp`). */
+    readonly httpPath?: string;
 }
 
 /** The manifest the fixture's inspect script prints. */
@@ -92,6 +102,13 @@ function createApp(options: FixtureOptions = {}): string {
             : options.noReadOnlyTool === true
               ? `[${toolEntry(tool, '')}]`
               : `[${toolEntry(tool, ', annotations: { readOnlyHint: true }')}]`;
+    const resources =
+        options.resources !== undefined
+            ? options.resources.map((resource) => ({ name: 'Fixture resource', ...resource }))
+            : typeof linkedToolUi === 'string'
+              ? [{ uri: linkedToolUi, name: 'Orders', mimeType: 'text/html;profile=mcp-app' }]
+              : [];
+    const httpPath = options.httpPath ?? '/mcp';
     const scripts: Record<string, string> = {
         inspect: 'node inspect.mjs',
         typecheck: 'node ok.mjs',
@@ -99,6 +116,7 @@ function createApp(options: FixtureOptions = {}): string {
     if (options.mcp !== false) scripts['mcp'] = 'node mcp.mjs';
     if (options.openapi !== false) scripts['openapi'] = 'node openapi.mjs';
     if (options.test === true) scripts['test'] = 'node ok.mjs';
+    if (options.http === true && options.httpStart !== false) scripts['start'] = 'node server.mjs';
     writeFileSync(
         join(dir, 'package.json'),
         `${JSON.stringify({ name: 'verify-fixture', private: true, type: 'module', scripts }, null, 2)}\n`
@@ -131,6 +149,9 @@ function createApp(options: FixtureOptions = {}): string {
                       handler: { class: 'NotesController', method: 'append' },
                   },
               ]
+            : []),
+        ...(options.http === true
+            ? [{ pattern: httpPath, handler: { class: 'MCPHTTPController', method: 'mcp' } }]
             : []),
     ];
     const manifest = { ...FIXTURE_MANIFEST, mappings: manifestMappings };
@@ -170,7 +191,7 @@ rl.on('line', (line) => {
     } else if (message.method === 'tools/call') {
         send({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text: '${options.callIsError === true ? 'handler exploded' : 'ok'}' }], isError: ${String(options.callIsError === true)} } });
     } else if (message.method === 'resources/list') {
-        send({ jsonrpc: '2.0', id: message.id, result: { resources: ${JSON.stringify(options.resources ?? (typeof linkedToolUi === 'string' ? [{ uri: linkedToolUi, mimeType: 'text/html;profile=mcp-app' }] : []))} } });
+        send({ jsonrpc: '2.0', id: message.id, result: { resources: ${JSON.stringify(resources)} } });
     } else if (message.method === 'resources/read') {
         ${
             options.readError === undefined
@@ -181,6 +202,80 @@ rl.on('line', (line) => {
 });
 `
     );
+
+    if (options.http === true && options.httpStart !== false) {
+        writeFileSync(
+            join(dir, 'server.mjs'),
+            `
+import { createServer } from 'node:http';
+const port = Number(process.env.PORT);
+const authRequired = ${String(options.httpAuth === true)};
+const jsonResponses = ${String(options.httpJson === true)};
+const tools = ${tools};
+const resources = ${JSON.stringify(resources)};
+const server = createServer(async (req, res) => {
+    if (req.method === 'GET') {
+        res.writeHead(405, { Allow: 'POST, DELETE' });
+        res.end();
+        return;
+    }
+    if (req.method === 'DELETE') {
+        res.writeHead(200);
+        res.end();
+        return;
+    }
+    if (authRequired && req.headers.cookie !== 'session=ok') {
+        res.writeHead(401, { 'content-type': 'application/problem+json', 'www-authenticate': 'Cookie' });
+        res.end(JSON.stringify({ type: 'urn:ndigo:unauthorized', title: 'Unauthorized', status: 401, error: 'Unauthorized' }));
+        return;
+    }
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const message = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (message.method === 'notifications/initialized') {
+        res.writeHead(202);
+        res.end();
+        return;
+    }
+    const sendResult = (result) => {
+        if (jsonResponses) {
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
+        } else {
+            res.writeHead(200, { 'content-type': 'text/event-stream' });
+            res.end('event: message\\ndata: ' + JSON.stringify({ jsonrpc: '2.0', id: message.id, result }) + '\\n\\n');
+        }
+    };
+    const sendError = (code, text) => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, error: { code, message: text } }));
+    };
+    if (message.method === 'initialize') {
+        sendResult({ protocolVersion: '2024-11-05', capabilities: { tools: {}, resources: {} }, serverInfo: { name: 'fixture', version: '1' } });
+    } else if (message.method === 'tools/list') {
+        sendResult({ tools });
+    } else if (message.method === 'tools/call') {
+        if (${String(options.callError === true)}) {
+            sendError(-32000, 'handler exploded');
+        } else {
+            sendResult({ content: [{ type: 'text', text: ${JSON.stringify(options.callIsError === true ? 'handler exploded' : 'ok')} }], isError: ${String(options.callIsError === true)} });
+        }
+    } else if (message.method === 'resources/list') {
+        sendResult({ resources });
+    } else if (message.method === 'resources/read') {
+        ${
+            options.readError === undefined
+                ? `sendResult({ contents: [{ uri: message.params.uri, mimeType: ${JSON.stringify(options.readMimeType ?? 'text/html;profile=mcp-app')}, text: '<main></main>' }] });`
+                : `sendError(-32000, ${JSON.stringify(options.readError)});`
+        }
+    } else {
+        sendError(-32601, 'Method not found');
+    }
+});
+server.listen(port, '127.0.0.1');
+`
+        );
+    }
     if (options.exitsAfterInitialize === true) {
         // Answers initialize, then dies immediately: the "server boots,
         // answers, crashes" input `ndigo verify` must survive (issue #730).
@@ -258,12 +353,13 @@ describe('ndigo verify', () => {
             'route-parity:*',
             'mcp-stdio:tools/list',
             'mcp-stdio:tools/call',
+            'mcp-http:*',
         ]);
         expect(report.checks.find((check) => check.id === 'mcp-stdio:tools/call')).toMatchObject({
             status: 'pass',
             message: expect.stringContaining('called lookup_order'),
         });
-        expect(report.summary).toEqual({ pass: 4, fail: 0, skip: 0 });
+        expect(report.summary).toEqual({ pass: 4, fail: 0, skip: 1 });
     });
 
     it('picks the read-only no-input tool for the cold-start call', async () => {
@@ -328,6 +424,110 @@ describe('ndigo verify', () => {
         expect(report.checks.find((check) => check.id === 'route-parity:*')).toMatchObject({
             status: 'pass',
             message: expect.stringContaining('1 UI resource(s) checked'),
+        });
+    });
+
+    it('verifies a public HTTP MCP endpoint, tools/list, call, and UI resources', async () => {
+        const dir = createApp({ http: true, ui: true });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(0);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'mcp-http:*')).toMatchObject({
+            status: 'pass',
+            message: expect.stringContaining('public route; 1 tools; called lookup_order; 1 UI resource(s) checked'),
+        });
+    });
+
+    it('checks the HTTP 401 challenge and authenticated tools with NDIGO_MCP_HTTP_HEADERS', async () => {
+        const dir = createApp({ http: true, httpAuth: true });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir], {
+            NDIGO_MCP_HTTP_HEADERS: JSON.stringify({ Cookie: 'session=ok' }),
+        });
+        expect(result.code).toBe(0);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'mcp-http:*')).toMatchObject({
+            status: 'pass',
+            message: expect.stringContaining('401 challenge checked (Cookie); 1 tools; called lookup_order'),
+        });
+    });
+
+    it('fails the HTTP check without credentials and explains how to pass headers', async () => {
+        const dir = createApp({ http: true, httpAuth: true });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(1);
+        const report = JSON.parse(result.out) as Document;
+        const check = report.checks.find((entry) => entry.id === 'mcp-http:*');
+        expect(check).toMatchObject({
+            status: 'fail',
+            message: expect.stringContaining('HTTP MCP endpoint requires authentication'),
+        });
+        expect(check?.message).toContain('NDIGO_MCP_HTTP_HEADERS');
+        expect(check?.message).toContain('WWW-Authenticate: Cookie');
+    });
+
+    it('supports JSON responses and a custom HTTP MCP path', async () => {
+        const dir = createApp({ http: true, httpJson: true, httpPath: '/api/mcp' });
+        const hidden = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        const hiddenReport = JSON.parse(hidden.out) as Document;
+        expect(hiddenReport.checks.find((check) => check.id === 'mcp-http:*')).toMatchObject({
+            status: 'skip',
+            message: expect.stringContaining("no methodless '/mcp' mapping"),
+        });
+
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir], {
+            NDIGO_MCP_HTTP_PATH: '/api/mcp',
+        });
+        expect(result.code).toBe(0);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'mcp-http:*')).toMatchObject({ status: 'pass' });
+    });
+
+    it('fails the HTTP check when a listed tool is not read-only or a UI resource is missing', async () => {
+        const notReadOnly = createApp({ http: true, noReadOnlyTool: true });
+        const readOnlyResult = await runCli(['verify', '--capability', 'agent-surface', '--json', notReadOnly]);
+        expect(readOnlyResult.code).toBe(1);
+        const readOnlyReport = JSON.parse(readOnlyResult.out) as Document;
+        expect(readOnlyReport.checks.find((check) => check.id === 'mcp-http:*')?.message).toContain(
+            "HTTP MCP tool 'lookup_order' is not annotated readOnlyHint"
+        );
+
+        const missingUi = createApp({ http: true, ui: true, resources: [] });
+        const uiResult = await runCli(['verify', '--capability', 'agent-surface', '--json', missingUi]);
+        expect(uiResult.code).toBe(1);
+        const uiReport = JSON.parse(uiResult.out) as Document;
+        expect(uiReport.checks.find((check) => check.id === 'mcp-http:*')?.message).toContain(
+            "UI resource 'ui://orders' is missing from resources/list"
+        );
+    });
+
+    it('fails the HTTP check when the read-only call errors or invalid headers are given', async () => {
+        const callError = createApp({ http: true, callIsError: true });
+        const callResult = await runCli(['verify', '--capability', 'agent-surface', '--json', callError]);
+        expect(callResult.code).toBe(1);
+        const callReport = JSON.parse(callResult.out) as Document;
+        expect(callReport.checks.find((check) => check.id === 'mcp-http:*')?.message).toContain(
+            'no read-only tool answered an empty call over HTTP (tried 1): handler exploded'
+        );
+
+        const badHeaders = createApp({ http: true });
+        const headerResult = await runCli(['verify', '--capability', 'agent-surface', '--json', badHeaders], {
+            NDIGO_MCP_HTTP_HEADERS: '{bad',
+        });
+        expect(headerResult.code).toBe(1);
+        const headerReport = JSON.parse(headerResult.out) as Document;
+        expect(headerReport.checks.find((check) => check.id === 'mcp-http:*')?.message).toContain(
+            'NDIGO_MCP_HTTP_HEADERS is not valid JSON'
+        );
+    });
+
+    it('fails the HTTP check when a route is present but the start script is missing', async () => {
+        const dir = createApp({ http: true, httpStart: false });
+        const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
+        expect(result.code).toBe(1);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'mcp-http:*')).toMatchObject({
+            status: 'fail',
+            message: expect.stringContaining('no "start" script'),
         });
     });
 

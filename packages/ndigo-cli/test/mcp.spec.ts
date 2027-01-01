@@ -416,6 +416,7 @@ describe('capability authoring parity', () => {
             'route-parity:*',
             'mcp-stdio:tools/list',
             'mcp-stdio:tools/call',
+            'mcp-http:*',
         ]);
         expect(report.summary.pass + report.summary.fail + report.summary.skip).toBe(report.checks.length);
         expect(report.ok).toBe(report.summary.fail === 0);

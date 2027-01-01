@@ -39,8 +39,8 @@ export { delay, installSynchronousAnimationFrames } from './timing';
 export { installFormAssociatedFixture } from './form-associated-fixture';
 export { installModelContext } from './model-context';
 export type { ModelContextCallOptions, ModelContextRecorder, RecordedModelContextTool } from './model-context';
-export { connectMcpServer } from './mcp';
-export type { MCPTestClientOptions, MCPTestConnection } from './mcp';
+export { connectMcpHttp, connectMcpServer } from './mcp';
+export type { MCPHTTPTestClientOptions, MCPTestClientOptions, MCPTestConnection } from './mcp';
 export { RecordingAgentToolHost } from './agent-tool-host';
 export type {
     AgentToolCallOptions,

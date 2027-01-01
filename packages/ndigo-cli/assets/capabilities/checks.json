@@ -10,6 +10,11 @@
       "targets": ["tools/list", "tools/call"]
     },
     {
+      "id": "mcp-http",
+      "summary": "The application's Streamable HTTP MCP endpoint answers the auth challenge, a read-only tools/list and tools/call, and resource list/read.",
+      "targets": ["*"]
+    },
+    {
       "id": "route-parity",
       "summary": "The OpenAPI document, MCP tools/list, and linked MCP Apps UI resources describe the same operations.",
       "targets": ["*"]

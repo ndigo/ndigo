@@ -25,6 +25,7 @@
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { appScriptCommand } from '../helpers/app-scripts.js';
+import { stopProcessTree } from './_process-tree.js';
 
 /** How long the whole handshake (initialize, tools/list, optional calls) may take. */
 const PROBE_TIMEOUT_MS = 15_000;
@@ -45,11 +46,15 @@ interface JSONRPCResponse {
     readonly error?: { readonly message?: string };
 }
 
-/** One `tools/list` entry, as far as the probe reads it. */
-interface ToolEntry {
+/** One `tools/list` entry, as far as the probes read it. */
+export interface ToolEntry {
+    /** The tool name. */
     readonly name?: unknown;
+    /** Safety annotations; a read-only tool sets `readOnlyHint: true`. */
     readonly annotations?: { readonly readOnlyHint?: unknown };
+    /** JSON input schema; properties are counted to prefer no-input calls. */
     readonly inputSchema?: { readonly properties?: unknown };
+    /** Optional MCP metadata, including a linked MCP Apps UI resource URI. */
     readonly _meta?: {
         readonly ui?: { readonly resourceUri?: unknown };
     };
@@ -147,83 +152,6 @@ export async function probeMcpTools(dir: string, options: MCPProbeOptions = {}):
         return await handshake(child, options.callFirst === true);
     } finally {
         await stopProcessTree(child);
-    }
-}
-
-/**
- * Waits for the direct child to exit, resolving `false` on timeout.
- *
- * @param child - The spawned process.
- * @param timeoutMs - How long to wait.
- * @returns Whether the child exited in time.
- */
-function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
-    if (child.exitCode !== null || child.signalCode !== null) {
-        return Promise.resolve(true);
-    }
-    return new Promise<boolean>((resolve) => {
-        let timer: NodeJS.Timeout;
-        const onExit = (): void => {
-            clearTimeout(timer);
-            resolve(true);
-        };
-        timer = setTimeout(() => {
-            child.off('exit', onExit);
-            resolve(false);
-        }, timeoutMs);
-        timer.unref();
-        child.once('exit', onExit);
-    });
-}
-
-/**
- * Stops the probe server and its whole descendant process tree, waiting for
- * the direct child before returning. On POSIX the server was spawned as a
- * process-group leader (`detached: true`); `process.kill(-pid, signal)`
- * reaches wrapper descendants too. Any survivor that ignored SIGTERM is
- * SIGKILLed with the group even after the direct child exits.
- *
- * @param child - The spawned probe server.
- */
-async function stopProcessTree(child: ChildProcess): Promise<void> {
-    const pid = child.pid;
-    if (pid === undefined) {
-        return;
-    }
-    const grouped = process.platform !== 'win32';
-    const signalTree = (signal: NodeJS.Signals): void => {
-        if (grouped) {
-            try {
-                process.kill(-pid, signal);
-                return;
-            } catch (error) {
-                if ((error as NodeJS.ErrnoException).code === 'ESRCH') {
-                    return; // group already gone
-                }
-            }
-        }
-        try {
-            child.kill(signal);
-        } catch {
-            // already gone
-        }
-    };
-
-    if (child.exitCode !== null || child.signalCode !== null) {
-        if (grouped) {
-            signalTree('SIGKILL');
-        }
-        return;
-    }
-    signalTree('SIGTERM');
-    if (!(await waitForExit(child, 1_000))) {
-        signalTree('SIGKILL');
-        await waitForExit(child, 1_000);
-        return;
-    }
-    // Direct child gone; force-kill any wrapper grandchild still in the group.
-    if (grouped) {
-        signalTree('SIGKILL');
     }
 }
 
@@ -487,7 +415,7 @@ function handshake(child: ChildProcess, callFirst: boolean): Promise<MCPProbeRes
  * @param entries - The `tools/list` entries.
  * @returns Candidate tool names, capped at {@link MAX_CALL_ATTEMPTS}.
  */
-function selectCandidates(entries: readonly ToolEntry[]): string[] {
+export function selectCandidates(entries: readonly ToolEntry[]): string[] {
     const readOnly = entries.filter(
         (entry) => typeof entry.name === 'string' && entry.annotations?.readOnlyHint === true
     );
@@ -505,8 +433,13 @@ function inputWeight(entry: ToolEntry): number {
     return Object.keys(properties).length === 0 ? 0 : 1;
 }
 
-/** The first line of a possibly multi-line tool error, capped for the report. */
-function firstLine(text: string): string {
+/**
+ * Trims a possibly multi-line tool error to its first line and caps its length.
+ *
+ * @param text - The raw tool error text.
+ * @returns The first line, at most 200 characters.
+ */
+export function firstLine(text: string): string {
     const line = text.split('\n')[0]?.trim() ?? '';
     return line.length > 200 ? `${line.slice(0, 197)}...` : line;
 }

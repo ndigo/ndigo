@@ -39,4 +39,6 @@ export { delay, installSynchronousAnimationFrames } from './timing';
 export { installFormAssociatedFixture } from './form-associated-fixture';
 export { installModelContext } from './model-context';
 export type { ModelContextCallOptions, ModelContextRecorder, RecordedModelContextTool } from './model-context';
+export { connectMcpServer } from './mcp';
+export type { MCPTestClientOptions, MCPTestConnection } from './mcp';
 export { AXE_JSDOM_OPTIONS, axe, runAxe } from './axe';

@@ -291,6 +291,33 @@ element to `document.body` directly. See the
 [`@ndigo/view-webcomponent` WebMCP docs](../ndigo-view-webcomponent/README.md#webmcp-tools)
 for the element and handler projection and the `webmcp` capability.
 
+### Testing MCP servers in-process
+
+`connectMcpServer(server)` links an MCP SDK `Client` to a server over
+`InMemoryTransport`. The helper owns the `@modelcontextprotocol/sdk`
+dependency, so an application test never imports it directly and never spawns
+an stdio process:
+
+```ts
+import { createMcpServer, MCPToolRegistry } from '@ndigo/mcp';
+import { connectMcpServer } from '@ndigo/test';
+
+const registry = MCPToolRegistry.from({ getMappingEntries: () => [] });
+const { client, close } = await connectMcpServer(createMcpServer(registry));
+try {
+    console.log((await client.listTools()).tools); // []
+} finally {
+    await close();
+}
+```
+
+Use it for `tools/list`, `tools/call`, `resources/list`, and `resources/read`
+against the `createMcpServer` server (including `ui://` MCP Apps resources);
+`close()` is idempotent. See the
+[Integration Testing guide](../../docs/guides/testing.md#in-process-mcp-servers)
+for the complete example and the jsdom recipe for testing a `createUiResource`
+inline module script.
+
 ### Accessibility checks with axe-core
 
 `@ndigo/test` bundles `axe-core` and exports `runAxe(context, options?)` plus
@@ -333,6 +360,7 @@ Complete generated reference (all exports): [`api/`](api/README.md) (run `pnpm d
 - **`bootBrowserEntry(options)`** — installs server-rendered markup (document/body attributes included) and optional `fetch`/`EventSource`/`WebSocket` stubs plus an opt-in recording `document.modelContext` (`modelContext: true`), runs a hand-rolled browser entry, and returns the page with an idempotent `close()` and `page.modelContext`.
 - **`bootWebApplication(sources, options?)`** — boots the real `createWebApplication` preset in jsdom (`markup`, `fetch`, `init`, `modelContext`); returns the app, its `container`, and an idempotent `destroy()` that restores the page (and `harness.modelContext` when requested).
 - **`installModelContext()`** — installs a recording `document.modelContext` (`tools`, `call`, `restore`); honors `signal` abort, `exposedTo` origin scope, and restores the previous property.
+- **`connectMcpServer(server, options?)`** — links an MCP SDK `Client` to an MCP server over `InMemoryTransport`; returns `{ client, close }` (`close()` idempotent) for in-process `tools/list`, `tools/call`, `resources/list`, and `resources/read` tests without spawning a process or importing the SDK directly.
 - **`installFormAssociatedFixture()`** — jsdom FACE fixture: adds `form`/`labels`/`setFormValue`/`setValidity` to `ElementInternals`, includes FACE elements in `FormData`/`form.elements`, and returns a restore function.
 - **`runAxe(context, options?)` / `axe` / `AXE_JSDOM_OPTIONS`** — accessibility checks over `axe-core` with jsdom-safe rule defaults; `axe` is the underlying engine for custom runs.
 - **`delay(ms)`** — shared promise-based timing helper for specs awaiting real or fake timers; re-exported from `@ndigo/util` (where packages the harness itself depends on import it directly).

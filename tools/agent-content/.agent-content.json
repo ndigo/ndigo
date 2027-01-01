@@ -127,7 +127,7 @@
     "packages/ndigo-util/docs/llms.txt": "6b45c4442238be6c48f9155e21e310f518230379299cedab7de59537a4e9be22",
     "packages/ndigo-view-ejs/docs/llms.txt": "f34e785986bbf4ee6d6548e1e59ab39f4124b83dbcb78c69b27f62f94178106c",
     "packages/ndigo-view-toon/docs/llms.txt": "5a31a1f2701d803352a0102d8f693750727d6141d81488d278b3a2774bfd7dbc",
-    "packages/ndigo-view-webcomponent/docs/llms.txt": "f109b21afb5f9e74ffc59ef67b4fcf17a632f07e9354b20e7227aa1cd3ae78d2",
+    "packages/ndigo-view-webcomponent/docs/llms.txt": "2cc388c3434d4d941f09b199218faa1da78ef48d4aec150793785edb1cf096a5",
     "packages/ndigo-view/docs/llms.txt": "285251a37c9c250fa759f554d2309fcce5f6da9e91b1ae3a07e3eeae27bb08c0",
     "packages/ndigo-view/skills/ndigo-views/SKILL.md": "415f2306981c423ea390f73b354b7a93ff985349cd0d5c78ea1732a11c1d3594",
     "tools/agent-content/docs-index.md": "1af81cc697e2ab8fb7add9c408ec58696c82bc1d068541ffa4e45df14fbf67fa"

@@ -43,7 +43,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `hydrateIslands` — Hydrates all islands in a root element: finds every `[data-ndigo-island]` marker, connects it to its serialized `data-ndigo-model`, and drives the element's fi…
 - `WebMCPToolAnnotations` *(type)* — Safety hints understood by WebMCP hosts — the neutral AgentToolAnnotations vocabulary.
 - `WebMCPTool` *(type)* — A tool registered with the browser's model context — the neutral AgentTool shape.
-- `WebMCPDeniedResult` *(type)* — A handler's policy-denial result — the neutral AgentToolDeniedResult shape.
+- `WebMCPDeniedResult` *(type)* — A handler's policy-denial result — the neutral `AgentToolDeniedResult` shape.
 - `webMcpDenied` — Builds a policy-denial result for a WebMCP handler.
 - `WebMCPRegistration` *(type)* — Registration outcome — the neutral AgentToolRegistration handle. `supported` is false when the browser lacks WebMCP.
 - `WebMCPOptions` *(type)* — Options for provideWebMcpTools.

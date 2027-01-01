@@ -230,6 +230,12 @@ turns one decorated method into an `AgentTool` / `WebMCPTool`.
   `false`); omit `readOnly` to let `annotations.readOnlyHint` pass through. The
   projected tool always carries an `annotations` object, `{}` when no hint is
   set.
+- **Cancellation.** `execute` calls `context.signal.throwIfAborted()` before
+  validation and again after a synchronous or asynchronous handler returns, so
+  an already-aborted call never validates or invokes the handler and an abort
+  during an async handler rejects with the signal's reason instead of returning
+  stale data. The handler still receives `signal` as its trailing argument and
+  may check it at its own await boundaries.
 - **`exposedTo`.** Lists secure origins (for example
   `['https://partner.example']`) allowed to call the tool from a cross-origin
   embedding. Omitting it leaves the host's same-origin default; the page's own
@@ -276,7 +282,10 @@ turns one decorated method into an `AgentTool` / `WebMCPTool`.
   `dispose()` aborts the adapter's own internal controller, unregisters the
   tools, and never aborts a caller-supplied signal. A failed registration
   aborts the internal controller too, so tools registered before the failure
-  are rolled back; the external signal is untouched.
+  are rolled back; the external signal is untouched. An already-aborted signal
+  with a supported host registers nothing and returns
+  `{ supported: true, dispose() {} }`; an absent host still returns
+  `{ supported: false, dispose() {} }`.
 - **Policy refusals are data.** Return `webMcpDenied(reason)` from a handler to
   produce `{ isError: true, content: [{ type: 'text', text: reason }] }`
   (`WebMCPDeniedResult` / the neutral `AgentToolDeniedResult`). Do not throw for

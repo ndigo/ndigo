@@ -112,10 +112,43 @@ describe('provideWebMcpTools', () => {
     it('aborts the registration when the external signal aborts', async () => {
         installFakeContext();
         const external = new AbortController();
-        await provideWebMcpTools([ECHO], { signal: external.signal });
+        const registration = await provideWebMcpTools([ECHO], { signal: external.signal });
 
         external.abort();
         expect(registered.has('echo')).toBe(false);
+        // The aborted registration still returns a supported handle whose
+        // dispose is a harmless no-op.
+        expect(registration.supported).toBe(true);
+        expect(() => registration.dispose()).not.toThrow();
+    });
+
+    it('registers nothing for an already-aborted signal but keeps the host supported', async () => {
+        let calls = 0;
+        Object.defineProperty(document, 'modelContext', {
+            configurable: true,
+            value: {
+                async registerTool(): Promise<void> {
+                    calls += 1;
+                },
+            },
+        });
+        const external = new AbortController();
+        external.abort('cancelled before registration');
+
+        const registration = await provideWebMcpTools([ECHO], { signal: external.signal });
+
+        expect(registration.supported).toBe(true);
+        expect(calls).toBe(0);
+        expect(external.signal.aborted).toBe(true);
+        expect(() => registration.dispose()).not.toThrow();
+    });
+
+    it('reports unsupported for an absent host even with an aborted signal', async () => {
+        const external = new AbortController();
+        external.abort();
+        const registration = await provideWebMcpTools([ECHO], { signal: external.signal });
+        expect(registration.supported).toBe(false);
+        expect(() => registration.dispose()).not.toThrow();
     });
 });
 
@@ -332,10 +365,12 @@ describe('webMcpToolForHandler', () => {
         );
     });
 
-    it('passes arguments positionally and forwards the execute signal as the last argument', async () => {
+    it('passes arguments positionally, forwards the signal, and aborts before validation', async () => {
+        let calls = 0;
         class CancellableController {
             @parameters({ query: validatedBy(z.string().min(2), queryValue('query')) })
             search(query: string, signal: AbortSignal): string {
+                calls += 1;
                 return `${query}:${signal.aborted}`;
             }
         }
@@ -348,8 +383,40 @@ describe('webMcpToolForHandler', () => {
         const controller = new AbortController();
 
         expect(await tool.execute({ query: 'books' }, { signal: controller.signal })).toBe('books:false');
+        expect(calls).toBe(1);
+
         controller.abort();
-        expect(await tool.execute({ query: 'books' }, { signal: controller.signal })).toBe('books:true');
+        let aborted: unknown;
+        try {
+            tool.execute({ query: 'x' }, { signal: controller.signal });
+        } catch (error) {
+            aborted = error;
+        }
+        expect(aborted).toMatchObject({ name: 'AbortError' });
+        expect(calls).toBe(1); // neither validation nor handler ran after abort
+    });
+
+    it('rejects an async handler result when the signal aborts while it is pending', async () => {
+        class SlowController {
+            callCount = 0;
+            async load(): Promise<string> {
+                this.callCount += 1;
+                return 'loaded';
+            }
+        }
+        const handler = new SlowController();
+        const tool = webMcpToolForHandler({
+            handler,
+            method: 'load',
+            name: 'load_slow',
+            description: 'Load slowly.',
+        });
+        const controller = new AbortController();
+        const pending = tool.execute({}, { signal: controller.signal }) as Promise<unknown>;
+        controller.abort();
+
+        await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+        expect(handler.callCount).toBe(1);
     });
 
     it('throws ParameterConversionError with structured Zod issues for invalid arguments', () => {

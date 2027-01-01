@@ -46,7 +46,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `WebMCPRegistration` *(type)* — Registration outcome — the neutral AgentToolRegistration handle. `supported` is false when the browser lacks WebMCP.
 - `WebMCPOptions` *(type)* — Options for provideWebMcpTools.
 - `declareWebMcpTool` — Registers one WebMCP tool. Unsupported browsers return a no-op registration.
-- `provideWebMcpTools` — Registers a set of WebMCP tools under one AbortController.
+- `provideWebMcpTools` — Registers a set of WebMCP tools under one internal AbortController.
 - `webMcpAgentHost` — The WebMCP adapter over the neutral AgentToolHost contract — the first host adapter. Code that registers tools through this binding is host-agnostic: the plann…
 - `WebMCPHandlerToolOptions` *(type)* — Options for webMcpToolForHandler.
 - `webMcpToolForHandler` — Projects a handler method and its `@parameters`/`validatedBy` metadata into a WebMCP tool. Arguments are validated with the same extractor converters the HTTP…

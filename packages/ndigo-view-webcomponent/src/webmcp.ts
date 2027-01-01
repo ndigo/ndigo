@@ -16,7 +16,10 @@ import {
     type Constructable,
 } from '@ndigo/core';
 import { type MethodParameter, resolveParameters } from '@ndigo/dispatcher';
+import { getLogger } from '@ndigo/log';
 import { z } from 'zod';
+
+const logger = getLogger('ndigo-view-webcomponent:webmcp');
 
 /**
  * Safety hints understood by WebMCP hosts — the neutral
@@ -89,11 +92,17 @@ export async function declareWebMcpTool(tool: WebMCPTool, options: WebMCPOptions
 }
 
 /**
- * Registers a set of WebMCP tools under one AbortController.
+ * Registers a set of WebMCP tools under one internal AbortController.
+ *
+ * An external `options.signal` is chained to the internal controller: it
+ * cancels the registration when aborted, while `dispose()` aborts only the
+ * internal registration (and never the caller's signal). A failed registration
+ * aborts the internal controller too, so tools that registered before the
+ * failure are rolled back instead of remaining active.
  *
  * @param tools - The tools to register.
  * @param options - Optional external cancellation signal.
- * @returns The registration handle; `dispose()` aborts the internal signal.
+ * @returns The registration handle; `dispose()` unregisters the tools.
  *
  * @example
  * ```ts
@@ -105,26 +114,49 @@ export async function provideWebMcpTools(
     options: WebMCPOptions = {}
 ): Promise<WebMCPRegistration> {
     const context = getModelContext();
-    const controller = options.signal === undefined ? new AbortController() : undefined;
-    const signal = options.signal ?? controller?.signal;
     if (context === undefined) {
-        return { supported: false, dispose: () => controller?.abort() };
+        return { supported: false, dispose: () => {} };
     }
+    const controller = new AbortController();
+    const external = options.signal;
+    const abortFromExternal = (): void => controller.abort(external?.reason);
+    if (external !== undefined) {
+        if (external.aborted) {
+            controller.abort(external.reason);
+        } else {
+            external.addEventListener('abort', abortFromExternal, { once: true });
+        }
+    }
+    const detach = (): void => {
+        external?.removeEventListener('abort', abortFromExternal);
+    };
     try {
         await Promise.all(
             tools.map((tool) => {
                 const { exposedTo, ...definition } = tool;
                 return context.registerTool(definition, {
-                    ...(signal === undefined ? {} : { signal }),
+                    signal: controller.signal,
                     ...(exposedTo === undefined ? {} : { exposedTo }),
                 });
             })
         );
     } catch (error) {
-        controller?.abort();
+        controller.abort(error);
+        detach();
         throw error;
     }
-    return { supported: true, dispose: () => controller?.abort() };
+    let disposed = false;
+    return {
+        supported: true,
+        dispose: () => {
+            if (disposed) {
+                return;
+            }
+            disposed = true;
+            controller.abort();
+            detach();
+        },
+    };
 }
 
 /**
@@ -158,7 +190,13 @@ export interface WebMCPHandlerToolOptions {
 /**
  * Projects a handler method and its `@parameters`/`validatedBy` metadata into
  * a WebMCP tool. Arguments are validated with the same extractor converters
- * the HTTP route uses, then passed to the method as one object.
+ * the HTTP route uses, then passed to the method as positional arguments in
+ * declaration order. The execute context's `AbortSignal` is appended as the
+ * final argument, so a trailing undeclared `signal: AbortSignal` parameter can
+ * observe cancellation (handlers without one ignore the extra argument).
+ *
+ * `required` combines the extractor's `required` flag with whether the Zod
+ * schema accepts a missing (`undefined`) value.
  *
  * @param options - Handler, method, and tool description.
  * @returns The WebMCP tool.
@@ -182,7 +220,9 @@ export function webMcpToolForHandler(options: WebMCPHandlerToolOptions): WebMCPT
         const key = parameterKey(parameter);
         if (key === '') continue;
         properties[key] = parameter.schema === undefined ? fallbackSchema(parameter) : jsonSchema(parameter.schema);
-        if (parameter.required) required.push(key);
+        if (parameter.required || (parameter.schema !== undefined && schemaRequiresValue(parameter.schema))) {
+            required.push(key);
+        }
     }
     return {
         name: options.name,
@@ -197,7 +237,7 @@ export function webMcpToolForHandler(options: WebMCPHandlerToolOptions): WebMCPT
             ...(options.readOnly === undefined ? {} : { readOnlyHint: options.readOnly }),
         },
         ...(options.exposedTo === undefined ? {} : { exposedTo: options.exposedTo }),
-        execute: (args) => {
+        execute: (args, context) => {
             const values = parameters.map((parameter) => {
                 const key = parameterKey(parameter);
                 if (key === '') return undefined;
@@ -211,7 +251,7 @@ export function webMcpToolForHandler(options: WebMCPHandlerToolOptions): WebMCPT
                     .join(', ');
                 throw new TypeError(`WebMCP argument '${key}' does not match its schema: ${issues}`);
             });
-            return (method as (...args: unknown[]) => unknown).apply(options.handler, values);
+            return (method as (...args: unknown[]) => unknown).apply(options.handler, [...values, context.signal]);
         },
     };
 }
@@ -237,6 +277,10 @@ export interface WebMCPElementBase extends HTMLElement {
  * disconnect. Subclasses implement {@link WebMCPElement.webMcpTools}; they can
  * read dependencies from `this.applicationContext` on `AbstractWebComponent`.
  *
+ * Registration is asynchronous and failures are routed to
+ * {@link WebMCPElement.webMcpRegistrationFailed} instead of becoming unhandled
+ * rejections; the default hook logs a warning.
+ *
  * @param superclass - The element base class.
  * @returns A subclass with the WebMCP lifecycle.
  *
@@ -257,9 +301,25 @@ export function AsWebMCPElement<T extends Constructable<WebMCPElementBase>>(
             return [];
         }
 
+        /**
+         * Reports an asynchronous registration failure. Override to surface
+         * the failure differently; the default logs a warning.
+         *
+         * @param error - The registration error.
+         */
+        webMcpRegistrationFailed(error: unknown): void {
+            logger.warn(`WebMCP registration failed: ${String(error)}`);
+        }
+
         override connectedCallback(): void {
             super.connectedCallback?.();
-            void this.#register();
+            void this.#register().catch((error: unknown) => {
+                try {
+                    this.webMcpRegistrationFailed(error);
+                } catch (reportError) {
+                    logger.warn(`WebMCP registration failure hook threw: ${String(reportError)}`);
+                }
+            });
         }
 
         override disconnectedCallback(): void {
@@ -284,6 +344,13 @@ export function AsWebMCPElement<T extends Constructable<WebMCPElementBase>>(
 export interface WebMCPElement {
     /** The tools this element exposes while connected. */
     webMcpTools(): readonly WebMCPTool[];
+    /**
+     * Handles a rejected {@link webMcpTools} registration. Override to report
+     * the failure; the default implementation logs a warning.
+     *
+     * @param error - The registration error.
+     */
+    webMcpRegistrationFailed(error: unknown): void;
 }
 
 function parameterKey(parameter: MethodParameter): string {
@@ -291,9 +358,16 @@ function parameterKey(parameter: MethodParameter): string {
 }
 
 function jsonSchema(schema: z.ZodType<unknown>): Record<string, unknown> {
-    const converted = z.toJSONSchema(schema, { target: 'draft-2020-12' }) as Record<string, unknown>;
+    const converted = z.toJSONSchema(schema, { target: 'draft-2020-12', io: 'input' }) as Record<string, unknown>;
     const { $schema: _schema, ...embedded } = converted;
     return embedded;
+}
+
+function schemaRequiresValue(schema: z.ZodType<unknown>): boolean {
+    const holder = z.toJSONSchema(z.object({ value: schema }), { target: 'draft-2020-12', io: 'input' }) as {
+        readonly required?: readonly string[];
+    };
+    return holder.required?.includes('value') === true;
 }
 
 function fallbackSchema(parameter: MethodParameter): Record<string, unknown> {

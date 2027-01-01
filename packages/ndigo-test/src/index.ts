@@ -32,7 +32,7 @@ export type { BrowserTestApp } from './browser-mock-client';
 export { bootWebApplication } from './web-application';
 export type { BootWebApplicationOptions, WebApplicationTestApp } from './web-application';
 export { bootBrowserEntry } from './browser-entry';
-export type { BrowserEntryOptions, BrowserEntryPage } from './browser-entry';
+export type { BrowserEntryContext, BrowserEntryOptions, BrowserEntryPage } from './browser-entry';
 export { MemoryViewTarget } from './memory-view-target';
 export type { CapturedRender } from './memory-view-target';
 export { delay, installSynchronousAnimationFrames } from './timing';
@@ -41,4 +41,11 @@ export { installModelContext } from './model-context';
 export type { ModelContextCallOptions, ModelContextRecorder, RecordedModelContextTool } from './model-context';
 export { connectMcpServer } from './mcp';
 export type { MCPTestClientOptions, MCPTestConnection } from './mcp';
+export { RecordingAgentToolHost } from './agent-tool-host';
+export type {
+    AgentToolCallOptions,
+    RecordedAgentToolCall,
+    RecordedAgentToolRegistration,
+    RecordingAgentToolHostInit,
+} from './agent-tool-host';
 export { AXE_JSDOM_OPTIONS, axe, runAxe } from './axe';

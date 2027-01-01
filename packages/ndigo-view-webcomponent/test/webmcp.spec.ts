@@ -162,13 +162,111 @@ describe('AsWebMCPElement', () => {
         }
         customElements.define('test-webmcp-element', TestToolElement);
 
-        const element = document.createElement('test-webmcp-element');
+        const element = document.createElement('test-webmcp-element') as TestToolElement;
         document.body.append(element);
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        await element.webMcpRegistrationReady();
 
         expect(registered.has('echo')).toBe(true);
         element.remove();
         expect(registered.has('echo')).toBe(false);
+    });
+
+    it('exposes registration state and a ready promise without timing hacks', async () => {
+        installFakeContext();
+        class StatefulElement extends AsWebMCPElement(HTMLElement) {
+            override webMcpTools(): readonly WebMCPTool[] {
+                return [ECHO];
+            }
+        }
+        customElements.define('stateful-tool-element', StatefulElement);
+
+        const element = document.createElement('stateful-tool-element') as StatefulElement;
+        expect(element.webMcpRegistrationState).toBe('disconnected');
+        expect(await element.webMcpRegistrationReady()).toBeUndefined();
+
+        document.body.append(element);
+        expect(element.webMcpRegistrationState).toBe('registering');
+        const registration = await element.webMcpRegistrationReady();
+        expect(registration?.supported).toBe(true);
+        expect(element.webMcpRegistrationState).toBe('registered');
+        expect(registered.has('echo')).toBe(true);
+
+        element.remove();
+        expect(element.webMcpRegistrationState).toBe('disconnected');
+        expect(await element.webMcpRegistrationReady()).toBeUndefined();
+        expect(registered.has('echo')).toBe(false);
+    });
+
+    it('reports unsupported when no host and failed when registration rejects', async () => {
+        class NoHostElement extends AsWebMCPElement(HTMLElement) {
+            override webMcpTools(): readonly WebMCPTool[] {
+                return [ECHO];
+            }
+        }
+        customElements.define('no-host-tool-element', NoHostElement);
+        const noHost = document.createElement('no-host-tool-element') as NoHostElement;
+        document.body.append(noHost);
+        const unsupported = await noHost.webMcpRegistrationReady();
+        expect(unsupported?.supported).toBe(false);
+        expect(noHost.webMcpRegistrationState).toBe('unsupported');
+        noHost.remove();
+
+        Object.defineProperty(document, 'modelContext', {
+            configurable: true,
+            value: {
+                async registerTool(): Promise<void> {
+                    throw new Error('host refused registration');
+                },
+            },
+        });
+        const failures: unknown[] = [];
+        class FailingStateElement extends AsWebMCPElement(HTMLElement) {
+            override webMcpTools(): readonly WebMCPTool[] {
+                return [ECHO];
+            }
+
+            override webMcpRegistrationFailed(error: unknown): void {
+                failures.push(error);
+            }
+        }
+        customElements.define('failing-state-element', FailingStateElement);
+        const failing = document.createElement('failing-state-element') as FailingStateElement;
+        document.body.append(failing);
+        expect(failing.webMcpRegistrationState).toBe('registering');
+        expect(await failing.webMcpRegistrationReady()).toBeUndefined();
+        expect(failing.webMcpRegistrationState).toBe('failed');
+        expect(failures).toHaveLength(1);
+        failing.remove();
+        expect(failing.webMcpRegistrationState).toBe('disconnected');
+    });
+
+    it('reports a pending ready promise resolving undefined when disconnected first', async () => {
+        const gate: { release?: () => void } = {};
+        Object.defineProperty(document, 'modelContext', {
+            configurable: true,
+            value: {
+                registerTool(): Promise<void> {
+                    return new Promise<void>((resolve) => {
+                        gate.release = resolve;
+                    });
+                },
+            },
+        });
+        class PendingStateElement extends AsWebMCPElement(HTMLElement) {
+            override webMcpTools(): readonly WebMCPTool[] {
+                return [ECHO];
+            }
+        }
+        customElements.define('pending-state-element', PendingStateElement);
+        const element = document.createElement('pending-state-element') as PendingStateElement;
+        document.body.append(element);
+        const ready = element.webMcpRegistrationReady();
+        expect(element.webMcpRegistrationState).toBe('registering');
+        element.remove();
+        expect(element.webMcpRegistrationState).toBe('disconnected');
+        gate.release?.();
+        await expect(ready).resolves.toBeUndefined();
+        expect(element.webMcpRegistrationState).toBe('disconnected');
     });
 
     it('reports a rejected registration through webMcpRegistrationFailed', async () => {
@@ -192,9 +290,9 @@ describe('AsWebMCPElement', () => {
         }
         customElements.define('test-webmcp-failing-element', FailingToolElement);
 
-        const element = document.createElement('test-webmcp-failing-element');
+        const element = document.createElement('test-webmcp-failing-element') as FailingToolElement;
         document.body.append(element);
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        await element.webMcpRegistrationReady();
 
         expect(errors).toHaveLength(1);
         expect(String(errors[0])).toContain('host refused registration');
@@ -228,11 +326,12 @@ describe('AsWebMCPElement', () => {
         }
         customElements.define('test-webmcp-pending-element', PendingToolElement);
 
-        const element = document.createElement('test-webmcp-pending-element');
+        const element = document.createElement('test-webmcp-pending-element') as PendingToolElement;
         document.body.append(element);
+        const ready = element.webMcpRegistrationReady();
         element.remove();
         release?.();
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        await expect(ready).resolves.toBeUndefined();
 
         expect(active.size).toBe(0);
     });

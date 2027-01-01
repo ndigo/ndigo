@@ -395,6 +395,22 @@ export function webMcpToolForHandler(options: WebMCPHandlerToolOptions): WebMCPT
 }
 
 /**
+ * Lifecycle state of an {@link AsWebMCPElement}'s WebMCP registration.
+ *
+ * - `disconnected`: not connected (initial state or disconnected).
+ * - `registering`: connected and the async registration is pending.
+ * - `registered`: a supported host accepted the tools.
+ * - `unsupported`: the browser host has no `document.modelContext`.
+ * - `failed`: the last registration rejected (reported via `webMcpRegistrationFailed`).
+ *
+ * @example
+ * ```ts
+ * const state: WebMCPRegistrationState = 'registered';
+ * ```
+ */
+export type WebMCPRegistrationState = 'disconnected' | 'registering' | 'registered' | 'unsupported' | 'failed';
+
+/**
  * The element base contract the WebMCP mixin requires: a host element with the
  * optional custom-element lifecycle callbacks the mixin chains into.
  *
@@ -419,11 +435,12 @@ export interface WebMCPElementBase extends HTMLElement {
  * Registration is asynchronous: `connectedCallback` starts it and does not
  * await it, and `disconnectedCallback` disposes the installed handle (or the
  * resolved registration is disposed immediately if the element disconnected
- * first). Tests wait a macrotask after append/remove before asserting against
- * a fake host. Registration follows DOM connectivity, not CSS/route
- * visibility: a hidden element stays registered, and removing it unregisters.
- * Failures are routed to {@link WebMCPElement.webMcpRegistrationFailed}
- * instead of becoming unhandled rejections; the default hook logs a warning.
+ * first). Observe it with {@link WebMCPElement.webMcpRegistrationState} and
+ * await {@link WebMCPElement.webMcpRegistrationReady} instead of sleeping on
+ * macrotasks. Registration follows DOM connectivity, not CSS/route visibility:
+ * a hidden element stays registered, and removing it unregisters. Failures are
+ * routed to {@link WebMCPElement.webMcpRegistrationFailed} instead of becoming
+ * unhandled rejections; the default hook logs a warning.
  *
  * @param superclass - The element base class.
  * @returns A subclass with the WebMCP lifecycle.
@@ -453,6 +470,9 @@ export function AsWebMCPElement<T extends Constructable<WebMCPElementBase>>(
 ): T & Constructable<WebMCPElementBase & WebMCPElement> {
     return class extends superclass implements WebMCPElement {
         #registration: WebMCPRegistration | undefined;
+        #state: WebMCPRegistrationState = 'disconnected';
+        #attempt = 0;
+        #ready: Promise<WebMCPRegistration | undefined> = Promise.resolve(undefined);
 
         /** The tools this element exposes while connected. */
         webMcpTools(): readonly WebMCPTool[] {
@@ -469,31 +489,59 @@ export function AsWebMCPElement<T extends Constructable<WebMCPElementBase>>(
             logger.warn(`WebMCP registration failed: ${String(error)}`);
         }
 
+        /** Current registration lifecycle state. */
+        get webMcpRegistrationState(): WebMCPRegistrationState {
+            return this.#state;
+        }
+
+        /**
+         * Resolves when the current connected registration attempt settles:
+         * with the registration handle (including `supported: false` when the
+         * host is missing), or `undefined` when disconnected before settling
+         * or when the registration failed. Calling it while disconnected
+         * resolves `undefined` immediately.
+         *
+         * @returns The settled registration handle, or `undefined`.
+         */
+        webMcpRegistrationReady(): Promise<WebMCPRegistration | undefined> {
+            return this.#state === 'disconnected' ? Promise.resolve(undefined) : this.#ready;
+        }
+
         override connectedCallback(): void {
             super.connectedCallback?.();
-            void this.#register().catch((error: unknown) => {
+            const attempt = ++this.#attempt;
+            this.#state = 'registering';
+            this.#ready = this.#register(attempt).catch((error: unknown) => {
+                if (attempt !== this.#attempt) return undefined;
+                this.#state = 'failed';
                 try {
                     this.webMcpRegistrationFailed(error);
                 } catch (reportError) {
                     logger.warn(`WebMCP registration failure hook threw: ${String(reportError)}`);
                 }
+                return undefined;
             });
         }
 
         override disconnectedCallback(): void {
+            this.#attempt += 1;
             this.#registration?.dispose();
             this.#registration = undefined;
+            this.#state = 'disconnected';
             super.disconnectedCallback?.();
         }
 
-        async #register(): Promise<void> {
+        async #register(attempt: number): Promise<WebMCPRegistration | undefined> {
             const registration = await provideWebMcpTools(this.webMcpTools());
-            if (!this.isConnected) {
+            if (attempt !== this.#attempt || !this.isConnected) {
                 registration.dispose();
-                return;
+                if (attempt === this.#attempt) this.#state = 'disconnected';
+                return undefined;
             }
             this.#registration?.dispose();
             this.#registration = registration;
+            this.#state = registration.supported ? 'registered' : 'unsupported';
+            return registration;
         }
     };
 }
@@ -509,6 +557,14 @@ export interface WebMCPElement {
      * @param error - The registration error.
      */
     webMcpRegistrationFailed(error: unknown): void;
+    /** Current registration lifecycle state (`disconnected` when removed). */
+    readonly webMcpRegistrationState: WebMCPRegistrationState;
+    /**
+     * Resolves when the current connected registration attempt settles.
+     *
+     * @returns The registration handle, or `undefined` when disconnected or failed.
+     */
+    webMcpRegistrationReady(): Promise<WebMCPRegistration | undefined>;
 }
 
 function likePromise(value: unknown): value is PromiseLike<unknown> {

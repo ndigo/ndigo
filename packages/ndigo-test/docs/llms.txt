@@ -38,6 +38,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `BootWebApplicationOptions` *(type)* — Options for bootWebApplication.
 - `WebApplicationTestApp` *(type)* — A `createWebApplication` app booted in jsdom.
 - `bootBrowserEntry` — Executes a hand-rolled browser entry against server-rendered markup in jsdom, restoring the markup, globals (`fetch`/`EventSource`), and `location.hash` afterw…
+- `BrowserEntryContext` *(type)* — Context passed to BrowserEntryOptions.entry, so an entry can reach harness facilities while it is still running (not only from the returned page after boot).
 - `BrowserEntryOptions` *(type)* — Options for bootBrowserEntry.
 - `BrowserEntryPage` *(type)* — A browser page prepared for a hand-rolled entry script.
 - `MemoryViewTarget` — Captures rendered view output instead of mounting it into a DOM container.
@@ -52,6 +53,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `connectMcpServer` — Connects an MCP SDK `Client` to `server` over `InMemoryTransport`.
 - `MCPTestClientOptions` *(type)* — Client identity options for connectMcpServer.
 - `MCPTestConnection` *(type)* — A connected in-process MCP client and its close handle.
+- `RecordingAgentToolHost` — In-memory recording `AgentToolHost` for neutral agent-tool and bridge tests.
+- `AgentToolCallOptions` *(type)* — Options for RecordingAgentToolHost.call.
+- `RecordedAgentToolCall` *(type)* — One completed recorded tool call.
+- `RecordedAgentToolRegistration` *(type)* — One recorded registration attempt. `active` is `true` while the registration is installed and flips to `false` when disposed or cancelled by its signal.
+- `RecordingAgentToolHostInit` *(type)* — Options for RecordingAgentToolHost.
 - `AXE_JSDOM_OPTIONS` — Rule defaults for jsdom: layout-dependent rules that cannot evaluate without a layout engine are disabled. Real-browser/Playwright runs should use the full rul…
 - `axe`
 - `runAxe` — Runs axe-core against a DOM context with jsdom-safe defaults.

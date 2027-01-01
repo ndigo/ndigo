@@ -103,6 +103,46 @@ describe('bootBrowserEntry', () => {
         expect(FakeEventSource.opened[0]?.closed).toBe(false);
     });
 
+    test('passes the modelContext recorder to the entry while it runs', async () => {
+        let seen: unknown;
+        let insideTools = -1;
+        const page = await bootBrowserEntry({
+            markup: '<main></main>',
+            modelContext: true,
+            entry: async ({ modelContext }) => {
+                seen = modelContext;
+                await modelContext?.registerTool({
+                    name: 'inside-entry',
+                    description: 'Registered while the entry runs.',
+                    inputSchema: { type: 'object' },
+                    execute: () => 'ok',
+                });
+                insideTools = modelContext?.tools.size ?? -1;
+            },
+        });
+
+        expect(seen).toBe(page.modelContext);
+        expect(insideTools).toBe(1);
+        expect(page.modelContext?.tools.has('inside-entry')).toBe(true);
+        page.close();
+        expect(document.modelContext).toBeUndefined();
+    });
+
+    test('passes an empty context when modelContext is not requested', async () => {
+        let contextSeen: unknown;
+        let modelContextSeen: unknown = 'unset';
+        const page = await bootBrowserEntry({
+            markup: '',
+            entry: (context) => {
+                contextSeen = context;
+                modelContextSeen = context.modelContext;
+            },
+        });
+        expect(contextSeen).toEqual({});
+        expect(modelContextSeen).toBeUndefined();
+        page.close();
+    });
+
     test('modelContext installs a recording host for the entry and restores it on close', async () => {
         const page = await bootBrowserEntry({
             markup: '<main></main>',

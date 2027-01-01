@@ -396,7 +396,9 @@ registered and leaves the caller's signal untouched.
   flag/property or route gate when the app or host expects a fixed set.
   Register only while the owning route/view is active and dispose on leave; a
   hidden route must not leave its tools registered. Strict test records reject
-  duplicates rather than overwriting them.
+  duplicates rather than overwriting them; `@ndigo/test` ships
+  `RecordingAgentToolHost` (active `tools`, `registrations`, `calls`, signal
+  handling, optional `beforeRegister`) for neutral host tests.
 
 ## 9. The UI SDK slot
 

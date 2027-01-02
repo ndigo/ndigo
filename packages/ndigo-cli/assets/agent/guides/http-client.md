@@ -90,6 +90,13 @@ const api = HTTP.create({
 });
 ```
 
+`MappedHTTPInterceptor(wrapped, includePatterns, excludePatterns?)` runs the
+wrapped interceptor only when the request URL matches an include pattern and no
+exclude pattern (exclusions win). Patterns are matched against both the
+resolved absolute URL and its pathname, so a path-only pattern like `'/api/*'`
+works exactly as documented regardless of origin, while an absolute pattern
+like `'https://api.example.com/api/*'` scopes the interceptor to one origin.
+
 Order matters: a later interceptor can replace the `Request`, so identity-
 sensitive interceptors (retry caching, offline replay) must account for that —
 see the review register in the project issue tracker.

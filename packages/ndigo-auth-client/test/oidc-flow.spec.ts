@@ -11,6 +11,7 @@ import {
     type PendingAuthorizationStore,
     type RefreshTokenStore,
 } from '../src/oidc-adapter';
+import { AuthClient } from '../src/client';
 
 /**
  * Full authorization-code flow against a local stub identity provider:
@@ -233,6 +234,7 @@ describe('OIDCAdapter full authorization-code flow', () => {
         expect(result.principal?.name).toBe('Flow User');
         expect(result.principal?.hasRole('user')).toBe(true);
         expect(result.token).toBe('at-123');
+        expect(result.idToken.split('.')).toHaveLength(3);
         expect(result.expiresAt).not.toBeNull();
     });
 
@@ -557,6 +559,7 @@ describe('OIDCAdapter refresh-token grant', () => {
         expect(refreshed.principal?.id).toBe('42');
         expect(refreshed.principal?.name).toBe('Flow User');
         expect(refreshed.token).toBe('at-refreshed');
+        expect(refreshed.idToken.split('.')).toHaveLength(3);
         expect(refreshed.refreshToken).toBe('rt-rotated');
         expect(refreshed.expiresAt).not.toBeNull();
 
@@ -565,6 +568,39 @@ describe('OIDCAdapter refresh-token grant', () => {
         expect(form?.get('refresh_token')).toBe('rt-1');
         expect(form?.get('client_id')).toBe('my-client');
         expect(form?.get('client_secret')).toBeNull();
+    });
+
+    test('AuthClient adopts the exchange result, refreshes with the captured token, and reloads via the ID token', async () => {
+        const adapter = makeAdapter();
+        const client = new AuthClient().register(adapter);
+        const request = await adapter.createAuthorizationRequest();
+        noncesByCode.set('client-code', request.nonce);
+
+        const result = await adapter.exchangeCodeForTokens('client-code', request.state);
+        // The access token is opaque (not an ID token): validate rejects it,
+        // which is why the client must adopt the verified result directly.
+        expect(result.token).toBe('at-123');
+        expect(await adapter.validate(result.token ?? '')).toBeNull();
+        expect((await adapter.validate(result.idToken))?.id).toBe('42');
+
+        client.applyResult(result);
+        expect(client.isAuthenticated).toBe(true);
+        expect(client.principal?.id).toBe('42');
+        expect(client.state.expiresAt).toBe(result.expiresAt);
+
+        const beforeRefresh = Date.now();
+        const refreshed = await client.refresh('oidc');
+        expect(refreshRequests.at(-1)?.get('refresh_token')).toBe('rt-1');
+        expect(refreshed.token).toBe('at-refreshed');
+        expect(client.state.token).toBe('at-refreshed');
+        expect(client.state.expiresAt).not.toBeNull();
+        expect(client.state.expiresAt ?? 0).toBeGreaterThanOrEqual(beforeRefresh + 3_599_000);
+
+        // A reload re-verifies the session through the exposed ID token.
+        const reloaded = new AuthClient().register(adapter);
+        await reloaded.init('oidc', result.idToken);
+        expect(reloaded.isAuthenticated).toBe(true);
+        expect(reloaded.principal?.id).toBe('42');
     });
 
     test('rotation consumes the presented token; the rotated one is redeemable', async () => {

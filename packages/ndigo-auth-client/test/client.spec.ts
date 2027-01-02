@@ -329,6 +329,104 @@ describe('AuthClient', () => {
         });
     });
 
+    describe('applyResult', () => {
+        test('adopts an out-of-band verified result without re-validating and notifies', () => {
+            const principal = createMockPrincipal('7', 'Applied');
+            let validateCalled = false;
+            AuthRegistry.register({
+                id: 'oidc',
+                validate: async () => {
+                    validateCalled = true;
+                    return null;
+                },
+                authenticate: async () => ({ principal: null, token: null, expiresAt: null }),
+                refresh: async () => ({ principal: null, token: null, expiresAt: null }),
+                logout: async () => {},
+            });
+            const states: Array<{ isAuthenticated: boolean; token: string | null; expiresAt: number | null }> = [];
+            client.onChange((state) =>
+                states.push({ isAuthenticated: state.isAuthenticated, token: state.token, expiresAt: state.expiresAt })
+            );
+
+            client.applyResult({ principal, token: 'at-1', expiresAt: 5000, refreshToken: 'rt-1' });
+
+            expect(validateCalled).toBe(false);
+            expect(client.isAuthenticated).toBe(true);
+            expect(client.principal).toBe(principal);
+            expect(client.state).toEqual({
+                isAuthenticated: true,
+                principal,
+                token: 'at-1',
+                expiresAt: 5000,
+            });
+            expect(states).toEqual([{ isAuthenticated: true, token: 'at-1', expiresAt: 5000 }]);
+
+            client.applyResult({ principal: null, token: null, expiresAt: null });
+            expect(client.isAuthenticated).toBe(false);
+            expect(client.principal).toBeNull();
+            expect(states).toHaveLength(2);
+        });
+
+        test('validate uses the ID token from an OIDC result while state keeps the access token', async () => {
+            const principal = createMockPrincipal('9', 'Validated');
+            const seen: string[] = [];
+            AuthRegistry.register({
+                id: 'oidc',
+                validate: async (token) => {
+                    seen.push(token);
+                    return token === 'id-token' ? principal : null;
+                },
+                authenticate: async () => ({ principal: null, token: null, expiresAt: null }),
+                refresh: async () => ({ principal: null, token: null, expiresAt: null }),
+                logout: async () => {},
+            });
+
+            client.applyResult({
+                principal,
+                token: 'opaque-access-token',
+                expiresAt: 5000,
+                idToken: 'id-token',
+                refreshToken: 'rt-1',
+            });
+
+            expect(await client.validate('oidc')).toBe(principal);
+            expect(seen).toEqual(['id-token']);
+            expect(client.state.token).toBe('opaque-access-token');
+            expect(client.isAuthenticated).toBe(true);
+        });
+
+        test('seeds the refresh token and expiry so refresh uses it and updates state', async () => {
+            const principal = createMockPrincipal('8', 'Refreshable');
+            const seen: string[] = [];
+            AuthRegistry.register({
+                id: 'oidc',
+                validate: async () => null,
+                authenticate: async () => ({ principal: null, token: null, expiresAt: null }),
+                refresh: async (token) => {
+                    seen.push(token);
+                    return { principal, token: 'at-2', expiresAt: 9000, refreshToken: 'rt-2' };
+                },
+                logout: async () => {},
+            });
+
+            client.applyResult({ principal, token: 'at-1', expiresAt: 1000, refreshToken: 'rt-1' });
+            expect(client.state.expiresAt).toBe(1000);
+
+            await client.refresh('oidc');
+
+            expect(seen).toEqual(['rt-1']);
+            expect(client.state).toEqual({
+                isAuthenticated: true,
+                principal,
+                token: 'at-2',
+                expiresAt: 9000,
+            });
+            // The rotated token replaces the seeded one on the next refresh.
+            await client.refresh('oidc');
+            expect(seen).toEqual(['rt-1', 'rt-2']);
+        });
+    });
+
     describe('refresh-token capture (rotation-capable adapters)', () => {
         function createRefreshAdapter(authenticateResult: AuthResult): { adapter: AuthAdapter; seen: string[] } {
             const seen: string[] = [];

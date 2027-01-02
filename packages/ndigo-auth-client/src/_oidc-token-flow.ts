@@ -135,6 +135,7 @@ export class OIDCTokenFlow {
         return {
             principal,
             token: tokens.accessToken ?? tokens.idToken,
+            idToken: tokens.idToken,
             expiresAt: tokens.expiresIn !== null ? Date.now() + tokens.expiresIn * 1000 : null,
             refreshToken: tokens.refreshToken,
         };
@@ -241,6 +242,7 @@ export class OIDCTokenFlow {
         return {
             principal,
             token: tokens.accessToken ?? tokens.idToken,
+            idToken: tokens.idToken,
             expiresAt: tokens.expiresIn !== null ? Date.now() + tokens.expiresIn * 1000 : null,
             refreshToken: tokens.refreshToken,
         };

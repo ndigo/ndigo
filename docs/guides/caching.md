@@ -154,10 +154,14 @@ import { memoize } from '@ndigo/cache';
 const loadUser = memoize(async (id: string) => fetch(`/users/${id}`).then((r) => r.json()), {
     ttl: 30_000,
     maxSize: 500,
+    key: (id) => id.trim(), // parameter typed from the wrapped function
 });
 
 await Promise.all([loadUser('a'), loadUser('a')]); // one fetch — single-flight
 await loadUser('a'); // cache hit
+await loadUser.invalidate('a'); // evict the entry for 'a'
+const fresh = await loadUser.force('a'); // bypass cache, recompute, refresh entry
+await loadUser.clear(); // evict everything
 
 const double = memoize((value: number) => value * 2);
 const result = await double(21); // 42; double(21) returns Promise<number>
@@ -167,7 +171,14 @@ const result = await double(21); // 42; double(21) returns Promise<number>
   computation and write; promise identity is not a contract.
 - Rejections are never cached; the next call re-invokes. Unlike `@cached`'s
   best-effort writes, `memoize` propagates cache write failures.
-- Options: `ttl`, `maxSize`, `eviction`, `key` (as in `@cached`).
+- Options: `ttl`, `maxSize`, `eviction`, `key` (as in `@cached`). The `key`
+  callback's parameters are typed from the wrapped function's arguments.
+- Invalidation and bypass: the returned wrapper exposes `invalidate(...args)`
+  (returns whether an entry was evicted), `clear()`, and `force(...args)`.
+  `force` skips the cache read, recomputes, and replaces the cached entry on
+  success; a failed force rejects and leaves any prior cached value in place.
+  `invalidate`/`clear` also discard matching in-flight calls so a late result
+  cannot repopulate the cache.
 
 ## 4. Manual invalidation
 

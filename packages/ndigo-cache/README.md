@@ -94,11 +94,19 @@ const load = memoize(async (id: string) => fetchUser(id), { ttl: 30_000, maxSize
 ```
 
 Arguments are keyed with `serializeCacheKey` (JSON of the argument array) by
-default; pass `key` for custom semantics. Concurrent calls for the same key
-share one in-flight promise, and only fulfilled results are stored —
-rejections free the slot and the next call re-invokes the function.
+default; pass `key` for custom semantics — its parameters are typed from the
+wrapped function's arguments. Concurrent calls for the same key share one
+in-flight promise, and only fulfilled results are stored — rejections free the
+slot and the next call re-invokes the function.
 `serializeCacheKeyStrict` is available when JSON semantics would merge
 distinct values (`undefined`/`null`, `1`/`'1'`).
+
+The returned wrapper exposes `invalidate(...args)` (evicts one entry and
+returns whether it existed), `clear()` (evicts all entries), and
+`force(...args)` (bypasses the cached entry, recomputes, and refreshes the
+store on success; a rejected force leaves any prior cached value in place).
+`invalidate`/`clear` also discard matching in-flight calls so a late result
+cannot repopulate the cache.
 
 ### `@cached`
 
@@ -150,7 +158,7 @@ The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Prim
 
 - `Cache`, `CacheInit`, `CacheMiss`, `isCacheMiss`, `MemoryCache`
 - `CacheManager`, `CacheManagerInit`, `MemoryCacheManager`, `CACHE_MANAGER`
-- `memoize`, `MemoizeOptions`
+- `memoize`, `MemoizeOptions`, `MemoizedFunction`
 - `cached`, `cachedSpec`, `CachedMethodInterceptor`, `CachedSpec`,
   `NormalizedCachedSpec`, `resolveCachedSpec`, `getCachedSpec`,
   `DEFAULT_CACHE_NAME`

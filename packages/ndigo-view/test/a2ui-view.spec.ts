@@ -52,6 +52,7 @@ describe('A2UIView', () => {
 
     it('resolves only its configured view name', async () => {
         const resolver = a2uiViewResolver();
+        expect(resolver.viewNames).toEqual(['a2ui']);
         expect(await resolver.resolveViewName('a2ui')).toBeInstanceOf(A2UIView);
         expect(await resolver.resolveViewName('report')).toBeNull();
     });

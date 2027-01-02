@@ -5,6 +5,7 @@
 import { ApplicationContext } from '@ndigo/context';
 import { Constructable } from '@ndigo/core';
 import { ImportViewResolver, ViewResolver } from '@ndigo/view';
+import { assertNoDuplicateViewNames } from '../_view-resolver-diagnostics';
 import { StrategyInitializer } from './strategy-initializer';
 
 /**
@@ -63,5 +64,6 @@ export const AsViewResolverStrategy = <T extends Constructable<StrategyInitializ
                 VIEW_RESOLVERS,
                 defaultViewResolvers
             );
+            assertNoDuplicateViewNames(this.viewResolvers);
         }
     };

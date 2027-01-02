@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { PathRoute } from '@ndigo/router';
 import {
+    DuplicateViewNameError,
     InvalidParameterMappingError,
     MissingParameterError,
     NoHandlerFoundError,
@@ -8,6 +9,7 @@ import {
     ParameterConversionError,
     ParameterBindingError,
     RouteBindingError,
+    ViewRenderError,
 } from '../src/error';
 
 describe('dispatcher errors', () => {
@@ -27,6 +29,33 @@ describe('dispatcher errors', () => {
         expect(error.viewName).toBe('users-view');
         expect(error.route).toBe(route);
         expect(Object.prototype.toString.call(error)).toContain('NoViewFoundError');
+    });
+
+    test('DuplicateViewNameError names the duplicate view and resolvers', () => {
+        const error = new DuplicateViewNameError('incident-triage', [
+            'EJSViewResolver (resolver #1)',
+            'ContentNegotiationViewResolver (resolver #2)',
+        ]);
+
+        expect(error.viewName).toBe('incident-triage');
+        expect(error.resolvers).toEqual([
+            'EJSViewResolver (resolver #1)',
+            'ContentNegotiationViewResolver (resolver #2)',
+        ]);
+        expect(error.message).toContain('Duplicate view name "incident-triage"');
+        expect(Object.prototype.toString.call(error)).toContain('DuplicateViewNameError');
+    });
+
+    test('ViewRenderError keeps view, resolver, and cause context', () => {
+        const cause = new ReferenceError('incident is not defined');
+        const error = new ViewRenderError('incident-triage', 'EJSViewResolver (resolver #1)', cause);
+
+        expect(error.viewName).toBe('incident-triage');
+        expect(error.resolverName).toBe('EJSViewResolver (resolver #1)');
+        expect(error.cause).toBe(cause);
+        expect(error.message).toContain('EJSViewResolver (resolver #1)');
+        expect(error.message).toContain('incident is not defined');
+        expect(Object.prototype.toString.call(error)).toContain('ViewRenderError');
     });
 
     test('RouteBindingError should support message overload', () => {

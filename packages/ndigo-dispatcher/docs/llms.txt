@@ -53,6 +53,8 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AbstractDispatcher` — An abstract, platform-independent application dispatcher.
 - `NoHandlerFoundError` — Error thrown when no suitable handler is found for a given route. This typically indicates a misconfiguration or an unhandled route.
 - `NoViewFoundError` — Error thrown when a view cannot be resolved for a given view name and route. This indicates that the specified view template or component could not be located.
+- `DuplicateViewNameError` — Error thrown when more than one view resolver statically claims the same logical view name. Two resolvers on one chain would otherwise resolve first-match-wins…
+- `ViewRenderError` — Error thrown when a resolved view fails to render. The message names the logical view and the resolver that claimed it, so a namespace collision does not surfa…
 - `RouteBindingError` — An error that represents a failure to retrieve a required Route property.
 - `ParameterBindingError` — Base error for method parameter binding issues. Analogous to the request-binding error model.
 - `InvalidParameterMappingError` — Thrown when parameter mapping configuration is invalid. This is a CONFIGURATION error (application startup time).

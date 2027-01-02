@@ -74,6 +74,7 @@ export class A2UIView extends AbstractSerializingView {
  */
 export function a2uiViewResolver(viewName = 'a2ui'): ViewResolver {
     return {
+        viewNames: [viewName],
         resolveViewName: async (name: string) => (name === viewName ? new A2UIView() : null),
     };
 }

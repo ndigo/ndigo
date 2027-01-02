@@ -18,6 +18,16 @@ import type { View } from './view.js';
  */
 export interface ViewResolver {
     /**
+     * View names this resolver statically claims, when it can declare them.
+     *
+     * Strings match exactly; `RegExp` entries match by `test`. `null` or an
+     * omitted property means the resolver's claims are dynamic (for example a
+     * path-based resolver with no allow-list). The dispatcher uses declared
+     * names to diagnose duplicate claims across resolvers at startup and on
+     * resolution.
+     */
+    readonly viewNames?: readonly (string | RegExp)[] | null;
+    /**
      * Resolves the requested view name.
      *
      * @param name - The view name to resolve.

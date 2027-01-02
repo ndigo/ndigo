@@ -83,6 +83,90 @@ export class NoViewFoundError extends FrameworkError {
 }
 
 /**
+ * Error thrown when more than one view resolver statically claims the same
+ * logical view name. Two resolvers on one chain would otherwise resolve
+ * first-match-wins silently, so the earlier resolver would shadow the later.
+ *
+ * @example
+ * ```ts
+ * import { DuplicateViewNameError } from '@ndigo/dispatcher';
+ *
+ * const error = new DuplicateViewNameError('incident-triage', [
+ *     'EJSViewResolver (resolver #1)',
+ *     'ContentNegotiationViewResolver (resolver #2)',
+ * ]);
+ *
+ * console.log(error.viewName); // 'incident-triage'
+ * console.log(error.resolvers); // ['EJSViewResolver (resolver #1)', ...]
+ * ```
+ */
+export class DuplicateViewNameError extends FrameworkError {
+    /** The logical view name claimed by more than one resolver. */
+    readonly viewName: string;
+    /** The conflicting resolver labels, in chain order. */
+    readonly resolvers: readonly string[];
+
+    get [Symbol.toStringTag](): string {
+        return 'DuplicateViewNameError';
+    }
+
+    /**
+     * Creates an instance of DuplicateViewNameError.
+     * @param viewName - The duplicated logical view name.
+     * @param resolvers - Conflicting resolver labels, in chain order.
+     */
+    constructor(viewName: string, resolvers: readonly string[]) {
+        super(
+            `Duplicate view name "${viewName}" is claimed by ${resolvers.join(' and ')}; ` +
+                'the earlier resolver wins and shadows the later one — rename the view/template or narrow the ' +
+                "resolvers' viewNames allow-lists so each name has one owner"
+        );
+        this.viewName = viewName;
+        this.resolvers = resolvers;
+    }
+}
+
+/**
+ * Error thrown when a resolved view fails to render. The message names the
+ * logical view and the resolver that claimed it, so a namespace collision does
+ * not surface as an unrelated template error.
+ *
+ * @example
+ * ```ts
+ * import { ViewRenderError } from '@ndigo/dispatcher';
+ *
+ * const error = new ViewRenderError('incident-triage', 'EJSViewResolver (resolver #1)', new Error('incident is not defined'));
+ *
+ * console.log(error.viewName); // 'incident-triage'
+ * console.log(error.resolverName); // 'EJSViewResolver (resolver #1)'
+ * console.log(error.cause); // Error('incident is not defined')
+ * ```
+ */
+export class ViewRenderError extends FrameworkError {
+    /** The logical view name that failed to render. */
+    readonly viewName: string;
+    /** The resolver label that claimed the view. */
+    readonly resolverName: string;
+
+    get [Symbol.toStringTag](): string {
+        return 'ViewRenderError';
+    }
+
+    /**
+     * Creates an instance of ViewRenderError.
+     * @param viewName - The logical view name whose render failed.
+     * @param resolverName - Label of the resolver that claimed the view.
+     * @param cause - The original render failure.
+     */
+    constructor(viewName: string, resolverName: string, cause: unknown) {
+        const reason = cause instanceof Error ? cause.message : String(cause);
+        super(`View "${viewName}" claimed by ${resolverName} failed to render: ${reason}`, { cause });
+        this.viewName = viewName;
+        this.resolverName = resolverName;
+    }
+}
+
+/**
  * An error that represents a failure to retrieve a required {@link Route|Route} property.
  *
  * @example

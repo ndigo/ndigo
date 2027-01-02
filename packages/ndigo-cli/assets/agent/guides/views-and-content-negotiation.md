@@ -605,6 +605,34 @@ viewResolvers() {
 Adding a page owned by a later resolver means extending the earlier resolver's
 allow-list, not just adding the template.
 
+### Duplicate view names
+
+A view name has one owner across the top-level chain. Resolvers that declare
+`viewNames` — the path-based resolvers (`EJSViewResolver`,
+`WebComponentViewResolver`, `IslandViewResolver`, …) and the single-name
+`a2uiViewResolver` / `toonViewResolver` helpers — are compared when the
+dispatcher initializes (application boot, `ndigo inspect`) and again when a
+name is resolved. If two top-level resolvers claim the same name, the chain
+throws `DuplicateViewNameError` naming the view and both resolvers in chain
+order; fix it by renaming the view/template or narrowing the earlier resolver's
+`viewNames` allow-list. Declared names inside a
+`ContentNegotiationViewResolver` or `ViewResolverComposite` count as that one
+resolver's claims: multiple delegates claiming a negotiated name are its
+representations, not a collision.
+
+Resolvers may claim names dynamically (an un-restricted `EJSViewResolver`
+checks the template on disk, a custom resolver checks a set in code). When a
+dynamic collision is not statically detectable, the first resolver still wins;
+if its view then fails to render in a multi-resolver chain, the dispatcher
+wraps the failure in `ViewRenderError` naming the view and the claiming resolver
+(for example `EJSViewResolver (resolver #1)`), with the original error as
+`cause`. The classic symptom is an EJS template named like a negotiated view
+receiving the other representation's model and throwing a template error such as
+`ReferenceError: incident is not defined` (HTTP 500): rename the template/view
+or narrow the earlier resolver's allow-list so each logical name has one owner.
+`ndigo inspect` and application boot fail with the duplicate-name diagnostic
+before any request when the claims are declared.
+
 ### Extending a negotiated representation
 
 `ContentNegotiationViewResolver` aggregates candidate views from its own

@@ -7,7 +7,8 @@ import { HTTP } from '../../src/http';
 import { RetryHTTPInterceptor } from '../../src/interceptors/retry-interceptor';
 import { NotOKHTTPInterceptor } from '../../src/interceptors/not-ok-interceptor';
 import { HeaderHTTPInterceptor } from '../../src/interceptors/header-interceptor';
-import { ResponseError } from '../../src/response-error';
+import { ErrorNormalizationHTTPInterceptor } from '../../src/interceptors/error-normalization-interceptor';
+import { isAbortError, isTransportError, ResponseError } from '../../src/response-error';
 
 describe('RetryHTTPInterceptor', () => {
     beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
@@ -285,7 +286,90 @@ describe('RetryHTTPInterceptor', () => {
         expect(seenAttemptHeaders).toEqual([null, null]);
     });
 
-    test('an abort during the retry backoff cancels the pending retry (HTT-REV-007)', async () => {
+    test('retries transport failures by default without listing 418', async () => {
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1, retryStatusCodes: [503] });
+        let attempts = 0;
+        const http = new HTTP([new ErrorNormalizationHTTPInterceptor(), interceptor], {}, async () => {
+            attempts++;
+            if (attempts === 1) {
+                throw new TypeError('fetch failed');
+            }
+            return new Response('recovered');
+        });
+
+        const response = await http.request('http://localhost/retry/transport');
+        expect(response.status).toBe(200);
+        expect(await response.text()).toBe('recovered');
+        expect(attempts).toBe(2);
+    });
+
+    test('does not retry a real 418 response by default', async () => {
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 2 });
+        let attempts = 0;
+        const http = new HTTP([new ErrorNormalizationHTTPInterceptor(), interceptor], {}, async () => {
+            attempts++;
+            return new Response('teapot', { status: 418 });
+        });
+
+        const response = await http.request('http://localhost/retry/teapot');
+        expect(response).toBeInstanceOf(ResponseError);
+        expect((response as ResponseError).transport).toBe(false);
+        expect((response as ResponseError).aborted).toBe(false);
+        expect((response as ResponseError).status).toBe(418);
+        expect(attempts).toBe(1);
+    });
+
+    test('retryTransport: false stops transport retries while status retries still work', async () => {
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1, retryTransport: false });
+        let attempts = 0;
+        const http = new HTTP([new ErrorNormalizationHTTPInterceptor(), interceptor], {}, async () => {
+            attempts++;
+            throw new TypeError('fetch failed');
+        });
+
+        const response = await http.request('http://localhost/retry/no-transport');
+        expect(response).toBeInstanceOf(ResponseError);
+        expect(isTransportError(response)).toBe(true);
+        expect(attempts).toBe(1);
+    });
+
+    test('a caller abort in the fetch phase resolves as an abort outcome and is never retried', async () => {
+        const controller = new AbortController();
+        let attempts = 0;
+        const http = new HTTP(
+            [new ErrorNormalizationHTTPInterceptor(), new RetryHTTPInterceptor({ retryLimit: 2 })],
+            {},
+            async (input) => {
+                attempts++;
+                const request = input as Request;
+                const { promise, resolve, reject } = Promise.withResolvers<Response>();
+                const timer = setTimeout(() => resolve(new Response('late')), 100);
+                request.signal.addEventListener(
+                    'abort',
+                    () => {
+                        clearTimeout(timer);
+                        reject(request.signal.reason);
+                    },
+                    { once: true }
+                );
+                setTimeout(() => controller.abort(new DOMException('caller cancelled', 'AbortError')), 10);
+                return promise;
+            }
+        );
+
+        const result = await http.request('http://localhost/retry/abort-fetch', {
+            signal: controller.signal,
+        });
+        expect(result).toBeInstanceOf(ResponseError);
+        expect(isAbortError(result)).toBe(true);
+        expect(isTransportError(result)).toBe(false);
+        expect((result as ResponseError).aborted).toBe(true);
+        expect((result as ResponseError).status).not.toBe(408);
+        expect((result as ResponseError).message).toContain('caller cancelled');
+        expect(attempts).toBe(1);
+    });
+
+    test('an abort during the retry backoff resolves as an abort outcome (HTT-REV-007)', async () => {
         const interceptor = new RetryHTTPInterceptor({ retryLimit: 1, retryBufferInterval: 1 });
         const controller = new AbortController();
         let attempts = 0;
@@ -296,9 +380,45 @@ describe('RetryHTTPInterceptor', () => {
             return new Response('failed', { status: 503 });
         });
 
-        await expect(
-            http.request('http://localhost/retry/abort-backoff', { signal: controller.signal })
-        ).rejects.toMatchObject({ name: 'AbortError' });
+        const result = await http.request('http://localhost/retry/abort-backoff', { signal: controller.signal });
+        expect(result).toBeInstanceOf(ResponseError);
+        expect(isAbortError(result)).toBe(true);
+        expect(isTransportError(result)).toBe(false);
+        expect((result as ResponseError).aborted).toBe(true);
+        expect((result as ResponseError).message).toContain('caller cancelled');
         expect(attempts).toBe(1);
+    });
+
+    test('an abort during the retried fetch resolves as an abort outcome', async () => {
+        const interceptor = new RetryHTTPInterceptor({ retryLimit: 1, retryBufferInterval: 0 });
+        const controller = new AbortController();
+        let attempts = 0;
+        const http = new HTTP([interceptor, new NotOKHTTPInterceptor()], {}, async (input) => {
+            attempts++;
+            if (attempts === 1) {
+                return new Response('failed', { status: 503 });
+            }
+            const request = input as Request;
+            const { promise, resolve, reject } = Promise.withResolvers<Response>();
+            const timer = setTimeout(() => resolve(new Response('late')), 100);
+            request.signal.addEventListener(
+                'abort',
+                () => {
+                    clearTimeout(timer);
+                    reject(request.signal.reason);
+                },
+                { once: true }
+            );
+            setTimeout(() => controller.abort(new DOMException('cancelled retry', 'AbortError')), 10);
+            return promise;
+        });
+
+        const result = await http.request('http://localhost/retry/abort-retried-fetch', {
+            signal: controller.signal,
+        });
+        expect(result).toBeInstanceOf(ResponseError);
+        expect(isAbortError(result)).toBe(true);
+        expect((result as ResponseError).message).toContain('cancelled retry');
+        expect(attempts).toBe(2);
     });
 });

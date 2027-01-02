@@ -10,6 +10,34 @@ const { defineProperty } = Reflect,
     isError = is(Error) as (value: unknown) => value is Error;
 
 /**
+ * Error-shaped value: an `Error` or a cross-realm/DOM `DOMException`, which
+ * carries `name`/`message` but fails `instanceof Error` in some runtimes (jsdom).
+ */
+const isErrorLike = (value: unknown): value is Error =>
+    isError(value) ||
+    (typeof value === 'object' &&
+        value !== null &&
+        typeof (value as { name?: unknown }).name === 'string' &&
+        typeof (value as { message?: unknown }).message === 'string');
+
+/**
+ * Optional classification overrides for {@link ResponseError}.
+ *
+ * @example
+ * ```ts
+ * const options: ResponseErrorOptions = { aborted: true };
+ * ```
+ */
+export interface ResponseErrorOptions {
+    /**
+     * Mark the failure as a caller-initiated abort. Caller aborts are a
+     * distinct outcome from a network transport failure even though both lack
+     * a server response.
+     */
+    aborted?: boolean;
+}
+
+/**
  * Error wrapper that also exposes the `Response` interface.
  *
  * It preserves the original response when possible so callers can inspect the
@@ -31,6 +59,7 @@ export class ResponseError extends FrameworkError implements Error, Response {
     #originalError: Error;
     #response: Response;
     #transport: boolean;
+    #aborted: boolean;
     /** Cached buffer for multiple body reads (body can only be read once). */
     #bodyBuffer: ArrayBuffer | null = null;
 
@@ -76,28 +105,50 @@ export class ResponseError extends FrameworkError implements Error, Response {
     }
 
     /**
+     * Whether the failure is a caller-initiated abort (the request's
+     * `AbortSignal` fired) rather than a server answer or a network failure.
+     *
+     * Aborts are never retried; check this property (or {@link isAbortError})
+     * before classifying a response with {@link isTransportError}. A timeout
+     * produced by `TimeoutHTTPInterceptor` is a `408` response, not an abort.
+     */
+    get aborted(): boolean {
+        return this.#aborted;
+    }
+
+    /**
      * Wraps a response with a message or error.
      *
      * @param response - The response to expose.
      * @param message - The error message to use.
+     * @param options - Classification overrides.
      */
-    constructor(response?: Response, message?: string);
+    constructor(response?: Response, message?: string, options?: ResponseErrorOptions);
     /**
      * Wraps a response with a message or error.
      *
      * @param response - The response to expose.
      * @param error - The original error.
+     * @param options - Classification overrides.
      */
-    constructor(response?: Response, error?: Error);
-    constructor(response: Response | null = null, messageOrError: string | Error = 'Invalid response') {
-        const originalError = isError(messageOrError) ? messageOrError : new Error(messageOrError as string);
-        super(isError(messageOrError) ? messageOrError.message : messageOrError, { cause: originalError });
-        this.stack = isError(messageOrError) ? messageOrError.stack : '';
+    constructor(response?: Response, error?: Error, options?: ResponseErrorOptions);
+    constructor(
+        response: Response | null = null,
+        messageOrError: string | Error = 'Invalid response',
+        options: ResponseErrorOptions = {}
+    ) {
+        const thrown = isErrorLike(messageOrError);
+        const originalError = thrown ? messageOrError : new Error(String(messageOrError));
+        super(thrown ? messageOrError.message : String(messageOrError), { cause: originalError });
+        this.stack = thrown ? messageOrError.stack : '';
 
         this.#originalError = originalError;
 
         const hasResponse = likeResponse(response);
         this.#transport = !hasResponse;
+        // An AbortError with no server response is a caller abort; a response
+        // (e.g. a 408 timeout) keeps its own classification unless overridden.
+        this.#aborted = options.aborted === true || (this.#transport && originalError.name === 'AbortError');
         this.#response = hasResponse ? response : IM_A_TEAPOT.createResponse('');
 
         defineProperty(this, 'body', {
@@ -157,7 +208,7 @@ export class ResponseError extends FrameworkError implements Error, Response {
             response = this.#response.clone();
         error.stack = this.stack;
         error.name = this.name;
-        return new ResponseError(response, error);
+        return new ResponseError(response, error, { aborted: this.#aborted });
     }
 
     /**
@@ -247,7 +298,8 @@ export class ResponseError extends FrameworkError implements Error, Response {
 
 /**
  * Tests whether a value is a transport failure: a {@link ResponseError} that
- * never received an HTTP response.
+ * never received an HTTP response. Caller aborts also have no response but
+ * are excluded here — classify them with {@link isAbortError} instead.
  *
  * Classify with this instead of the placeholder `status`, so a dead upstream
  * is not reported as a real `418`.
@@ -270,5 +322,28 @@ export class ResponseError extends FrameworkError implements Error, Response {
  * ```
  */
 export function isTransportError(value: unknown): value is ResponseError {
-    return value instanceof ResponseError && value.transport;
+    return value instanceof ResponseError && value.transport && !value.aborted;
+}
+
+/**
+ * Tests whether a value is a caller-initiated abort outcome: a
+ * {@link ResponseError} whose request signal was aborted.
+ *
+ * Aborts resolve with this error in both the fetch and retry-backoff phases;
+ * they are never retried and are distinct from transport failures
+ * ({@link isTransportError}) and timeout `408` responses.
+ *
+ * @param value - The caught value.
+ * @returns `true` for an aborted {@link ResponseError}.
+ *
+ * @example
+ * ```ts
+ * import { isAbortError, ResponseError } from '@ndigo/http';
+ *
+ * const result: Response = new ResponseError(undefined, new DOMException('aborted', 'AbortError'));
+ * console.log(isAbortError(result)); // true
+ * ```
+ */
+export function isAbortError(value: unknown): value is ResponseError {
+    return value instanceof ResponseError && value.aborted;
 }

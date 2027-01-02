@@ -175,7 +175,7 @@ export class HTTP {
             try {
                 return await this.#fetch(directRequest);
             } catch (error) {
-                return new ResponseError(undefined, error as Error);
+                return new ResponseError(undefined, error as Error, { aborted: directRequest.signal.aborted });
             }
         }
 
@@ -222,7 +222,9 @@ export class HTTP {
                     ? error
                     : error instanceof ResponseError
                       ? error
-                      : new ResponseError(undefined, error as Error);
+                      : new ResponseError(undefined, error as Error, {
+                            aborted: request.signal.aborted || settings.signal?.aborted === true,
+                        });
             }
         } finally {
             if (response) {

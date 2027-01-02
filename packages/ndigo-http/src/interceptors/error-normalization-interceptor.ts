@@ -102,8 +102,9 @@ export class ErrorNormalizationHTTPInterceptor implements ResponseAwareHTTPInter
         // Cancellation and timeouts are control flow, not network failures:
         // leave them for the rest of the error-aware chain (e.g. the
         // TimeoutHTTPInterceptor) so an abort is never relabeled a network error
-        // (HTT-REV-008).
-        if (error.name === 'AbortError' || error.name === 'TimeoutError') {
+        // (HTT-REV-008). A caller abort with a custom reason is still an abort:
+        // the request signal is the authoritative marker.
+        if (request.signal.aborted || error.name === 'AbortError' || error.name === 'TimeoutError') {
             return undefined;
         }
 

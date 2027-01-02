@@ -2,7 +2,7 @@
  * Retries failed requests.
  */
 import { HTTPInit, HTTPMethod, ErrorAwareHTTPInterceptor, RequestAwareHTTPInterceptor, HTTP } from '../http';
-import { ResponseError } from '../response-error';
+import { isAbortError, ResponseError } from '../response-error';
 import { isError } from '@ndigo/util';
 
 /**
@@ -47,6 +47,15 @@ export type RetryInit = HTTPInit & {
      * eligible.
      */
     retryMethods?: HTTPMethod[];
+
+    /**
+     * Whether transport/network failures (no HTTP response: dead host,
+     * refused connection, DNS failure) are retried. Defaults to `true`.
+     * Transport failures are retried independently of `retryStatusCodes`, so
+     * the placeholder `418` status is never overloaded; caller aborts are
+     * never retried. Set `false` to retry only response statuses.
+     */
+    retryTransport?: boolean;
 };
 
 /**
@@ -159,11 +168,16 @@ export class RetryHTTPInterceptor implements ErrorAwareHTTPInterceptor, RequestA
     /**
      * Potentially retries the failed request according to the configured policy.
      *
+     * Transport failures (no HTTP response) are retried by default independently
+     * of `retryStatusCodes`; real response statuses use the configured allowlist.
+     * Caller aborts are never retried and resolve as an abort
+     * {@link ResponseError} (`isAbortError`).
+     *
      * Returns `undefined` (letting the error propagate) when:
      * - `retryLimit` is 0 or unset
      * - The attempt ceiling has already been reached
      * - The request method is not retryable
-     * - The response status is not retryable
+     * - The response status is not retryable (or transport retries are disabled)
      * - The caller has already aborted the request
      *
      * @param error - The error thrown during the request.
@@ -174,9 +188,27 @@ export class RetryHTTPInterceptor implements ErrorAwareHTTPInterceptor, RequestA
      * @returns A promise that resolves to the retried response, or `undefined`.
      */
     async postError(error: Error, request: Request, http: HTTP, settings?: HTTPInit): Promise<Response | undefined> {
-        const responseError = error as ResponseError;
+        const responseError = error instanceof ResponseError ? error : undefined;
 
-        if (!(responseError instanceof ResponseError) || !this.#shouldRetryStatus(responseError.status)) {
+        // A caller abort (or a timeout, which TimeoutHTTPInterceptor owns) is
+        // final: never issue a retry for it.
+        if (
+            responseError?.aborted ||
+            request.signal.aborted ||
+            error.name === 'AbortError' ||
+            error.name === 'TimeoutError'
+        ) {
+            return undefined;
+        }
+
+        const retryTransport = this.#config.retryTransport ?? true;
+        const retryable =
+            responseError === undefined
+                ? retryTransport
+                : responseError.transport
+                  ? retryTransport
+                  : this.#shouldRetryStatus(responseError.status);
+        if (!retryable) {
             return undefined;
         }
 
@@ -210,7 +242,7 @@ export class RetryHTTPInterceptor implements ErrorAwareHTTPInterceptor, RequestA
         // Determine buffer interval — prefer the response header when available.
         let bufferInterval = this.#config.retryBufferInterval ?? 0;
 
-        if (this.#config.retryHeader && responseError.headers) {
+        if (this.#config.retryHeader && responseError?.headers) {
             const headerValue = responseError.headers.get(this.#config.retryHeader);
             if (headerValue !== null) {
                 // Retry-After is either delay-seconds or an HTTP-date
@@ -236,18 +268,36 @@ export class RetryHTTPInterceptor implements ErrorAwareHTTPInterceptor, RequestA
             const signal = request.signal;
             let timer: ReturnType<typeof setTimeout> | undefined;
 
-            // An abort during the backoff window cancels the pending retry:
-            // clear the timer so no request is issued, and surface the abort.
-            const onAbort = (): void => {
+            // An abort during the backoff window cancels the pending retry and
+            // resolves with the same abort outcome the fetch phase produces —
+            // never a rejection/unhandled rejection.
+            const settleAbort = (reason: unknown): void => {
                 clearTimeout(timer);
-                const reason = signal.reason;
-                reject(isError(reason) ? reason : new DOMException('The operation was aborted.', 'AbortError'));
+                // DOMException (the usual abort reason) is Error-shaped but not
+                // always an Error instance across runtimes.
+                const abortError =
+                    isError(reason) ||
+                    (typeof reason === 'object' &&
+                        reason !== null &&
+                        typeof (reason as { message?: unknown }).message === 'string')
+                        ? (reason as Error)
+                        : new DOMException('The operation was aborted.', 'AbortError');
+                resolve(new ResponseError(undefined, abortError, { aborted: true }));
             };
+            const onAbort = (): void => settleAbort(signal.reason);
 
+            if (signal.aborted) {
+                onAbort();
+                return;
+            }
             signal.addEventListener('abort', onAbort, { once: true });
 
             timer = setTimeout(async () => {
                 signal.removeEventListener('abort', onAbort);
+                if (signal.aborted) {
+                    settleAbort(signal.reason);
+                    return;
+                }
                 try {
                     // Rebuild from the undisturbed clone captured in
                     // preRequest — the live request's body was already read
@@ -277,7 +327,15 @@ export class RetryHTTPInterceptor implements ErrorAwareHTTPInterceptor, RequestA
                     const response = await http.request(base.url, retryInit);
                     resolve(response);
                 } catch (retryError) {
-                    reject(retryError);
+                    if (
+                        signal.aborted ||
+                        (retryError instanceof Error && retryError.name === 'AbortError') ||
+                        isAbortError(retryError)
+                    ) {
+                        settleAbort(retryError);
+                    } else {
+                        reject(retryError);
+                    }
                 }
             }, bufferInterval * 1000);
             // Never keep the process alive for a pending backoff window.

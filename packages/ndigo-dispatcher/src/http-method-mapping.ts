@@ -2,7 +2,6 @@
  * HTTP verb route mapping decorators — sugar over `requestMapping` with the.
  */
 import { FrameworkError } from '@ndigo/core';
-import { isFunction, isString } from '@ndigo/util/types';
 import { requestMapping, type RequestMappingConfiguration } from './request-mapping';
 import type { HTTPMethod } from '@ndigo/http';
 import type { RoutePath } from './route-mapping';
@@ -17,7 +16,7 @@ import type { RoutePath } from './route-mapping';
 const verbDecorator =
     (method: HTTPMethod, label: string) => (route: RoutePath | Omit<RequestMappingConfiguration, 'method'>) => {
         const config: RequestMappingConfiguration =
-            isString(route) || isFunction(route) ? { value: route, method, private: false } : { ...route, method };
+            typeof route === 'object' ? { ...route, method } : { value: route, method, private: false };
         const routeDecorator = requestMapping(config);
         return (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void => {
             if (context.kind !== 'method') {

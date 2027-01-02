@@ -335,8 +335,9 @@ interceptor is unwired (see §8).
 `NodeAutoConfiguration.handlerMapping`, like security headers) enforces it
 — routes without metadata are untouched. Denial: **429** +
 `Retry-After` (seconds) problem document (`urn:ndigo:rate-limited`). The
-key is `NodeRequest.remoteAddress` — the socket peer unless the direct
-connection comes from a `trustedProxies` allowlist entry
+budget key is `(windowMs, route pattern, peer)` ([Rate Limiting §2](rate-limiting.md#2-where-the-budget-lives)).
+The peer component is `NodeRequest.remoteAddress` — the socket peer unless the
+direct connection comes from a `trustedProxies` allowlist entry
 (`NDIGO_TRUSTED_PROXIES` env): then `X-Forwarded-For` is walked
 rightmost-first and the first non-trusted valid IP wins, so spoofed
 headers never win; with no trusted proxies configured the socket peer is
@@ -349,6 +350,14 @@ limit per node; override the entry with `@ndigo/redis/rate-limit`'s
 `RedisRateLimiter` so every node counts against the **same** budgets
 (shared store, **fail-closed** by default; see
 [Persistence & Shared Stores §3](persistence-and-shared-stores.md)).
+
+**Ordering vs authentication.** The platform mapping runs security headers →
+feature gate → rate limit → CORS; session restore and `AuthRouteGuard`
+appended to the mapping run after that chain. Anonymous requests to a limited
+`@authenticated` route therefore consume its `(windowMs, route pattern, peer)`
+budget before the guard returns `401`, and receive `429` before auth once the
+budget is exhausted. If anonymous traffic must not be charged, place the
+auth/session interceptors ahead of the rate limiter in a custom mapping.
 
 ## 8. CSRF on auth mutations
 
@@ -447,8 +456,9 @@ in the meantime.
 
 ## 11. Real client IP behind trusted proxies
 
-`NodeRequest.remoteAddress` — the rate limiter's key and the address
-handlers read — is the **socket address** unless you name your proxies.
+`NodeRequest.remoteAddress` — the peer component of the rate-limit budget key
+and the address handlers read — is the **socket address** unless you name your
+proxies.
 Trusting `X-Forwarded-For` from anyone is a spoofing hole; the server
 only believes the header when the **direct connection** comes from a
 trusted proxy.
@@ -478,7 +488,8 @@ Rules:
   not silently; [RFC 7239](https://www.rfc-editor.org/rfc/rfc7239.html) `Forwarded` and `X-Forwarded-Proto`/`-Host`
   rewriting remain deferrals.
 - Everything reading `remoteAddress` benefits automatically: rate limiting
-  keys per resolved client instead of collapsing into one proxy bucket.
+  keys its peer component per resolved client instead of collapsing into one
+  proxy bucket.
 
 ## 12. Deferrals (deliberate)
 

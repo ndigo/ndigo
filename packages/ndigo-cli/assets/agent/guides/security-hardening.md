@@ -28,8 +28,11 @@ configuration and wiring.
 `NodeAutoConfiguration` builds the default mapping with:
 
 - **Security headers** — `SecurityHeadersRouteHandlerInterceptor` prepended (default-on).
-- **Rate limiting** — `RateLimitRouteHandlerInterceptor` appended, enforced only on routes
-  with `@rateLimit` metadata.
+- **Feature gate** — `FeatureGateRouteHandlerInterceptor` runs after security
+  headers and before rate limiting.
+- **Rate limiting** — `RateLimitRouteHandlerInterceptor` runs after the feature
+  gate and before CORS, enforced only on routes with `@rateLimit` metadata; it
+  runs before app-appended auth interceptors (§5).
 - **CORS** — `CORSRouteHandlerInterceptor` appended and **fail-closed**: no origin is
   allowed until `cors.allowedOrigins` is set.
 - **CSRF** — **not** wired by default; opt in for cookie-authenticated
@@ -149,11 +152,21 @@ login() {
 metadata is untouched. A denial is **429** with `Retry-After` and the
 `urn:ndigo:rate-limited` problem document.
 
+**Ordering vs authentication.** The default mapping chain is security headers →
+feature gate → rate limit → CORS; app-appended interceptors (session restore,
+`AuthRouteGuard`, CSRF) run after it. Anonymous calls to a limited
+`@authenticated` route are charged against the budget before auth returns
+`401`; once the budget is exhausted they receive `429` before auth. A disabled
+feature never charges a budget because the feature gate runs first. See
+[Rate Limiting §5](rate-limiting.md#5-pitfalls).
+
 The default `FixedWindowRateLimiter` is **per process**. Under clustering or
 multiple nodes, register the Redis driver so every process shares one budget:
 
-- the key is `(window, client address)`, so different windows never share a
-  count;
+- the budget key is `(windowMs, route pattern, peer)` — the policy window, the
+  matched mapping pattern (`route.pattern`, else route path), and the resolved
+  client address (`NodeRequest.remoteAddress`) — so different windows, routes,
+  and peers never share a count (see [Rate Limiting §2](rate-limiting.md#2-where-the-budget-lives));
 - `RedisRateLimiter` is **fail-closed** — a store failure rejects rather than
   allowing unthrottled traffic; `onError: 'fail-open'` is the documented
   availability escape hatch;

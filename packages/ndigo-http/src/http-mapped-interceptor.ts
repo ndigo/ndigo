@@ -3,7 +3,7 @@
  */
 /// <reference lib="dom" />
 // TypeScript 6.0 declaration generation fix
-import { type PatternMatcher, WildcardExp, matchesPathPatterns } from '@ndigo/core';
+import { type PatternMatcher, WildcardExp } from '@ndigo/core';
 import type { HTTP } from './http-client';
 import type { HTTPInit, HTTPInterceptor } from './http-types';
 import type {
@@ -85,6 +85,14 @@ export class WildcardMatcher implements PatternMatcher<string, string> {
 /**
  * HTTP interceptor that maps request/response patterns to handlers.
  *
+ * Each include/exclude pattern is tested against both the resolved absolute
+ * URL (`http://host/api/users`) and its pathname (`/api/users`). Path-only
+ * patterns such as `'/api/*'` therefore match the request path on any origin,
+ * while absolute patterns such as `'https://api.example.com/api/*'` scope the
+ * interceptor to one origin; exclusions win over includes. The HTTP client
+ * passes the resolved URL, so these documented path patterns never silently
+ * become no-ops.
+ *
  * @example
  * ```ts
  * import { MappedHTTPInterceptor, TimeoutHTTPInterceptor } from '@ndigo/http';
@@ -92,7 +100,9 @@ export class WildcardMatcher implements PatternMatcher<string, string> {
  * const interceptor = new MappedHTTPInterceptor(new TimeoutHTTPInterceptor(5000), ['/api/*'], ['/api/admin/*']);
  *
  * console.log(interceptor.matches('/api/users')); // true
+ * console.log(interceptor.matches('https://api.example.com/api/users')); // true
  * console.log(interceptor.matches('/api/admin/users')); // false
+ * console.log(interceptor.matches('https://api.example.com/api/admin/users')); // false
  * ```
  */
 export class MappedHTTPInterceptor
@@ -138,8 +148,10 @@ export class MappedHTTPInterceptor
      * Creates a URL-scoped interceptor wrapper.
      *
      * @param interceptor - The interceptor to delegate to when a pattern matches.
-     * @param includePatterns - URL patterns that enable the interceptor.
-     * @param excludePatterns - URL patterns that disable the interceptor.
+     * @param includePatterns - Wildcard patterns matched against the resolved
+     *   URL and its pathname that enable the interceptor.
+     * @param excludePatterns - Wildcard patterns matched against the resolved
+     *   URL and its pathname that disable the interceptor.
      */
     constructor(interceptor: HTTPInterceptor, includePatterns: string[], excludePatterns?: string[]) {
         this.#interceptor = interceptor;
@@ -149,9 +161,9 @@ export class MappedHTTPInterceptor
     }
 
     /**
-     * Tests whether the supplied URL is included and not excluded.
+     * Tests whether the supplied URL (or pathname) is included and not excluded.
      *
-     * @param url - The URL to evaluate.
+     * @param url - The URL or pathname to evaluate.
      * @param matcher - Optional matcher to reuse for pattern checks.
      * @returns \`true\` when the URL should receive the wrapped interceptor.
      */
@@ -162,9 +174,25 @@ export class MappedHTTPInterceptor
             return false;
         }
 
-        return matchesPathPatterns(url, this.#includePatterns ?? [], this.#excludePatterns ?? [], (pattern, value) =>
-            urlMatcher.match(pattern, value)
-        );
+        const candidates = [url];
+        try {
+            const pathname = new URL(url).pathname;
+            if (pathname !== url) {
+                candidates.push(pathname);
+            }
+        } catch {
+            // A relative pathname is already its own candidate.
+        }
+
+        const matchesAny = (patterns: readonly string[]): boolean =>
+            patterns.some((pattern) => candidates.some((value) => urlMatcher.match(pattern, value)));
+        const includePatterns = this.#includePatterns ?? [];
+        const excludePatterns = this.#excludePatterns ?? [];
+
+        if (includePatterns.length > 0 && !matchesAny(includePatterns)) {
+            return false;
+        }
+        return !(excludePatterns.length > 0 && matchesAny(excludePatterns));
     }
 
     /**

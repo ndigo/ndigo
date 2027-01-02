@@ -74,7 +74,9 @@ export const verifyCommand = buildCommand({
             'scripts) in the application directory with the invoking environment, so the application boots ' +
             'normally: it connects to its configured database and runs its boot migrations. ' +
             'Point the application at an ephemeral database through its own environment variable or configuration ' +
-            'when a verify run must leave durable data (including the default data/ directory) untouched.',
+            'when a verify run must leave durable data (including the default data/ directory) untouched. ' +
+            'For an authenticated HTTP MCP route, supply request headers through NDIGO_MCP_HTTP_HEADERS or a ' +
+            'JSON login request through NDIGO_MCP_HTTP_LOGIN so the check acquires and sends the session cookie.',
     },
 });
 

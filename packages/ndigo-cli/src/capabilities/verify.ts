@@ -7,7 +7,7 @@ import { performance } from 'node:perf_hooks';
 import { readAppManifest, captureAppOnce } from '../helpers/app-scripts.js';
 import type { CapturedRun } from '../helpers/app-scripts.js';
 import { collectDiagnostics } from '../commands/_diagnostics.js';
-import { probeMcpHttpEndpoint, type MCPHTTPProbeResult } from './_mcp-http-probe.js';
+import { probeMcpHttpEndpoint, type MCPHTTPLoginOptions, type MCPHTTPProbeResult } from './_mcp-http-probe.js';
 import { probeMcpTools, type MCPProbeResult } from './_mcp-probe.js';
 import { mcpUiProblems } from './_mcp-ui-parity.js';
 import { openApiProblems } from './_openapi-parity.js';
@@ -283,10 +283,16 @@ async function runMcpHttpCheck(target: string | undefined, context: RunContext):
     }
     const parsedHeaders = parseHttpHeaders();
     if (parsedHeaders.error !== undefined) return { status: 'fail', message: parsedHeaders.error };
+    const parsedLogin = parseHttpLogin();
+    if (parsedLogin.error !== undefined) return { status: 'fail', message: parsedLogin.error };
 
     let probe: MCPHTTPProbeResult;
     try {
-        probe = await probeMcpHttpEndpoint(context.options.dir, { path, headers: parsedHeaders.headers });
+        probe = await probeMcpHttpEndpoint(context.options.dir, {
+            path,
+            headers: parsedHeaders.headers,
+            ...(parsedLogin.login === undefined ? {} : { login: parsedLogin.login }),
+        });
     } catch (error) {
         return { status: 'fail', message: error instanceof Error ? error.message : String(error) };
     }
@@ -449,6 +455,52 @@ function parseHttpHeaders(): { headers: Readonly<Record<string, string>>; error?
     } catch {
         return { headers: {}, error: 'NDIGO_MCP_HTTP_HEADERS is not valid JSON' };
     }
+}
+
+function parseHttpLogin(): { login?: MCPHTTPLoginOptions; error?: string } {
+    const raw = process.env['NDIGO_MCP_HTTP_LOGIN'];
+    if (raw === undefined || raw.trim() === '') return {};
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(raw) as unknown;
+    } catch {
+        return { error: 'NDIGO_MCP_HTTP_LOGIN is not valid JSON' };
+    }
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return { error: 'NDIGO_MCP_HTTP_LOGIN must be a JSON object' };
+    }
+    const record = parsed as Record<string, unknown>;
+    const path = record['path'];
+    if (typeof path !== 'string' || path.trim() === '') {
+        return { error: 'NDIGO_MCP_HTTP_LOGIN.path must be a non-empty string' };
+    }
+    const method = record['method'];
+    if (method !== undefined && (typeof method !== 'string' || method.trim() === '')) {
+        return { error: 'NDIGO_MCP_HTTP_LOGIN.method must be a non-empty string' };
+    }
+    const rawHeaders = record['headers'];
+    let headers: Record<string, string> | undefined;
+    if (rawHeaders !== undefined) {
+        if (typeof rawHeaders !== 'object' || rawHeaders === null || Array.isArray(rawHeaders)) {
+            return { error: 'NDIGO_MCP_HTTP_LOGIN.headers must be a JSON object mapping header names to strings' };
+        }
+        headers = {};
+        for (const [name, value] of Object.entries(rawHeaders)) {
+            if (typeof value !== 'string') {
+                return { error: `NDIGO_MCP_HTTP_LOGIN.headers value for '${name}' must be a string` };
+            }
+            headers[name] = value;
+        }
+    }
+    const body = record['body'];
+    return {
+        login: {
+            path,
+            ...(method === undefined ? {} : { method }),
+            ...(headers === undefined ? {} : { headers }),
+            ...(body === undefined ? {} : { body }),
+        },
+    };
 }
 
 interface InspectSubset {

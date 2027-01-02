@@ -32,12 +32,26 @@ const REQUEST_TIMEOUT_MS = 15_000;
 /** The Streamable HTTP Accept header both required content types. */
 const ACCEPT = 'application/json, text/event-stream';
 
+/** Credentials request used to acquire a session cookie before probing an authenticated endpoint. */
+export interface MCPHTTPLoginOptions {
+    /** Login route path relative to the booted application (for example `/auth/login`). */
+    readonly path: string;
+    /** HTTP method (default `POST`). */
+    readonly method?: string;
+    /** JSON request body sent to the login route. */
+    readonly body?: unknown;
+    /** Additional headers sent with the login request. */
+    readonly headers?: Readonly<Record<string, string>>;
+}
+
 /** Options for {@link probeMcpHttpEndpoint}. */
 export interface MCPHTTPProbeOptions {
     /** Endpoint path (default `/mcp`). */
     readonly path?: string;
     /** Additional request headers (cookie, bearer token, …) for authenticated calls. */
     readonly headers?: Readonly<Record<string, string>>;
+    /** Login request that obtains session cookies before the probe runs. */
+    readonly login?: MCPHTTPLoginOptions;
 }
 
 /** What the HTTP probe learned, plus the auth-challenge result. */
@@ -91,13 +105,57 @@ export async function probeMcpHttpEndpoint(
             () => spawnError,
             () => stderr
         );
+        const base = `http://127.0.0.1:${port}`;
         const path = normalizePath(options.path ?? '/mcp');
-        return await probeEndpoint(`http://127.0.0.1:${port}${path}`, options.headers ?? {});
+        const headers =
+            options.login === undefined
+                ? (options.headers ?? {})
+                : await acquireLoginHeaders(base, options.login, options.headers ?? {});
+        return await probeEndpoint(`${base}${path}`, headers);
     } catch (error) {
         throw new Error(`${getErrorMessage(error)}${tail(stderr)}`, { cause: error });
     } finally {
         await stopProcessTree(child);
     }
+}
+
+async function acquireLoginHeaders(
+    base: string,
+    login: MCPHTTPLoginOptions,
+    headers: Readonly<Record<string, string>>
+): Promise<Record<string, string>> {
+    const path = normalizePath(login.path);
+    const response = await fetch(`${base}${path}`, {
+        method: login.method ?? 'POST',
+        headers: {
+            accept: 'application/json',
+            ...(login.body === undefined ? {} : { 'content-type': 'application/json' }),
+            ...login.headers,
+        },
+        ...(login.body === undefined ? {} : { body: JSON.stringify(login.body) }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    const cookies = response.headers
+        .getSetCookie()
+        .map((value) => value.split(';', 1)[0]?.trim() ?? '')
+        .filter((pair) => /^[^=]+=/u.test(pair));
+    if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error(`HTTP MCP login failed (${response.status}) at ${path}`);
+    }
+    await response.body?.cancel();
+    if (cookies.length === 0) {
+        throw new Error(`HTTP MCP login at ${path} succeeded without setting a session cookie`);
+    }
+    const merged: Record<string, string> = {};
+    let existingCookie: string | undefined;
+    for (const [name, value] of Object.entries(headers)) {
+        if (name.toLowerCase() === 'cookie') existingCookie = value;
+        else merged[name] = value;
+    }
+    const sessionCookie = cookies.join('; ');
+    merged['Cookie'] = existingCookie === undefined ? sessionCookie : `${existingCookie}; ${sessionCookie}`;
+    return merged;
 }
 
 async function findFreePort(): Promise<number> {
@@ -171,7 +229,10 @@ async function probeEndpoint(url: string, headers: Readonly<Record<string, strin
         const www = challenge.wwwAuthenticate === undefined ? 'omitted' : challenge.wwwAuthenticate;
         throw new Error(
             `HTTP MCP endpoint requires authentication (401 challenge; WWW-Authenticate: ${www}); ` +
-                'set NDIGO_MCP_HTTP_HEADERS to a JSON object of request headers'
+                'pass a session header in NDIGO_MCP_HTTP_HEADERS as a JSON object, or set ' +
+                'NDIGO_MCP_HTTP_LOGIN to a JSON login request (for example ' +
+                '{"path":"/auth/login","body":{"username":"observer","password":"demo"}}) ' +
+                'so verify logs in and sends the session cookie'
         );
     }
     const client = new Client({ name: 'ndigo-verify', version: '0.0.1' });

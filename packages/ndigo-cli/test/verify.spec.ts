@@ -56,6 +56,10 @@ interface FixtureOptions {
     readonly httpStart?: boolean;
     /** Require `Cookie: session=ok` on the HTTP MCP route. */
     readonly httpAuth?: boolean;
+    /** Serve `POST /auth/login` for observer/demo and set session cookies. */
+    readonly httpLogin?: boolean;
+    /** Whether the fixture login route sets cookies (default true). */
+    readonly httpLoginCookie?: boolean;
     /** Answer HTTP JSON-RPC with application/json instead of SSE. */
     readonly httpJson?: boolean;
     /** HTTP MCP route path (default `/mcp`). */
@@ -210,6 +214,8 @@ rl.on('line', (line) => {
 import { createServer } from 'node:http';
 const port = Number(process.env.PORT);
 const authRequired = ${String(options.httpAuth === true)};
+const loginEnabled = ${String(options.httpLogin === true)};
+const loginSetsCookie = ${String(options.httpLoginCookie !== false)};
 const jsonResponses = ${String(options.httpJson === true)};
 const tools = ${tools};
 const resources = ${JSON.stringify(resources)};
@@ -224,13 +230,33 @@ const server = createServer(async (req, res) => {
         res.end();
         return;
     }
-    if (authRequired && req.headers.cookie !== 'session=ok') {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    if (loginEnabled && req.method === 'POST' && req.url === '/auth/login') {
+        let credentials = null;
+        try {
+            credentials = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        } catch {}
+        if (!credentials || credentials.username !== 'observer' || credentials.password !== 'demo') {
+            res.writeHead(401, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Unauthorized' }));
+            return;
+        }
+        res.writeHead(200, {
+            'content-type': 'application/json',
+            ...(loginSetsCookie ? { 'set-cookie': ['session=ok; Path=/; HttpOnly', 'theme=dark; Path=/'] } : {}),
+        });
+        res.end(JSON.stringify({ name: 'observer' }));
+        return;
+    }
+    const cookies = String(req.headers.cookie ?? '')
+        .split(';')
+        .map((part) => part.trim());
+    if (authRequired && !cookies.includes('session=ok')) {
         res.writeHead(401, { 'content-type': 'application/problem+json', 'www-authenticate': 'Cookie' });
         res.end(JSON.stringify({ type: 'urn:ndigo:unauthorized', title: 'Unauthorized', status: 401, error: 'Unauthorized' }));
         return;
     }
-    const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
     const message = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (message.method === 'notifications/initialized') {
         res.writeHead(202);
@@ -451,6 +477,22 @@ describe('ndigo verify', () => {
         });
     });
 
+    it('logs in with NDIGO_MCP_HTTP_LOGIN and sends the session cookie', async () => {
+        const dir = createApp({ http: true, httpAuth: true, httpLogin: true });
+        const result = await runCli(['verify', '--full', '--json', dir], {
+            NDIGO_MCP_HTTP_LOGIN: JSON.stringify({
+                path: '/auth/login',
+                body: { username: 'observer', password: 'demo' },
+            }),
+        });
+        expect(result.code).toBe(0);
+        const report = JSON.parse(result.out) as Document;
+        expect(report.checks.find((check) => check.id === 'mcp-http:*')).toMatchObject({
+            status: 'pass',
+            message: expect.stringContaining('401 challenge checked (Cookie); 1 tools; called lookup_order'),
+        });
+    });
+
     it('fails the HTTP check without credentials and explains how to pass headers', async () => {
         const dir = createApp({ http: true, httpAuth: true });
         const result = await runCli(['verify', '--capability', 'agent-surface', '--json', dir]);
@@ -462,7 +504,41 @@ describe('ndigo verify', () => {
             message: expect.stringContaining('HTTP MCP endpoint requires authentication'),
         });
         expect(check?.message).toContain('NDIGO_MCP_HTTP_HEADERS');
+        expect(check?.message).toContain('NDIGO_MCP_HTTP_LOGIN');
         expect(check?.message).toContain('WWW-Authenticate: Cookie');
+    });
+
+    it('reports login failures and invalid NDIGO_MCP_HTTP_LOGIN configuration', async () => {
+        const dir = createApp({ http: true, httpAuth: true, httpLogin: true });
+        const wrong = await runCli(['verify', '--capability', 'agent-surface', '--json', dir], {
+            NDIGO_MCP_HTTP_LOGIN: JSON.stringify({
+                path: '/auth/login',
+                body: { username: 'observer', password: 'wrong' },
+            }),
+        });
+        expect(wrong.code).toBe(1);
+        const wrongCheck = (JSON.parse(wrong.out) as Document).checks.find((entry) => entry.id === 'mcp-http:*');
+        expect(wrongCheck?.message).toContain('HTTP MCP login failed (401) at /auth/login');
+
+        const noCookieDir = createApp({ http: true, httpAuth: true, httpLogin: true, httpLoginCookie: false });
+        const noCookie = await runCli(['verify', '--capability', 'agent-surface', '--json', noCookieDir], {
+            NDIGO_MCP_HTTP_LOGIN: JSON.stringify({
+                path: '/auth/login',
+                body: { username: 'observer', password: 'demo' },
+            }),
+        });
+        expect(noCookie.code).toBe(1);
+        const noCookieCheck = (JSON.parse(noCookie.out) as Document).checks.find((entry) => entry.id === 'mcp-http:*');
+        expect(noCookieCheck?.message).toContain(
+            'HTTP MCP login at /auth/login succeeded without setting a session cookie'
+        );
+
+        const invalid = await runCli(['verify', '--capability', 'agent-surface', '--json', dir], {
+            NDIGO_MCP_HTTP_LOGIN: '{bad',
+        });
+        expect(invalid.code).toBe(1);
+        const invalidCheck = (JSON.parse(invalid.out) as Document).checks.find((entry) => entry.id === 'mcp-http:*');
+        expect(invalidCheck?.message).toBe('NDIGO_MCP_HTTP_LOGIN is not valid JSON');
     });
 
     it('supports JSON responses and a custom HTTP MCP path', async () => {

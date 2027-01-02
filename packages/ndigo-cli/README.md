@@ -139,6 +139,11 @@ offline; `--json` returns `{ version, count, guides }` or
 `{ slug, title, url, content }`. Published copies live at
 `https://ndigo.dev/guides/<slug>/`.
 
+`ndigo verify`'s HTTP MCP check can authenticate with `NDIGO_MCP_HTTP_HEADERS`
+(pre-set request headers) or `NDIGO_MCP_HTTP_LOGIN` (a JSON login request that
+obtains the session cookie from the booted app); pair the login option with an
+ephemeral app database env var for DB-backed sessions.
+
 `ndigo mcp [dir]` runs the application's introspection tools as a stdio MCP
 server: `get_manifest`, `get_commands`, `get_routes`, `get_config_keys`
 (presence only), `get_best_practices`, `run_doctor`, `get_logs`, and the

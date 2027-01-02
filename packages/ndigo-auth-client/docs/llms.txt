@@ -38,3 +38,4 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `InMemoryPendingAuthorizationStore` — Default PendingAuthorizationStore: a bounded in-memory map scoped to a single adapter instance.
 - `InMemoryRefreshTokenStore` — Default RefreshTokenStore: a bounded in-memory map scoped to a single adapter instance.
 - `OIDCAdapter` — An AuthAdapter implementation for OpenID Connect (OIDC).
+- `resolveOidcConnectSources` — Resolves the CSP `connect-src` origins for an OIDC adapter configuration, including endpoints discovered from the provider's discovery document (which may be h…

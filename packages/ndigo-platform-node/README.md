@@ -139,6 +139,53 @@ runs. The feature gate runs earlier, so a disabled feature never charges a
 budget. See [Rate Limiting](../../docs/guides/rate-limiting.md) for the exact
 key composition, shared-store drivers, and ordering trade-offs.
 
+### Security headers and CSP
+
+`SecurityHeadersRouteHandlerInterceptor` is prepended to the default mapping
+and applies Helmet's headers — including CSP with `connect-src 'self'` — to
+every response. Replace that entry (`splice(0, 1, ...)`) to customize it. The
+additive `connectSrc` option merges extra `connect-src` sources into the policy
+Helmet emitted: a static array, a `Promise`, or a per-route resolver
+(`(route) => sources | Promise<sources>`). Tokens are deduplicated, the rest of
+the policy is preserved, and sources are ignored when CSP is disabled.
+
+```ts
+import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
+
+// Replace the default interceptor at index 0 (do not push a second one).
+mapping.interceptors.splice(
+    0,
+    1,
+    new SecurityHeadersRouteHandlerInterceptor({
+        connectSrc: async (route) => (route.path.startsWith('/auth/oidc') ? ['https://accounts.example.com'] : []),
+    })
+);
+```
+
+For browser OIDC flows, resolve the provider origins (issuer, configured JWKS,
+and every cross-origin endpoint advertised by discovery) with
+`resolveOidcConnectSources` from `@ndigo/auth-client` and pass the result as
+`connectSrc` once at boot:
+
+```ts
+import { resolveOidcConnectSources } from '@ndigo/auth-client';
+import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
+
+const connectSrc = await resolveOidcConnectSources({
+    issuer: 'https://accounts.example.com',
+    clientId: 'my-app',
+    redirectUri: 'https://app.example.com/auth/oidc/callback',
+    discovery: true,
+});
+
+mapping.interceptors.splice(0, 1, new SecurityHeadersRouteHandlerInterceptor({ connectSrc }));
+```
+
+CSP `connect-src` defaults to `'self'`; keep bare `ws:`/`wss:` out and name
+socket hosts explicitly. Disable individual headers deliberately (`false` per
+header), not with a blanket `enabled: false`. See
+[Security Hardening §2](../../docs/guides/security-hardening.md#2-security-headers-and-csp).
+
 ### Controller Example
 
 ```typescript

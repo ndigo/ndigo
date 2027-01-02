@@ -4,7 +4,7 @@
 import { type AuthAdapter, type AuthResult, type Principal } from '@ndigo/auth-core';
 import { FrameworkError } from '@ndigo/core';
 import { OIDCError, type AuthorizationRequest, type OIDCAdapterInit, type OIDCResult } from './oidc-types.js';
-import { principalFromPayload } from './_oidc-helpers.js';
+import { assertTrustedUrl, principalFromPayload } from './_oidc-helpers.js';
 import { OIDCVerifier } from './_oidc-verifier.js';
 import { OIDCTokenFlow } from './_oidc-token-flow.js';
 
@@ -73,6 +73,7 @@ export class OIDCAdapter implements AuthAdapter {
 
     /** Adapter identifier (`'oidc'`). */
     readonly id = 'oidc';
+    readonly #config: OIDCAdapterInit;
     readonly #verifier: OIDCVerifier;
     readonly #tokens: OIDCTokenFlow;
 
@@ -91,8 +92,54 @@ export class OIDCAdapter implements AuthAdapter {
                     'Accepting tokens without signature verification is not supported.'
             );
         }
+        this.#config = init;
         this.#verifier = new OIDCVerifier(init);
         this.#tokens = new OIDCTokenFlow(init, this.#verifier);
+    }
+
+    /**
+     * Resolves the CSP `connect-src` origins needed for this adapter's browser
+     * fetches: the issuer origin (discovery), a configured `jwksUrl` origin,
+     * and the origin of every endpoint advertised by the discovery document
+     * (`authorization_endpoint`, `token_endpoint`, `jwks_uri`,
+     * `end_session_endpoint`) — including endpoints on other origins. The
+     * result is deduplicated and sorted.
+     *
+     * Pass the result to `SecurityHeadersRouteHandlerInterceptor`'s
+     * `connectSrc` option once at boot; the default CSP `connect-src 'self'`
+     * blocks cross-origin OIDC discovery, JWKS, and token fetches.
+     *
+     * @returns The unique provider origins to add to CSP `connect-src`.
+     * @throws `OIDCError` when a URL is invalid/untrusted or discovery fails.
+     */
+    async getCspConnectSources(): Promise<readonly string[]> {
+        const origins = new Set<string>();
+        const addOrigin = (value: string, label: string): void => {
+            let url: URL;
+            try {
+                url = new URL(value);
+            } catch (error) {
+                throw new OIDCError('configuration', `${label} must be an absolute URL: ${value}`, { cause: error });
+            }
+            assertTrustedUrl(url, label);
+            origins.add(url.origin);
+        };
+        addOrigin(this.#config.issuer, 'issuer');
+        if (this.#config.jwksUrl !== undefined) {
+            addOrigin(this.#config.jwksUrl, 'configured jwksUrl');
+        }
+        if (this.#config.discovery) {
+            const doc = await this.#verifier.ensureDiscovery();
+            addOrigin(doc.authorizationEndpoint, 'discovery authorization_endpoint');
+            addOrigin(doc.tokenEndpoint, 'discovery token_endpoint');
+            if (doc.jwksUri !== null) {
+                addOrigin(doc.jwksUri, 'discovery jwks_uri');
+            }
+            if (doc.endSessionEndpoint !== null) {
+                addOrigin(doc.endSessionEndpoint, 'discovery end_session_endpoint');
+            }
+        }
+        return [...origins].sort();
     }
 
     /**
@@ -202,4 +249,31 @@ export class OIDCAdapter implements AuthAdapter {
         // OIDC logout requires redirecting the user to the provider's
         // end_session_endpoint — see getEndSessionUrl().
     }
+}
+
+/**
+ * Resolves the CSP `connect-src` origins for an OIDC adapter configuration,
+ * including endpoints discovered from the provider's discovery document (which
+ * may be hosted on origins other than the issuer). Equivalent to constructing
+ * an {@link OIDCAdapter} and calling {@link OIDCAdapter.getCspConnectSources}.
+ *
+ * @param init - The OIDC adapter configuration.
+ * @returns The unique provider origins to add to CSP `connect-src`.
+ * @throws `OIDCError` when verification configuration, URLs, or discovery fail.
+ *
+ * @example
+ * ```ts
+ * import { resolveOidcConnectSources } from '@ndigo/auth-client';
+ *
+ * const sources = await resolveOidcConnectSources({
+ *     issuer: 'https://accounts.example.com',
+ *     clientId: 'your-client-id',
+ *     redirectUri: 'https://app.example.com/callback',
+ *     discovery: true,
+ * });
+ * console.log(sources); // ['https://accounts.example.com', …]
+ * ```
+ */
+export async function resolveOidcConnectSources(init: OIDCAdapterInit): Promise<readonly string[]> {
+    return new OIDCAdapter(init).getCspConnectSources();
 }

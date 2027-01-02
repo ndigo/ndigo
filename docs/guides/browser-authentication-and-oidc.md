@@ -355,10 +355,49 @@ rotates the opaque session, and `logout(sessionToken)` deletes both. See
 for the session contract. Use the browser-only flow when the backend cannot
 hold the token; use the server bridge when it can.
 
-## 7. Pitfalls
+## 7. Browser CSP for OIDC providers
+
+The platform's default CSP sets `connect-src 'self'`, which blocks the
+browser's `fetch` calls to an OIDC provider on another origin — including the
+discovery document (`{issuer}/.well-known/openid-configuration`), JWKS, token
+endpoint, and end-session endpoint. Rather than rewriting `Content-Security-Policy`
+in every handler, resolve the provider's origins once at boot and hand them to
+the security-headers interceptor:
+
+```ts
+import { resolveOidcConnectSources } from '@ndigo/auth-client';
+import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
+
+const connectSrc = await resolveOidcConnectSources({
+    issuer: 'https://accounts.example.com',
+    clientId: 'your-client-id',
+    redirectUri: 'https://app.example.com/callback',
+    discovery: true,
+});
+
+mapping.interceptors.splice(0, 1, new SecurityHeadersRouteHandlerInterceptor({ connectSrc }));
+```
+
+`resolveOidcConnectSources` (or `OIDCAdapter.getCspConnectSources()`)
+includes the issuer origin, a configured `jwksUrl` origin, and the origins of
+every endpoint the discovery document advertises — including providers whose
+`token_endpoint` or `jwks_uri` lives on a different origin than the issuer. The
+returned origins are deduplicated and sorted, and follow the adapter's URL
+trust rules (HTTPS, loopback exempt). The interceptor's `connectSrc` option
+accepts a static array, a `Promise`, or a per-route resolver
+(`(route) => sources`), and merges the tokens into Helmet's `connect-src`
+without disturbing the rest of the policy. For a server-side
+`OIDCSessionBridge` flow, the browser only calls your own callback route, so no
+provider origins need to be allowed in the page's CSP.
+
+## 8. Pitfalls
 
 - **No claim-only verification.** The adapter refuses to construct without
   JWKS, discovery, or a custom validator.
+- **The default CSP blocks cross-origin OIDC fetches.** The page's
+  `connect-src 'self'` stops discovery, JWKS, and token fetches to a remote
+  provider until you merge `resolveOidcConnectSources(...)` into
+  `SecurityHeadersRouteHandlerInterceptor`'s `connectSrc` option (§7).
 - **The default pending store is instance-affine.** A page reload without a
   shared store fails the state check.
 - **State and nonce are single-use.** Do not retry an exchange with the same

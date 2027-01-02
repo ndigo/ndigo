@@ -23,6 +23,11 @@ class APIController {
     quote() {
         return { price: 42 };
     }
+
+    @getMapping('/plain')
+    plain() {
+        return { ok: true };
+    }
 }
 
 async function boot(options?: SecurityHeadersRouteHandlerInterceptorInit): Promise<{
@@ -159,6 +164,137 @@ describe('SecurityHeadersRouteHandlerInterceptor (default-on)', () => {
             expect(res.headers.get('strict-transport-security')).toBeNull();
         } finally {
             await close();
+        }
+    });
+
+    test('connectSrc merges sources into the default CSP connect-src without replacing defaults', async () => {
+        const { base, close } = await boot({
+            connectSrc: [
+                "'self'",
+                'https://keys.example.com',
+                'https://tokens.example.com',
+                'https://keys.example.com',
+            ],
+        });
+        try {
+            const res = await fetch(`${base}/api/quote`);
+            const csp = res.headers.get('content-security-policy');
+            expect(csp).toContain("connect-src 'self' https://keys.example.com https://tokens.example.com");
+            expect(csp).toContain("default-src 'self'");
+            expect(csp).not.toContain("'self' 'self'");
+        } finally {
+            await close();
+        }
+    });
+
+    test('connectSrc accepts a promise and merges with explicit CSP directives', async () => {
+        const { base, close } = await boot({
+            headers: {
+                contentSecurityPolicy: {
+                    useDefaults: true,
+                    directives: { 'connect-src': ["'self'", 'wss://ws.example.com'] },
+                },
+            },
+            connectSrc: Promise.resolve(['https://tokens.example.com']),
+        });
+        try {
+            const res = await fetch(`${base}/api/quote`);
+            const csp = res.headers.get('content-security-policy');
+            expect(csp).toContain("connect-src 'self' wss://ws.example.com https://tokens.example.com");
+        } finally {
+            await close();
+        }
+    });
+
+    test('connectSrc can resolve sources per route', async () => {
+        const { base, close } = await boot({
+            connectSrc: async (route) => (route.path === '/api/quote' ? ['https://tokens.example.com'] : []),
+        });
+        try {
+            const quote = await fetch(`${base}/api/quote`);
+            expect(quote.headers.get('content-security-policy')).toContain(
+                "connect-src 'self' https://tokens.example.com"
+            );
+            const plain = await fetch(`${base}/api/plain`);
+            expect(plain.headers.get('content-security-policy')).toContain("connect-src 'self'");
+            expect(plain.headers.get('content-security-policy')).not.toContain('https://tokens.example.com');
+        } finally {
+            await close();
+        }
+    });
+
+    test('connectSrc seeds a connect-src directive when a custom CSP omits it', async () => {
+        const { base, close } = await boot({
+            headers: {
+                contentSecurityPolicy: {
+                    useDefaults: false,
+                    directives: { 'default-src': ["'self'"] },
+                },
+            },
+            connectSrc: ['https://tokens.example.com'],
+        });
+        try {
+            const res = await fetch(`${base}/api/quote`);
+            const csp = res.headers.get('content-security-policy');
+            expect(csp).toContain("connect-src 'self' https://tokens.example.com");
+            expect(csp).toContain("default-src 'self'");
+        } finally {
+            await close();
+        }
+    });
+
+    test('connectSrc is ignored when CSP is disabled and validates source tokens', async () => {
+        const { base, close } = await boot({
+            headers: { contentSecurityPolicy: false },
+            connectSrc: ['https://tokens.example.com'],
+        });
+        try {
+            const res = await fetch(`${base}/api/quote`);
+            expect(res.headers.get('content-security-policy')).toBeNull();
+        } finally {
+            await close();
+        }
+        expect(() => new SecurityHeadersRouteHandlerInterceptor({ connectSrc: ['bad source'] })).toThrow(TypeError);
+        expect(() => new SecurityHeadersRouteHandlerInterceptor({ connectSrc: ['bad;source'] })).toThrow(TypeError);
+    });
+
+    test('OIDC discovery origins (including cross-origin token/JWKS) flow into the CSP header', async () => {
+        const { createServer } = await import('node:http');
+        const { resolveOidcConnectSources } = await import('@ndigo/auth-client');
+        let issuer = '';
+        const discovery = createServer((_req, res) => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(
+                JSON.stringify({
+                    issuer,
+                    authorization_endpoint: `${issuer}/authorize`,
+                    token_endpoint: 'https://tokens.other-example.com/token',
+                    jwks_uri: 'https://keys.other-example.com/jwks',
+                })
+            );
+        });
+        await new Promise<void>((resolve) => discovery.listen(0, '127.0.0.1', resolve));
+        const port = (discovery.address() as { port: number }).port;
+        issuer = `http://127.0.0.1:${port}`;
+        try {
+            const connectSrc = await resolveOidcConnectSources({
+                issuer,
+                clientId: 'my-client',
+                redirectUri: 'https://app.example.com/auth/oidc/callback',
+                discovery: true,
+            });
+            const { base, close } = await boot({ connectSrc });
+            try {
+                const res = await fetch(`${base}/api/quote`);
+                const csp = res.headers.get('content-security-policy');
+                expect(csp).toContain("connect-src 'self'");
+                expect(csp).toContain('https://tokens.other-example.com');
+                expect(csp).toContain('https://keys.other-example.com');
+            } finally {
+                await close();
+            }
+        } finally {
+            await new Promise<void>((resolve) => discovery.close(() => resolve()));
         }
     });
 });

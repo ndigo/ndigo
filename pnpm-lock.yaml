@@ -2604,6 +2604,9 @@ importers:
       '@ndigo/advice':
         specifier: ~0.0.1
         version: link:../ndigo-advice
+      '@ndigo/auth-client':
+        specifier: ~0.0.1
+        version: link:../ndigo-auth-client
       '@types/busboy':
         specifier: ^1.5.5
         version: 1.5.5

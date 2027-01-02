@@ -2,14 +2,22 @@
  * Registry operations behind the `ndigo ui mcp` tools: discovery, inspection,
  * install planning, and validation.
  */
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chainComparisons, compareBy, stringComparator } from '@ndigo/core';
-import { resolveAppDir } from '../helpers/app-scripts.js';
+import { getErrorMessage } from '@ndigo/util';
+import { resolveAppDir, usageError } from '../helpers/app-scripts.js';
 import { resolveAliases, resolveRegistrySource } from './config.js';
 import { readInstalledItem } from './installed.js';
 import type { InstalledUIItem } from './installed.js';
 import { applyInstall, planInstall } from './install.js';
-import { buildCatalog, readInstalledItems, readInstalledRegistry } from './catalog.js';
+import {
+    INSTALLED_UI_REGISTRY,
+    buildCatalog,
+    findInstalledUIRegistry,
+    readInstalledItems,
+    readInstalledRegistries,
+} from './catalog.js';
 import {
     isRemoteSource,
     loadRegistry,
@@ -243,12 +251,38 @@ export async function validateRegistrySource(context: RegistryToolContext, overr
  */
 export async function getCatalog(context: RegistryToolContext, override?: string) {
     const installed = readInstalledItems(context.dir);
-    const fallback = context.registry ?? readInstalledRegistry(context.dir);
-    const { registry, source } = await loadFor(
-        fallback === undefined ? context : { ...context, registry: fallback },
-        override
-    );
+    if (override !== undefined || context.registry !== undefined) {
+        return catalogFrom(context, installed, override);
+    }
+    try {
+        const installedPackage = findInstalledUIRegistry(context.dir);
+        if (installedPackage !== undefined) {
+            return await catalogFrom(context, installed, installedPackage);
+        }
+        const recorded = readInstalledRegistries(context.dir).find((source) =>
+            isRegistryCandidate(context.dir, source)
+        );
+        if (recorded !== undefined) {
+            return await catalogFrom(context, installed, recorded);
+        }
+        return await catalogFrom(context, installed, undefined);
+    } catch (error) {
+        throw usageError(
+            `${getErrorMessage(error)}\n` +
+                `install @ndigo/ui or pass --registry <source> ` +
+                `(for example --registry ${INSTALLED_UI_REGISTRY}) to use the offline registry`
+        );
+    }
+}
+
+async function catalogFrom(context: RegistryToolContext, installed: readonly string[], override: string | undefined) {
+    const source = registrySourceFor(context.dir, context.registry, override);
+    const registry = await loadRegistry(source);
     return { source, installed, catalog: buildCatalog(registry, installed) };
+}
+
+function isRegistryCandidate(dir: string, source: string): boolean {
+    return isRemoteSource(source) || existsSync(resolve(dir, source));
 }
 
 async function loadFor(context: RegistryToolContext, override: string | undefined): Promise<Loaded> {

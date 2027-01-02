@@ -4,11 +4,12 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
+import { dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 import { compareBy, stringComparator } from '@ndigo/core';
 import { usageError } from '../helpers/app-scripts.js';
 import { addPackages } from '../helpers/package-manager.js';
 import { createFileTransaction } from '../helpers/transaction.js';
+import { findInstalledUIRegistry } from './catalog.js';
 import { UI_LOCK_FILE, resolveTargetPath } from './config.js';
 import type { UIAliases } from './config.js';
 import { isRemoteSource, readRegistryFile, readRegistryReadme, resolveItemClosure } from './registry.js';
@@ -342,9 +343,21 @@ function sha256Of(bytes: Buffer): string {
     return createHash('sha256').update(bytes).digest('hex');
 }
 
-/** Local sources are stored relative to the app so the lockfile is portable. */
+/**
+ * Local sources are stored relative to the app so the lockfile is portable.
+ * A source outside the app is replaced by the installed `@ndigo/ui` package's
+ * registry when present, so the lock never pins a sibling-checkout path.
+ */
 function portableSource(source: string, dir: string): string {
-    return isRemoteSource(source) ? source : relative(dir, source);
+    if (isRemoteSource(source)) return source;
+    const relativeSource = relative(dir, source);
+    const escapesDirectory =
+        relativeSource === '..' || relativeSource.startsWith(`..${sep}`) || isAbsolute(relativeSource);
+    if (escapesDirectory) {
+        const installed = findInstalledUIRegistry(dir);
+        if (installed !== undefined) return relative(dir, installed);
+    }
+    return relativeSource;
 }
 
 function readLockFile(path: string): UILockFile {

@@ -412,4 +412,162 @@ describe('CacheHTTPInterceptor', () => {
         await httpClient.get('http://localhost/no-store-request');
         expect(callCount).toBe(3);
     });
+
+    test('defaults to not caching same-origin browser-cookie requests', async () => {
+        const httpClient = new HTTP([new CacheHTTPInterceptor()]);
+        let callCount = 0;
+        server.use(
+            http.get('*/browser-cookie', () => {
+                callCount++;
+                return HttpResponse.json({ n: callCount });
+            })
+        );
+        const url = new URL('/browser-cookie', window.location.href).toString();
+
+        const first = await httpClient.get(url);
+        expect(await first.json()).toEqual({ n: 1 });
+        const second = await httpClient.get(url);
+        expect(await second.json()).toEqual({ n: 2 });
+        expect(callCount).toBe(2);
+    });
+
+    test('same-origin requests with credentials: omit cache normally', async () => {
+        const httpClient = new HTTP([new CacheHTTPInterceptor()]);
+        let callCount = 0;
+        server.use(
+            http.get('*/public-same-origin', () => {
+                callCount++;
+                return HttpResponse.json({ n: callCount });
+            })
+        );
+        const url = new URL('/public-same-origin', window.location.href).toString();
+
+        await httpClient.get(url, { credentials: 'omit' });
+        const second = await httpClient.get(url, { credentials: 'omit' });
+        expect(await second.json()).toEqual({ n: 1 });
+        expect(callCount).toBe(1);
+    });
+
+    test('cacheCredentialed + partitionKey opts in with per-principal isolation', async () => {
+        let principal = 'alice';
+        const interceptor = new CacheHTTPInterceptor({
+            cacheCredentialed: true,
+            partitionKey: () => principal,
+        });
+        const httpClient = new HTTP([interceptor]);
+        let callCount = 0;
+        server.use(
+            http.get('*/per-principal', ({ request }) => {
+                callCount++;
+                return HttpResponse.json({ user: request.headers.get('authorization'), n: callCount });
+            })
+        );
+
+        const asAlice = { headers: { Authorization: 'Bearer alice' } };
+        expect(await (await httpClient.get('http://localhost/per-principal', asAlice)).json()).toEqual({
+            user: 'Bearer alice',
+            n: 1,
+        });
+        expect(await (await httpClient.get('http://localhost/per-principal', asAlice)).json()).toEqual({
+            user: 'Bearer alice',
+            n: 1,
+        });
+
+        principal = 'bob';
+        const asBob = { headers: { Authorization: 'Bearer bob' } };
+        expect(await (await httpClient.get('http://localhost/per-principal', asBob)).json()).toEqual({
+            user: 'Bearer bob',
+            n: 2,
+        });
+
+        // A partition is never shared across principals.
+        principal = 'alice';
+        expect(await (await httpClient.get('http://localhost/per-principal', asAlice)).json()).toEqual({
+            user: 'Bearer alice',
+            n: 1,
+        });
+        expect(callCount).toBe(2);
+    });
+
+    test('a no-cache request invalidates and refreshes the stored entry', async () => {
+        const httpClient = new HTTP([new CacheHTTPInterceptor()]);
+        let callCount = 0;
+        server.use(
+            http.get('*/no-cache-refresh', () => {
+                callCount++;
+                return HttpResponse.json({ n: callCount });
+            })
+        );
+
+        expect(await (await httpClient.get('http://localhost/no-cache-refresh')).json()).toEqual({ n: 1 });
+        expect(await (await httpClient.get('http://localhost/no-cache-refresh')).json()).toEqual({ n: 1 });
+
+        const refreshed = await httpClient.get('http://localhost/no-cache-refresh', {
+            headers: { 'Cache-Control': 'no-cache' },
+        });
+        expect(await refreshed.json()).toEqual({ n: 2 });
+        expect(await (await httpClient.get('http://localhost/no-cache-refresh')).json()).toEqual({ n: 2 });
+        expect(callCount).toBe(2);
+    });
+
+    test('a no-cache request with an uncacheable response removes the stale entry', async () => {
+        const httpClient = new HTTP([new CacheHTTPInterceptor()]);
+        let callCount = 0;
+        server.use(
+            http.get('*/no-cache-private', () => {
+                callCount++;
+                if (callCount === 2) {
+                    return HttpResponse.json({ n: callCount }, { headers: { 'Cache-Control': 'private' } });
+                }
+                return HttpResponse.json({ n: callCount });
+            })
+        );
+
+        await httpClient.get('http://localhost/no-cache-private');
+        const fresh = await httpClient.get('http://localhost/no-cache-private', {
+            headers: { 'Cache-Control': 'no-cache' },
+        });
+        expect(await fresh.json()).toEqual({ n: 2 });
+        const after = await httpClient.get('http://localhost/no-cache-private');
+        expect(await after.json()).toEqual({ n: 3 });
+        expect(callCount).toBe(3);
+    });
+
+    test('delete() and clear() invalidate entries', async () => {
+        const interceptor = new CacheHTTPInterceptor();
+        const httpClient = new HTTP([interceptor]);
+        let callCount = 0;
+        server.use(
+            http.get('*/invalidate-api', () => {
+                callCount++;
+                return HttpResponse.json({ n: callCount });
+            })
+        );
+
+        const url = 'http://localhost/invalidate-api';
+        await httpClient.get(url);
+        await httpClient.get(url);
+        expect(callCount).toBe(1);
+
+        expect(interceptor.delete(url)).toBe(true);
+        expect(await (await httpClient.get(url)).json()).toEqual({ n: 2 });
+        expect(interceptor.delete(new Request(url))).toBe(true);
+        expect(await (await httpClient.get(url)).json()).toEqual({ n: 3 });
+
+        interceptor.clear();
+        expect(await (await httpClient.get(url)).json()).toEqual({ n: 4 });
+        expect(callCount).toBe(4);
+    });
+
+    test('caches a response without response.url using the request URL', async () => {
+        const interceptor = new CacheHTTPInterceptor();
+        const request = new Request('https://api.example.com/stub');
+        const response = new Response('stubbed', { status: 200 });
+        expect(response.url).toBe('');
+
+        await interceptor.postResponse(response, {}, request);
+        const hit = await interceptor.preRequest(request, new HTTP());
+        expect(hit).toBeInstanceOf(Response);
+        expect(await (hit as Response).text()).toBe('stubbed');
+    });
 });

@@ -23,10 +23,29 @@ export interface CacheHTTPInterceptorInit {
      */
     maxCacheSize?: number;
     /**
-     * Headers that, if present in the request, will bypass the cache.
+     * Headers that, if present in the request, will bypass the cache. A
+     * bypassing request invalidates its existing entry and refreshes it with
+     * the new response when that response is cacheable.
      * @defaultValue ['Cache-Control: no-cache']
      */
     cacheBustingHeaders?: string[];
+    /**
+     * Explicit opt-in to caching requests that may carry credentials: visible
+     * `Authorization`/`Cookie` headers, `credentials: 'include'`, or
+     * `credentials: 'same-origin'` to the current browser origin (where the
+     * browser attaches HttpOnly cookies after interceptors run). Defaults to
+     * `false` — credentialed requests are never served from or stored in the
+     * cache. When enabled, use {@link partitionKey} (or `delete`/`clear` on
+     * logout) so one principal cannot receive another's cached response.
+     */
+    cacheCredentialed?: boolean;
+    /**
+     * Optional partition key appended to the method+URL cache key — for
+     * example the current user/session id. Returning `null` or `undefined`
+     * skips caching (both reads and writes) for that request. Use this with
+     * `cacheCredentialed: true` to keep per-principal entries.
+     */
+    partitionKey?: (request: Request) => string | null | undefined;
 }
 
 interface CacheEntry {
@@ -50,6 +69,11 @@ const UNCACHEABLE_RESPONSE_DIRECTIVES: Record<string, true> = {
 const UNCACHEABLE_REQUEST_DIRECTIVES: Record<string, true> = {
     'no-store': true,
     'no-cache': true,
+};
+
+/** Request directives that forbid storing the response even after a refresh. */
+const NO_STORE_REQUEST_DIRECTIVES: Record<string, true> = {
+    'no-store': true,
 };
 
 /** Splits a `Cache-Control` header into lower-cased directive tokens. */
@@ -77,12 +101,27 @@ function hasCacheDirective(headers: Headers, directives: Record<string, true>): 
  * unnecessary network calls, and stores successful responses in `postResponse`.
  *
  * Only 200 OK responses to GET/HEAD requests are cached, keyed by
- * `method:url`. Credentialed requests — those carrying an `Authorization`
- * or `Cookie` header — are never cached and never served from cache, so one
- * user's authenticated response can never leak to another user through the
- * shared in-memory cache. Responses that forbid shared caching (`Set-Cookie`,
- * `Cache-Control: private`/`no-store`/`no-cache`, `Vary: *`) are never stored,
- * and a stored response is only replayed when its `Vary` request headers match.
+ * `method:url` plus an optional `partitionKey`. Requests that carry visible
+ * credentials (`Authorization`/`Cookie` headers) or that may carry browser
+ * ambient cookies (`credentials: 'include'`, or `'same-origin'` when the
+ * target matches the current page origin) are never cached and never served
+ * from cache by default, because browsers attach HttpOnly cookies after
+ * interceptors run and scripts cannot read them. Public endpoints can pass
+ * `credentials: 'omit'`; an app that owns a per-principal partition can opt
+ * in with `cacheCredentialed: true` and `partitionKey`. Responses that forbid
+ * shared caching (`Set-Cookie`, `Cache-Control: private/no-store/no-cache`,
+ * `Vary: *`) are never stored, and a stored response is only replayed when
+ * its `Vary` request headers match.
+ *
+ * A request with `Cache-Control: no-cache` (or a configured
+ * `cacheBustingHeaders` match) invalidates the existing entry and refreshes
+ * it with the resulting response when that response is cacheable; `no-store`
+ * invalidates and never stores. `delete()`/`clear()` expose explicit
+ * invalidation (for example on logout).
+ *
+ * Responses without a `url` (stub/mock responses) are keyed from the sent
+ * request's URL when the request is available; when neither carries a URL the
+ * response is not cached.
  *
  * @example
  * ```ts
@@ -145,15 +184,25 @@ export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, Respon
             return;
         }
 
-        if (
-            this.#hasCredentials(request.headers) ||
-            this.#shouldBypassCache(request.headers) ||
-            hasCacheDirective(request.headers, UNCACHEABLE_REQUEST_DIRECTIVES)
-        ) {
+        if (!this.#allowsCacheAccess(request)) {
             return;
         }
 
-        const cacheKey = this.#generateCacheKey(request);
+        const cacheKey = this.#cacheKeyFor(request);
+        if (cacheKey === null) {
+            return;
+        }
+
+        if (
+            this.#shouldBypassCache(request.headers) ||
+            hasCacheDirective(request.headers, UNCACHEABLE_REQUEST_DIRECTIVES)
+        ) {
+            // no-cache/no-store bypass invalidates any existing entry; a
+            // cacheable fresh response may replace it in postResponse.
+            this.#cache.delete(cacheKey);
+            return;
+        }
+
         const entry = this.#cache.get(cacheKey);
 
         if (entry) {
@@ -183,10 +232,7 @@ export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, Respon
      * @returns The response.
      */
     async postResponse(response: Response, settings: HTTPInit, request?: Request): Promise<Response | void> {
-        // A response without a URL (stubbed/mock responses, some in-process
-        // sources) cannot be keyed — and `new Request('')` throws. Skip
-        // caching rather than breaking the caller.
-        if (response.status !== 200 || !response.url) {
+        if (response.status !== 200) {
             return response;
         }
 
@@ -196,31 +242,46 @@ export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, Respon
             return response;
         }
 
-        const sentRequest = request ?? new Request(response.url, { method: settings.method ?? 'GET' });
+        const method = request?.method ?? settings.method ?? 'GET';
+        const requestUrl = request?.url || response.url;
+        // No request/response URL means there is no cache key. Stub responses
+        // without `response.url` still cache when the sent request supplies it.
+        if (!requestUrl) {
+            return response;
+        }
+        const sentRequest =
+            request ??
+            new Request(requestUrl, {
+                method,
+                headers: settings.headers,
+                credentials: settings.credentials,
+            });
 
-        const requestHeaders = request
-            ? request.headers
-            : settings.headers instanceof Headers
-              ? settings.headers
-              : new Headers(settings.headers || {});
+        // Only idempotent GET/HEAD responses are cached, and potentially
+        // credentialed requests bypass unless explicitly opted in (see class docs).
+        if ((sentRequest.method !== 'GET' && sentRequest.method !== 'HEAD') || !this.#allowsCacheAccess(sentRequest)) {
+            return response;
+        }
 
-        // Only idempotent GET/HEAD responses are cached, and credentialed
-        // responses never enter the shared cache (see the class docs).
-        if ((sentRequest.method !== 'GET' && sentRequest.method !== 'HEAD') || this.#hasCredentials(requestHeaders)) {
+        const cacheKey = this.#cacheKeyFor(sentRequest);
+        if (cacheKey === null) {
             return response;
         }
 
         if (
-            this.#shouldBypassCache(requestHeaders) ||
-            hasCacheDirective(requestHeaders, UNCACHEABLE_REQUEST_DIRECTIVES) ||
+            hasCacheDirective(sentRequest.headers, NO_STORE_REQUEST_DIRECTIVES) ||
             this.#responseDisallowsCache(response)
         ) {
+            // An explicit no-store request or an uncacheable response also
+            // invalidates any stale entry for this key.
+            this.#cache.delete(cacheKey);
             return response;
         }
 
         const vary = this.#varyFields(response);
         if (vary === null) {
             // `Vary: *` — the response can never be matched to a later request.
+            this.#cache.delete(cacheKey);
             return response;
         }
 
@@ -229,7 +290,6 @@ export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, Respon
             varyValues[name] = sentRequest.headers.get(name) ?? '';
         }
 
-        const cacheKey = this.#generateCacheKey(sentRequest);
         const ttl = this.#config.defaultTTL ?? 300000;
 
         this.#cache.set(cacheKey, {
@@ -246,10 +306,76 @@ export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, Respon
     }
 
     /**
-     * Tests whether the request carries credentials that must not be cached.
+     * Removes cached entries: by request (including its partition key), or by
+     * absolute URL and method across all partitions.
+     *
+     * @param requestOrUrl - The request whose entry to remove, or an absolute URL.
+     * @param method - The HTTP method key (`GET` or `HEAD`) when passing a URL.
+     *   Defaults to `GET`.
+     * @returns Whether at least one entry was removed.
      */
-    #hasCredentials(headers: Headers): boolean {
-        return headers.get('authorization') !== null || headers.get('cookie') !== null;
+    delete(requestOrUrl: Request | string, method = 'GET'): boolean {
+        if (typeof requestOrUrl !== 'string') {
+            const key = this.#cacheKeyFor(requestOrUrl);
+            return key === null ? false : this.#cache.delete(key);
+        }
+        const base = `${method.toUpperCase()}:${requestOrUrl}`;
+        let deleted = this.#cache.delete(base);
+        const prefix = `${base}\u0000`;
+        for (const key of this.#cache.keys()) {
+            if (key.startsWith(prefix)) {
+                this.#cache.delete(key);
+                deleted = true;
+            }
+        }
+        return deleted;
+    }
+
+    /**
+     * Removes every cached entry.
+     */
+    clear(): void {
+        this.#cache.clear();
+    }
+
+    /**
+     * Tests whether the request carries credentials that must not be cached:
+     * visible `Authorization`/`Cookie` headers, or browser ambient cookies
+     * implied by the request's credentials mode.
+     */
+    #hasCredentials(request: Request): boolean {
+        const headers = request.headers;
+        if (headers.get('authorization') !== null || headers.get('cookie') !== null) {
+            return true;
+        }
+        if (request.credentials === 'omit') {
+            return false;
+        }
+        if (request.credentials === 'include') {
+            return true;
+        }
+        if (request.credentials !== 'same-origin') {
+            return false;
+        }
+        // `same-origin` attaches cookies only when the target matches the
+        // current document origin. Outside a browser (no `location`) there is
+        // no ambient cookie jar, so Node/server callers keep caching.
+        const currentOrigin =
+            typeof globalThis.location !== 'undefined' && typeof globalThis.location.origin === 'string'
+                ? globalThis.location.origin
+                : null;
+        if (currentOrigin === null || currentOrigin === 'null') {
+            return false;
+        }
+        try {
+            return new URL(request.url).origin === currentOrigin;
+        } catch {
+            return false;
+        }
+    }
+
+    #allowsCacheAccess(request: Request): boolean {
+        return this.#config.cacheCredentialed === true || !this.#hasCredentials(request);
     }
 
     #shouldBypassCache(headers: Headers): boolean {
@@ -302,8 +428,13 @@ export class CacheHTTPInterceptor implements RequestAwareHTTPInterceptor, Respon
         return true;
     }
 
-    #generateCacheKey(request: Request): string {
-        return `${request.method}:${request.url}`;
+    #cacheKeyFor(request: Request): string | null {
+        const partition = this.#config.partitionKey?.(request);
+        if (this.#config.partitionKey !== undefined && (partition === undefined || partition === null)) {
+            return null;
+        }
+        const base = `${request.method.toUpperCase()}:${request.url}`;
+        return partition === undefined || partition === null ? base : `${base}\u0000${partition}`;
     }
 
     #enforceCacheSize(newKey?: string): void {

@@ -108,11 +108,106 @@ describe('memoize', () => {
                 calls += 1;
                 return value.id;
             },
-            { key: ((value: { id: number }) => `id:${value.id}`) as (...args: unknown[]) => string }
+            { key: (value) => `id:${value.id}` }
         );
         expect(await byId({ id: 1, extra: 'x' })).toBe(1);
         expect(await byId({ id: 1, extra: 'y' })).toBe(1); // same key
         expect(await byId({ id: 2, extra: 'z' })).toBe(2);
+        expect(calls).toBe(2);
+    });
+
+    test('types the key function parameters from the memoized function', async () => {
+        const byPair = memoize((userKey: string, key: string) => `${userKey}:${key}`, {
+            key: (userKey, key) => `${userKey}/${key}`,
+        });
+        expect(await byPair('u', 'k')).toBe('u:k');
+        expect(await byPair('u', 'k')).toBe('u:k');
+
+        const explicit = memoize((a: string, b: number) => a.length + b, {
+            key: (a: string, b: number) => `${a}:${b}`,
+        });
+        expect(await explicit('ab', 3)).toBe(5);
+    });
+
+    test('invalidate removes an entry by arguments (and supports custom keys)', async () => {
+        let calls = 0;
+        const load = memoize(
+            (id: string) => {
+                calls += 1;
+                return `${id}-${calls}`;
+            },
+            { key: (id) => `id:${id}` }
+        );
+
+        expect(await load('a')).toBe('a-1');
+        expect(await load('a')).toBe('a-1');
+        expect(await load.invalidate('a')).toBe(true);
+        expect(await load.invalidate('missing')).toBe(false);
+        expect(await load('a')).toBe('a-2');
+        expect(calls).toBe(2);
+    });
+
+    test('clear removes every entry', async () => {
+        let calls = 0;
+        const load = memoize((id: string) => {
+            calls += 1;
+            return `${id}-${calls}`;
+        });
+
+        expect(await load('a')).toBe('a-1');
+        expect(await load('b')).toBe('b-2');
+        await load.clear();
+        expect(await load('a')).toBe('a-3');
+        expect(await load('b')).toBe('b-4');
+        expect(calls).toBe(4);
+    });
+
+    test('force bypasses and refreshes the cached entry', async () => {
+        let calls = 0;
+        const load = memoize(async (id: string) => {
+            calls += 1;
+            return `${id}-${calls}`;
+        });
+
+        expect(await load('a')).toBe('a-1');
+        expect(await load('a')).toBe('a-1');
+        expect(await load.force('a')).toBe('a-2');
+        expect(await load('a')).toBe('a-2');
+        expect(calls).toBe(2);
+    });
+
+    test('force leaves the previous cached value in place when the refresh rejects', async () => {
+        let calls = 0;
+        const load = memoize(async (id: string) => {
+            calls += 1;
+            if (calls === 2) throw new Error('refresh failed');
+            return `${id}-${calls}`;
+        });
+
+        expect(await load('a')).toBe('a-1');
+        await expect(load.force('a')).rejects.toThrow('refresh failed');
+        expect(await load('a')).toBe('a-1');
+        expect(calls).toBe(2);
+    });
+
+    test('invalidate during an in-flight call prevents its stale result from caching', async () => {
+        let calls = 0;
+        const gates: Array<() => void> = [];
+        const load = memoize(async (id: string) => {
+            calls += 1;
+            const call = calls;
+            await new Promise<void>((resolve) => gates.push(resolve));
+            return `${id}-${call}`;
+        });
+
+        const first = load('a');
+        await load.invalidate('a');
+        const second = load('a');
+        gates[0]?.();
+        expect(await first).toBe('a-1');
+        gates[1]?.();
+        expect(await second).toBe('a-2');
+        expect(await load('a')).toBe('a-2');
         expect(calls).toBe(2);
     });
 

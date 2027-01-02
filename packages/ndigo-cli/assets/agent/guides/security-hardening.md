@@ -46,15 +46,20 @@ at-rest secrets ([Environment & Configuration](environment-configuration.md)).
 
 The interceptor applies Helmet's default set — CSP, HSTS, `X-Content-Type-Options`,
 `X-Frame-Options`, referrer policy, and the rest — to every HTTP response,
-including 404s and errors. Configure it through the interceptor options:
+including 404s and errors. `NodeAutoConfiguration` prepends the default
+instance at index `0` of the handler mapping; replace that entry (rather than
+pushing a second interceptor) to customize it:
 
 ```ts
 import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
 
-mapping.interceptors.unshift(
+mapping.interceptors.splice(
+    0,
+    1,
     new SecurityHeadersRouteHandlerInterceptor({
         headers: {
             contentSecurityPolicy: {
+                useDefaults: true,
                 directives: {
                     'connect-src': ["'self'", 'wss://ws.example.com'],
                 },
@@ -68,6 +73,40 @@ CSP `connect-src` defaults to `'self'`, which covers same-origin WebSockets
 under CSP3. A socket host on another origin must be named explicitly; never
 widen to bare `ws:`/`wss:`. Disabling a header is a deliberate weakening — do
 it per header, not with a blanket `enabled: false`.
+
+### Widening `connect-src` for OIDC providers
+
+Browser OIDC flows fetch the provider's discovery document, JWKS, and token
+endpoint from JavaScript, so the default `connect-src 'self'` blocks them when
+the provider is on another origin. The interceptor's additive `connectSrc`
+option merges sources into wherever Helmet wrote `connect-src`: it accepts a
+static list, a `Promise` of one, or a per-route resolver
+(`(route) => sources`), deduplicates tokens, preserves the rest of the policy,
+and does nothing when CSP is disabled. Resolve the provider origins once at
+boot instead of rewriting headers in handlers:
+
+```ts
+import { resolveOidcConnectSources } from '@ndigo/auth-client';
+import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
+
+const connectSrc = await resolveOidcConnectSources({
+    issuer: 'https://accounts.example.com',
+    clientId: 'my-app',
+    redirectUri: 'https://app.example.com/auth/oidc/callback',
+    discovery: true,
+});
+
+mapping.interceptors.splice(0, 1, new SecurityHeadersRouteHandlerInterceptor({ connectSrc }));
+```
+
+`resolveOidcConnectSources` returns the issuer origin, any configured
+`jwksUrl` origin, and the origins of every endpoint advertised by discovery
+(`authorization_endpoint`, `token_endpoint`, `jwks_uri`,
+`end_session_endpoint`) — including providers that host the token or JWKS
+endpoints on origins other than the issuer. URLs pass the same trust rules as
+the OIDC adapter (HTTPS, loopback exempt). Add other origins with a combined
+list, e.g. `connectSrc: [...connectSrc, 'wss://ws.example.com']`. See
+[Browser Authentication & OIDC §7](browser-authentication-and-oidc.md#7-browser-csp-for-oidc-providers).
 
 ## 3. CORS
 

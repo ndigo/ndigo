@@ -179,6 +179,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `resolveClientAddress` — Resolves the client address of a request, honoring `X-Forwarded-For` only from trusted proxies.
 - `CORSRouteHandlerInterceptorInit` *(type)* — Configuration for the server-side CORS interceptor.
 - `CORSRouteHandlerInterceptor` — A RouteHandlerInterceptor enforcing the configured CORS policy on the Node HTTP pipeline: preflights are short-circuited with 204 and actual responses receive…
+- `SecurityHeadersConnectSrcResolver` *(type)* — Per-route resolver for additional CSP `connect-src` sources. May return the sources synchronously or as a promise; called from `preHandle`.
 - `SecurityHeadersRouteHandlerInterceptorInit` *(type)* — Configuration for the security-headers interceptor.
 - `SecurityHeadersRouteHandlerInterceptor` — A RouteHandlerInterceptor that attaches the security-header set on every HTTP response: Helmet middlewares built at construction and invoked against the route'…
 - `ServerSentEventViewInit` *(type)* — Options accepted by ServerSentEventView.

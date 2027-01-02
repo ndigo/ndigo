@@ -224,12 +224,46 @@ auth.applyResult(result); // seeds principal, expiry, and result.refreshToken
 await auth.refresh('oidc'); // exchanges, rotates, updates state and expiry
 ```
 
+#### CSP `connect-src`
+
+The platform's default CSP sets `connect-src 'self'`, which blocks the
+browser's `fetch` calls to a remote OIDC provider — the discovery document,
+JWKS, token endpoint, and end-session endpoint. Resolve the provider origins once
+at boot and hand them to `@ndigo/platform-node`'s security-headers interceptor
+via its additive `connectSrc` option (static array, `Promise`, or per-route
+resolver) instead of rewriting headers in handlers:
+
+```typescript
+import { resolveOidcConnectSources } from '@ndigo/auth-client';
+import { SecurityHeadersRouteHandlerInterceptor } from '@ndigo/platform-node';
+
+const connectSrc = await resolveOidcConnectSources({
+    issuer: 'https://accounts.google.com',
+    clientId: 'your-client-id',
+    redirectUri: 'https://yourapp.com/callback',
+    discovery: true,
+});
+
+mapping.interceptors.splice(0, 1, new SecurityHeadersRouteHandlerInterceptor({ connectSrc }));
+// CSP connect-src becomes: 'self' https://accounts.google.com …one origin per
+// discovered endpoint, including cross-origin token/JWKS endpoints.
+```
+
+`resolveOidcConnectSources(init)` is equivalent to constructing `OIDCAdapter`
+and calling `adapter.getCspConnectSources()`. Both return the unique, sorted
+origins of the issuer, a configured `jwksUrl`, and every discovery-advertised
+endpoint (`authorization_endpoint`, `token_endpoint`, `jwks_uri`,
+`end_session_endpoint`), applying the same HTTPS/loopback trust rules as the
+adapter. See [Security Hardening §2](../../docs/guides/security-hardening.md#2-security-headers-and-csp)
+and [Browser Authentication & OIDC §7](../../docs/guides/browser-authentication-and-oidc.md#7-browser-csp-for-oidc-providers).
+
 ## API
 
 The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
 [`src/index.ts`](src/index.ts).
 
 - **Classes** — `AuthClient`, `ClientAuthGuard`, `OIDCAdapter`
+- **OIDC CSP helper** — `resolveOidcConnectSources`, `OIDCAdapter.getCspConnectSources`
 - **Guard interceptor** — `createAuthGuardInterceptor`, `requestedPathOf`, `AuthGuardInterceptorInit`, `AuthGuardRouter`
 
 ## Development

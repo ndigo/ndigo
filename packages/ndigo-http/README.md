@@ -46,7 +46,7 @@ The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Prim
 [`src/index.ts`](src/index.ts).
 
 - **Client** — `HTTP.create(...)` static factory
-- **Interceptors** — timeout, content-type, response-class, cache, trace-header (lifecycle hooks: `preInit`, `preRequest`, `postResponse`, `postError`, `postComplete`)
+- **Interceptors** — timeout, content-type, response-class, cache, trace-header (lifecycle hooks: `preInit`, `preRequest`, `postResponse`, `postError`, `postComplete`). `CacheHTTPInterceptor` caches 200 GET/HEAD responses with TTL/LRU/`Vary`, refuses potentially credentialed and browser same-origin cookie requests by default (`cacheCredentialed` + `partitionKey` opt in), refreshes/invalidates via `Cache-Control: no-cache`/`no-store` plus `delete`/`clear`, and falls back to the request URL when a stub response has no `url`.
 - **Parsers** — `QueryString` (WHATWG `URLSearchParams` parity), `MatrixString` for path-segment parameters
 - **Body transforms** — request/response transform pipelines
 - **HTTP vocabulary** — status code and header constants

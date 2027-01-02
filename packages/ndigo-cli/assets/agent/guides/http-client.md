@@ -131,6 +131,46 @@ const params = QueryString.parse('a=1&a=2&b=3'); // { a: ['1','2'], b: '3' }
 - Keep auth tokens in memory or httpOnly cookies, never `localStorage`, and
   refresh through the interceptor chain.
 
+### Response caching (`CacheHTTPInterceptor`)
+
+`CacheHTTPInterceptor` caches 200 GET/HEAD responses in memory by
+`method:url` (plus an optional `partitionKey`), honoring TTL, LRU size, and
+`Vary`.
+
+- **Browser credentials are denied by default.** Browsers attach HttpOnly
+  cookies after interceptors run, so the cache cannot see them. Requests with
+  visible `Authorization`/`Cookie` headers, `credentials: 'include'`, or
+  `credentials: 'same-origin'` to the current page origin are neither served
+  from nor stored in the cache unless the app opts in with
+  `cacheCredentialed: true`. Public endpoints can instead pass
+  `credentials: 'omit'`. When opting in, supply a `partitionKey(request)` (for
+  example the current principal id) and call `delete(...)`/`clear()` on logout
+  so one user's response is never replayed to another.
+- **`no-cache` refreshes; `no-store` does not store.** A request matching
+  `cacheBustingHeaders` (default `Cache-Control: no-cache`) or carrying
+  `Cache-Control: no-cache` invalidates its existing entry and stores the
+  fresh response if it is cacheable. `Cache-Control: no-store` invalidates and
+  never stores. `delete(requestOrUrl, method?)` and `clear()` expose explicit
+  invalidation (for example on logout or after a mutation).
+- **Missing `response.url` falls back to the request URL.** Stub/mock
+  responses built with `new Response(...)` have an empty `url`; the cache uses
+  the sent request's URL as the key when available. If neither the response
+  nor the request carries a URL, the response is not cached.
+
+```ts
+import { CacheHTTPInterceptor, HTTP } from '@ndigo/http';
+
+const cache = new CacheHTTPInterceptor({
+    defaultTTL: 60_000,
+    cacheCredentialed: true, // opt in; partition by the active principal
+    partitionKey: () => 'principal-id',
+});
+
+const api = HTTP.create({ baseURL: '/api', interceptors: [cache] });
+await api.get('/public', { credentials: 'omit' }); // safe to cache without opt-in
+cache.delete('/api/public'); // or cache.clear() on logout
+```
+
 ## 6. Errors: `ResponseError`
 
 Failures **resolve**, they do not throw: `request()` and the verb helpers

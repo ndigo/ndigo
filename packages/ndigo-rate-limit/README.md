@@ -84,7 +84,9 @@ The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Prim
 - `RateLimiterAware` / `AsRateLimiterAware` / `likeRateLimiterAware` — aware mixin
   for components that receive a rate limiter via the application context.
 - `RATE_LIMITER` — the context token for entry resolution
-  (`NodeAutoConfiguration.rateLimiter()` registers under it).
+  (`NodeAutoConfiguration.rateLimiter()` registers under it); the platform
+  mapping's interceptor resolves the entry late per check, so overriding it
+  reaches `@rateLimit` routes without touching the interceptor chain.
 
 ## Development
 

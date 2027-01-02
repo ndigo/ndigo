@@ -159,8 +159,8 @@ const connection = new RedisConnection({ url: process.env.REDIS_URL! });
 await connection.connect(); // borrowed; readiness is the app's contract
 
 const shared = new RedisRateLimiter({ connection, namespace: 'prod' });
-// …register `shared` under the RATE_LIMITER token (or hand it to the
-// RateLimitRouteHandlerInterceptor constructor directly)…
+// …register `shared` under the RATE_LIMITER token; the default platform
+// mapping resolves the entry late, so no interceptor mutation is needed…
 ```
 
 See [Authentication & Sessions §5](authentication-and-sessions.md) for the

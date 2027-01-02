@@ -9,10 +9,19 @@ import {
     type RouteHandlerMethod,
     denialOf,
 } from '@ndigo/dispatcher';
-import { dualAnnotation } from '@ndigo/core';
+import { dualAnnotation, IllegalStateError } from '@ndigo/core';
+import type { ApplicationContext, ApplicationContextAware } from '@ndigo/context';
+import { $aware } from '@ndigo/factory';
 import { getNodeRequest } from './node-request';
 import { HTTPHeaders } from '@ndigo/http';
-import { type RateLimiter, type RateLimitPolicy, validateRateLimitPolicy } from '@ndigo/rate-limit';
+import {
+    FixedWindowRateLimiter,
+    likeRateLimiter,
+    RATE_LIMITER,
+    type RateLimiter,
+    type RateLimitPolicy,
+    validateRateLimitPolicy,
+} from '@ndigo/rate-limit';
 import { ProblemTypes } from '@ndigo/http';
 import { writeProblem } from './problem-details';
 import type { ServerResponse } from 'node:http';
@@ -52,7 +61,7 @@ export const rateLimitSpec = dualAnnotation<RateLimitPolicy>(RATE_LIMIT_KEY, { a
  *
  * @example
  * ```ts
- * rateLimit();
+ * rateLimit({ limit: 5, windowMs: 60_000 });
  * ```
  */
 export function rateLimit(options: RateLimitPolicy) {
@@ -75,6 +84,12 @@ export function rateLimit(options: RateLimitPolicy) {
  * - **Opt-in**: handlers without `@rateLimit` metadata are untouched —
  *   the interceptor is a metadata gate, so registering it on the default
  *   mapping changes no existing route's behavior.
+ * - **Late-bound limiter**: when constructed without a limiter (the platform
+ *   mapping's default), the limiter is resolved from the injected
+ *   application context's `RATE_LIMITER` entry per check, so an app override
+ *   (e.g. a shared-store driver) applies without mutating the mapping's
+ *   interceptor array. An explicit constructor limiter is an embedding/test
+ *   override.
  *
  * @example
  * ```ts
@@ -94,11 +109,39 @@ export function rateLimit(options: RateLimitPolicy) {
  * console.log(typeof denial === 'object' ? denial.statusCode : denial); // 429
  * ```
  */
-export class RateLimitRouteHandlerInterceptor implements RouteHandlerInterceptor {
-    readonly #limiter: RateLimiter;
+export class RateLimitRouteHandlerInterceptor implements RouteHandlerInterceptor, ApplicationContextAware {
+    get [Symbol.toStringTag](): string {
+        return 'RateLimitRouteHandlerInterceptor';
+    }
 
-    constructor(limiter: RateLimiter) {
-        this.#limiter = limiter;
+    readonly #limiterOverride: RateLimiter | undefined;
+    #applicationContext: ApplicationContext | null = null;
+    #fallbackLimiter: RateLimiter | null = null;
+
+    /**
+     * @param limiter - Explicit limiter override for embedding and tests.
+     *   Omit it in the wired application so each check resolves the
+     *   `RATE_LIMITER` entry from the application context.
+     */
+    constructor(limiter?: RateLimiter) {
+        this.#limiterOverride = limiter;
+    }
+
+    /**
+     * Marks the value as aware so the factory's aware injection calls
+     * {@link setApplicationContext} when the interceptor entry registers.
+     */
+    get [$aware](): boolean {
+        return true;
+    }
+
+    /**
+     * Injected by the aware processor when the interceptor entry registers.
+     *
+     * @param context - The application context.
+     */
+    setApplicationContext(context: ApplicationContext): void {
+        this.#applicationContext = context;
     }
 
     /**
@@ -118,7 +161,7 @@ export class RateLimitRouteHandlerInterceptor implements RouteHandlerInterceptor
         // not drain each other. The Redis driver receives the same key.
         const routeKey = route.pattern ?? route.path ?? 'route';
         const key = `${routeKey}:${request?.remoteAddress ?? 'unknown'}`;
-        const result = await this.#limiter.consume(key, policy);
+        const result = await this.#limiter().consume(key, policy);
         if (result.allowed) return true;
 
         this.#reject(route, result.retryAfterMs);
@@ -147,6 +190,27 @@ export class RateLimitRouteHandlerInterceptor implements RouteHandlerInterceptor
      */
     async completeHandle(_route: Route, _handler: object | undefined, _error: Error | null): Promise<void> {
         // no-op.
+    }
+
+    /**
+     * The limiter for this check: the explicit override, else the
+     * `RATE_LIMITER` entry resolved late so entry overrides apply.
+     */
+    #limiter(): RateLimiter {
+        if (this.#limiterOverride !== undefined) {
+            return this.#limiterOverride;
+        }
+        const context = this.#applicationContext;
+        if (context?.hasValue?.(RATE_LIMITER) === true) {
+            const limiter = context.getValue(RATE_LIMITER);
+            if (!likeRateLimiter(limiter)) {
+                throw new IllegalStateError(
+                    `RateLimitRouteHandlerInterceptor: '${RATE_LIMITER.description}' entry is not a RateLimiter`
+                );
+            }
+            return limiter;
+        }
+        return (this.#fallbackLimiter ??= new FixedWindowRateLimiter());
     }
 
     /**

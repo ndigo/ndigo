@@ -6,8 +6,9 @@ Standalone Redis for Ndigo: an explicit connection foundation
 (`RedisConnection`), cache adapters that share that connection (`RedisCache`,
 `RedisCacheManager`), a cross-node socket transport (`RedisSocketFanout`),
 a durable job driver (`RedisJobDriver`) with atomic claims, a fenced
-distributed lock driver (`RedisLockDriver`), and a shared-store rate limiter
-(`RedisRateLimiter`).
+distributed lock driver (`RedisLockDriver`), a shared-store rate limiter
+(`RedisRateLimiter`), and durable OIDC stores (pending authorization requests,
+refresh-token bindings, and the provider-refresh-token vault).
 The default framework cache remains
 `MemoryCacheManager`; installing this package never connects to Redis or
 changes auto-configuration.
@@ -24,20 +25,23 @@ pnpm add @ndigo/jobs
 pnpm add @ndigo/locks
 # The rate limiter additionally needs the rate-limit contract:
 pnpm add @ndigo/rate-limit
+# The OIDC stores additionally need the auth-core contract:
+pnpm add @ndigo/auth-core
 ```
 
 Prerequisites for every Ndigo package: Node.js ≥26 and pnpm ≥12, plus a
 standalone Redis server (integration tests run against 7.2). The package
-ships six entry points:
+ships seven entry points:
 
-| Entry point               | Exports                             | Optional peers                   |
-| ------------------------- | ----------------------------------- | -------------------------------- |
-| `@ndigo/redis`            | `RedisConnection` (foundation only) | —                                |
-| `@ndigo/redis/cache`      | `RedisCache`, `RedisCacheManager`   | `@ndigo/cache`, `@ndigo/factory` |
-| `@ndigo/redis/pubsub`     | `RedisSocketFanout`                 | `@ndigo/socket`                  |
-| `@ndigo/redis/jobs`       | `RedisJobDriver`                    | `@ndigo/jobs`                    |
-| `@ndigo/redis/locks`      | `RedisLockDriver`                   | `@ndigo/locks`                   |
-| `@ndigo/redis/rate-limit` | `RedisRateLimiter`                  | `@ndigo/rate-limit`              |
+| Entry point               | Exports                                                                                  | Optional peers                   |
+| ------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------- |
+| `@ndigo/redis`            | `RedisConnection` (foundation only)                                                      | —                                |
+| `@ndigo/redis/cache`      | `RedisCache`, `RedisCacheManager`                                                        | `@ndigo/cache`, `@ndigo/factory` |
+| `@ndigo/redis/pubsub`     | `RedisSocketFanout`                                                                      | `@ndigo/socket`                  |
+| `@ndigo/redis/jobs`       | `RedisJobDriver`                                                                         | `@ndigo/jobs`                    |
+| `@ndigo/redis/locks`      | `RedisLockDriver`                                                                        | `@ndigo/locks`                   |
+| `@ndigo/redis/rate-limit` | `RedisRateLimiter`                                                                       | `@ndigo/rate-limit`              |
+| `@ndigo/redis/oidc`       | `RedisPendingAuthorizationStore`, `RedisRefreshTokenStore`, `RedisOIDCRefreshTokenVault` | `@ndigo/auth-core`               |
 
 The base dependency is pinned to `@redis/client` 6.4.0. No Redis modules,
 cluster/sentinel topology or scheduler are provided. The root export loads
@@ -79,6 +83,27 @@ defaultTTL? }`; it does not own or close the connection, and closing the
 connection invalidates every handle using it. `RedisCacheManager.close()` is
 idempotent (the same promise), immediately rejects new work, drains operations
 accepted by this wrapper, and closes only internally created clients.
+
+### OIDC persistence
+
+`@ndigo/redis/oidc` implements the `@ndigo/auth-core` OIDC persistence seams —
+`PendingAuthorizationStore`, `RefreshTokenStore`, and `OIDCRefreshTokenVault` —
+under keys `ndigo:oidc:<namespace>:*`, for OIDC sign-in and token refresh across
+server instances. Pending authorizations expire in Redis at their `expiresAt`;
+the stores never own or close the borrowed connection.
+
+```ts
+import { RedisConnection } from '@ndigo/redis';
+import { RedisOIDCRefreshTokenVault, RedisPendingAuthorizationStore, RedisRefreshTokenStore } from '@ndigo/redis/oidc';
+
+const connection = new RedisConnection({ url: process.env.REDIS_URL! });
+await connection.connect();
+const pendingStore = new RedisPendingAuthorizationStore({ connection, namespace: 'prod' });
+const refreshStore = new RedisRefreshTokenStore({ connection, namespace: 'prod' });
+const refreshTokenVault = new RedisOIDCRefreshTokenVault({ connection, namespace: 'prod' });
+// Pass pendingStore/refreshStore to OIDCAdapter, and refreshTokenVault to OIDCSessionBridge.
+await connection.destroy();
+```
 
 ### Live WebSocket/STOMP fan-out
 

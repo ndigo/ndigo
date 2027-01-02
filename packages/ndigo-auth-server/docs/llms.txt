@@ -31,6 +31,26 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `CredentialsAuthAdapterInit` *(type)* — Options for CredentialsAuthAdapter.
 - `InvalidCredentialsError` — One generic denial for every failure mode — wrong password, unknown user, disabled account, malformed credentials — so responses never leak which condition fai…
 - `CredentialsAuthAdapter` — The first-party credential authentication adapter: username/password → opaque server session.
+- `InMemoryOIDCRefreshTokenVaultInit` *(type)* — Options for InMemoryOIDCRefreshTokenVault.
+- `InMemoryOIDCRefreshTokenVault` — Default in-memory OIDCRefreshTokenVault: a bounded map scoped to one bridge instance. Single-process deployments and tests use it; a multi-instance deployment…
+- `OIDCSessionBridgeInit` *(type)* — Options for OIDCSessionBridge.
+- `OIDCSignInResult` *(type)* — The result of OIDCSessionBridge.completeSignIn: an opaque application session (`token`, `expiresAt`) for the verified principal, plus whether a provider refres…
+- `OIDCSessionBridge` — Server-side OIDC client and opaque-session bridge.
+- `InMemoryPendingAuthorizationStore`
+- `InMemoryRefreshTokenStore`
+- `OIDCAdapter`
+- `OIDCError`
+- `AuthorizationRequest` *(type)*
+- `DiscoveryDocument` *(type)*
+- `OIDCAdapterInit` *(type)*
+- `OIDCErrorCode` *(type)*
+- `OIDCResult` *(type)*
+- `PendingAuthorization` *(type)*
+- `PendingAuthorizationStore` *(type)*
+- `RefreshTokenBinding` *(type)*
+- `RefreshTokenStore` *(type)*
+- `TokenResponse` *(type)*
+- `OIDCRefreshTokenVault` *(type)*
 - `AuthServerAware` *(type)* — Marks an object that can receive an AuthServer.
 - `AsAuthServerAware` — Mixes auth-server awareness into a base class.
 - `likeAuthServerAware` — Tests whether a value looks like auth-server-aware state.

@@ -243,7 +243,8 @@ the result.
 
 `DrizzleDataSource` and every libSQL store/driver (`LibSQLJobStore`,
 `LibSQLOutboxStore`, `LibSQLQueueMessageStore`, `LibSQLSessionStore`,
-`LibSQLLockDriver`, `LibSQLRateLimiter`) accept the shared
+`LibSQLLockDriver`, `LibSQLRateLimiter`, `LibSQLPendingAuthorizationStore`,
+`LibSQLRefreshTokenStore`, `LibSQLOIDCRefreshTokenVault`) accept the shared
 `LibSQLConnectionOptions`:
 
 | Option                  | Meaning                                                                                                                                                                                                              |

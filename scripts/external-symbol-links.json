@@ -1,9 +1,18 @@
 {
+  "@ndigo/auth-client": {
+    "OIDCAdapter": "#",
+    "OIDCError": "#"
+  },
   "@ndigo/auth-core": {
     "AuthAdapter": "#",
     "AuthResult": "#",
+    "OIDCRefreshTokenVault": "#",
     "PasswordEncoder": "#",
+    "PendingAuthorization": "#",
+    "PendingAuthorizationStore": "#",
     "Principal": "#",
+    "RefreshTokenBinding": "#",
+    "RefreshTokenStore": "#",
     "SessionStore": "#",
     "UserStore": "#"
   },

@@ -102,6 +102,7 @@ const PEER_ALLOWLIST = {
     '@ndigo/platform-node': ['swagger-ui-dist'],
     // Node-only capability subpaths: connection-only consumers need none of these.
     '@ndigo/redis': [
+        '@ndigo/auth-core',
         '@ndigo/cache',
         '@ndigo/factory',
         '@ndigo/jobs',

@@ -25,6 +25,7 @@
 export * from './principal';
 export * from './state';
 export * from './session';
+export * from './oidc-store';
 export * from './adapter';
 export * from './registry';
 export * from './password-encoder';

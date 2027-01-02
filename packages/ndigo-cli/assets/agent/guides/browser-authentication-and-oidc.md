@@ -198,9 +198,12 @@ const pendingStore: PendingAuthorizationStore = {
 ```
 
 Use the same idea for `refreshStore` when a refresh may arrive on another
-instance (or a server-side Redis store for confidential clients). Entries are
-single-use; an unknown, expired, or replayed state fails closed with
-`invalid_state`.
+instance. Shipped durable servers-side stores implement both seams:
+`LibSQLPendingAuthorizationStore` / `LibSQLRefreshTokenStore` /
+`LibSQLOIDCRefreshTokenVault` (`@ndigo/orm-drizzle`) and
+`RedisPendingAuthorizationStore` / `RedisRefreshTokenStore` /
+`RedisOIDCRefreshTokenVault` (`@ndigo/redis/oidc`). Entries are single-use; an
+unknown, expired, or replayed state fails closed with `invalid_state`.
 
 ## 5. The flow
 
@@ -247,15 +250,110 @@ it, the scope is silently dropped and no refresh token is issued.
 
 ## 6. The server callback bridge
 
-A browser-only flow leaves the refresh token in the browser. The playground's
-mode 6 demonstrates the stronger shape: the server owns the OIDC client, the
-callback captures the provider refresh token server-side, and the browser gets
-an opaque `HttpOnly` session cookie instead. The client then only calls
-`/auth/me`-style endpoints; it never sees the refresh token.
+A browser-only flow leaves the refresh token in the browser. For a confidential
+server client, use the shipped **`OIDCSessionBridge`** (`@ndigo/auth-server`):
+the server performs the OIDC authorization-code + PKCE exchange and ID-token
+verification, issues an opaque framework session through the injected
+`SessionStore`, keeps the provider refresh token server-side, and sets an
+opaque `HttpOnly` session cookie. The browser never sees the provider's refresh
+or access token; protected routes validate the cookie through
+`AuthRouteGuard(..., 'oidc')`.
 
-Use the browser-only flow when the backend cannot hold the token; use the
-server bridge when it can. The server side is [Authentication & Sessions](authentication-and-sessions.md); the playground's
-`oidc-controller.ts` is the reference implementation.
+Wire the bridge with durable shared stores so a redirect or refresh can land on
+any instance — `LibSQLPendingAuthorizationStore`, `LibSQLRefreshTokenStore`,
+`LibSQLOIDCRefreshTokenVault` (`@ndigo/orm-drizzle`) or the
+`@ndigo/redis/oidc` equivalents — and any `SessionStore` (for example
+`LibSQLSessionStore` for restart-surviving sessions):
+
+```ts
+import { AuthServer, OIDCSessionBridge } from '@ndigo/auth-server';
+import {
+    LibSQLOIDCRefreshTokenVault,
+    LibSQLPendingAuthorizationStore,
+    LibSQLRefreshTokenStore,
+    LibSQLSessionStore,
+} from '@ndigo/orm-drizzle';
+
+const url = 'file:./auth.db';
+const sessions = new LibSQLSessionStore({ url });
+await sessions.initialize();
+
+const oidc = new OIDCSessionBridge({
+    oidc: {
+        issuer: 'https://id.example.com',
+        clientId: 'my-app',
+        clientSecret: process.env.OIDC_CLIENT_SECRET!, // stays on the server
+        redirectUri: 'https://app.example.com/auth/oidc/callback',
+        scopes: ['openid', 'profile', 'email', 'offline_access'],
+        prompt: 'consent',
+        discovery: true,
+        pendingStore: new LibSQLPendingAuthorizationStore({ url }),
+        refreshStore: new LibSQLRefreshTokenStore({ url }),
+    },
+    sessionStore: sessions,
+    refreshTokenVault: new LibSQLOIDCRefreshTokenVault({ url }),
+});
+
+const authServer = new AuthServer().register(oidc);
+```
+
+The controller's callback route redeems the code and puts the returned opaque
+session token in the `HttpOnly` cookie (`setSessionCookie` is shipped by
+`@ndigo/platform-node`; the full start/callback/refresh/logout controller is in
+the [`@ndigo/auth-server` README](../../packages/ndigo-auth-server/README.md#server-side-oidc-session-bridge)):
+
+```ts
+import '@tsmetadata/polyfill';
+import type { OIDCSessionBridge } from '@ndigo/auth-server';
+import { OIDCError } from '@ndigo/auth-server';
+import { getMapping, parameters, queryValue, requestMapping, routeValue } from '@ndigo/dispatcher';
+import { ResponseEntity, ResponseStatuses, setSessionCookie } from '@ndigo/platform-node';
+import type { Route } from '@ndigo/router';
+
+@requestMapping('/auth/oidc')
+export class OidcCallbackController {
+    readonly #bridge: OIDCSessionBridge;
+
+    constructor(bridge: OIDCSessionBridge) {
+        this.#bridge = bridge;
+    }
+
+    @getMapping('/start')
+    async start() {
+        const request = await this.#bridge.createAuthorizationRequest();
+        return ResponseEntity.redirect(request.url);
+    }
+
+    @getMapping('/callback')
+    @parameters({ code: queryValue('code'), state: queryValue('state'), route: routeValue() })
+    async callback(code: string | null, state: string | null, route: Route) {
+        if (typeof code !== 'string' || code === '' || typeof state !== 'string' || state === '') {
+            return new ResponseEntity({ error: 'missing_code_and_state' }, ResponseStatuses.BAD_REQUEST);
+        }
+        try {
+            const result = await this.#bridge.completeSignIn(code, state);
+            setSessionCookie(route, result.token); // HttpOnly, SameSite=Lax, Secure
+            return ResponseEntity.seeOther('/');
+        } catch (error) {
+            if (error instanceof OIDCError && error.code === 'invalid_state') {
+                return new ResponseEntity({ error: 'invalid_state' }, ResponseStatuses.UNAUTHORIZED);
+            }
+            return new ResponseEntity({ error: 'oidc_exchange_failed' }, ResponseStatuses.UNAUTHORIZED);
+        }
+    }
+}
+```
+
+Install `AuthRouteGuard(authServer, sessionToken, 'oidc', { wwwAuthenticate: null })`
+where `sessionToken` reads `getNodeRequest(route)?.cookies?.[SESSION_COOKIE] ?? null`
+(optionally with `NodeSessionRouteHandlerInterceptor` when handlers bind the
+session bag). The bridge validates live sessions and, when configured with
+`userStore` / `resolvePrincipal`, enforces the application account mapping;
+`refresh(sessionToken)` exchanges the server-held provider refresh token and
+rotates the opaque session, and `logout(sessionToken)` deletes both. See
+[Authentication & Sessions §4](authentication-and-sessions.md#4-server-sessions)
+for the session contract. Use the browser-only flow when the backend cannot
+hold the token; use the server bridge when it can.
 
 ## 7. Pitfalls
 
@@ -272,7 +370,11 @@ server bridge when it can. The server side is [Authentication & Sessions](authen
 - **Client state is not authorization.** The server must still enforce roles;
   the browser guard is UX, not a security boundary.
 - **`sessionStorage` is not a vault.** Prefer an `HttpOnly` server session when
-  the backend can own the credential.
+  the backend can own the credential; `OIDCSessionBridge` keeps provider
+  refresh tokens server-side and gives the browser only the opaque cookie.
+- **Server stores must be shared across instances.** The adapter's default
+  pending/refresh stores and the bridge's vault are in-memory; inject the
+  libSQL or Redis stores for multi-process deployments.
 
 ## See also
 

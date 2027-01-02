@@ -1815,6 +1815,9 @@ importers:
 
   packages/ndigo-auth-server:
     dependencies:
+      '@ndigo/auth-client':
+        specifier: ~0.0.1
+        version: link:../ndigo-auth-client
       '@ndigo/auth-core':
         specifier: ~0.0.1
         version: link:../ndigo-auth-core
@@ -1840,9 +1843,15 @@ importers:
         specifier: 'catalog:'
         version: 6.3.1
     devDependencies:
+      '@ndigo/platform-node':
+        specifier: ~0.0.1
+        version: link:../ndigo-platform-node
       '@ndigo/test':
         specifier: ~0.0.1
         version: link:../ndigo-test
+      '@tsmetadata/polyfill':
+        specifier: 'catalog:'
+        version: 1.1.3
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -2669,6 +2678,9 @@ importers:
 
   packages/ndigo-redis:
     dependencies:
+      '@ndigo/auth-core':
+        specifier: ~0.0.1
+        version: link:../ndigo-auth-core
       '@ndigo/cache':
         specifier: ~0.0.1
         version: link:../ndigo-cache

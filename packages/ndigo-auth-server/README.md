@@ -271,6 +271,200 @@ const token = getNodeRequest(route)?.cookies?.['ndigo-session'];
 
 Never disable `Secure` outside local development.
 
+### Server-side OIDC session bridge
+
+For a confidential server client, `OIDCSessionBridge` performs the OIDC
+authorization-code + PKCE exchange, verifies the ID token through the
+fail-closed `OIDCAdapter` (`@ndigo/auth-client`), issues an opaque framework
+session in a `SessionStore`, and keeps the provider's refresh token server-side
+— the browser receives only the plain opaque session token in an `HttpOnly`
+cookie. It implements `AuthAdapter` under the id `'oidc'`, so
+`AuthRouteGuard(..., 'oidc')` validates the cookie on protected routes.
+
+```typescript
+import { AuthServer, OIDCSessionBridge } from '@ndigo/auth-server';
+import {
+    LibSQLOIDCRefreshTokenVault,
+    LibSQLPendingAuthorizationStore,
+    LibSQLRefreshTokenStore,
+    LibSQLSessionStore,
+} from '@ndigo/orm-drizzle';
+
+const url = 'file:./auth.db';
+const sessions = new LibSQLSessionStore({ url });
+await sessions.initialize();
+
+const oidc = new OIDCSessionBridge({
+    oidc: {
+        issuer: 'https://id.example.com',
+        clientId: 'my-app',
+        clientSecret: process.env.OIDC_CLIENT_SECRET!, // stays on the server
+        redirectUri: 'https://app.example.com/auth/oidc/callback',
+        scopes: ['openid', 'profile', 'email', 'offline_access'],
+        prompt: 'consent', // providers that gate refresh tokens on consent
+        discovery: true,
+        // Shared across instances so the redirect callback can land anywhere:
+        pendingStore: new LibSQLPendingAuthorizationStore({ url }),
+        refreshStore: new LibSQLRefreshTokenStore({ url }),
+    },
+    sessionStore: sessions,
+    // Shared across instances so refresh works on any node:
+    refreshTokenVault: new LibSQLOIDCRefreshTokenVault({ url }),
+    sessionTTLMs: 30 * 60 * 1000,
+});
+
+const authServer = new AuthServer().register(oidc);
+```
+
+`@ndigo/redis/oidc` ships the same three seams over Redis:
+`RedisPendingAuthorizationStore`, `RedisRefreshTokenStore`, and
+`RedisOIDCRefreshTokenVault` (each takes `{ connection, namespace }`). The
+libSQL stores share `LibSQLConnectionOptions` and export the exact DDL as
+`ndigoOidcStatements()`; the three `ndigo_oidc_*` tables are framework-owned —
+keep them out of `db/schema.json`.
+
+Optional `userStore` and `resolvePrincipal` hooks map the verified federated
+identity to an application account/principal (fail closed when the account is
+missing or disabled); without them the ID-token principal is used directly.
+Pass `userStore` when you want live-account revocation to invalidate OIDC
+sessions on the next validation.
+
+#### Start, callback, refresh, and logout routes
+
+Declare routes in any controller injected with the bridge (each handler needs
+only the shipped platform helpers):
+
+```typescript
+import '@tsmetadata/polyfill';
+import { OIDCError } from '@ndigo/auth-server';
+import type { OIDCSessionBridge } from '@ndigo/auth-server';
+import {
+    cookieValue,
+    getMapping,
+    parameters,
+    postMapping,
+    queryValue,
+    requestMapping,
+    routeValue,
+} from '@ndigo/dispatcher';
+import {
+    ResponseEntity,
+    ResponseStatuses,
+    SESSION_COOKIE,
+    clearSessionCookie,
+    setSessionCookie,
+} from '@ndigo/platform-node';
+import type { Route } from '@ndigo/router';
+
+@requestMapping('/auth/oidc')
+export class OidcController {
+    readonly #bridge: OIDCSessionBridge;
+
+    constructor(bridge: OIDCSessionBridge) {
+        this.#bridge = bridge;
+    }
+
+    @getMapping('/start')
+    async start() {
+        const request = await this.#bridge.createAuthorizationRequest();
+        return ResponseEntity.redirect(request.url);
+    }
+
+    @getMapping('/callback')
+    @parameters({ code: queryValue('code'), state: queryValue('state'), route: routeValue() })
+    async callback(code: string | null, state: string | null, route: Route) {
+        if (typeof code !== 'string' || code === '' || typeof state !== 'string' || state === '') {
+            return new ResponseEntity({ error: 'missing_code_and_state' }, ResponseStatuses.BAD_REQUEST);
+        }
+        try {
+            const result = await this.#bridge.completeSignIn(code, state);
+            // __Host-ndigo-session: HttpOnly, SameSite=Lax, Path=/, Secure.
+            setSessionCookie(route, result.token);
+            return ResponseEntity.seeOther('/');
+        } catch (error) {
+            if (error instanceof OIDCError && error.code === 'invalid_state') {
+                return new ResponseEntity({ error: 'invalid_state' }, ResponseStatuses.UNAUTHORIZED);
+            }
+            return new ResponseEntity({ error: 'oidc_exchange_failed' }, ResponseStatuses.UNAUTHORIZED);
+        }
+    }
+
+    @postMapping('/refresh')
+    @parameters({ token: cookieValue(SESSION_COOKIE), route: routeValue() })
+    async refresh(token: string | undefined, route: Route) {
+        if (token === undefined) {
+            return new ResponseEntity({ error: 'unauthorized' }, ResponseStatuses.UNAUTHORIZED);
+        }
+        try {
+            // Exchanges the server-held provider refresh token and rotates the opaque session.
+            const result = await this.#bridge.refresh(token);
+            if (result.token !== null) {
+                setSessionCookie(route, result.token);
+            }
+            return { id: result.principal?.id ?? null, expiresAt: result.expiresAt };
+        } catch (error) {
+            if (error instanceof OIDCError && error.code === 'invalid_token') {
+                return new ResponseEntity({ error: 'refresh_failed' }, ResponseStatuses.UNAUTHORIZED);
+            }
+            throw error;
+        }
+    }
+
+    @postMapping('/logout')
+    @parameters({ token: cookieValue(SESSION_COOKIE), route: routeValue() })
+    async logout(token: string | undefined, route: Route) {
+        if (token !== undefined) {
+            await this.#bridge.logout(token);
+        }
+        clearSessionCookie(route);
+        return ResponseEntity.ok({ loggedOut: true });
+    }
+}
+```
+
+Protect handlers with `@authenticated` / `@authorized` and install the guard
+with adapter id `'oidc'` (the bridge's `validate` checks the opaque session
+cookie; no separate credentials adapter is required for OIDC-only apps):
+
+```typescript
+import { authenticated } from '@ndigo/auth-core';
+import type { SessionStore } from '@ndigo/auth-core';
+import type { ApplicationContext } from '@ndigo/context';
+import { HANDLER_MAPPING, getMapping, requestMapping } from '@ndigo/dispatcher';
+import { AuthRouteGuard } from '@ndigo/auth-server';
+import type { AuthServer } from '@ndigo/auth-server';
+import { getNodeRequest, NodeSessionRouteHandlerInterceptor, SESSION_COOKIE } from '@ndigo/platform-node';
+import type { Route } from '@ndigo/router';
+
+@requestMapping('/account')
+export class AccountController {
+    @authenticated
+    @getMapping('/me')
+    me() {
+        return { ok: true };
+    }
+}
+
+export function installOidcGuard(
+    context: ApplicationContext,
+    authServer: AuthServer,
+    sessionStore: SessionStore
+): void {
+    const mapping = context.getValue(HANDLER_MAPPING);
+    mapping.interceptors.push(new NodeSessionRouteHandlerInterceptor(sessionStore));
+    const sessionToken = (route: Route): string | null => getNodeRequest(route)?.cookies?.[SESSION_COOKIE] ?? null;
+    mapping.interceptors.push(new AuthRouteGuard(authServer, sessionToken, 'oidc', { wwwAuthenticate: null }));
+}
+```
+
+`OIDCSessionBridge` also forwards `getEndSessionUrl(idTokenHint?, postLogoutRedirectUri?)`
+for provider logout redirects. For plain-HTTP local development pass the same
+unprefixed cookie name to `setSessionCookie`/`clearSessionCookie` and read it
+back in the extractor (`{ name: 'ndigo-session', secure: false }`). The bridge
+works with `InMemorySessionStore`/`InMemoryOIDCRefreshTokenVault` for tests and
+single-process apps; inject the durable stores above for multi-instance or
+restart-tolerant deployments.
+
 ### Revoking every credential of a user
 
 `CredentialsAuthAdapter.logoutAll(userId)` deletes all of the account's
@@ -313,7 +507,10 @@ AuthRegistry.register(adapter);
 The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in
 [`src/index.ts`](src/index.ts).
 
-- **Classes** — `AuthServer`, `AuthRouteGuard`, `JWTAdapter`
+- **Classes** — `AuthServer`, `AuthRouteGuard`, `JWTAdapter`,
+  `OIDCSessionBridge`, `InMemoryOIDCRefreshTokenVault` (and the re-exported
+  `OIDCAdapter`, `OIDCError`, `InMemoryPendingAuthorizationStore`,
+  `InMemoryRefreshTokenStore`)
 - **Context integration** — `AUTH_SERVER`, `PASSWORD_ENCODER`, `SESSION_STORE`,
   `USER_STORE` tokens, the `*Aware` mixins (`AsAuthServerAware`, etc.), and
   `AuthAutoConfiguration` for in-memory defaults.
@@ -328,7 +525,9 @@ pnpm --filter @ndigo/auth-server test
 ## See Also
 
 - [@ndigo/auth-core](../ndigo-auth-core/README.md) — Core authentication contracts
-- [@ndigo/auth-client](../ndigo-auth-client/README.md) — Client-side authentication
+- [@ndigo/auth-client](../ndigo-auth-client/README.md) — Client-side authentication and OIDC adapter
+- [Browser Authentication & OIDC](../../docs/guides/browser-authentication-and-oidc.md) — browser flow and server callback bridge
+- [Persistence & Shared Stores](../../docs/guides/persistence-and-shared-stores.md) — durable OIDC stores on libSQL and Redis
 
 ## Contributing
 

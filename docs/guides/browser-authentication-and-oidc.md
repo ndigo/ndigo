@@ -41,16 +41,21 @@ auth.state; // snapshot: principal, token, expiresAt
 ```
 
 Adapters do the verification. `authenticate(adapterId, credentials)` runs an
-adapter's credentials flow, `validate(adapterId)` re-checks the current token,
-`init(adapterId, token)` restores a session after a reload, and
-`logout(adapterId)` clears the state.
+adapter's credentials flow, `applyResult(result)` adopts an already-verified
+adapter result (such as an OIDC code exchange) directly, `validate(adapterId)`
+re-checks the current token, `init(adapterId, token)` restores a session after
+a reload, and `logout(adapterId)` clears the state.
 
 ```ts
-const stored = sessionStorage.getItem('auth-token');
-if (stored) {
-    await auth.init('oidc', stored);
+const storedIdToken = sessionStorage.getItem('oidc-id-token');
+if (storedIdToken) {
+    await auth.init('oidc', storedIdToken);
 }
 ```
+
+For OIDC, restore from the verified **ID token** (`result.idToken`): `init`
+calls `validate`, which verifies ID-token signature, issuer, audience, and
+expiry. An opaque access token cannot be verified this way.
 
 Where you store the token is a security decision: `sessionStorage` limits
 lifetime but is still readable by injected script. A server-owned `HttpOnly`
@@ -210,16 +215,31 @@ const code = params.get('code');
 const state = params.get('state');
 if (code && state) {
     const result = await adapter.exchangeCodeForTokens(code, state);
-    if (result.token) await auth.init('oidc', result.token);
+    auth.applyResult(result);
+    sessionStorage.setItem('oidc-id-token', result.idToken);
 }
 ```
 
-`exchangeCodeForTokens` returns the principal, token, expiry, and — when the
-provider issues one — a `refreshToken` bound to the verified subject.
-`client.refresh('oidc')` presents the most recent refresh token, rotates it
-when the provider rotates, and updates the client state. A provider rejection
-(`400 invalid_grant` for expired/revoked/rotated tokens) surfaces as an
-`OIDCError` with code `invalid_token`, not a transport error.
+`exchangeCodeForTokens` returns the principal, token (the access token when
+issued, else the ID token), `idToken`, expiry, and — when the provider issues
+one — a `refreshToken` bound to the verified subject. Adopt it with
+`auth.applyResult(result)` rather than `auth.init('oidc', result.token)`: the
+adapter has already verified the flow, so `applyResult` sets the principal,
+token, and expiry immediately and seeds the refresh token — no second
+validation round-trip.
+
+`client.refresh('oidc')` presents the captured refresh token, rotates it when
+the provider rotates, and updates the client state and expiry. A provider
+rejection (`400 invalid_grant` for expired/revoked/rotated tokens) surfaces as
+an `OIDCError` with code `invalid_token`, not a transport error.
+
+Because `result.token` may be an opaque access token, persist
+`result.idToken` (not `result.token`) to re-verify the session after a reload:
+
+```ts
+const storedIdToken = sessionStorage.getItem('oidc-id-token');
+if (storedIdToken) await auth.init('oidc', storedIdToken);
+```
 
 Many providers gate refresh tokens behind `offline_access` and explicit
 consent: request the scope, and set `prompt: 'consent'` where required. Without
@@ -247,6 +267,8 @@ server bridge when it can. The server side is [Authentication & Sessions](authen
   state; restart the flow.
 - **A refresh token is not an access token.** Presenting an access/ID token to
   `refresh` is rejected before any network call.
+- **Use the ID token for re-validation.** `result.token` can be an opaque access
+  token; pass `result.idToken` to `validate`/`init` after a reload.
 - **Client state is not authorization.** The server must still enforce roles;
   the browser guard is UX, not a security boundary.
 - **`sessionStorage` is not a vault.** Prefer an `HttpOnly` server session when

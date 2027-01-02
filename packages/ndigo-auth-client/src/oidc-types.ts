@@ -362,9 +362,13 @@ export interface RefreshTokenStore {
 
 /**
  * The result of a token-endpoint exchange: the `AuthResult` contract plus
- * the provider's refresh token. `refreshToken` is `null` when the provider
- * issued none for this result (a previously captured token then stays
- * current).
+ * the verified ID token and the provider's refresh token. `refreshToken` is
+ * `null` when the provider issued none for this result (a previously captured
+ * token then stays current).
+ *
+ * `token` is the access token when the provider issued one (it may be opaque),
+ * falling back to the ID token; use `idToken` when re-verifying the session
+ * through `OIDCAdapter.validate` or `AuthClient.init` after a reload.
  *
  * @example
  * ```ts
@@ -372,6 +376,8 @@ export interface RefreshTokenStore {
  * ```
  */
 export interface OIDCResult extends AuthResult {
+    /** The verified OpenID Connect ID token (`id_token`) for this exchange. */
+    idToken: string;
     /** The provider's refresh token (`refresh_token`), or null when none was issued. */
     refreshToken: string | null;
 }

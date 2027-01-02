@@ -31,14 +31,14 @@ AuthRegistry.register(adapter);
 
 const auth = new AuthClient();
 
-// Restore the session on app boot from the token saved after login
+// Restore the session on app boot from the ID token saved after login
 // (see "OIDC Adapter" below for the sign-in redirect flow).
-const storedToken = sessionStorage.getItem('auth-token');
-if (storedToken) {
-    await auth.init('oidc', storedToken);
+const storedIdToken = sessionStorage.getItem('oidc-id-token');
+if (storedIdToken) {
+    await auth.init('oidc', storedIdToken);
 }
 
-console.log(auth.isAuthenticated); // true once the token verifies
+console.log(auth.isAuthenticated); // true once the ID token verifies
 console.log(auth.principal?.name); // "John Doe"
 ```
 
@@ -132,7 +132,7 @@ path>` (`returnToParam` renames the parameter). The login page reads it with
 
 **Reacting to auth changes.** `auth.onChange(listener)` receives a state
 snapshot whenever the state changes (`authenticate`, `validate`, `init`,
-`refresh`, `logout`) and returns an unsubscribe function:
+`refresh`, `applyResult`, `logout`) and returns an unsubscribe function:
 
 ```typescript
 const stop = auth.onChange((state) => {
@@ -148,7 +148,7 @@ The `OIDCAdapter` requires a trusted token-verification source at construction �
 - `discovery: true` — resolve endpoints from `{issuer}/.well-known/openid-configuration`; the document's `issuer` must match exactly.
 - `tokenValidator` — a custom callback that performs signature verification.
 
-It implements the authorization code flow with PKCE (S256), `state`, and `nonce`. `exchangeCodeForTokens(code, state)` consumes the pending `state` exactly once and verifies the ID token before returning an `AuthResult` — an unknown, expired, or replayed `state`, a malformed token response, or a signature/issuer/audience/nonce failure throws `OIDCError` without mutating authentication state. (`validate(token)` reports the same failures by returning `null`.) Public clients (SPAs) use PKCE without a secret; confidential servers add `clientSecret`.
+It implements the authorization code flow with PKCE (S256), `state`, and `nonce`. `exchangeCodeForTokens(code, state)` consumes the pending `state` exactly once and verifies the ID token before returning an `OIDCResult` (`AuthResult` plus `idToken` and `refreshToken`) — an unknown, expired, or replayed `state`, a malformed token response, or a signature/issuer/audience/nonce failure throws `OIDCError` without mutating authentication state. `validate(token)` verifies an **ID token** and reports the same failures by returning `null`; an opaque access token in `result.token` does not validate, so use `result.idToken` for `validate`/`init`. Public clients (SPAs) use PKCE without a secret; confidential servers add `clientSecret`.
 
 The pending `state`, `nonce`, and PKCE verifier live in a `pendingStore`. The default store is in-memory and gives the adapter **instance affinity**: only the adapter instance that created the request can complete it. A provider redirect normally reloads the page (or lands on another server instance), so inject a store backed by storage shared with the callback — `sessionStorage` in a browser, Redis server-side — via the `pendingStore` option. Entries are single-use: the adapter deletes the entry on redemption, and unknown or expired states fail closed with `invalid_state`.
 
@@ -193,9 +193,16 @@ const code = params.get('code');
 const state = params.get('state');
 if (code && state) {
     const result = await adapter.exchangeCodeForTokens(code, state);
+    auth.applyResult(result); // authenticated now — no re-validation round-trip
+    sessionStorage.setItem('oidc-id-token', result.idToken); // reload validation token
     console.log(result.principal?.name); // "John Doe"
 }
 ```
+
+`applyResult` adopts the verified result directly (principal, token, expiry),
+captures `result.refreshToken`, and notifies `onChange` listeners. On a later
+page load, `await auth.init('oidc', storedIdToken)` re-verifies the exposed ID
+token through the same JWKS/discovery path.
 
 #### Refresh tokens
 
@@ -207,14 +214,14 @@ Only tokens this adapter captured from its own exchanges (or a previous rotation
 
 Bindings live in a `refreshStore` with the same instance-affinity contract as `pendingStore`: the default is in-memory and scoped to one adapter instance, so inject a shared store (`sessionStorage`, Redis) when a refresh may arrive on another instance — the isolated default rejects it with `invalid_token`.
 
-`AuthClient` captures refresh tokens automatically and presents the most recent one on `client.refresh(adapterId)`, falling back to the session token for adapters that issue none:
+`AuthClient` captures refresh tokens automatically (from `authenticate`, `refresh`, and `applyResult`) and presents the most recent one on `client.refresh(adapterId)`, falling back to the session token for adapters that issue none:
 
 ```typescript
 const result = await adapter.exchangeCodeForTokens(code, state);
-console.log(result.refreshToken); // captured for the next refresh
+auth.applyResult(result); // seeds principal, expiry, and result.refreshToken
 
 // Later, when the access token is near expiry:
-await client.refresh('oidc'); // exchanges, rotates, updates the client state
+await auth.refresh('oidc'); // exchanges, rotates, updates state and expiry
 ```
 
 ## API

@@ -8,8 +8,18 @@ import { AuthRegistry } from '@ndigo/auth-core';
 import { IllegalStateError } from '@ndigo/core';
 import { getLogger } from '@ndigo/log';
 import { toError } from '@ndigo/util';
+import type { OIDCResult } from './oidc-types';
 
 const logger = getLogger('ndigo-auth-client:client');
+
+/**
+ * The verified ID token carried by an OIDC result, when present — the token
+ * `OIDCAdapter.validate` verifies (an OIDC access token may be opaque).
+ */
+function validationTokenOf(result: AuthResult): string | null {
+    const idToken = (result as Partial<OIDCResult>).idToken;
+    return typeof idToken === 'string' && idToken.length > 0 ? idToken : null;
+}
 
 /**
  * Receives a snapshot of the authentication state whenever it changes.
@@ -66,8 +76,9 @@ export class AuthClient {
 
     /**
      * Subscribes to authentication-state changes (`authenticate`, `validate`,
-     * `init`, `refresh`, `logout`). The listener receives a snapshot; a
-     * throwing listener is logged and does not break the auth operation.
+     * `init`, `refresh`, `applyResult`, `logout`). The listener receives a
+     * snapshot; a throwing listener is logged and does not break the auth
+     * operation.
      *
      * @param listener - The state listener.
      * @returns An unsubscribe function.
@@ -115,6 +126,9 @@ export class AuthClient {
     /** The most recent refresh token a refresh-capable adapter returned. */
     #refreshToken: string | null = null;
 
+    /** The verified OIDC ID token used for validation, when the adapter supplied one. */
+    #validationToken: string | null = null;
+
     /** In-flight refresh promise, so concurrent refresh() calls share one exchange. */
     #refreshPromise: Promise<AuthResult> | null = null;
 
@@ -154,11 +168,16 @@ export class AuthClient {
     /**
      * Validates the current token and updates the authentication state.
      *
+     * When the applied adapter result carried a verified ID token (OIDC), that
+     * ID token is validated instead of the possibly-opaque session/access
+     * token.
+     *
      * @param adapterId - The ID of the adapter to use for validation.
      * @returns The validated {@link Principal}, or null if validation fails.
      */
     async validate(adapterId: string): Promise<Principal | null> {
-        if (!this.#state.token) {
+        const token = this.#validationToken ?? this.#state.token;
+        if (!token) {
             return null;
         }
 
@@ -167,7 +186,7 @@ export class AuthClient {
             throw new IllegalStateError(`Authentication adapter '${adapterId}' not found`);
         }
 
-        const principal = await adapter.validate(this.#state.token);
+        const principal = await adapter.validate(token);
         if (principal) {
             this.#state.principal = principal;
             this.#state.isAuthenticated = true;
@@ -233,12 +252,38 @@ export class AuthClient {
     }
 
     /**
+     * Adopts an already-verified adapter result (for example an
+     * `OIDCAdapter.exchangeCodeForTokens` result). Sets the principal, token,
+     * and expiry immediately, captures any `refreshToken` for the next
+     * {@link refresh}, and notifies listeners. The result is not re-validated —
+     * only pass results produced by a trusted adapter.
+     *
+     * @param result - The verified authentication result to adopt.
+     *
+     * @example
+     * ```ts
+     * const result = await adapter.exchangeCodeForTokens(code, state);
+     * auth.applyResult(result);
+     * ```
+     */
+    applyResult<T extends AuthResult>(result: T): void {
+        this.#updateState(result);
+    }
+
+    /**
      * Initializes the authentication state from a stored token.
+     *
+     * For `OIDCAdapter`, pass the verified ID token (`OIDCResult.idToken`) —
+     * `validate` verifies ID tokens, not opaque access tokens. A reload can
+     * therefore call `init('oidc', result.idToken)` to re-verify the session;
+     * after `exchangeCodeForTokens`, prefer {@link applyResult} to adopt the
+     * result without a second validation.
      *
      * @param adapterId - The ID of the adapter to use for initial validation.
      * @param token - The token to initialize with.
      */
     async init(adapterId: string, token: string): Promise<void> {
+        this.#validationToken = null;
         this.#state.token = token;
         await this.validate(adapterId);
     }
@@ -248,6 +293,9 @@ export class AuthClient {
         this.#state.principal = result.principal;
         this.#state.token = result.token;
         this.#state.expiresAt = result.expiresAt;
+        // OIDC results carry the verified ID token separately from the
+        // (possibly opaque) access token; use it for validation.
+        this.#validationToken = validationTokenOf(result);
         // Capture rotated refresh tokens; a null/absent one leaves the
         // previously captured token current (the provider still accepts it).
         if (typeof result.refreshToken === 'string' && result.refreshToken.length > 0) {
@@ -258,6 +306,7 @@ export class AuthClient {
 
     #logout(): void {
         this.#refreshToken = null;
+        this.#validationToken = null;
         this.#state = {
             isAuthenticated: false,
             principal: null,

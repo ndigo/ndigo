@@ -56,6 +56,8 @@ export { ndigoSessionsStatements } from './libsql-session-store';
 export type { LibSQLConnectionOptions } from './libsql-connection-options';
 export { LibSQLLockDriver, ndigoLocksStatements } from './libsql-lock-driver';
 export type { LibSQLLockDriverInit } from './libsql-lock-driver';
+export { LibSQLRateLimiter, ndigoRateLimitsStatements } from './libsql-rate-limiter';
+export type { LibSQLRateLimiterInit, RateLimitSweepResult } from './libsql-rate-limiter';
 export { DEFAULT_SQLITE_BUSY_RETRY, isSqliteBusyError, withSqliteBusyRetry } from './sqlite-busy';
 export type { SqliteBusyRetryOptions, ResolvedSqliteBusyRetry } from './sqlite-busy';
 export { DrizzleEntityManager } from './drizzle-entity-manager';

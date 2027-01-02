@@ -158,7 +158,7 @@ export class RateLimitRouteHandlerInterceptor implements RouteHandlerInterceptor
         const request = getNodeRequest(route);
         // One budget per route (the matched mapping pattern, so `/orders/:id`
         // shares) times client address: equal windows on different routes must
-        // not drain each other. The Redis driver receives the same key.
+        // not drain each other. Every limiter receives the same key.
         const routeKey = route.pattern ?? route.path ?? 'route';
         const key = `${routeKey}:${request?.remoteAddress ?? 'unknown'}`;
         const result = await this.#limiter().consume(key, policy);

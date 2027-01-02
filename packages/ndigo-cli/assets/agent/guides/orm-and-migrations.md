@@ -241,9 +241,10 @@ the result.
 
 ### Connection options and the connection pool
 
-`DrizzleDataSource` and every libSQL store (`LibSQLJobStore`,
+`DrizzleDataSource` and every libSQL store/driver (`LibSQLJobStore`,
 `LibSQLOutboxStore`, `LibSQLQueueMessageStore`, `LibSQLSessionStore`,
-`LibSQLLockDriver`) accept the shared `LibSQLConnectionOptions`:
+`LibSQLLockDriver`, `LibSQLRateLimiter`) accept the shared
+`LibSQLConnectionOptions`:
 
 | Option                  | Meaning                                                                                                                                                                                                              |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

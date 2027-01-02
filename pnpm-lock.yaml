@@ -2454,9 +2454,15 @@ importers:
       '@ndigo/locks':
         specifier: ~0.0.1
         version: link:../ndigo-locks
+      '@ndigo/log':
+        specifier: ~0.0.1
+        version: link:../ndigo-log
       '@ndigo/orm':
         specifier: ~0.0.1
         version: link:../ndigo-orm
+      '@ndigo/rate-limit':
+        specifier: ~0.0.1
+        version: link:../ndigo-rate-limit
       '@ndigo/socket':
         specifier: ~0.0.1
         version: link:../ndigo-socket

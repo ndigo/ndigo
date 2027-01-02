@@ -6,9 +6,10 @@ A route declares a budget with `@rateLimit({ limit, windowMs })` (the
 decorator lives in `@ndigo/platform-node` beside the enforcing
 `RateLimitRouteHandlerInterceptor`); the **limiter holds the counters**. This package
 owns the backend contract — `RateLimiter` — and the in-process reference
-implementation. The shared-store driver is optional and owned by the
-integration package: `@ndigo/redis` (`@ndigo/redis/rate-limit` —
-`RedisRateLimiter`).
+implementation. Shared-store drivers are optional and owned by integration
+packages: `@ndigo/redis` (`@ndigo/redis/rate-limit` — `RedisRateLimiter`) and
+`@ndigo/orm-drizzle` (`LibSQLRateLimiter`, over a shared SQLite/libSQL
+database — no Redis required).
 
 ## Installation
 
@@ -46,8 +47,9 @@ uses whatever key you pass; the platform interceptor passes
 `windowMs`, so the platform's effective budget key is
 **`(windowMs, route pattern, peer)`**.
 
-Multi node: register a `RedisRateLimiter` entry (see
-[Persistence & Shared Stores](../../docs/guides/persistence-and-shared-stores.md));
+Multi node: register a shared-store driver entry — `RedisRateLimiter`
+(`@ndigo/redis/rate-limit`) or `LibSQLRateLimiter` (`@ndigo/orm-drizzle`) —
+(see [Persistence & Shared Stores](../../docs/guides/persistence-and-shared-stores.md));
 every process counts against the **same** budgets.
 
 ## Usage
@@ -78,14 +80,16 @@ every process counts against the **same** budgets.
   Redis `ndigo:rl:<namespace>:${windowMs}:${key}` — so two routes or windows on
   the same peer never share a budget, and `retryAfterMs` is the same exact
   window-reset value everywhere (Redis derives it from the key's TTL).
-- **Fail-closed by default.** `RedisRateLimiter` rejects when the store is
-  unreachable (the request fails with a platform error rather than passing
-  unthrottled or looking like a 429); `onError: 'fail-open'` is the
-  documented availability escape hatch and logs every allowance.
+- **Fail-closed by default.** `RedisRateLimiter` and `LibSQLRateLimiter`
+  reject when the store is unreachable (the request fails with a platform
+  error rather than passing unthrottled or looking like a 429);
+  `onError: 'fail-open'` is the documented availability escape hatch and logs
+  every allowance.
 - **Per-process default = one entry.** `FixedWindowRateLimiter` state is
   per instance; the platform's single default mapping exports one entry, so
   one process shares one budget. More than one process — or multiple
-  mappings with separate limiters — needs the Redis driver.
+  mappings with separate limiters — needs a shared-store driver
+  (`RedisRateLimiter` or `LibSQLRateLimiter`).
 
 ## API
 

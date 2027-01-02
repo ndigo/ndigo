@@ -4,10 +4,10 @@
  * `Retry-After`** by the platform interceptor.
  *
  * The SPI is **async**: backends decide where the counters live —
- * the in-process reference implementation ships here, the shared-store
- * Redis driver in `@ndigo/redis/rate-limit`. The enforcement metadata
- * (`@rateLimit`, `RATE_LIMIT_KEY`) and the `RateLimitRouteHandlerInterceptor` live in
- * `@ndigo/platform-node`.
+ * the in-process reference implementation ships here; shared-store drivers
+ * ship in `@ndigo/redis/rate-limit` (Redis) and `@ndigo/orm-drizzle`
+ * (libSQL/SQLite). The enforcement metadata (`@rateLimit`, `RATE_LIMIT_KEY`)
+ * and the `RateLimitRouteHandlerInterceptor` live in `@ndigo/platform-node`.
  */
 import { Constructable } from '@ndigo/core';
 import { like } from '@ndigo/util/types';
@@ -50,9 +50,9 @@ export interface RateLimitResult {
 
 /**
  * Rate-limit backend contract. Implementations count request keys over
- * fixed windows; the in-memory reference (single process) and the Redis
- * driver (shared store, multi-process) implement the same
- * semantics.
+ * fixed windows; the in-memory reference (single process) and the
+ * shared-store drivers (Redis, libSQL/SQLite; multi-process) implement the
+ * same semantics.
  *
  * @example
  * ```ts

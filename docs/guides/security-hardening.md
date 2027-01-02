@@ -161,15 +161,18 @@ feature never charges a budget because the feature gate runs first. See
 [Rate Limiting §5](rate-limiting.md#5-pitfalls).
 
 The default `FixedWindowRateLimiter` is **per process**. Under clustering or
-multiple nodes, register the Redis driver so every process shares one budget:
+multiple nodes, register a shared-store driver so every process shares one
+budget: `LibSQLRateLimiter` (`@ndigo/orm-drizzle`) over a shared SQLite/libSQL
+database, or `RedisRateLimiter` (`@ndigo/redis/rate-limit`) over Redis — both
+under the `RATE_LIMITER` entry:
 
 - the budget key is `(windowMs, route pattern, peer)` — the policy window, the
   matched mapping pattern (`route.pattern`, else route path), and the resolved
   client address (`NodeRequest.remoteAddress`) — so different windows, routes,
   and peers never share a count (see [Rate Limiting §2](rate-limiting.md#2-where-the-budget-lives));
-- `RedisRateLimiter` is **fail-closed** — a store failure rejects rather than
-  allowing unthrottled traffic; `onError: 'fail-open'` is the documented
-  availability escape hatch;
+- both shared drivers are **fail-closed** by default — a store failure rejects
+  rather than allowing unthrottled traffic; `onError: 'fail-open'` is the
+  documented availability escape hatch;
 - always load-test the budget with the real request path; a limiter that counts
   only successful logins does not stop credential stuffing.
 
@@ -231,8 +234,8 @@ you trust too broadly. Trust only the exact proxy networks.
   list and echo the origin.
 - **CSRF is opt-in.** A cookie-session app that never wires it is exposed on
   logout and any non-JSON mutation.
-- **A per-process limiter multiplies under clustering.** Use the Redis driver
-  for multi-node budgets.
+- **A per-process limiter multiplies under clustering.** Use a shared-store
+  driver (`LibSQLRateLimiter` or `RedisRateLimiter`) for multi-node budgets.
 - **Trusting all proxies trusts all headers.** Configure exact networks.
 - **Disabling headers to fix a CSP error hides the error.** Widen the specific
   directive instead.

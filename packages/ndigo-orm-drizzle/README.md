@@ -6,8 +6,10 @@ Drizzle ORM adapter for `@ndigo/orm`. Provides a SQL-backed data source and
 entity manager for persistence: `DrizzleDataSource` (a libSQL-backed data
 source that maps `@ndigo/orm` entity metadata to tables and creates them
 automatically) and `DrizzleEntityManager` (an async entity manager for CRUD
-operations). The adapter also ships `LibSQLSessionStore`, a durable
-implementation of the authentication `SessionStore` contract.
+operations). The adapter also ships the libSQL stores and drivers:
+`LibSQLSessionStore` (authentication sessions), `LibSQLJobStore`,
+`LibSQLOutboxStore`, `LibSQLQueueMessageStore`, `LibSQLLockDriver`, and
+`LibSQLRateLimiter` (a shared `RateLimiter` for SQLite/libSQL clusters).
 
 ## Installation
 
@@ -393,6 +395,54 @@ Four wiring rules the demos hit in practice:
   provision the same layout from an application migration via
   ndigoSessionsStatements()`.
 
+### Shared rate limiter on libSQL
+
+`LibSQLRateLimiter` implements the `RateLimiter` SPI from `@ndigo/rate-limit`
+over a libSQL/SQLite database, so a multi-process cluster sharing one database
+file (or one remote libSQL database) enforces one rate-limit budget **without
+Redis**. Register it under the platform's `RATE_LIMITER` entry:
+
+```ts
+import { LibSQLRateLimiter } from '@ndigo/orm-drizzle';
+
+const limiter = new LibSQLRateLimiter({
+    url: 'file:./app.db',
+    namespace: 'prod',
+});
+// Register `limiter` under the RATE_LIMITER entry (the platform mapping
+// resolves the entry late); destroy it on shutdown.
+```
+
+- **Bucket key.** One row per `ndigo:rl:<namespace>:<windowMs>:<key>` in the
+  fixed `ndigo_rate_limits` table. Through the platform interceptor `key` is
+  `<route pattern>:<peer>`, so the full budget key is
+  `(windowMs, route pattern, peer)`; different windows and routes never share a
+  budget.
+- **Atomic and shared.** Consume is one
+  `INSERT … ON CONFLICT DO UPDATE … RETURNING` statement that increments a live
+  bucket or resets an expired one, so concurrent writers in any process cannot
+  lose an update. `SQLITE_BUSY` contention retries with an event-loop-yielding
+  pause (`busyRetry`, default 20 × 25 ms). Windows are anchored at the first
+  request of the window, and `retryAfterMs` is the exact remaining window.
+- **Bounded storage.** Expired rows are swept every 30 s by default; rows above
+  `maxEntries` (default 10 000) are evicted oldest-expiry first. Call `sweep()`
+  deterministically, or pass `sweepIntervalMs: 0` to disable automatic sweeps.
+- **Provisioning.** The table and its expiry index are created idempotently on
+  first use, or provision them from an application migration with
+  `ndigoRateLimitsStatements()`. `ndigo_rate_limits` is framework-owned — keep
+  it out of `db/schema.json`, like the other libSQL framework tables.
+- **Failure policy.** Fail-closed by default: a store failure rejects the
+  consume. `onError: 'fail-open'` logs through `@ndigo/log` and allows the
+  request. Malformed policies always throw `RangeError`.
+
+Connection options match the other libSQL stores: `url`/`authToken` or a
+borrowed `client` (`ownsClient: true` transfers ownership), `timeout`/
+`concurrency` for the pool, and `clock` for deterministic window tests.
+`destroy()` seals the limiter and closes an owned client; borrowed clients
+stay open. `ndigoRateLimitsStatements()` exports the exact DDL.
+Multi-process tests (`test/libsql-rate-limiter.spec.ts`) spawn two separate
+Node processes against one file database to prove the shared budget.
+
 ### Durable jobs and the transactional outbox
 
 `LibSQLJobStore` implements the `JobDriver` contract from `@ndigo/jobs`, and
@@ -435,7 +485,8 @@ pnpm --filter @ndigo/orm-drizzle test
 
 - [@ndigo/orm](../ndigo-orm/README.md) — the entity metadata and repository contracts this adapter implements
 - [Authentication & Sessions](../../docs/guides/authentication-and-sessions.md) — wiring `LibSQLSessionStore` into credentials auth and cookie sessions
-- [Persistence & Shared Stores](../../docs/guides/persistence-and-shared-stores.md) — the memory-first persistence baseline and durable-session posture
+- [Rate Limiting](../../docs/guides/rate-limiting.md) — the `@rateLimit` policy, bucket key, and shared-store selection
+- [Persistence & Shared Stores](../../docs/guides/persistence-and-shared-stores.md) — the memory-first persistence baseline, shared rate limiting, and durable-session posture
 
 ## Contributing
 

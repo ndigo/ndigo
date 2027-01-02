@@ -137,7 +137,9 @@ stylesheet before Tailwind, and map the tokens in `@theme`/`theme.extend`
 (guide 30).
 
 **Why are cluster slots not sharing state?** In-memory caches/locks/rate
-limits are per slot; wire the Redis drivers (guides 19, 24, 28).
+limits are per slot; wire shared drivers: Redis for caches, locks, and
+fan-out, and `LibSQLRateLimiter` (shared libSQL/SQLite) or `RedisRateLimiter`
+for rate limits ([Persistence & Shared Stores](persistence-and-shared-stores.md)).
 
 **Why does OIDC fail behind a proxy?** Configure `trustedProxies` and forward
 `X-Forwarded-Proto` (guide 28).

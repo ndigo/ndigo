@@ -240,13 +240,32 @@ configured database, including an app's default `data/` file.
 protected, then checks read-only `tools/list`, one read-only `tools/call`, and
 `resources/list`/`read` over Streamable HTTP. It skips when no methodless `/mcp`
 mapping is present. Set `NDIGO_MCP_HTTP_PATH` when the route is mounted
-elsewhere, and pass credentials for an authenticated route as JSON request
-headers in `NDIGO_MCP_HTTP_HEADERS`:
+elsewhere, and pass credentials for an authenticated route either as JSON
+request headers in `NDIGO_MCP_HTTP_HEADERS`:
 
 ```bash
 NDIGO_MCP_HTTP_HEADERS='{"Cookie":"__Host-ndigo-session=…"}' \
   ndigo verify --capability agent-surface
 ```
+
+or let the probe log in first with `NDIGO_MCP_HTTP_LOGIN`, a JSON login request
+(`path` relative to the booted app; optional `method` defaulting to `POST`,
+`headers`, and JSON `body`). Verify posts the login request to the booted app,
+collects every `Set-Cookie` header, and sends them as the `Cookie` header on the
+MCP requests:
+
+```bash
+RELAY_DB_URL=:memory: \
+NDIGO_MCP_HTTP_LOGIN='{"path":"/auth/login","body":{"username":"observer","password":"demo"}}' \
+  ndigo verify --full
+```
+
+This is the workflow for DB-backed sessions: the booted `start` script uses the
+same environment (for example `RELAY_DB_URL`), so the seeded account creates
+its session in that run's database without manually booting the app or copying
+a cookie. Use an ephemeral database (`:memory:` or a temporary file) so verify
+leaves no durable session rows. Without credentials, a `401` failure names both
+`NDIGO_MCP_HTTP_LOGIN` and `NDIGO_MCP_HTTP_HEADERS`.
 
 To keep a verify run off durable data, point the app at an ephemeral database
 through its own environment variable or configuration before running it, e.g.:

@@ -230,7 +230,21 @@ Notes:
   `PORT` and runs its `mcp-http:*` check when the inspect manifest contains a
   methodless `/mcp` mapping. Override the path with `NDIGO_MCP_HTTP_PATH`; pass
   auth headers as JSON in `NDIGO_MCP_HTTP_HEADERS` (for example
-  `{"Cookie":"__Host-ndigo-session=…"}`).
+  `{"Cookie":"__Host-ndigo-session=…"}`), or set `NDIGO_MCP_HTTP_LOGIN` to a
+  JSON login request (`path`, optional `method`/`headers`/`body`) so verify logs
+  in against the booted app and sends the resulting `Set-Cookie` headers as
+  `Cookie`. For DB-backed cookie sessions, configure the login route and seeded
+  account and point the app at an ephemeral database with its own env var, for
+  example:
+
+    ```bash
+    RELAY_DB_URL=:memory: \
+    NDIGO_MCP_HTTP_LOGIN='{"path":"/auth/login","body":{"username":"observer","password":"demo"}}' \
+      ndigo verify --full
+    ```
+
+    A `401` failure names both `NDIGO_MCP_HTTP_LOGIN` and `NDIGO_MCP_HTTP_HEADERS`.
+
 - `ndigo add agent-surface` plans the wiring — a stdio entry, a shared
   `src/app-preparation.ts` hook, a `scripts.mcp` entry, and the `@ndigo/mcp`
   dependency; `--apply` writes it. The stdio entry boots

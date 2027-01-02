@@ -83,13 +83,20 @@ app's registered `NdigoDatabaseAdapter`s (see `@ndigo/orm`), where
 `dryRun: false` writes files and installs npm dependencies. [UI Components & Integration](component-integration.md) covers the
 component and token story.
 
-`ui catalog` projects the registry and the application's `ui.lock.json` into an
-A2UI 1.0 catalog: only installed `registry:ui` and `registry:block` items appear,
-so an agent's component vocabulary is exactly what the application ships.
+`ui catalog` resolves the registry shipped by the installed `@ndigo/ui` package
+(`node_modules/@ndigo/ui/registry.json`) first, so it works offline in a consumer
+checkout even when `ui.lock.json` still records a source-checkout path. Recorded
+lock sources, `ndigo.ui.json`, and the remote registry are fallbacks, and a
+missing local registry points at `--registry node_modules/@ndigo/ui/registry.json`.
+It projects the registry and the application's `ui.lock.json` into an A2UI 1.0
+catalog: only installed `registry:ui` and `registry:block` items appear, so an
+agent's component vocabulary is exactly what the application ships.
 
 `ui add` installs each item's `README.md` beside its first installed file
 (`<item target dir>/README.md`) and records the path in `ui.lock.json`; `docs`
-is recorded on the lock entry too. `ui view <item>` prefers that installed copy,
+is recorded on the lock entry too. When the registry source lies outside the
+application and `@ndigo/ui` is installed, the lock records the in-checkout
+`node_modules/@ndigo/ui/registry.json` path instead of the outside source. `ui view <item>` prefers that installed copy,
 so an agent with only the installed application can read attributes, events,
 methods, and keyboard/ARIA notes offline — no network access or registry
 checkout required. When viewing an uninstalled registry item, `ui view` also

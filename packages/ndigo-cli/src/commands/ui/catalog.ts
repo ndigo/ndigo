@@ -37,7 +37,7 @@ export const catalogUiCommand = buildCommand({
             registry: {
                 kind: 'parsed',
                 parse: (value: string) => value,
-                brief: 'Registry file, directory, or URL (default: ndigo.ui.json, then the ndigo.dev registry).',
+                brief: 'Registry file, directory, or URL (default: installed @ndigo/ui package, then lock/config/ndigo.dev).',
                 optional: true,
             },
             json: { kind: 'boolean', brief: 'Print the A2UI catalog JSON.', optional: true },

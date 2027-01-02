@@ -523,7 +523,9 @@ The catalog is the security model: the surface renders only components the
 application installed (`ndigo.ui.json` + `ui.lock.json`). An unknown component
 sets `data-error` and emits `nd-a2ui-error` instead of rendering. Tell the
 agent what it may use with `ndigo ui catalog --json` or the `get_catalog` MCP
-tool on `ndigo ui mcp`.
+tool on `ndigo ui mcp`; both resolve the installed
+`node_modules/@ndigo/ui/registry.json` offline first, and fall back to
+`--registry <source>` when that package is absent.
 
 Display components render alongside the interactive ones: the A2UI `Text`
 component maps to `nd-text` (heading and body runs through `variant`) and

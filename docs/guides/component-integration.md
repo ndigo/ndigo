@@ -61,7 +61,11 @@ records a SHA-256 per file and the README path in `ui.lock.json`, and installs
 the item's npm dependencies. Use `--skipInstall`, `--dryRun`, and `--overwrite`
 as needed. The installed README is the offline contract for the element's
 attributes, events, methods, and keyboard/ARIA behavior; `ndigo ui view <item>`
-reads it without a registry or network connection.
+reads it without a registry or network connection. `ndigo ui catalog --json`
+likewise resolves the installed `@ndigo/ui` package's
+`node_modules/@ndigo/ui/registry.json` first, so agents can read the installed
+component vocabulary offline even when `ui.lock.json` records a stale
+source-checkout path.
 
 For an item that is not installed yet, `ndigo ui view <item> --registry <source>`
 prints its metadata, file targets, README markup contract, valid `data-variant`

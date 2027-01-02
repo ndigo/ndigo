@@ -7,7 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -84,6 +84,69 @@ describe('ndigo ui (real bin)', () => {
         expect(human.code).toBe(0);
         expect(human.out).toContain('catalog ndigo-ui');
         expect(human.out).toContain('Dialog');
+    });
+
+    test('resolves the catalog from installed @ndigo/ui when lock paths are stale', async () => {
+        const consumer = createRegistryFixture();
+        try {
+            const pkg = join(consumer.app, 'node_modules', '@ndigo', 'ui');
+            mkdirSync(pkg, { recursive: true });
+            cpSync(consumer.registry, join(pkg, 'registry.json'));
+            cpSync(join(consumer.root, 'pkg'), join(pkg, 'pkg'), { recursive: true });
+            writeFileSync(
+                join(consumer.app, 'ui.lock.json'),
+                JSON.stringify({
+                    version: 1,
+                    items: {
+                        dialog: {
+                            registry: '../ndigo/packages/ndigo-ui/registry.json',
+                            type: 'registry:ui',
+                            files: [],
+                            installedAt: '2026-12-17T00:00:00.000Z',
+                        },
+                    },
+                })
+            );
+
+            const result = await runCli(['ui', 'catalog', '--dir', consumer.app, '--json']);
+
+            expect(result.code).toBe(0);
+            const catalog = JSON.parse(result.out) as { components: Record<string, unknown> };
+            expect(Object.keys(catalog.components)).toEqual(['Dialog']);
+        } finally {
+            consumer.cleanup();
+        }
+    });
+
+    test('prints the offline --registry hint when no registry is installed', async () => {
+        const consumer = createRegistryFixture();
+        try {
+            writeFileSync(
+                join(consumer.app, 'ui.lock.json'),
+                JSON.stringify({
+                    version: 1,
+                    items: {
+                        dialog: {
+                            registry: '../ndigo/packages/ndigo-ui/registry.json',
+                            type: 'registry:ui',
+                            files: [],
+                            installedAt: '2026-12-17T00:00:00.000Z',
+                        },
+                    },
+                })
+            );
+            writeFileSync(
+                join(consumer.app, 'ndigo.ui.json'),
+                JSON.stringify({ registry: '../missing/registry.json' })
+            );
+
+            const result = await runCli(['ui', 'catalog', '--dir', consumer.app, '--json']);
+
+            expect(result.code).toBe(2);
+            expect(`${result.out}\n${result.err}`).toContain('--registry node_modules/@ndigo/ui/registry.json');
+        } finally {
+            consumer.cleanup();
+        }
     });
 
     test('writes ndigo.ui.json', async () => {

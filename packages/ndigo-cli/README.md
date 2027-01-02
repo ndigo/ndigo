@@ -97,8 +97,10 @@ resolves item dependencies, and installs the files into the aliases from
 the item's npm dependencies with the application's package manager (detected
 from its lockfile). When an item ships a `README.md` markup contract, `ui add`
 installs it beside the item's first target (`<target dir>/README.md`) and
-records `readme` and `docs` on the lock entry. Use `--skipInstall` when the
-dependencies are managed separately.
+records `readme` and `docs` on the lock entry. A registry source outside the
+application is recorded as the installed package's
+`node_modules/@ndigo/ui/registry.json` path when present, keeping the lock
+portable. Use `--skipInstall` when the dependencies are managed separately.
 
 `ui view <item>` prints the item's metadata, valid `data-variant` names, the
 README markup contract, and the contents of `.html` markup files when inspecting
@@ -109,8 +111,13 @@ includes the `readme` body, `variants`, and markup file `content`. `ui mcp`'s
 `get_item` returns the same README and falls back to the installed copy when the
 registry is unreachable.
 
-`ui catalog` projects the registry and `ui.lock.json` into an A2UI 1.0 catalog;
-only installed `registry:ui` and `registry:block` items appear.
+`ui catalog` resolves the installed `@ndigo/ui` package's
+`node_modules/@ndigo/ui/registry.json` first, so it works offline even when
+`ui.lock.json` records a stale source-checkout path; recorded lock sources,
+`ndigo.ui.json`, and the remote registry are fallbacks, and a missing local
+registry points at `--registry node_modules/@ndigo/ui/registry.json`. It
+projects the registry and `ui.lock.json` into an A2UI 1.0 catalog; only
+installed `registry:ui` and `registry:block` items appear.
 
 `ui mcp` exposes `list_items`, `search_items`, `get_item`, `get_catalog`,
 `install_items`, and `validate_registry` to MCP clients. Installs are dry runs

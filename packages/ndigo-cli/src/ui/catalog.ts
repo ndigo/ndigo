@@ -4,7 +4,7 @@
  * catalog is plain JSON Schema.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { compareBy, stringComparator } from '@ndigo/core';
 import { usageError } from '../helpers/app-scripts.js';
 import { UI_LOCK_FILE } from './config.js';
@@ -12,6 +12,9 @@ import type { LoadedRegistry, LocatedRegistryItem } from './registry-types.js';
 
 /** The JSON Schema dialect the catalog document declares. */
 export const CATALOG_SCHEMA = 'https://json-schema.org/draft/2020-12/schema';
+
+/** App-relative path of the registry shipped by the installed `@ndigo/ui` package. */
+export const INSTALLED_UI_REGISTRY = 'node_modules/@ndigo/ui/registry.json';
 
 /** The A2UI specification version this projection targets. */
 export const CATALOG_PROTOCOL_VERSION = '1.0';
@@ -72,7 +75,54 @@ export function readInstalledItems(dir: string): string[] {
 }
 
 /**
- * Reads the registry source recorded with the installed items.
+ * Locates the registry shipped by the installed `@ndigo/ui` dependency,
+ * searching the application's `node_modules` and its ancestors.
+ *
+ * @param dir - Application directory.
+ * @returns Absolute path to the installed registry, or `undefined` when the package is absent.
+ *
+ * @example
+ * ```ts
+ * findInstalledUIRegistry('/app');
+ * ```
+ */
+export function findInstalledUIRegistry(dir: string): string | undefined {
+    let current = resolve(dir);
+    for (;;) {
+        const candidate = join(current, INSTALLED_UI_REGISTRY);
+        if (existsSync(candidate)) return candidate;
+        const parent = dirname(current);
+        if (parent === current) return undefined;
+        current = parent;
+    }
+}
+
+/**
+ * Reads every distinct registry source recorded in the lockfile, in lock order.
+ *
+ * @param dir - Application directory.
+ * @returns Recorded registry sources (possibly stale local paths or URLs).
+ *
+ * @example
+ * ```ts
+ * readInstalledRegistries('/app');
+ * ```
+ */
+export function readInstalledRegistries(dir: string): string[] {
+    const registries: string[] = [];
+    const seen = new Set<string>();
+    for (const value of Object.values(readLock(dir).items)) {
+        if (typeof value !== 'object' || value === null) continue;
+        const registry = (value as Record<string, unknown>)['registry'];
+        if (typeof registry !== 'string' || registry.length === 0 || seen.has(registry)) continue;
+        seen.add(registry);
+        registries.push(registry);
+    }
+    return registries;
+}
+
+/**
+ * Reads the first registry source recorded with the installed items.
  *
  * @param dir - Application directory.
  * @returns The first recorded registry source, or `undefined`.
@@ -83,13 +133,7 @@ export function readInstalledItems(dir: string): string[] {
  * ```
  */
 export function readInstalledRegistry(dir: string): string | undefined {
-    const values = Object.values(readLock(dir).items);
-    for (const value of values) {
-        if (typeof value !== 'object' || value === null || !('registry' in value)) continue;
-        const registry = value.registry;
-        if (typeof registry === 'string' && registry.length > 0) return registry;
-    }
-    return undefined;
+    return readInstalledRegistries(dir)[0];
 }
 
 interface LockShape {

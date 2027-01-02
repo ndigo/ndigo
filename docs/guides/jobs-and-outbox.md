@@ -153,8 +153,8 @@ whose commit runs from a timer cannot commit while the waiting call blocks
 immediate failure — is ideal) and let the framework retry in JavaScript:
 
 - The libSQL stores (`LibSQLJobStore`, `LibSQLOutboxStore`,
-  `LibSQLQueueMessageStore`, `LibSQLSessionStore`) retry `SQLITE_BUSY` /
-  `database is locked` in JS with an **event-loop-yielding timer pause**
+  `LibSQLQueueMessageStore`, `LibSQLSessionStore`, `LibSQLRateLimiter`) retry
+  `SQLITE_BUSY` / `database is locked` in JS with an **event-loop-yielding timer pause**
   between attempts — default 20 attempts × 25 ms (≈ 0.5 s). The timer yields,
   so a same-process writer can commit and the next attempt succeeds.
 - Tune or disable the policy per store with `busyRetry`:

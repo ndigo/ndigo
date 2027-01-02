@@ -2,9 +2,9 @@
 
 Ndigo is memory-first: every shared capability ships an in-process default,
 and external backends are **explicit opt-ins**. This guide covers the
-persistence baseline: durable sessions on LibSQL, the shared Redis
-cache, and cross-node WebSocket/STOMP fan-out — plus what stays deliberately
-deferred.
+persistence baseline: durable sessions on LibSQL, the shared Redis cache,
+shared rate-limit budgets on libSQL or Redis, and cross-node
+WebSocket/STOMP fan-out — plus what stays deliberately deferred.
 
 ```sh
 pnpm add @ndigo/redis @ndigo/orm-drizzle @ndigo/cache @ndigo/socket
@@ -22,6 +22,7 @@ pnpm add @ndigo/redis @ndigo/orm-drizzle @ndigo/cache @ndigo/socket
 - Apply the memory-first backend doctrine.
 - Persist sessions in LibSQL.
 - Share the cache through Redis.
+- Share rate-limit budgets across processes on libSQL/SQLite or Redis.
 - Respect owned vs borrowed client lifecycle.
 - Observe backend failures instead of hiding them.
 
@@ -115,7 +116,7 @@ the queue store. No auth contract changes were made for persistence.
   `sessions.dispose()` (a borrowing store closes nothing) → the data
   source's own teardown.
 
-## 3. Redis: connection, shared cache
+## 3. Shared stores: Redis and libSQL
 
 `@ndigo/redis` is the Node-only Redis foundation: `RedisConnection` lifecycle
 plus the capability subpaths. Root export does not load capability contracts,
@@ -141,17 +142,42 @@ unsupported and corrupt values reject rather than silently losing data. See
 eviction, server-side expiry, namespace-safe `clear`/`size`, no
 `FLUSHDB`).
 
-Shared-store **rate limiting** is the same opt-in shape:
-`@ndigo/redis/rate-limit` — `RedisRateLimiter` — implements the
-`RateLimiter` SPI from `@ndigo/rate-limit`: fixed-window budgets that
-every process counts against, keyed `ndigo:rl:<namespace>:<windowMs>:<key>`
-where `<key>` is the interceptor's `<route pattern>:<peer>` — the full budget
-key is `(windowMs, route pattern, peer)`, with windows anchored at the first
-request and expiry server-side by TTL ([Rate Limiting §2](rate-limiting.md#2-where-the-budget-lives)).
-It is **fail-closed by default** — an unreachable store rejects the request
+### Shared-store rate limiting
+
+Multi-process rate limiting uses the `RateLimiter` SPI from
+`@ndigo/rate-limit`. Two shared-store drivers ship, both keyed
+`(windowMs, route pattern, peer)` ([Rate Limiting §2](rate-limiting.md#2-where-the-budget-lives))
+and both **fail-closed by default**: a store failure rejects the request
 instead of passing it unthrottled; `onError: 'fail-open'` logs through
-`@ndigo/log` and allows (the documented availability escape hatch).
-Override the platform's `RATE_LIMITER` entry with it:
+`@ndigo/log` and allows (the documented availability escape hatch). Override
+the platform's `RATE_LIMITER` entry with either driver; the default mapping
+resolves the entry late, so no interceptor mutation is needed.
+
+**libSQL / SQLite (no Redis).** `LibSQLRateLimiter` (`@ndigo/orm-drizzle`)
+keeps one row per bucket in `ndigo_rate_limits`, stored as
+`ndigo:rl:<namespace>:<windowMs>:<key>` where `<key>` is the interceptor's
+`<route pattern>:<peer>`. Consume is one atomic
+`INSERT … ON CONFLICT DO UPDATE … RETURNING` statement with `SQLITE_BUSY`
+retry, windows anchored at the first request, and expiry checked through
+`expires_at`. Expired rows are swept every 30 s by default and live rows above
+`maxEntries` (10 000) are evicted oldest-expiry first (`sweep()` runs it
+deterministically). It accepts the shared `LibSQLConnectionOptions` and
+owned/borrowed client lifecycle from §2. Provision the table with
+`ndigoRateLimitsStatements()` when an application migration owns the schema,
+and keep `ndigo_rate_limits` out of `db/schema.json`.
+
+```ts
+import { LibSQLRateLimiter } from '@ndigo/orm-drizzle';
+
+const limiter = new LibSQLRateLimiter({ url: 'file:./app.db', namespace: 'prod' });
+// …register `limiter` under the RATE_LIMITER token; destroy it on shutdown…
+```
+
+**Redis.** When the cluster already shares Redis, `@ndigo/redis/rate-limit` —
+`RedisRateLimiter` — implements the same SPI: fixed-window budgets keyed
+`ndigo:rl:<namespace>:<windowMs>:<key>` where `<key>` is the interceptor's
+`<route pattern>:<peer>`, windows anchored at the first request, and expiry
+server-side by TTL.
 
 ```ts
 import { RedisConnection } from '@ndigo/redis';

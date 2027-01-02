@@ -54,7 +54,20 @@ Every budget is keyed by **`(windowMs, route pattern, peer)`**:
 
 `RateLimitRouteHandlerInterceptor` passes `${routeKey}:${peer}` as `key` to `RateLimiter.consume(key, policy)`; the limiter adds `windowMs` to the bucket key.
 
-For several nodes or processes sharing one budget, register the Redis driver from `@ndigo/redis/rate-limit` under the same token:
+For several processes sharing one libSQL/SQLite database (a `file:` database or a remote libSQL URL), register `LibSQLRateLimiter` from `@ndigo/orm-drizzle` under the same token — no Redis server required:
+
+```ts
+import { LibSQLRateLimiter } from '@ndigo/orm-drizzle';
+
+@entry(RATE_LIMITER)
+rateLimiter(): RateLimiter {
+    return new LibSQLRateLimiter({ url: 'file:./app.db', namespace: 'prod' });
+}
+```
+
+It stores one row per bucket in `ndigo_rate_limits` under the same `ndigo:rl:<namespace>:<windowMs>:<key>` shape, increments with one atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING` statement, retries `SQLITE_BUSY` with an event-loop-yielding pause, and sweeps expired rows every 30 s by default (`maxEntries` 10 000, oldest-expiry eviction; `sweep()` runs it deterministically). It is fail-closed by default (`onError: 'fail-open'` logs and allows). Provision the table from an application migration with `ndigoRateLimitsStatements()` when the app owns migrations.
+
+When the cluster already shares Redis instead of a SQL database, register the Redis driver from `@ndigo/redis/rate-limit` under the same token:
 
 ```ts
 @entry(RATE_LIMITER)
@@ -94,6 +107,8 @@ await createNodeApplication([NodeAutoConfiguration, AppConfiguration], {
 - `RATE_LIMITER` (the context token) and `likeRateLimiter` / `likeRateLimiterAware`
 - `AsRateLimiterAware` (receive the limiter by injection) and `validateRateLimitPolicy`
 
+The shared-store drivers (`LibSQLRateLimiter` in `@ndigo/orm-drizzle`, `RedisRateLimiter` in `@ndigo/redis/rate-limit`) implement the same `RateLimiter` contract.
+
 A test double is two members:
 
 ```ts
@@ -118,7 +133,7 @@ A direct `consume(key, policy)` call uses whatever key you pass; through the pla
 
 ## 5. Pitfalls
 
-- **Per-process by default.** Two app instances each allow the full limit; use the Redis driver when the budget must be shared.
+- **Per-process by default.** Two app instances each allow the full limit; register a shared-store driver when the budget must be shared: `LibSQLRateLimiter` (`@ndigo/orm-drizzle`) over a shared libSQL/SQLite database, or `RedisRateLimiter` (`@ndigo/redis/rate-limit`) over Redis.
 - **The budget key is `(windowMs, route pattern, peer)`.** See [§2](#2-where-the-budget-lives) for the exact composition: different windows, routes, or peers never share a budget, while a parameterized route (`/orders/:id`) shares one across its ids.
 - **Rate limiting runs before authentication.** The default Node mapping runs `SecurityHeadersRouteHandlerInterceptor` → `FeatureGateRouteHandlerInterceptor` → `RateLimitRouteHandlerInterceptor` → `CORSRouteHandlerInterceptor`. Interceptors an app appends (`mapping.interceptors.push(...)` — session restore, `AuthRouteGuard`, CSRF) run after that chain. An anonymous request to a rate-limited `@authenticated` route is therefore charged to its `(windowMs, route pattern, peer)` budget **before** the auth guard returns `401`; once the budget is exhausted, the next anonymous call gets `429` before auth runs. A disabled feature is not charged, because the feature gate runs before rate limiting. Apps that must not charge anonymous traffic need a custom mapping with auth ahead of the rate limiter (or a separate route without `@rateLimit`).
 - **Limits are not identity.** A rate limit slows an attacker; session validation and `@authorized` stop them.
@@ -130,3 +145,4 @@ A direct `consume(key, policy)` call uses whatever key you pass; through the pla
 - [Building a Node API](building-a-node-api.md) — controllers and mappings
 - [Argument Binding](argument-binding.md) — reading the client address and headers
 - [`@ndigo/rate-limit`](../../packages/ndigo-rate-limit/README.md) — the limiter contract
+- [`@ndigo/orm-drizzle`](../../packages/ndigo-orm-drizzle/README.md) — `LibSQLRateLimiter` and the other libSQL stores

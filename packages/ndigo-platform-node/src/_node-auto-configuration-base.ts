@@ -121,9 +121,10 @@ export class NodeAutoConfigurationBase extends AsApplicationContextAware(Null) {
     /**
      * The shared in-memory rate limiter. Apps needing a
      * distributed backend override this entry with their own
-     * {@link RateLimiter} implementation (the `@ndigo/redis/rate-limit`
-     * driver is the shared-store option); the rate-limit interceptor resolves
-     * the entry late, so the override applies without touching the mapping.
+     * {@link RateLimiter} implementation (the `@ndigo/redis/rate-limit` and
+     * `@ndigo/orm-drizzle` `LibSQLRateLimiter` drivers are the shared-store
+     * options); the rate-limit interceptor resolves the entry late, so the
+     * override applies without touching the mapping.
      *
      * @returns The default fixed-window rate limiter.
      */

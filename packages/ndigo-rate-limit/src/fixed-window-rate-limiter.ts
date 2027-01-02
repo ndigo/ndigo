@@ -6,8 +6,8 @@
  * (key, window) pair, sliding to a fresh window once `windowMs` elapses.
  * Budgets are **per instance** — the platform wires a single entry into
  * the default mapping, so one process shares one budget; replace the entry
- * with the Redis driver (`@ndigo/redis/rate-limit`) when more than one
- * process must share.
+ * with a shared-store driver (`@ndigo/redis/rate-limit` or `@ndigo/orm-drizzle`'s
+ * `LibSQLRateLimiter`) when more than one process must share.
  *
  * Memory is bounded: expired buckets are swept once the map passes
  * `maxEntries` (default 10 000); at the cap with no expired buckets the

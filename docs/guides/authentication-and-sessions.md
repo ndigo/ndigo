@@ -346,10 +346,12 @@ used (see §11).
 The budgets live in a `RateLimiter` entry (`RATE_LIMITER` token), the
 in-process `FixedWindowRateLimiter` by default — one process, one budget.
 Under multiple processes the in-memory default multiplies the effective
-limit per node; override the entry with `@ndigo/redis/rate-limit`'s
-`RedisRateLimiter` so every node counts against the **same** budgets
-(shared store, **fail-closed** by default; see
-[Persistence & Shared Stores §3](persistence-and-shared-stores.md)).
+limit per node; override the entry with a shared-store driver so every node
+counts against the **same** budgets: `LibSQLRateLimiter` (`@ndigo/orm-drizzle`)
+over the cluster's shared libSQL/SQLite database (no Redis required), or
+`@ndigo/redis/rate-limit`'s `RedisRateLimiter` when Redis is available. Both
+are **fail-closed** by default; see
+[Persistence & Shared Stores §3](persistence-and-shared-stores.md).
 
 **Ordering vs authentication.** The platform mapping runs security headers →
 feature gate → rate limit → CORS; session restore and `AuthRouteGuard`

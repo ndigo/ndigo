@@ -13,7 +13,9 @@ A public endpoint can be called faster than it can serve, and a login form faste
 ## What you'll learn
 
 - Declare a per-route or per-class policy.
+- Know the exact budget key `(windowMs, route pattern, peer)`.
 - Understand where the counters live and how to share them.
+- Know where rate limiting sits relative to feature gates and authentication.
 - Make a policy configuration-driven.
 - Write a limiter test double with the shipped types.
 
@@ -44,14 +46,24 @@ The `RATE_LIMITER` entry holds the backend. The default is `FixedWindowRateLimit
 - in-process, one counter map per limiter instance, so one process shares one set of budgets;
 - bounded memory (`maxEntries`, default 10 000): expired buckets are swept, and at the cap the oldest bucket is evicted.
 
+Every budget is keyed by **`(windowMs, route pattern, peer)`**:
+
+- **`windowMs`** comes from the route's policy and is prepended by the limiter to its bucket key (`${windowMs}:${key}` for `FixedWindowRateLimiter`; `ndigo:rl:<namespace>:${windowMs}:${key}` for `RedisRateLimiter`).
+- **route pattern** is the matched mapping pattern (`route.pattern`), falling back to `route.path`, then `'route'`. A parameterized route (`/orders/:id`) shares one budget across its ids; different routes never share a budget even for the same peer.
+- **peer** is the resolved client address (`NodeRequest.remoteAddress` after the trusted-proxy walk), falling back to `'unknown'`. Behind a proxy, configure `trustedProxies` or every request shares the proxy's peer ([Deployment & Production Readiness](deployment-and-production-readiness.md)).
+
+`RateLimitRouteHandlerInterceptor` passes `${routeKey}:${peer}` as `key` to `RateLimiter.consume(key, policy)`; the limiter adds `windowMs` to the bucket key.
+
 For several nodes or processes sharing one budget, register the Redis driver from `@ndigo/redis/rate-limit` under the same token:
 
 ```ts
 @entry(RATE_LIMITER)
 rateLimiter(): RateLimiter {
-    return new RedisRateLimiter({ client });
+    return new RedisRateLimiter({ connection, namespace: 'prod' });
 }
 ```
+
+`connection` is a connected, borrowed `RedisConnection` — see [Persistence & Shared Stores §3](persistence-and-shared-stores.md).
 
 The platform mapping's interceptor resolves the `RATE_LIMITER` entry late on
 each check, so overriding the entry is all an app needs to do — the mapping's
@@ -102,10 +114,13 @@ console.log((await limiter.consume('client-1', policy)).allowed); // true
 console.log((await limiter.consume('client-1', policy)).allowed); // false
 ```
 
+A direct `consume(key, policy)` call uses whatever key you pass; through the platform interceptor, `key` is `<route pattern>:<peer>` and the limiter prepends `windowMs` ([§2](#2-where-the-budget-lives)).
+
 ## 5. Pitfalls
 
 - **Per-process by default.** Two app instances each allow the full limit; use the Redis driver when the budget must be shared.
-- **The budget key is route + client.** The interceptor keys each budget by the matched mapping pattern (or path) and the client address, so two routes never share one budget, and a parameterized route (`/orders/:id`) shares one across its ids. Behind a proxy, configure `trustedProxies` or every request shares the proxy's address ([Deployment & Production Readiness](deployment-and-production-readiness.md)).
+- **The budget key is `(windowMs, route pattern, peer)`.** See [§2](#2-where-the-budget-lives) for the exact composition: different windows, routes, or peers never share a budget, while a parameterized route (`/orders/:id`) shares one across its ids.
+- **Rate limiting runs before authentication.** The default Node mapping runs `SecurityHeadersRouteHandlerInterceptor` → `FeatureGateRouteHandlerInterceptor` → `RateLimitRouteHandlerInterceptor` → `CORSRouteHandlerInterceptor`. Interceptors an app appends (`mapping.interceptors.push(...)` — session restore, `AuthRouteGuard`, CSRF) run after that chain. An anonymous request to a rate-limited `@authenticated` route is therefore charged to its `(windowMs, route pattern, peer)` budget **before** the auth guard returns `401`; once the budget is exhausted, the next anonymous call gets `429` before auth runs. A disabled feature is not charged, because the feature gate runs before rate limiting. Apps that must not charge anonymous traffic need a custom mapping with auth ahead of the rate limiter (or a separate route without `@rateLimit`).
 - **Limits are not identity.** A rate limit slows an attacker; session validation and `@authorized` stop them.
 - **Retry-After is milliseconds-derived.** The header is the seconds until the window resets, rounded for HTTP.
 

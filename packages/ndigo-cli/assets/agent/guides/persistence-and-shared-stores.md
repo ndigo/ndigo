@@ -144,9 +144,11 @@ eviction, server-side expiry, namespace-safe `clear`/`size`, no
 Shared-store **rate limiting** is the same opt-in shape:
 `@ndigo/redis/rate-limit` — `RedisRateLimiter` — implements the
 `RateLimiter` SPI from `@ndigo/rate-limit`: fixed-window budgets that
-every process counts against (keys `ndigo:rl:<namespace>:<windowMs>:<key>`,
-windows anchored at the first request, expiry server-side by TTL). It is
-**fail-closed by default** — an unreachable store rejects the request
+every process counts against, keyed `ndigo:rl:<namespace>:<windowMs>:<key>`
+where `<key>` is the interceptor's `<route pattern>:<peer>` — the full budget
+key is `(windowMs, route pattern, peer)`, with windows anchored at the first
+request and expiry server-side by TTL ([Rate Limiting §2](rate-limiting.md#2-where-the-budget-lives)).
+It is **fail-closed by default** — an unreachable store rejects the request
 instead of passing it unthrottled; `onError: 'fail-open'` logs through
 `@ndigo/log` and allows (the documented availability escape hatch).
 Override the platform's `RATE_LIMITER` entry with it:

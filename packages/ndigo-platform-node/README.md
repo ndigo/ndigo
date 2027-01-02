@@ -118,6 +118,27 @@ requests fail closed. Pair the interceptor with
 `NodeSessionRouteHandlerInterceptor` and `AuthRouteGuard` for cookie-authenticated
 routes; see the [authentication guide](../../docs/guides/authentication-and-sessions.md#8-csrf-on-auth-mutations).
 
+### Rate limiting
+
+`RateLimitRouteHandlerInterceptor` is **default-on** in the
+`NodeAutoConfiguration` handler mapping and enforces `@rateLimit` metadata on
+routes (429 + `Retry-After` problem document; routes without metadata are
+untouched). Budgets live in the `RATE_LIMITER` entry
+(`FixedWindowRateLimiter` by default); override the entry to share budgets
+across processes without touching the mapping. Each budget is keyed by
+`(windowMs, route pattern, peer)` — window, matched route pattern (else path),
+and resolved client address.
+
+The default mapping's interceptor chain is **security headers → feature gate →
+rate limit → CORS**, followed by interceptors an app appends
+(`mapping.interceptors.push(...)`: session restore, `AuthRouteGuard`, CSRF).
+Rate limiting therefore runs before authentication: anonymous calls to a
+limited `@authenticated` route consume its `(windowMs, route pattern, peer)`
+budget before auth returns `401`, and once exhausted receive `429` before auth
+runs. The feature gate runs earlier, so a disabled feature never charges a
+budget. See [Rate Limiting](../../docs/guides/rate-limiting.md) for the exact
+key composition, shared-store drivers, and ordering trade-offs.
+
 ### Controller Example
 
 ```typescript
@@ -363,6 +384,11 @@ Auto-configuration for Node.js-based applications that provisions:
   targets the session principal (else the client address); override either
   entry for vendor flagging and tenant/attribute targeting — see
   [Feature Flags](../../docs/guides/feature-flags.md)
+  :- A `rateLimiter` entry (`RATE_LIMITER` token) and default-on
+  `RateLimitRouteHandlerInterceptor`: `@rateLimit` routes enforce fixed-window
+  budgets keyed by `(windowMs, route pattern, peer)`; override the entry to
+  share budgets without mutating the mapping — see
+  [Rate Limiting](../../docs/guides/rate-limiting.md)
   :- A `conversionService` entry (`CONVERSION_SERVICE` token): the shared
   `ConversionService` (built-in leaf converters plus schema-target DTO
   projection) — resolve with `context.getValue(CONVERSION_SERVICE)` imported

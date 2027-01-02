@@ -39,7 +39,12 @@ if (result.allowed) {
 
 The SPI is **async**: the in-process limiter resolves immediately,
 a shared backend resolves over its network hop. All implementations share
-one contract — the interceptor awaits it.
+one contract — the interceptor awaits it. A direct `consume(key, policy)` call
+uses whatever key you pass; the platform interceptor passes
+`${routeKey}:${peer}` (`routeKey = route.pattern ?? route.path ?? 'route'`,
+`peer = NodeRequest.remoteAddress ?? 'unknown'`) and the limiter prepends
+`windowMs`, so the platform's effective budget key is
+**`(windowMs, route pattern, peer)`**.
 
 Multi node: register a `RedisRateLimiter` entry (see
 [Persistence & Shared Stores](../../docs/guides/persistence-and-shared-stores.md));
@@ -51,16 +56,28 @@ every process counts against the **same** budgets.
   (method wins), enforced by `RateLimitRouteHandlerInterceptor` (default-on in
   `NodeAutoConfiguration.handlerMapping`) as **429 + `Retry-After`**
   problem documents. Routes without metadata are untouched.
-- The limiter key is the real client address: `NodeRequest.remoteAddress`,
-  resolved through the trusted-proxy walk — the interceptor owns
-  the key, the limiter owns the counters.
+- **Budget key `(windowMs, route pattern, peer)`.** The interceptor builds
+  `${routeKey}:${peer}` from the matched mapping pattern (`route.pattern`,
+  else `route.path`, else `'route'`) and the resolved client address
+  (`NodeRequest.remoteAddress` after the trusted-proxy walk, else `'unknown'`);
+  each limiter prepends `windowMs` to its bucket key. The interceptor owns the
+  route+peer key, the limiter owns the counters and window.
+- **Ordering vs authentication.** The default Node mapping runs security
+  headers → feature gate → rate limit → CORS; interceptors an app appends
+  (session restore, `AuthRouteGuard`, CSRF) run after them. Anonymous calls to
+  a limited `@authenticated` route are charged before the auth guard returns
+  `401`; once the budget is exhausted they get `429` before auth. A disabled
+  feature is not charged because the feature gate runs first. See
+  [Rate Limiting §5](../../docs/guides/rate-limiting.md#5-pitfalls).
 
 ### Driver parity notes
 
-- **One budget per (window, key)**, every backend. The window is part of
-  the counter key, so two routes with different windows on the same client
-  never share a budget — and `retryAfterMs` is the same exact window-reset
-  value everywhere (Redis derives it from the key's TTL).
+- **One budget per `(windowMs, route pattern, peer)` through the platform**
+  (and per `(windowMs, key)` at the `RateLimiter` SPI). Every backend includes
+  the policy's window in its counter key — fixed-window `${windowMs}:${key}`,
+  Redis `ndigo:rl:<namespace>:${windowMs}:${key}` — so two routes or windows on
+  the same peer never share a budget, and `retryAfterMs` is the same exact
+  window-reset value everywhere (Redis derives it from the key's TTL).
 - **Fail-closed by default.** `RedisRateLimiter` rejects when the store is
   unreachable (the request fails with a platform error rather than passing
   unthrottled or looking like a 429); `onError: 'fail-open'` is the

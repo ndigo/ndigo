@@ -121,6 +121,8 @@ error and trace id by design.
 `RateLimitRouteHandlerInterceptor` enforces it. A custom mapping must include the
 interceptor.
 
+**Why is an anonymous request rate-limited (429) before authentication (401)?** In the default mapping, rate limiting runs before app-appended auth interceptors (security headers → feature gate → rate limit → CORS, then session restore and `AuthRouteGuard`). Anonymous calls to a limited `@authenticated` route consume its `(windowMs, route pattern, peer)` budget before the guard returns 401; once exhausted, they get 429 before auth ([Rate Limiting §5](rate-limiting.md#5-pitfalls)).
+
 **Why does my scheduled task run on every node?** In-process schedulers are
 per process. Add `@scheduled({ lock })` or use the lock driver ([Distributed Locks](distributed-locks.md)).
 

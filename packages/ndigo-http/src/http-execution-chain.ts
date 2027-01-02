@@ -172,7 +172,11 @@ export class HTTPExecutionChain {
                         const result = await interceptor.postError(currentError, request, http, settings);
                         if (result !== undefined) {
                             recovered = result;
-                            currentError = new ResponseError(result, result.statusText);
+                            // Keep an error-shaped recovery as-is so later
+                            // interceptors still see its transport/abort
+                            // classification instead of a re-wrapped response.
+                            currentError =
+                                result instanceof ResponseError ? result : new ResponseError(result, result.statusText);
                         }
                     }
                 }

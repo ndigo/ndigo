@@ -1,7 +1,7 @@
 /**
  */
 import { describe, test, expect } from 'vitest';
-import { ResponseError, isTransportError } from '../src/response-error';
+import { ResponseError, isAbortError, isTransportError } from '../src/response-error';
 
 describe('ResponseError', () => {
     test('it should create empty response errors', async () => {
@@ -33,9 +33,26 @@ describe('ResponseError', () => {
 
         const answered = new ResponseError(new Response('', { status: 418 }), 'real teapot');
         expect(answered.transport).toBe(false);
+        expect(answered.aborted).toBe(false);
         expect(answered.status).toBe(418); // the server's own status
         expect(isTransportError(answered)).toBe(false);
         expect(isTransportError(new Error('plain'))).toBe(false);
+    });
+
+    test('classifies caller aborts distinctly from transport failures', () => {
+        const abort = new ResponseError(undefined, new DOMException('caller cancelled', 'AbortError'));
+        expect(abort.aborted).toBe(true);
+        expect(isAbortError(abort)).toBe(true);
+        expect(isTransportError(abort)).toBe(false);
+
+        const explicit = new ResponseError(undefined, new Error('custom reason'), { aborted: true });
+        expect(explicit.aborted).toBe(true);
+        expect(isAbortError(explicit)).toBe(true);
+
+        const timeout = new ResponseError(new Response('', { status: 408, statusText: 'Request Timeout' }), 'timeout');
+        expect(timeout.aborted).toBe(false);
+        expect(isAbortError(timeout)).toBe(false);
+        expect(isAbortError(new Error('plain'))).toBe(false);
     });
 
     test('formData() reads through the cached buffer after another read (HTT-REV-016)', async () => {

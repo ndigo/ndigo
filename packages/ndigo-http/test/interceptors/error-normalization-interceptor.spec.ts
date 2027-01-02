@@ -91,5 +91,14 @@ describe('ErrorNormalizationHTTPInterceptor', () => {
         expect(
             await interceptor.postError(new DOMException('timed out', 'TimeoutError'), request, new HTTP())
         ).toBeUndefined();
+
+        // A caller abort with an arbitrary reason is still classified by the
+        // request signal, not by the error name.
+        const controller = new AbortController();
+        controller.abort(new Error('custom cancel reason'));
+        const abortedRequest = new Request('http://localhost/test', { signal: controller.signal });
+        expect(
+            await interceptor.postError(new Error('custom cancel reason'), abortedRequest, new HTTP())
+        ).toBeUndefined();
     });
 });

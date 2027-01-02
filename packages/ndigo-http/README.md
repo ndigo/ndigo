@@ -50,7 +50,7 @@ The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Prim
 - **Parsers** — `QueryString` (WHATWG `URLSearchParams` parity), `MatrixString` for path-segment parameters
 - **Body transforms** — request/response transform pipelines
 - **HTTP vocabulary** — status code and header constants
-- **Errors** — `ResponseError` (an `Error` that is also a `Response`); `transport` / `isTransportError` distinguish "no response" (dead host, refused connection) from a real non-2xx answer
+- **Errors** — `ResponseError` (an `Error` that is also a `Response`); `transport` / `isTransportError` distinguish "no response" (dead host, refused connection) from a real non-2xx answer, and `aborted` / `isAbortError` identify caller abort outcomes (which resolve rather than reject, including during retry backoff); `RetryHTTPInterceptor` retries transport failures by default without overloading the placeholder `418`
 - **Context integration** — `HTTP_CLIENT` token and `HTTPAware` / `AsHTTPAware` /
   `likeHTTPAware` for receiving the shared `http` entry registered by the
   platform auto-configuration. `serviceClient` resolves the client from the

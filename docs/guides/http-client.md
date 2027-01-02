@@ -94,6 +94,13 @@ Order matters: a later interceptor can replace the `Request`, so identity-
 sensitive interceptors (retry caching, offline replay) must account for that —
 see the review register in the project issue tracker.
 
+`RetryHTTPInterceptor` retries transient **transport failures** (no HTTP
+response: a fetch `TypeError`, DNS or connection failure) by default,
+independently of `retryStatusCodes` — do not add the placeholder `418` to that
+list. Real HTTP responses are still filtered by `retryStatusCodes` (default
+`408`, `429`, `500`, `502`, `503`, `504`); set `retryTransport: false` to
+retry only response statuses. Caller aborts are never retried.
+
 ## 4. Body transforms and parsers
 
 `requestTransforms` / `responseTransforms` run on the way out and back in
@@ -136,16 +143,24 @@ call reject. Check the result:
   (`NotOKHTTPInterceptor`, `ResponseClassHTTPInterceptor`,
   `ErrorNormalizationHTTPInterceptor`) — a `ResponseError` whose `status` is
   real and `transport` is `false`.
+- **Caller abort** (`signal` abort in the fetch phase or during a retry
+  backoff): `ResponseError` with `aborted === true` and `isAbortError(result)`
+  (`isTransportError(result)` is `false`). The call **resolves** with this
+  outcome — it does not reject — and the underlying abort reason is on
+  `cause`. Aborts are never retried; a timeout produced by
+  `TimeoutHTTPInterceptor` is a `408` response instead.
 - **No response at all** (dead host, refused connection, DNS failure):
   `ResponseError` with `transport === true`. `status` is a placeholder `418` /
   `I'm a teapot` and must not be classified as a server answer. The
   underlying failure is on `cause`.
 
 ```ts
-import { isTransportError, ResponseError } from '@ndigo/http';
+import { isAbortError, isTransportError, ResponseError } from '@ndigo/http';
 
 const response = await client.get('/health');
-if (isTransportError(response)) {
+if (isAbortError(response)) {
+    // caller cancelled: leave the current view as-is
+} else if (isTransportError(response)) {
     // unreachable: report 'unavailable', not 'degraded'
 } else if (response instanceof ResponseError) {
     // the server answered: response.status is real
@@ -154,9 +169,10 @@ if (isTransportError(response)) {
 }
 ```
 
-`isTransportError(value)` narrows to the transport case without reading the
-placeholder status. Layers that wrap the client (a service client) may reject
-instead of resolving.
+`isTransportError(value)` narrows to the network-failure case without reading
+the placeholder status, and `isAbortError(value)` / `ResponseError.aborted`
+identify caller aborts. Layers that wrap the client (a service client) may
+reject instead of resolving.
 
 ## See also
 

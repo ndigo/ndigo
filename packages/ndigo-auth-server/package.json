@@ -17,7 +17,9 @@
     "node": ">=26.0.0"
   },
   "devDependencies": {
+    "@ndigo/platform-node": "~0.0.1",
     "@ndigo/test": "~0.0.1",
+    "@tsmetadata/polyfill": "catalog:",
     "typescript": "catalog:"
   },
   "scripts": {
@@ -26,6 +28,7 @@
     "test:watch": "vitest --config ../../vitest.config.ts"
   },
   "dependencies": {
+    "@ndigo/auth-client": "~0.0.1",
     "@ndigo/auth-core": "~0.0.1",
     "@ndigo/dispatcher": "~0.0.1",
     "@ndigo/router": "~0.0.1",

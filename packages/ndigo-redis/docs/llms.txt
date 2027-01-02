@@ -14,6 +14,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `@ndigo/redis/jobs`
 - `@ndigo/redis/locks`
 - `@ndigo/redis/rate-limit`
+- `@ndigo/redis/oidc`
 
 ## Capabilities
 

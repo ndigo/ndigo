@@ -8,8 +8,10 @@ source that maps `@ndigo/orm` entity metadata to tables and creates them
 automatically) and `DrizzleEntityManager` (an async entity manager for CRUD
 operations). The adapter also ships the libSQL stores and drivers:
 `LibSQLSessionStore` (authentication sessions), `LibSQLJobStore`,
-`LibSQLOutboxStore`, `LibSQLQueueMessageStore`, `LibSQLLockDriver`, and
-`LibSQLRateLimiter` (a shared `RateLimiter` for SQLite/libSQL clusters).
+`LibSQLOutboxStore`, `LibSQLQueueMessageStore`, `LibSQLLockDriver`,
+`LibSQLRateLimiter` (a shared `RateLimiter` for SQLite/libSQL clusters), and
+the durable OIDC stores (`LibSQLPendingAuthorizationStore`,
+`LibSQLRefreshTokenStore`, and `LibSQLOIDCRefreshTokenVault`).
 
 ## Installation
 
@@ -395,6 +397,51 @@ Four wiring rules the demos hit in practice:
   provision the same layout from an application migration via
   ndigoSessionsStatements()`.
 
+### Durable OIDC stores
+
+`LibSQLPendingAuthorizationStore` (`PendingAuthorizationStore`),
+`LibSQLRefreshTokenStore` (`RefreshTokenStore`), and
+`LibSQLOIDCRefreshTokenVault` (`OIDCRefreshTokenVault`) persist the OIDC
+authorization-code and server-session seams in libSQL/SQLite, so redirects,
+refreshes, and the server-held provider refresh token survive restarts and
+work across instances:
+
+```ts
+import {
+    LibSQLOIDCRefreshTokenVault,
+    LibSQLPendingAuthorizationStore,
+    LibSQLRefreshTokenStore,
+} from '@ndigo/orm-drizzle';
+
+const url = 'file:./auth.db';
+const pendingStore = new LibSQLPendingAuthorizationStore({ url });
+const refreshStore = new LibSQLRefreshTokenStore({ url });
+const refreshTokenVault = new LibSQLOIDCRefreshTokenVault({ url });
+
+// OIDCAdapter({ ..., pendingStore, refreshStore }) or
+// OIDCSessionBridge({ oidc: { ..., pendingStore, refreshStore }, refreshTokenVault, ... })
+```
+
+- **Tables and provisioning.** `ndigo_oidc_pending_authorizations`,
+  `ndigo_oidc_refresh_bindings`, and `ndigo_oidc_session_refresh_tokens` are
+  framework-owned and ensured lazily on first operation (construction performs
+  no SQL). `ndigoOidcStatements()` exports the exact DDL for application
+  migrations; keep the tables out of `db/schema.json`.
+- **Expiry and caps.** Pending requests purge when expired on read/write and
+  evict the oldest above `maxEntries` (default 20). Refresh bindings default
+  to 100 and the vault to 256, evicting oldest-`stored_at` rows first.
+  `clock` injects a deterministic clock for tests.
+- **Shared-storage semantics.** Same `LibSQLConnectionOptions` and
+  owned/borrowed client lifecycle as the other libSQL stores: a borrowed
+  `client` stays open on `destroy()` unless `ownsClient: true`, statements
+  retry `SQLITE_BUSY` via `busyRetry`, and `initialize()` explicitly provisions
+  the schema. Pending/refresh values and vault tokens are bearer credentials —
+  restrict database access and never log them.
+- **Server bridge.** Pass the pending/refresh stores to `OIDCAdapter` (or
+  `OIDCSessionBridge.oidc`) and the vault to `OIDCSessionBridge` — see
+  [Browser Authentication & OIDC §6](../../docs/guides/browser-authentication-and-oidc.md#6-the-server-callback-bridge)
+  and [`@ndigo/auth-server`](../ndigo-auth-server/README.md#server-side-oidc-session-bridge).
+
 ### Shared rate limiter on libSQL
 
 `LibSQLRateLimiter` implements the `RateLimiter` SPI from `@ndigo/rate-limit`
@@ -485,6 +532,7 @@ pnpm --filter @ndigo/orm-drizzle test
 
 - [@ndigo/orm](../ndigo-orm/README.md) — the entity metadata and repository contracts this adapter implements
 - [Authentication & Sessions](../../docs/guides/authentication-and-sessions.md) — wiring `LibSQLSessionStore` into credentials auth and cookie sessions
+- [Browser Authentication & OIDC](../../docs/guides/browser-authentication-and-oidc.md) — the OIDC adapter, durable OIDC stores, and server callback bridge
 - [Rate Limiting](../../docs/guides/rate-limiting.md) — the `@rateLimit` policy, bucket key, and shared-store selection
 - [Persistence & Shared Stores](../../docs/guides/persistence-and-shared-stores.md) — the memory-first persistence baseline, shared rate limiting, and durable-session posture
 

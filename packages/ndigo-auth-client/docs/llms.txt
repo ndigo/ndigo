@@ -27,14 +27,14 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AuthorizationRequest` *(type)* — A pending authorization-code request created by `OIDCAdapter.createAuthorizationRequest`.
 - `DiscoveryDocument` *(type)* — Validated subset of an OIDC discovery document.
 - `TokenResponse` *(type)* — Validated token-endpoint response.
-- `PendingAuthorization` *(type)* — One pending authorization-code request: the values `OIDCAdapter.createAuthorizationRequest` generates and `OIDCAdapter.exchangeCodeForTokens` needs to redeem t…
-- `PendingAuthorizationStore` *(type)* — Persistence seam for pending authorization requests.
-- `RefreshTokenBinding` *(type)* — The subject binding recorded for a refresh token: which principal the token was issued for. Set when the code exchange (or a rotation) captures the token; cons…
-- `RefreshTokenStore` *(type)* — Persistence seam for refresh-token bindings.
 - `OIDCResult` *(type)* — The result of a token-endpoint exchange: the `AuthResult` contract plus the verified ID token and the provider's refresh token. `refreshToken` is `null` when t…
 - `AuthAdapter` *(type)*
 - `Principal` *(type)*
 - `AuthResult` *(type)*
+- `PendingAuthorization` *(type)*
+- `PendingAuthorizationStore` *(type)*
+- `RefreshTokenBinding` *(type)*
+- `RefreshTokenStore` *(type)*
 - `InMemoryPendingAuthorizationStore` — Default PendingAuthorizationStore: a bounded in-memory map scoped to a single adapter instance.
 - `InMemoryRefreshTokenStore` — Default RefreshTokenStore: a bounded in-memory map scoped to a single adapter instance.
 - `OIDCAdapter` — An AuthAdapter implementation for OpenID Connect (OIDC).

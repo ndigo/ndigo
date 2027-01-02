@@ -27,6 +27,26 @@ export * from './jwt-adapter';
 export * from './in-memory-session-store';
 export * from './in-memory-user-store';
 export * from './credentials-auth-adapter';
+export * from './oidc-session-bridge';
+export {
+    InMemoryPendingAuthorizationStore,
+    InMemoryRefreshTokenStore,
+    OIDCAdapter,
+    OIDCError,
+} from '@ndigo/auth-client';
+export type {
+    AuthorizationRequest,
+    DiscoveryDocument,
+    OIDCAdapterInit,
+    OIDCErrorCode,
+    OIDCResult,
+    PendingAuthorization,
+    PendingAuthorizationStore,
+    RefreshTokenBinding,
+    RefreshTokenStore,
+    TokenResponse,
+} from '@ndigo/auth-client';
+export type { OIDCRefreshTokenVault } from '@ndigo/auth-core';
 export * from './aware';
 export * from './context-tokens';
 export * from './auth-auto-configuration';

@@ -57,7 +57,8 @@
         "src/jobs/index.ts",
         "src/locks/index.ts",
         "src/pubsub/index.ts",
-        "src/rate-limit/index.ts"
+        "src/rate-limit/index.ts",
+        "src/oidc/index.ts"
       ]
     },
     "packages/ndigo-util": {

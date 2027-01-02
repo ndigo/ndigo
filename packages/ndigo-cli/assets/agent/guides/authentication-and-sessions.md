@@ -4,7 +4,7 @@ Users need to sign in, stay signed in, and be protected from common attacks. Ndi
 
 **Use for:** first-party login, session management, and token-based auth for APIs.
 
-**Not for:** social login or SSO; use OIDC ([Browser Authentication & OIDC](browser-authentication-and-oidc.md)) for identity providers. Don't use JWTs for browser sessions unless you have a specific reason.
+**Not for:** social login or SSO; use OIDC ([Browser Authentication & OIDC](browser-authentication-and-oidc.md)) for identity providers — its server bridge still issues the same opaque session covered here. Don't use JWTs for browser sessions unless you have a specific reason.
 
 The machinery spans `@ndigo/auth-core` (contracts), `@ndigo/auth-server` (stores and adapters), and `@ndigo/platform-node` (cookies, interceptors).
 
@@ -159,6 +159,23 @@ HttpOnly + SameSite=Lax + Secure, `Max-Age=0` clear on logout. Naming:
 `SESSION_COOKIE = '__Host-ndigo-session'` (the `__Host-` prefix mandates
 `Secure`; see §1).
 
+### OIDC federated sessions
+
+`OIDCSessionBridge` (`@ndigo/auth-server`) runs the OIDC authorization-code +
+PKCE exchange server-side, verifies the ID token, and issues an opaque session
+for the federated principal through the same `SessionStore` (`LibSQLSessionStore`
+for durability) — the browser only receives the `HttpOnly` session cookie and
+the provider refresh token stays server-side in an `OIDCRefreshTokenVault`.
+Register the bridge on `AuthServer` (`id: 'oidc'`) and guard protected routes
+with `AuthRouteGuard(authServer, sessionToken, 'oidc', { wwwAuthenticate: null })`.
+Durable pending/refresh/vault stores ship as `LibSQLPendingAuthorizationStore`,
+`LibSQLRefreshTokenStore`, and `LibSQLOIDCRefreshTokenVault` in
+`@ndigo/orm-drizzle`, and as `RedisPendingAuthorizationStore`,
+`RedisRefreshTokenStore`, and `RedisOIDCRefreshTokenVault` in
+`@ndigo/redis/oidc`. Full controller wiring is in
+[Browser Authentication & OIDC §6](browser-authentication-and-oidc.md#6-the-server-callback-bridge)
+and the [`@ndigo/auth-server` README](../../packages/ndigo-auth-server/README.md#server-side-oidc-session-bridge).
+
 ### Revoking a user everywhere
 
 ```ts
@@ -192,13 +209,14 @@ Every adapter materializes the same `Principal` shape (`id`, `name`, `roles`,
 `scopes`). `id` is the stable identity; `name` is display text, not an
 identifier, and what it holds depends on the adapter that produced it:
 
-| Adapter                               | `Principal.name`                                                         |
-| :------------------------------------ | :----------------------------------------------------------------------- |
-| `CredentialsAuthAdapter.authenticate` | the account's `username`                                                 |
-| `JWTAdapter` issuance/refresh         | the account's `username`                                                 |
-| `JWTAdapter.validate` (verified JWT)  | the `name` claim, else `email`, else `'Unknown'`                         |
-| `OIDCAdapter` (browser)               | the ID token's `name` claim, else `preferred_username`, else `'Unknown'` |
-| `AnonymousPrincipal`                  | `'Anonymous'`                                                            |
+| Adapter                               | `Principal.name`                                                            |
+| :------------------------------------ | :-------------------------------------------------------------------------- |
+| `CredentialsAuthAdapter.authenticate` | the account's `username`                                                    |
+| `JWTAdapter` issuance/refresh         | the account's `username`                                                    |
+| `JWTAdapter.validate` (verified JWT)  | the `name` claim, else `email`, else `'Unknown'`                            |
+| `OIDCAdapter` (browser)               | the ID token's `name` claim, else `preferred_username`, else `'Unknown'`    |
+| `OIDCSessionBridge` (server)          | the same verified ID-token claims (or the app's `resolvePrincipal` mapping) |
+| `AnonymousPrincipal`                  | `'Anonymous'`                                                               |
 
 Do not store `name` as an author/owner key or join on it: usernames can be
 renamed and token claims are provider-controlled. Persist `id` and resolve the
@@ -495,8 +513,9 @@ Rules:
 
 ## 12. Deferrals (deliberate)
 
-WebAuthn/passkeys, MFA, SAML, provider federation (OIDC client exists for
-authorization-code + PKCE), RBAC beyond `@authorized`'s role list and
+WebAuthn/passkeys, MFA, SAML and additional identity providers (OIDC
+authorization-code + PKCE ships as the browser adapter and the server
+`OIDCSessionBridge`), RBAC beyond `@authorized`'s role list and
 `@authorizedScopes`' scope list, argon2id (additive when needed),
 persistent JWT rotation ledger (needed only for long-lived access
 tokens). None blocks the 1.0 credential + session story. Durable session

@@ -26,6 +26,11 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `AuthenticationState` *(type)* — Represents the current authentication state of a user.
 - `AuthSession` *(type)* — Represents an authenticated user session.
 - `DefaultAuthSession` — Default implementation of AuthSession.
+- `PendingAuthorization` *(type)* — One pending authorization-code request: the values `OIDCAdapter.createAuthorizationRequest` generates and `OIDCAdapter.exchangeCodeForTokens` needs to redeem t…
+- `PendingAuthorizationStore` *(type)* — Persistence seam for pending authorization requests.
+- `RefreshTokenBinding` *(type)* — The subject binding recorded for a refresh token: which principal the token was issued for. Set when the code exchange (or a rotation) captures the token; cons…
+- `RefreshTokenStore` *(type)* — Persistence seam for refresh-token bindings.
+- `OIDCRefreshTokenVault` *(type)* — Server-side vault keeping the provider's raw refresh token **off the browser**: keyed by the opaque application session id issued at sign-in.
 - `AuthAdapter` *(type)* — A standardized adapter for authentication providers.
 - `AuthRegistry` — Central registry for authentication adapters.
 - `UnknownPasswordSchemeError` — Error thrown when a password-hash string carries an unknown or malformed scheme. Verification fails **loud** on unrecognized schemes (reference parity Security…

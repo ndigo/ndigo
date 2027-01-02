@@ -44,6 +44,10 @@
     "./rate-limit": {
       "types": "./lib/rate-limit/index.d.ts",
       "default": "./lib/rate-limit/index.js"
+    },
+    "./oidc": {
+      "types": "./lib/oidc/index.d.ts",
+      "default": "./lib/oidc/index.js"
     }
   },
   "types": "lib/index.d.ts",
@@ -79,6 +83,7 @@
     "ws": "catalog:"
   },
   "peerDependencies": {
+    "@ndigo/auth-core": "~0.0.1",
     "@ndigo/cache": "~0.0.1",
     "@ndigo/factory": "~0.0.1",
     "@ndigo/jobs": "~0.0.1",
@@ -87,6 +92,9 @@
     "@ndigo/socket": "~0.0.1"
   },
   "peerDependenciesMeta": {
+    "@ndigo/auth-core": {
+      "optional": true
+    },
     "@ndigo/cache": {
       "optional": true
     },

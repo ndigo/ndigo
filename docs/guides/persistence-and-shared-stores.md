@@ -194,6 +194,30 @@ const shared = new RedisRateLimiter({ connection, namespace: 'prod' });
 See [Authentication & Sessions §5](authentication-and-sessions.md) for the
 `@rateLimit` metadata and the 429 + `Retry-After` denial.
 
+### Durable OIDC stores
+
+Server-side OIDC sign-in (`OIDCSessionBridge` and `OIDCAdapter`) needs three
+persistence seams shared across instances: pending authorization requests
+(`PendingAuthorizationStore`), refresh-token bindings (`RefreshTokenStore`),
+and the server-side provider refresh-token vault (`OIDCRefreshTokenVault`).
+Both shared-store packages ship implementations of all three:
+
+- **libSQL** (`@ndigo/orm-drizzle`): `LibSQLPendingAuthorizationStore`,
+  `LibSQLRefreshTokenStore`, and `LibSQLOIDCRefreshTokenVault`, backed by the
+  framework-owned `ndigo_oidc_*` tables (`ndigoOidcStatements()` exports the
+  DDL; keep them out of `db/schema.json`). Pending rows expire and purge;
+  oldest rows are evicted above the caps (defaults 20 / 100 / 256).
+- **Redis** (`@ndigo/redis/oidc`): `RedisPendingAuthorizationStore`,
+  `RedisRefreshTokenStore`, and `RedisOIDCRefreshTokenVault`, keyed under
+  `ndigo:oidc:<namespace>:*`; pending keys carry a Redis expiry at `expiresAt`.
+
+Wire the pending/refresh stores into the adapter config and the vault into the
+server bridge (see [Browser Authentication & OIDC §6](browser-authentication-and-oidc.md#6-the-server-callback-bridge)
+and the [`@ndigo/auth-server` README](../../packages/ndigo-auth-server/README.md#server-side-oidc-session-bridge)).
+The adapter's defaults are in-memory and instance-affine; a multi-instance
+deployment must inject these stores or callbacks/refreshes will fail closed
+with `invalid_state`/`invalid_token` on another instance.
+
 ## 4. Cross-node live fan-out (opt-in)
 
 `SocketFanout` (`@ndigo/socket`) is a capability-owned transport contract and

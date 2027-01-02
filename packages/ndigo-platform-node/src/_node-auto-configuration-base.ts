@@ -73,7 +73,7 @@ export class NodeAutoConfigurationBase extends AsApplicationContextAware(Null) {
         // Feature gate before rate limiting: a disabled feature is not a
         // traffic event worth charging a budget against.
         mapping.interceptors.push(this.featureGateInterceptor());
-        mapping.interceptors.push(new RateLimitRouteHandlerInterceptor(this.rateLimiter()));
+        mapping.interceptors.push(this.rateLimitInterceptor());
         // CORS runs last (after feature/rate-limit) and is fail-closed by
         // default: no origin is permitted until an app sets `cors.allowedOrigins`,
         // so registering it globally is inert for unconfigured apps. This closes
@@ -120,9 +120,10 @@ export class NodeAutoConfigurationBase extends AsApplicationContextAware(Null) {
 
     /**
      * The shared in-memory rate limiter. Apps needing a
-     * distributed backend provide their own {@link RateLimiter}
-     * implementation (the `@ndigo/redis/rate-limit` driver is the
-     * shared-store option); the entry is the default.
+     * distributed backend override this entry with their own
+     * {@link RateLimiter} implementation (the `@ndigo/redis/rate-limit`
+     * driver is the shared-store option); the rate-limit interceptor resolves
+     * the entry late, so the override applies without touching the mapping.
      *
      * @returns The default fixed-window rate limiter.
      */
@@ -130,6 +131,20 @@ export class NodeAutoConfigurationBase extends AsApplicationContextAware(Null) {
     rateLimiter(): RateLimiter {
         return new FixedWindowRateLimiter();
     }
+
+    /**
+     * The rate-limit interceptor — **one instance**, registered as an entry so
+     * the aware processor injects the application context: the interceptor
+     * resolves the `RATE_LIMITER` entry per check, so an app-level override
+     * reaches `@rateLimit` routes (the feature-gate precedent).
+     *
+     * @returns The shared {@link RateLimitRouteHandlerInterceptor}.
+     */
+    @entry()
+    rateLimitInterceptor(): RateLimitRouteHandlerInterceptor {
+        return (this.#rateLimitInterceptorInstance ??= new RateLimitRouteHandlerInterceptor());
+    }
+    #rateLimitInterceptorInstance: RateLimitRouteHandlerInterceptor | null = null;
 
     /**
      * The default flag evaluator: reads `feature.*` properties

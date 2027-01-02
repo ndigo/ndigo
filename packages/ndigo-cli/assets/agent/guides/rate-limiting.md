@@ -53,6 +53,10 @@ rateLimiter(): RateLimiter {
 }
 ```
 
+The platform mapping's interceptor resolves the `RATE_LIMITER` entry late on
+each check, so overriding the entry is all an app needs to do — the mapping's
+interceptor array is never mutated.
+
 ## 3. A configuration-driven policy
 
 `@rateLimit` writes metadata that the interceptor reads **per request**, so you can declare (or override) a policy at boot from resolved configuration through the exported `rateLimitSpec` handle:

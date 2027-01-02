@@ -49,6 +49,69 @@ describe('RadixMetadataHandlerMapping', () => {
         expect(handlerOf(chain).method).toBe('world');
     });
 
+    test('configuration-derived class and method paths resolve at registration', () => {
+        let basePath = '/tenants/acme';
+        let callbackPath = '/login/oidc/callback';
+        @routeMapping(() => basePath)
+        class DynamicController {
+            @routeMapping(() => callbackPath)
+            callback() {
+                return 'ok';
+            }
+        }
+
+        ctx.setValue('dynamicController', new DynamicController());
+
+        const mapping = new RadixMetadataHandlerMapping();
+        mapping.setApplicationContext(ctx);
+        mapping.init();
+
+        const route = { path: '/tenants/acme/login/oidc/callback' } as unknown as Route;
+        const chain = mapping.getHandler(route);
+        expect(chain).not.toBeNull();
+        expect(handlerOf(chain).method).toBe('callback');
+        expect(route.pattern).toBe('/tenants/acme/login/oidc/callback');
+
+        // The resolver is evaluated when the mapping registers, not per request.
+        basePath = '/tenants/other';
+        callbackPath = '/elsewhere';
+        expect(mapping.getHandler({ path: '/tenants/acme/login/oidc/callback' } as unknown as Route)).not.toBeNull();
+        expect(mapping.getHandler({ path: '/tenants/other/elsewhere' } as unknown as Route)).toBeNull();
+    });
+
+    test('a resolver returning an empty path fails registration', () => {
+        @routeMapping('/')
+        class EmptyResolverController {
+            @routeMapping(() => '')
+            callback() {
+                return 'ok';
+            }
+        }
+
+        ctx.setValue('emptyResolverController', new EmptyResolverController());
+
+        const mapping = new RadixMetadataHandlerMapping();
+        mapping.setApplicationContext(ctx);
+        expect(() => mapping.init()).toThrow('@routeMapping("") is not allowed');
+    });
+
+    test('a resolver returning a non-string path fails registration', () => {
+        @routeMapping('/')
+        class NonStringResolverController {
+            // Invalid resolver output in a runtime-metadata test.
+            @routeMapping(() => 42 as unknown as string)
+            callback() {
+                return 'ok';
+            }
+        }
+
+        ctx.setValue('nonStringResolverController', new NonStringResolverController());
+
+        const mapping = new RadixMetadataHandlerMapping();
+        mapping.setApplicationContext(ctx);
+        expect(() => mapping.init()).toThrow('must resolve to a route path string');
+    });
+
     test('base-class-declared route resolves on a bare subclass', () => {
         @routeMapping('/hello')
         class BaseController {

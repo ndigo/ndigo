@@ -17,6 +17,7 @@ import {
 } from './route-mapping-info';
 import { HTTPMethodCondition } from './http-method-condition';
 import { hasRouteMapping, getRouteMapping } from './route-mapping';
+import { resolveRoutePath } from './_route-path';
 import { AbstractHandlerMapping } from './abstract-handler-mapping';
 import { type MappingEntry, MappingRegistry } from './mapping-registry';
 import { Match, MatchComparator } from './_match';
@@ -420,6 +421,7 @@ export abstract class AbstractHandlerMethodMapping<T extends RouteMappingInfo>
         const methodMapping = getRouteMapping(handler, method);
         let methodInfo: RouteMappingInfo | undefined;
         if (methodMapping) {
+            const methodPath = resolveRoutePath(methodMapping.value, `Route mapping for method '${method}'`);
             const methodParams = methodMapping.queryParams
                 ? new QueryParamCondition(...methodMapping.queryParams.split(',').map((s) => s.trim()))
                 : new QueryParamCondition();
@@ -429,8 +431,8 @@ export abstract class AbstractHandlerMethodMapping<T extends RouteMappingInfo>
             const methodMethod = new HTTPMethodCondition(methodMapping.method);
 
             methodInfo = new RouteMappingInfo(
-                methodMapping.name ?? methodMapping.value,
-                new PatternsRouteCondition(methodMapping.value),
+                methodMapping.name ?? methodPath,
+                new PatternsRouteCondition(methodPath),
                 methodParams,
                 methodMatrix,
                 null,
@@ -441,6 +443,10 @@ export abstract class AbstractHandlerMethodMapping<T extends RouteMappingInfo>
 
             const handlerMapping = getRouteMapping(handler.constructor);
             if (handlerMapping) {
+                const handlerPath = resolveRoutePath(
+                    handlerMapping.value,
+                    `Route mapping for controller '${handler.constructor.name || 'unknown'}'`
+                );
                 const handlerParams = handlerMapping.queryParams
                     ? new QueryParamCondition(...handlerMapping.queryParams.split(',').map((s) => s.trim()))
                     : new QueryParamCondition();
@@ -449,8 +455,8 @@ export abstract class AbstractHandlerMethodMapping<T extends RouteMappingInfo>
                     : new MatrixParamCondition();
 
                 const handlerInfo = new RouteMappingInfo(
-                    handlerMapping.name ?? handlerMapping.value,
-                    new PatternsRouteCondition(handlerMapping.value),
+                    handlerMapping.name ?? handlerPath,
+                    new PatternsRouteCondition(handlerPath),
                     handlerParams,
                     handlerMatrix,
                     null,

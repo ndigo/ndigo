@@ -12,6 +12,7 @@ import { RouteHandlerMethod } from './route-handler-method';
 import { AsApplicationContextAware, ApplicationContext } from '@ndigo/context';
 import { ARGUMENT_RESOLVERS, ARGUMENT_RESOLVER } from './context-tokens';
 import { getRouteMapping, hasRouteMapping, type RouteMappingConfiguration } from './route-mapping';
+import { resolveRoutePath } from './_route-path';
 import {
     createDefaultArgumentResolvers,
     HandlerMethodArgumentResolver,
@@ -268,8 +269,18 @@ export class MetadataHandlerAdapter extends AbstractHandlerMethodAdapter impleme
 
                                             // Check that methodMapping is defined before using it
                                             if (methodMapping !== undefined) {
-                                                const mapping = assign({}, constructorMapping, methodMapping);
-                                                mapping.path = `${constructorMapping.value}${methodMapping.value}`;
+                                                const classPath = resolveRoutePath(
+                                                    constructorMapping.value,
+                                                    `Route mapping for controller '${valueConstructor.name || 'unknown'}'`
+                                                );
+                                                const methodPath = resolveRoutePath(
+                                                    methodMapping.value,
+                                                    `Route mapping for method '${valueConstructor.name || 'unknown'}.${String(valueKey)}'`
+                                                );
+                                                const mapping = assign({}, constructorMapping, methodMapping, {
+                                                    value: methodPath,
+                                                    path: `${classPath}${methodPath}`,
+                                                });
                                                 handlers.push(mapping);
                                             }
                                         }

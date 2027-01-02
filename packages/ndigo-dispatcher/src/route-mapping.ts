@@ -5,13 +5,32 @@
 import '@tsmetadata/polyfill';
 import { FrameworkError, dualAnnotation, makeMethodDiscoverable } from '@ndigo/core';
 import type { HTTPMethod } from '@ndigo/http';
-import { isString } from '@ndigo/util/types';
+import { isFunction, isString } from '@ndigo/util/types';
+
+/**
+ * A route path literal or a configuration-derived path resolver.
+ *
+ * A resolver is evaluated when the mapping is registered — at application
+ * boot for handler mappings, `RouteRegistry`, `ndigo inspect`, and OpenAPI —
+ * never per request. It must be synchronous, deterministic, and side-effect
+ * free. The resolved path is what introspection reports, so a route mounted
+ * from configuration appears at its effective path instead of a catch-all.
+ *
+ * @example
+ * ```ts
+ * import type { RoutePath } from '@ndigo/dispatcher';
+ *
+ * const callbackPath: RoutePath = () => new URL(process.env.OIDC_REDIRECT_URI ?? '').pathname;
+ * ```
+ */
+export type RoutePath = string | (() => string);
 
 /**
  * Basic value shared by route mapping metadata objects.
  */
 type RouteMappingValue = {
-    value: string;
+    /** Route path or configuration-derived path resolver (see {@link RoutePath}). */
+    value: RoutePath;
 };
 
 /**
@@ -75,9 +94,9 @@ const defaultMapping: RouteMappingConfiguration = {
 };
 
 const withDefaults = (conf: RouteMappingValue): RouteMappingConfiguration => ({ ...defaultMapping, ...conf });
-const configurationOf = (value: string): RouteMappingValue => ({ value });
-const toRouteMappingConfiguration = (value: string | RouteMappingConfiguration): RouteMappingConfiguration =>
-    isString(value) ? withDefaults(configurationOf(value)) : (value as RouteMappingConfiguration);
+const configurationOf = (value: RoutePath): RouteMappingValue => ({ value });
+const toRouteMappingConfiguration = (value: RoutePath | RouteMappingConfiguration): RouteMappingConfiguration =>
+    isString(value) || isFunction(value) ? withDefaults(configurationOf(value)) : (value as RouteMappingConfiguration);
 
 /**
  * The `route:mapping` handle: the class form writes the bare key, the method
@@ -115,7 +134,8 @@ export const hasRouteMapping = (target: unknown, propertyKey?: string | symbol):
  *
  * Works as both a class and method decorator.
  *
- * @param route - The route path or mapping configuration to apply.
+ * @param route - The route path, configuration-derived path resolver, or
+ *   mapping configuration to apply.
  * @returns A decorator function for the target.
  *
  * @example
@@ -129,12 +149,22 @@ export const hasRouteMapping = (target: unknown, propertyKey?: string | symbol):
  * // Matrix params — selects only when ;color=red is in any path segment
  * routeMapping({ value: '/:id', matrixParams: 'color=red' })
  * ```
+ *
+ * @example
+ * ```ts
+ * // Configuration-derived path — resolved when the mapping registers
+ * routeMapping(() => '/tenants/' + currentTenant())
+ * ```
  */
-export function routeMapping(route: string | RouteMappingConfiguration = defaultMapping) {
+export function routeMapping(route: RoutePath | RouteMappingConfiguration = defaultMapping) {
     const conf = toRouteMappingConfiguration(route);
 
-    if (conf.value === '') {
-        throw new FrameworkError('@routeMapping("") is not allowed. Use @routeMapping("/") for the root route.');
+    if (typeof conf.value === 'string') {
+        if (conf.value === '') {
+            throw new FrameworkError('@routeMapping("") is not allowed. Use @routeMapping("/") for the root route.');
+        }
+    } else if (!isFunction(conf.value)) {
+        throw new FrameworkError('@routeMapping value must be a route path string or resolver function.');
     }
 
     return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
@@ -156,7 +186,7 @@ export function routeMapping(route: string | RouteMappingConfiguration = default
  * @param route - The route path to map.
  * @returns A route mapping decorator marked as public.
  */
-export const publicMapping = (route: string) => routeMapping({ value: route, private: false });
+export const publicMapping = (route: RoutePath) => routeMapping({ value: route, private: false });
 
 /**
  * Create a private route mapping decorator.
@@ -164,4 +194,4 @@ export const publicMapping = (route: string) => routeMapping({ value: route, pri
  * @param route - The route path to map.
  * @returns A route mapping decorator marked as private.
  */
-export const privateMapping = (route: string) => routeMapping({ value: route, private: true });
+export const privateMapping = (route: RoutePath) => routeMapping({ value: route, private: true });

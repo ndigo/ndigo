@@ -84,6 +84,39 @@ describe('RouteRegistry', () => {
         expect(def?.pattern).toBe('/index');
     });
 
+    it('resolves configuration-derived paths at scan time', () => {
+        let classPath = '/tenants/acme';
+        let callbackPath = '/login/callback';
+        @routeMapping(() => classPath)
+        class DynamicController {
+            @routeMapping(() => callbackPath)
+            callback() {}
+        }
+
+        const registry = new RouteRegistry();
+        registry.scanSources([DynamicController], {} as never);
+
+        expect(registry.get('acme.callback')?.pattern).toBe('/tenants/acme/login/callback');
+
+        // The resolver runs during the scan, not on later reads.
+        classPath = '/tenants/other';
+        callbackPath = '/other';
+        expect(registry.get('acme.callback')?.pattern).toBe('/tenants/acme/login/callback');
+    });
+
+    it('rejects a resolver returning an invalid path during the scan', () => {
+        @routeMapping('/')
+        class EmptyPathController {
+            @routeMapping(() => '')
+            callback() {}
+        }
+
+        const registry = new RouteRegistry();
+        expect(() => registry.scanSources([EmptyPathController], {} as never)).toThrow(
+            '@routeMapping("") is not allowed'
+        );
+    });
+
     it('keeps same-path variant routes distinct when each declares a name', () => {
         @routeMapping('/incidents')
         class IncidentsController {
@@ -124,15 +157,16 @@ describe('RouteRegistry', () => {
 function routeMapping(
     route:
         | string
+        | (() => string)
         | {
-              value: string;
+              value: string | (() => string);
               name?: string;
               method?: string;
               queryParams?: string;
               matrixParams?: string;
           }
 ) {
-    const conf = typeof route === 'string' ? { value: route } : route;
+    const conf = typeof route === 'string' || typeof route === 'function' ? { value: route } : route;
     return function <T extends Function>(
         target: T,
         context: ClassDecoratorContext | ClassMethodDecoratorContext

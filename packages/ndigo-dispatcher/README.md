@@ -56,6 +56,35 @@ Context-dependent `compareTo(other, route)` is unchanged.
 derived path-based mapping name in the registry (`getHandlerMethodsForMappingName`)
 and are the recommended way to distinguish same-path conditioned variants.
 
+### Configuration-derived paths
+
+A mapping path may be a zero-argument resolver (`RoutePath`) evaluated when the
+mapping registers at boot, never per request. Dispatch, `RouteRegistry`,
+`ndigo inspect`, and OpenAPI then all report the effective path — no catch-all
+route or fixed prefix is needed:
+
+```ts
+import { getMapping, requestMapping } from '@ndigo/dispatcher';
+
+const config = { oidc: { redirectUri: 'https://app.example.com/login/oidc/callback' } };
+const callbackPath = () => new URL(config.oidc.redirectUri).pathname;
+
+@requestMapping('/')
+class OidcCallbackController {
+    @getMapping(callbackPath)
+    callback() {
+        return { ok: true };
+    }
+}
+```
+
+The resolver also works inside `{ value: () => path }` configurations and on
+`@socketMapping` / `@stompMapping`; class- and method-level resolvers compose
+like literal paths. Resolvers must be synchronous, deterministic, and
+side-effect free — returning an empty or non-string path throws at
+registration. See
+[Routing & Route Conditions](../../docs/guides/routing-and-route-conditions.md#configuration-derived-paths).
+
 ## API
 
 The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in

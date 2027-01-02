@@ -17,6 +17,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ApplicationBuilder } from '@ndigo/boot';
+import type { ConfigurableApplicationContext } from '@ndigo/context';
 import { ManagementAutoConfiguration } from '@ndigo/management';
 import { HTTP_SERVER, NodeAutoConfiguration } from '@ndigo/platform-node';
 import { bootNodeApp, MockHTTP, type NdigoTestApp } from '@ndigo/test';
@@ -36,6 +37,8 @@ export interface HarnessOptions {
     readonly jwtAccessTTLMs?: number;
     /** Disable the embedded issuer (`OIDC_ENABLED=false`). */
     readonly oidcEnabled?: boolean;
+    /** Path of the registered redirect URI; defaults to `/oidc/callback`. */
+    readonly oidcRedirectPath?: string;
     /** Start the embedded issuer on its own listener (real-server harness only). */
     readonly startIssuer?: boolean;
     /** A fixed HTTP port; a free one is allocated when omitted. */
@@ -55,6 +58,7 @@ export interface MockHarness {
 export interface ServerHarness {
     readonly port: number;
     readonly baseUrl: string;
+    readonly context: ConfigurableApplicationContext;
     readonly runtime: PlaygroundRuntime;
     readonly config: PlaygroundInit;
     readonly issuer: EmbeddedIssuer | null;
@@ -102,11 +106,13 @@ function applyEnv(
         // Both URLs are pinned to the loopback IP the server and the embedded
         // issuer actually bind, so the redirect_uri registered at the issuer and
         // the origin the spec calls are the same string.
-        process.env['OIDC_REDIRECT_URI'] = `http://127.0.0.1:${port}/oidc/callback`;
+        process.env['OIDC_REDIRECT_URI'] = `http://127.0.0.1:${port}${options.oidcRedirectPath ?? '/oidc/callback'}`;
         if (oidcIssuerPort !== null) {
             process.env['OIDC_ISSUER_PORT'] = String(oidcIssuerPort);
             process.env['OIDC_ISSUER_URL'] = `http://127.0.0.1:${oidcIssuerPort}`;
         }
+    } else if (options.oidcRedirectPath !== undefined) {
+        process.env['OIDC_REDIRECT_URI'] = `http://127.0.0.1:3110${options.oidcRedirectPath}`;
     }
 }
 
@@ -171,6 +177,7 @@ export async function startPlaygroundServer(options: HarnessOptions = {}): Promi
     return {
         port,
         baseUrl: `http://127.0.0.1:${port}`,
+        context,
         runtime,
         config: runtime.config,
         issuer,

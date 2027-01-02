@@ -18,6 +18,7 @@ browser shells.
 ## What you'll learn
 
 - Write path patterns with `:id`, `{id}`, and `{*rest}`.
+- Derive a route path from configuration at boot.
 - Compose class-level and method-level mappings.
 - Gate a mapping on query, matrix, method, and access conditions.
 - Predict which mapping wins when several match.
@@ -133,6 +134,49 @@ response writer keeps the headers and suppresses the body for `HEAD`, so a
 `GET` handler serves `HEAD` without a separate mapping — including conditional
 GET (`If-None-Match` matching returns a `304`). Add a separate `@requestMapping`
 with `method: 'HEAD'` only when `HEAD` needs different headers or metadata.
+
+### Configuration-derived paths
+
+Any route path may be a zero-argument resolver instead of a literal. The
+resolver runs when the mapping registers at boot — never per request — so the
+resolved path is what dispatch, `RouteRegistry`, `ndigo inspect` (both `routes`
+and `mappings`), and OpenAPI all see. This mounts a handler at an effective path
+computed from configuration without a catch-all route or a fixed prefix:
+
+```ts
+import { getMapping, parameters, requestMapping, queryValue, routeValue } from '@ndigo/dispatcher';
+import type { Route } from '@ndigo/router';
+
+// e.g. redirectUri = 'https://app.example.com/login/oidc/callback'
+const callbackPath = () => new URL(config.oidc.redirectUri).pathname;
+
+@requestMapping('/')
+class OidcCallbackController {
+    @getMapping(callbackPath)
+    @parameters({
+        code: queryValue('code'),
+        state: queryValue('state'),
+        route: routeValue(),
+    })
+    callback(code: string | null, state: string | null, route: Route) {
+        return { code, state };
+    }
+}
+```
+
+Class-level and method-level resolvers compose like literal paths: a class
+`@requestMapping(() => '/tenants/' + tenant())` plus `@getMapping('/callback')`
+mounts at `/tenants/<tenant>/callback`, while a class `'/'` composes as the
+identity so a method resolver can return an absolute path from configuration.
+
+Resolvers must be synchronous, deterministic, and side-effect free; the
+resolver runs once for the dispatcher mapping and once for the route registry at
+boot. Returning an empty or non-string path fails registration with an error, so
+a misconfigured path never silently disappears. The same lazy form works on
+`@requestMapping`, verb decorators, `@socketMapping`, and `@stompMapping`, and
+inside `{ value: () => path }` configurations. See
+[Browser Authentication & OIDC §6](browser-authentication-and-oidc.md#6-the-server-callback-bridge)
+for mounting an OIDC callback this way.
 
 ## 4. Conditions
 

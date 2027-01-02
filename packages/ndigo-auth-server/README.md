@@ -294,12 +294,13 @@ const url = 'file:./auth.db';
 const sessions = new LibSQLSessionStore({ url });
 await sessions.initialize();
 
+const redirectUri = 'https://app.example.com/login/oidc/callback';
 const oidc = new OIDCSessionBridge({
     oidc: {
         issuer: 'https://id.example.com',
         clientId: 'my-app',
         clientSecret: process.env.OIDC_CLIENT_SECRET!, // stays on the server
-        redirectUri: 'https://app.example.com/auth/oidc/callback',
+        redirectUri,
         scopes: ['openid', 'profile', 'email', 'offline_access'],
         prompt: 'consent', // providers that gate refresh tokens on consent
         discovery: true,
@@ -356,7 +357,16 @@ import {
 } from '@ndigo/platform-node';
 import type { Route } from '@ndigo/router';
 
-@requestMapping('/auth/oidc')
+// The configured redirect URI (the same value passed to OIDCSessionBridge).
+const redirectUri = 'https://app.example.com/login/oidc/callback';
+
+// Configuration-derived path resolver: runs once at boot mapping registration,
+// so the callback mounts at the exact redirect path — no catch-all route and no
+// hard-coded `/auth/oidc/` prefix. `ndigo inspect` and OpenAPI list the
+// effective path (`/login/oidc/callback` here).
+const callbackPath = () => new URL(redirectUri).pathname;
+
+@requestMapping('/')
 export class OidcController {
     readonly #bridge: OIDCSessionBridge;
 
@@ -364,13 +374,13 @@ export class OidcController {
         this.#bridge = bridge;
     }
 
-    @getMapping('/start')
+    @getMapping('/oidc/start')
     async start() {
         const request = await this.#bridge.createAuthorizationRequest();
         return ResponseEntity.redirect(request.url);
     }
 
-    @getMapping('/callback')
+    @getMapping(callbackPath)
     @parameters({ code: queryValue('code'), state: queryValue('state'), route: routeValue() })
     async callback(code: string | null, state: string | null, route: Route) {
         if (typeof code !== 'string' || code === '' || typeof state !== 'string' || state === '') {
@@ -389,7 +399,7 @@ export class OidcController {
         }
     }
 
-    @postMapping('/refresh')
+    @postMapping('/oidc/refresh')
     @parameters({ token: cookieValue(SESSION_COOKIE), route: routeValue() })
     async refresh(token: string | undefined, route: Route) {
         if (token === undefined) {
@@ -410,7 +420,7 @@ export class OidcController {
         }
     }
 
-    @postMapping('/logout')
+    @postMapping('/oidc/logout')
     @parameters({ token: cookieValue(SESSION_COOKIE), route: routeValue() })
     async logout(token: string | undefined, route: Route) {
         if (token !== undefined) {

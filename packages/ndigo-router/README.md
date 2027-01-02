@@ -80,6 +80,15 @@ routeQueryString(route); // 'page=2&tag=a%20b'
 routeURL(route); // '/items;color=red?page=2&tag=a%20b'
 ```
 
+### Route registry
+
+`RouteRegistry.scanSources` reads `@routeMapping` decorator metadata from
+controller classes and builds dotted route definitions for URL generation,
+parsing, and introspection. A route's `value` may be a configuration-derived
+path resolver (`() => string`); the registry evaluates it during the scan, so
+`entries()` and `ndigo inspect` report the effective path. Resolvers must be
+deterministic, synchronous, and return a non-empty string.
+
 ## API
 
 The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in

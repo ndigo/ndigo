@@ -15,6 +15,7 @@ The validation pipeline: an extractor resolves and converts a value, then a Zod 
 - Wrap one extractor with `validatedBy`.
 - Validate whole bodies, queries, and parameter maps.
 - Derive Zod schemas from ORM entities.
+- Share browser-safe query contracts without importing ORM entities.
 - Read the 422 validation document.
 - Keep browser and server validation on the same schema.
 
@@ -135,6 +136,61 @@ array elements — to `undefined` before the wrapped schema parses, so
 `.optional()` and `.default()` fields behave exactly as they do when the key
 is absent. The OpenAPI document is unaffected: the wrapper projects as the
 wrapped schema.
+
+### Client-safe query contracts (`@ndigo/orm/contracts`)
+
+A search/filter contract usually needs the same enum values, size limits, and
+validation schema on the server (request validation and `findPage`) and in the
+browser (form validation/query state). Keep them in one **pure** module that
+imports only `zod` and the browser-safe `@ndigo/orm/contracts` subpath — never
+the entity module or `@ndigo/orm` root, whose decorators and metadata would be
+pulled into the browser bundle:
+
+```ts
+// incident-contract.ts — imported by both the server and the browser
+import { defineQueryContract } from '@ndigo/orm/contracts';
+import { z } from 'zod';
+
+export const INCIDENT_STATUSES = ['open', 'triaged', 'resolved'] as const;
+export const INCIDENT_QUERY_MAX_LENGTH = 120;
+
+export const incidentQuery = defineQueryContract({
+    filters: {
+        q: z.string().max(INCIDENT_QUERY_MAX_LENGTH).optional(),
+        status: z.enum(INCIDENT_STATUSES).optional(),
+    },
+    sortFields: ['updatedAt', 'createdAt'],
+    defaultSort: [{ property: 'updatedAt', direction: 'desc' }],
+    defaultPageSize: 20,
+    maxPageSize: 100,
+});
+```
+
+`defineQueryContract` validates `page` (1-based), `size` (bounded by
+`maxPageSize`), a comma-separated `sort` allowlist (`field` or `field:asc|desc`),
+and the supplied `filters`, defaulting missing/null input. The schema output is
+`{ page, size, sort, filters }` — a `PageRequest`-compatible page plus the
+validated filters:
+
+```ts
+import { validatedQuery } from '@ndigo/dispatcher';
+import { incidentQuery } from './incident-contract';
+
+class IncidentSearchController {
+    @parameters({ search: validatedQuery(incidentQuery.schema, 'incident-search') })
+    search(search: ReturnType<typeof incidentQuery.parse>) {
+        const { filters, ...pageRequest } = search; // pageRequest is a PageRequest
+        return { filters, pageRequest };
+    }
+}
+```
+
+The server entity and the browser import the same `INCIDENT_STATUSES`,
+`INCIDENT_QUERY_MAX_LENGTH`, and `incidentQuery.schema` / `incidentQuery.parse`
+from `incident-contract.ts`; the browser bundle reaches only `zod` and
+`@ndigo/orm/contracts` (a browser-safe subpath with no decorators, metadata,
+repositories, or data sources). `incidentQuery` also exposes `maxPageSize`,
+`defaultPageSize`, `sortFields`, and `defaultSort` for UI controls.
 
 ## 4. Whole map: `validateParameters(schema, extractors)`
 

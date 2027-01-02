@@ -50,6 +50,9 @@
     "packages/ndigo-http": {
       "entry": ["src/index.ts", "src/interceptors/index.ts"]
     },
+    "packages/ndigo-orm": {
+      "entry": ["src/index.ts", "src/contracts.ts"]
+    },
     "packages/ndigo-redis": {
       "entry": [
         "src/index.ts",

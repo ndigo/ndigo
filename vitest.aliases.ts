@@ -79,6 +79,10 @@ export const ndigoAliases: { find: RegExp; replacement: string }[] = [
         replacement: resolve(repoRoot, 'packages/ndigo-oxlint-plugin/src/recommended.ts'),
     },
     { find: /^@ndigo\/oxlint-plugin$/, replacement: resolve(repoRoot, 'packages/ndigo-oxlint-plugin/src') },
+    {
+        find: /^@ndigo\/orm\/contracts$/,
+        replacement: resolve(repoRoot, 'packages/ndigo-orm/src/contracts.ts'),
+    },
     { find: /^@ndigo\/orm$/, replacement: resolve(repoRoot, 'packages/ndigo-orm/src') },
     { find: /^@ndigo\/orm-drizzle$/, replacement: resolve(repoRoot, 'packages/ndigo-orm-drizzle/src') },
     { find: /^@ndigo\/management$/, replacement: resolve(repoRoot, 'packages/ndigo-management/src') },

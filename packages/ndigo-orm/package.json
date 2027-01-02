@@ -22,6 +22,10 @@
     ".": {
       "default": "./lib/index.js",
       "types": "./lib/index.d.ts"
+    },
+    "./contracts": {
+      "default": "./lib/contracts.js",
+      "types": "./lib/contracts.d.ts"
     }
   },
   "types": "lib/index.d.ts",
@@ -36,7 +40,9 @@
   },
   "devDependencies": {
     "@ndigo/context": "~0.0.1",
-    "@ndigo/view": "~0.0.1"
+    "@ndigo/view": "~0.0.1",
+    "esbuild": "^0.28.2",
+    "typescript": "catalog:"
   },
   "dependencies": {
     "@ndigo/advice": "~0.0.1",

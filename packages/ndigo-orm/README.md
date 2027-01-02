@@ -116,6 +116,43 @@ const user = buildUser({ name: 'Ada Lovelace' });
 Adding a column updates `buildUser` once; existing tests keep compiling and
 pick up the new field's default.
 
+### Client-safe query contracts
+
+Import `@ndigo/orm/contracts` (a browser-safe subpath with no decorators,
+metadata, repositories, or data sources) to define one shared search/query
+contract for both the server and browser. Put the contract in a pure module
+that imports only `zod` and the subpath — server entities/controllers and
+browser code import that module, so enums, limits, and validation messages
+stay in one place without pulling `@ndigo/orm` or entity modules into the
+bundle:
+
+```ts
+import { defineQueryContract } from '@ndigo/orm/contracts';
+import { z } from 'zod';
+
+export const INCIDENT_STATUSES = ['open', 'triaged', 'resolved'] as const;
+export const INCIDENT_QUERY_MAX_LENGTH = 120;
+
+export const incidentQuery = defineQueryContract({
+    filters: {
+        q: z.string().max(INCIDENT_QUERY_MAX_LENGTH).optional(),
+        status: z.enum(INCIDENT_STATUSES).optional(),
+    },
+    sortFields: ['updatedAt', 'createdAt'],
+    defaultSort: [{ property: 'updatedAt', direction: 'desc' }],
+    maxPageSize: 100,
+});
+
+const query = incidentQuery.parse({ status: 'open', page: '2', sort: 'createdAt:asc' });
+console.log(query.page, query.size, query.filters.status, query.sort);
+```
+
+`incidentQuery.schema` is the Zod schema (for example passed to
+`validatedQuery`); `parse` returns `{ page, size, sort, filters }` where the
+page fields are compatible with a repository `PageRequest`. The contract also
+exposes `maxPageSize`, `defaultPageSize`, `sortFields`, and `defaultSort`.
+See [Request Validation](../../docs/guides/request-validation.md#client-safe-query-contracts-ndigoormcontracts).
+
 ## API
 
 The full API is at [`api/`](api/README.md) (generated; run `pnpm doc:api`). Primary exports live in

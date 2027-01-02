@@ -27,6 +27,7 @@ import type { ViewResolver } from '@ndigo/view';
  */
 export function toonViewResolver(viewName = 'toon', options: TOONEncodeInit = {}): ViewResolver {
     return {
+        viewNames: [viewName],
         resolveViewName: async (name: string) => (name === viewName ? new TOONView(options) : null),
     };
 }

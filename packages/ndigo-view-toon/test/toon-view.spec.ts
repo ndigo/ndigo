@@ -104,6 +104,7 @@ describe('TOONView', () => {
 
     it('resolves only its configured view name', async () => {
         const resolver = toonViewResolver();
+        expect(resolver.viewNames).toEqual(['toon']);
         expect(await resolver.resolveViewName('toon')).toBeInstanceOf(TOONView);
         expect(await resolver.resolveViewName('report')).toBeNull();
     });

@@ -12,9 +12,9 @@
  * ```
  */
 
-import { Null } from '@ndigo/core';
-import { View, ViewTarget, likeProducerView, likeView } from '@ndigo/view';
-import type { ProducerView } from '@ndigo/view';
+import { Null, likeClientProblem } from '@ndigo/core';
+import { ViewTarget, likeProducerView, likeView } from '@ndigo/view';
+import type { ProducerView, View, ViewResolver } from '@ndigo/view';
 import { Route, applyNegotiatedLanguage, applyNegotiatedTheme } from '@ndigo/router';
 import { $aware } from '@ndigo/factory';
 import { like } from '@ndigo/util/types';
@@ -23,7 +23,8 @@ import { VIEW_TARGET } from './context-tokens';
 import { setDispatchError } from './dispatch-error';
 import { resolveViewTarget } from './_dispatcher-view-target';
 
-import { NoHandlerFoundError, NoViewFoundError } from './error';
+import { NoHandlerFoundError, NoViewFoundError, ViewRenderError } from './error';
+import { assertUniqueViewName, viewResolverLabel } from './_view-resolver-diagnostics';
 import { RouteHandlerAdapter } from './route-handler-adapter';
 import RouteHandlerExecutionChain from './route-handler-execution-chain';
 import { ModelAndView } from './model-and-view';
@@ -181,6 +182,12 @@ export class AbstractDispatcher
      */
     readonly #resolvedViews = new WeakSet<View>();
 
+    /** The resolver that produced each resolved view, for failure attribution. */
+    readonly #viewOwners = new WeakMap<
+        View | ProducerView,
+        { readonly resolver: ViewResolver; readonly index: number; readonly chainLength: number }
+    >();
+
     /**
      * Returns the string tag for this dispatcher.
      */
@@ -278,6 +285,9 @@ export class AbstractDispatcher
         applyNegotiatedTheme(route, theme);
 
         let view: View | ProducerView | null = null;
+        let resolvedBy:
+            | { readonly resolver: ViewResolver; readonly index: number; readonly chainLength: number }
+            | undefined;
 
         if (result.view) {
             // A realized view is authoritative: never re-resolve an instance
@@ -291,6 +301,7 @@ export class AbstractDispatcher
             if (!view) {
                 throw new NoViewFoundError(viewName, route);
             }
+            resolvedBy = this.#viewOwners.get(view);
             // Resolved views are owned by the resolver chain (cached
             // singletons) — never destroy them when replaced.
             this.#resolvedViews.add(view);
@@ -302,16 +313,31 @@ export class AbstractDispatcher
             view.setApplicationContext(this.applicationContext);
         }
 
-        // Document platforms (Node) write producer output themselves and
-        // report `true`; fragment platforms (browser) keep the producer as a
-        // view and render it into a target.
-        if (!(likeProducerView(view) && (await this.renderDocument(view, result.model, route)))) {
-            // A producer that reached this branch declined the document lane,
-            // so it is also a fragment View (an `AbstractView` subclass) —
-            // bare producers have no fragment render to call.
-            const fragmentView = view as View;
-            const viewTarget = await this._resolveViewTarget(result, route, viewName, fragmentView, language);
-            await fragmentView.render(result.model, route, viewTarget ?? undefined);
+        try {
+            // Document platforms (Node) write producer output themselves and
+            // report `true`; fragment platforms (browser) keep the producer as a
+            // view and render it into a target.
+            if (!(likeProducerView(view) && (await this.renderDocument(view, result.model, route)))) {
+                // A producer that reached this branch declined the document lane,
+                // so it is also a fragment View (an `AbstractView` subclass) —
+                // bare producers have no fragment render to call.
+                const fragmentView = view as View;
+                const viewTarget = await this._resolveViewTarget(result, route, viewName, fragmentView, language);
+                await fragmentView.render(result.model, route, viewTarget ?? undefined);
+            }
+        } catch (error) {
+            // A render failure in a multi-resolver chain names the resolver
+            // that claimed the view, so a namespace collision is not an
+            // unrelated template error. Client-classified view errors keep
+            // their own status and identity.
+            if (resolvedBy !== undefined && resolvedBy.chainLength > 1 && !likeClientProblem(error)) {
+                throw new ViewRenderError(
+                    viewName ?? '',
+                    viewResolverLabel(resolvedBy.resolver, resolvedBy.index),
+                    error
+                );
+            }
+            throw error;
         }
 
         await this.#activateView(view);
@@ -489,12 +515,16 @@ export class AbstractDispatcher
     protected async _resolveViewName(viewName: string, language: string, request?: unknown): Promise<View | null> {
         let index = 0,
             view: View | null = null;
-        const length = this.viewResolvers.length;
+        const resolvers = this.viewResolvers,
+            length = resolvers.length;
+        if (length > 1) assertUniqueViewName(resolvers, viewName);
 
         for (; index < length; index++) {
+            const resolver = resolvers[index];
             // oxlint-disable-next-line no-await-in-loop -- resolvers run in priority order with first-match-wins; parallelizing would execute every resolver and change which view wins.
-            view = await this.viewResolvers[index].resolveViewName(viewName, language, request);
+            view = await resolver.resolveViewName(viewName, language, request);
             if (view) {
+                this.#viewOwners.set(view, { resolver, index, chainLength: length });
                 return view;
             }
         }

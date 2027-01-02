@@ -214,6 +214,8 @@ views.
 
 Candidate aggregation is cached per (view name, language) — the `Promise.all` over delegate resolvers runs once per name, not per request. Only the media type selection reads the current request. To extend a name that a `ContentNegotiationViewResolver` already serves, call `resolver.addViewResolver(nextResolver)`: it appends the delegate and clears the candidate cache so the new representation participates on the next resolution.
 
+Resolvers can declare the names they own through `viewNames` (strings or `RegExp` patterns); the dispatcher checks the top-level chain for duplicates at startup and on resolution and throws `DuplicateViewNameError` naming the conflicting resolvers. A resolver that claims a view that then fails to render in a multi-resolver chain is reported as a `ViewRenderError` naming that resolver. See the [Views & Content Negotiation](../../docs/guides/views-and-content-negotiation.md) guide for the collision workflow.
+
 ### Islands on the client
 
 Client code that reads or writes island markers should import the

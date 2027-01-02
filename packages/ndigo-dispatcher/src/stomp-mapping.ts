@@ -10,7 +10,7 @@
  */
 import { FrameworkError, methodAnnotation } from '@ndigo/core';
 import { socketMapping } from './socket-mapping';
-import type { RouteMappingConfiguration } from './route-mapping';
+import type { RouteMappingConfiguration, RoutePath } from './route-mapping';
 
 /** Metadata key marking a method as a STOMP endpoint. */
 export const STOMP_MAPPING_KEY = 'route:stomp';
@@ -39,7 +39,7 @@ const stompMappingSpec = methodAnnotation<true>(STOMP_MAPPING_KEY, { advised: fa
  * }
  * ```
  */
-export function stompMapping(route: string | RouteMappingConfiguration) {
+export function stompMapping(route: RoutePath | RouteMappingConfiguration) {
     return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
         if (context.kind !== 'method') {
             throw new FrameworkError('@stompMapping is a method-only decorator.');

@@ -278,12 +278,13 @@ const url = 'file:./auth.db';
 const sessions = new LibSQLSessionStore({ url });
 await sessions.initialize();
 
+const redirectUri = 'https://app.example.com/login/oidc/callback';
 const oidc = new OIDCSessionBridge({
     oidc: {
         issuer: 'https://id.example.com',
         clientId: 'my-app',
         clientSecret: process.env.OIDC_CLIENT_SECRET!, // stays on the server
-        redirectUri: 'https://app.example.com/auth/oidc/callback',
+        redirectUri,
         scopes: ['openid', 'profile', 'email', 'offline_access'],
         prompt: 'consent',
         discovery: true,
@@ -297,10 +298,13 @@ const oidc = new OIDCSessionBridge({
 const authServer = new AuthServer().register(oidc);
 ```
 
-The controller's callback route redeems the code and puts the returned opaque
-session token in the `HttpOnly` cookie (`setSessionCookie` is shipped by
-`@ndigo/platform-node`; the full start/callback/refresh/logout controller is in
-the [`@ndigo/auth-server` README](../../packages/ndigo-auth-server/README.md#server-side-oidc-session-bridge)):
+Mount the callback at the configured redirect URI's path with a
+configuration-derived route path (`@getMapping(callbackPath)` below) — no
+catch-all route and no fixed `/auth/oidc/` prefix. The controller's callback
+route redeems the code and puts the returned opaque session token in the
+`HttpOnly` cookie (`setSessionCookie` is shipped by `@ndigo/platform-node`; the
+full start/callback/refresh/logout controller is in the
+[`@ndigo/auth-server` README](../../packages/ndigo-auth-server/README.md#server-side-oidc-session-bridge)):
 
 ```ts
 import '@tsmetadata/polyfill';
@@ -310,7 +314,15 @@ import { getMapping, parameters, queryValue, requestMapping, routeValue } from '
 import { ResponseEntity, ResponseStatuses, setSessionCookie } from '@ndigo/platform-node';
 import type { Route } from '@ndigo/router';
 
-@requestMapping('/auth/oidc')
+// The configured redirect URI (the same value passed to OIDCSessionBridge).
+const redirectUri = 'https://app.example.com/login/oidc/callback';
+
+// A configuration-derived path resolver runs at boot registration, so the
+// callback mounts at the exact redirect path — no catch-all and no fixed
+// `/auth/oidc/` prefix. `ndigo inspect` and OpenAPI list `/login/oidc/callback`.
+const callbackPath = () => new URL(redirectUri).pathname;
+
+@requestMapping('/')
 export class OidcCallbackController {
     readonly #bridge: OIDCSessionBridge;
 
@@ -318,13 +330,13 @@ export class OidcCallbackController {
         this.#bridge = bridge;
     }
 
-    @getMapping('/start')
+    @getMapping('/oidc/start')
     async start() {
         const request = await this.#bridge.createAuthorizationRequest();
         return ResponseEntity.redirect(request.url);
     }
 
-    @getMapping('/callback')
+    @getMapping(callbackPath)
     @parameters({ code: queryValue('code'), state: queryValue('state'), route: routeValue() })
     async callback(code: string | null, state: string | null, route: Route) {
         if (typeof code !== 'string' || code === '' || typeof state !== 'string' || state === '') {

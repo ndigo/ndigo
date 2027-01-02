@@ -9,7 +9,7 @@
  *    and a PKCE S256 verifier, keeps them in the adapter's pending store, and
  *    the route answers `302` to the provider's `authorization_endpoint`
  *    (resolved from discovery, whose `issuer` must match exactly).
- * 2. `GET /oidc/callback` — `exchangeCodeForTokens(code, state)` redeems the
+ * 2. `GET <configured redirect URI path>` — `exchangeCodeForTokens(code, state)` redeems the
  *    single-use `state`, POSTs the code + verifier to the token endpoint, and
  *    verifies the ID token's **signature (JWKS), issuer, audience, expiry and
  *    nonce** before a principal exists. Only then does the playground issue its
@@ -57,6 +57,7 @@ import { PLAIN_HTTP_SESSION_COOKIE, sessionCookieOptions } from './config';
 import type { PlaygroundInit } from './config';
 import { cookieView, MODES, principalView, sessionView } from './api-shape';
 import type { AuthStack } from './auth-stack';
+import { runtime } from './runtime';
 
 /** The `type` of every OIDC problem document from this app. */
 const OIDC_PROBLEM_TYPE = 'urn:ndigo-auth-playground:oidc';
@@ -146,7 +147,7 @@ const MAX_TRACKED_REFRESH_SESSIONS = 256;
  * The client half of the OIDC flow: start the redirect, redeem the callback,
  * refresh the server-held token.
  */
-@requestMapping('/oidc')
+@requestMapping({ value: '/', name: 'oidc' })
 export class OIDCController {
     readonly #stack: AuthStack;
     readonly #config: PlaygroundInit;
@@ -199,7 +200,7 @@ export class OIDCController {
      * @returns A `302` to the provider's authorization endpoint, or `503` when
      *   the embedded issuer is disabled.
      */
-    @getMapping('/start')
+    @getMapping('/oidc/start')
     async start() {
         if (this.#adapter === null) {
             return new ResponseEntity(OIDC_FAILURES.oidc_disabled, ResponseStatuses.SERVICE_UNAVAILABLE);
@@ -219,7 +220,7 @@ export class OIDCController {
     }
 
     /**
-     * `GET /oidc/callback` — redeems the authorization code.
+     * `GET <configured redirect URI path>` — redeems the authorization code.
      *
      * A browser navigation gets a `302` back into the playground UI (which then
      * shows the session it obtained); a client that asks for JSON
@@ -232,7 +233,9 @@ export class OIDCController {
      * @param route - The route (the session cookie is written to its response).
      * @returns The session summary, a `302` to the UI, or a labelled failure.
      */
-    @getMapping('/callback')
+    // Mounts at the exact path of the configured redirect URI — no catch-all and
+    // no hard-coded `/oidc/` prefix; the resolver runs at boot registration.
+    @getMapping(() => new URL(runtime().config.oidc.redirectUri).pathname)
     @parameters({
         code: queryValue('code'),
         state: queryValue('state'),
@@ -321,7 +324,7 @@ export class OIDCController {
      * @param plainToken - The credential from the plain-HTTP cookie, when presented.
      * @returns The refreshed summary, or a labelled `401`/`503`.
      */
-    @getMapping('/refresh')
+    @getMapping('/oidc/refresh')
     @parameters({
         secureToken: cookieValue(SESSION_COOKIE),
         plainToken: cookieValue(PLAIN_HTTP_SESSION_COOKIE),

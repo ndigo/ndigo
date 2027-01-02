@@ -2,7 +2,7 @@
  * `@socketMapping` — WebSocket route mapping decorator (RFC 6455).
  */
 import { FrameworkError, methodAnnotation } from '@ndigo/core';
-import { hasRouteMapping, routeMapping, RouteMappingConfiguration } from './route-mapping';
+import { hasRouteMapping, routeMapping, type RouteMappingConfiguration, type RoutePath } from './route-mapping';
 
 /** Metadata key marking a method as a WebSocket endpoint. */
 export const SOCKET_MAPPING_KEY = 'route:socket';
@@ -27,7 +27,7 @@ const socketMappingSpec = methodAnnotation<true>(SOCKET_MAPPING_KEY, { advised: 
  * }
  * ```
  */
-export function socketMapping(route: string | RouteMappingConfiguration) {
+export function socketMapping(route: RoutePath | RouteMappingConfiguration) {
     return function (target: unknown, context: ClassDecoratorContext | ClassMethodDecoratorContext): void {
         if (context.kind !== 'method') {
             throw new FrameworkError('@socketMapping is a method-only decorator.');

@@ -40,21 +40,21 @@ pnpm dev                # client dev server on http://127.0.0.1:3440, proxying /
 
 Config is environment-driven, and every knob has a working default:
 
-| Variable             | Default                                 | Meaning                                                       |
-| -------------------- | --------------------------------------- | ------------------------------------------------------------- |
-| `PORT`               | `3110`                                  | HTTP port                                                     |
-| `SESSION_DB_URL`     | `file:./tmp/sessions.db`                | LibSQL session database (`tmp/` is git-ignored)               |
-| `SESSION_TTL_MS`     | `1800000`                               | Opaque session lifetime (30 min)                              |
-| `AUTH_COOKIE_SECURE` | `true`                                  | `Secure` attribute (and therefore the cookie name, see below) |
-| `JWT_SECRET`         | a committed demo secret                 | HS256 signing key (set it in any real deployment)             |
-| `JWT_ACCESS_TTL_MS`  | `60000`                                 | Access-token lifetime                                         |
-| `JWT_REFRESH_TTL_MS` | `900000`                                | Refresh-token lifetime                                        |
-| `OIDC_ENABLED`       | `true`                                  | Start the embedded issuer                                     |
-| `OIDC_ISSUER_PORT`   | `3111`                                  | Its port                                                      |
-| `OIDC_ISSUER_URL`    | `http://127.0.0.1:3111`                 | Issuer identifier (must match discovery exactly)              |
-| `OIDC_CLIENT_ID`     | `ndigo-auth-playground`                 | The one registered public client                              |
-| `OIDC_REDIRECT_URI`  | `http://127.0.0.1:<PORT>/oidc/callback` | Registered redirect URI                                       |
-| `OIDC_ACCOUNT_ID`    | `oidc-demo`                             | The federated subject the issuer knows                        |
+| Variable             | Default                                 | Meaning                                                              |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------------- |
+| `PORT`               | `3110`                                  | HTTP port                                                            |
+| `SESSION_DB_URL`     | `file:./tmp/sessions.db`                | LibSQL session database (`tmp/` is git-ignored)                      |
+| `SESSION_TTL_MS`     | `1800000`                               | Opaque session lifetime (30 min)                                     |
+| `AUTH_COOKIE_SECURE` | `true`                                  | `Secure` attribute (and therefore the cookie name, see below)        |
+| `JWT_SECRET`         | a committed demo secret                 | HS256 signing key (set it in any real deployment)                    |
+| `JWT_ACCESS_TTL_MS`  | `60000`                                 | Access-token lifetime                                                |
+| `JWT_REFRESH_TTL_MS` | `900000`                                | Refresh-token lifetime                                               |
+| `OIDC_ENABLED`       | `true`                                  | Start the embedded issuer                                            |
+| `OIDC_ISSUER_PORT`   | `3111`                                  | Its port                                                             |
+| `OIDC_ISSUER_URL`    | `http://127.0.0.1:3111`                 | Issuer identifier (must match discovery exactly)                     |
+| `OIDC_CLIENT_ID`     | `ndigo-auth-playground`                 | The one registered public client                                     |
+| `OIDC_REDIRECT_URI`  | `http://127.0.0.1:<PORT>/oidc/callback` | Registered redirect URI; its path is where the callback route mounts |
+| `OIDC_ACCOUNT_ID`    | `oidc-demo`                             | The federated subject the issuer knows                               |
 
 `GET /health` is the boot probe (`pnpm apps:smoke` convention).
 

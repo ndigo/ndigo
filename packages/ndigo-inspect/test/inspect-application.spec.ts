@@ -110,6 +110,42 @@ describe('inspectApplication', () => {
         expect(Number.isNaN(Date.parse(manifest.generatedAt))).toBe(false);
     });
 
+    test('reports configuration-derived paths at their effective path in routes and mappings', () => {
+        let callbackPath = '/login/oidc/callback';
+        @routeMapping('/')
+        class DynamicOIDCCallbackController {
+            @requestMapping({ value: () => callbackPath, name: 'oidcCallback', method: 'GET' })
+            callback() {
+                return { ok: true };
+            }
+        }
+
+        const registry = new RouteRegistry();
+        registry.scanSources([DynamicOIDCCallbackController], new GenericApplicationContext('routes-dynamic'));
+        const ctx = new GenericApplicationContext('inspect-dynamic');
+        ctx.setValue('dynamicOIDCCallbackController', new DynamicOIDCCallbackController());
+        const mapping = new RadixMetadataHandlerMapping();
+        mapping.setApplicationContext(ctx);
+        mapping.init();
+
+        const manifest = inspectApplication({
+            context: contextWith(),
+            routes: registry,
+            mappings: [mapping],
+            now: FIXED_NOW,
+        });
+
+        expect(manifest.routes).toContainEqual({ name: 'oidcCallback', path: '/login/oidc/callback' });
+        expect(manifest.mappings).toContainEqual({
+            pattern: '/login/oidc/callback',
+            name: 'oidcCallback',
+            httpMethods: ['GET'],
+            handler: { class: 'DynamicOIDCCallbackController', method: 'callback' },
+        });
+        expect(manifest.routes.some((route) => route.path.includes('*'))).toBe(false);
+        expect(manifest.mappings.some((row) => row.pattern.includes('*'))).toBe(false);
+    });
+
     test('enumerates and sorts routes from a RouteRegistry', () => {
         const registry = new RouteRegistry();
         registry.scanSources([DemoController], new GenericApplicationContext('routes'));

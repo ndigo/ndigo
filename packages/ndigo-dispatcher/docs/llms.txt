@@ -110,6 +110,7 @@ for usage; the workspace guide index ships with `@ndigo/cli` as
 - `CompositeRouteCondition` — Implements the RouteCondition contract by delegating to multiple `RouteCondition` types and using a logical conjunction (' && ') to ensure all conditions match…
 - `AccessLevel` *(type)* — The access level required for a route.
 - `AccessControlCondition` — A route condition that enforces access control (public vs. private routes).
+- `RoutePath` *(type)* — A route path literal or a configuration-derived path resolver.
 - `RouteMappingConfiguration` *(type)* — Configuration shape for route mappings.
 - `getRouteMapping` — Get route mapping metadata from a class or method.
 - `hasRouteMapping` — Check whether route mapping metadata exists.

@@ -15,6 +15,11 @@ describe('routeMapping', () => {
         expect(() => routeMapping('/foo')).not.toThrow();
         expect(() => routeMapping('/foo/bar')).not.toThrow();
     });
+
+    test('it should accept configuration-derived path resolver functions', () => {
+        expect(() => routeMapping(() => '/dynamic')).not.toThrow();
+        expect(() => getMapping(() => '/callback')).not.toThrow();
+    });
 });
 
 describe('HTTP verb decorators are method-only', () => {

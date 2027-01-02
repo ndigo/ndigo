@@ -2,7 +2,7 @@
  * Scans `routeMapping` decorator metadata from registered entries and builds.
  */
 import { type Registry } from '@ndigo/factory';
-import { annotationHandle, type CachePolicy, URLGlobPathMatcher, getSymbolMetadata } from '@ndigo/core';
+import { annotationHandle, type CachePolicy, FrameworkError, URLGlobPathMatcher, getSymbolMetadata } from '@ndigo/core';
 import type { HTTPMethod } from '@ndigo/http';
 import { RouteDefinition, type RouteDefinitionMetadata } from './route-definition';
 
@@ -40,12 +40,28 @@ const apiDocsMetadata = annotationHandle<{ cachePolicy?: CachePolicy }>('api:doc
 
 /** Internal type for route mapping metadata stored by the `routeMapping` decorator. */
 interface RouteMappingMeta {
-    value: string;
+    value: string | (() => string);
     name?: string;
     private?: boolean;
     method?: HTTPMethod;
     queryParams?: string;
     matrixParams?: string;
+}
+
+/**
+ * Resolves a decorated route path at registry-scan time. Mirrors the
+ * dispatcher's resolver evaluation: a configuration-derived path is resolved
+ * when the registry scans sources, never per request.
+ */
+function resolveRouteMappingPath(value: unknown, label: string): string {
+    const resolved: unknown = typeof value === 'function' ? (value as () => unknown)() : value;
+    if (typeof resolved !== 'string') {
+        throw new FrameworkError(`${label} must resolve to a route path string`);
+    }
+    if (resolved === '') {
+        throw new FrameworkError('@routeMapping("") is not allowed. Use @routeMapping("/") for the root route.');
+    }
+    return resolved;
 }
 
 /** Parses a comma-separated condition string into trimmed non-empty expressions. */
@@ -181,7 +197,13 @@ export class RouteRegistry {
      */
     #scanClass(source: Function, context: Registry): void {
         const classMeta = getRouteMapping(source);
-        const classPath = classMeta?.value ?? '/';
+        const classPath =
+            classMeta?.value === undefined
+                ? '/'
+                : resolveRouteMappingPath(
+                      classMeta.value,
+                      `Route mapping for controller '${source.name || 'unknown'}'`
+                  );
         const classKey = deriveKey(classPath, classMeta?.name);
 
         // If this class has a route mapping but no method-level routes,
@@ -197,7 +219,10 @@ export class RouteRegistry {
             const methodMeta = getRouteMapping(source, methodKey);
             if (!methodMeta) continue;
 
-            const methodPath = methodMeta.value;
+            const methodPath = resolveRouteMappingPath(
+                methodMeta.value,
+                `Route mapping for method '${source.name || 'unknown'}.${methodKey}'`
+            );
             const mergedPath = pathMatcher.merge(classPath, methodPath);
             const key = deriveKey(methodPath, methodMeta.name);
             const dottedKey = classKey === 'index' ? key : `${classKey}.${key}`;

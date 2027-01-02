@@ -266,6 +266,27 @@ function thrownBy(action: () => unknown): unknown {
 }
 
 describe('OpenAPISpecGenerator', () => {
+    it('exposes configuration-derived routes at their effective path', () => {
+        let callbackPath = '/login/oidc/callback';
+        @requestMapping('/')
+        class DynamicCallbackController {
+            @getMapping({ value: () => callbackPath, name: 'oidcCallback' })
+            callback() {
+                return { ok: true };
+            }
+        }
+
+        const mapping = register(new DynamicCallbackController());
+        const doc = new OpenAPISpecGenerator().generate([mapping]);
+
+        expect(doc.paths['/login/oidc/callback']?.get).toBeDefined();
+        expect(doc.paths['/{*rest}']).toBeUndefined();
+
+        // Registration resolves the path once; later config changes do not mutate the spec.
+        callbackPath = '/elsewhere';
+        expect(new OpenAPISpecGenerator().generate([mapping]).paths['/login/oidc/callback']?.get).toBeDefined();
+    });
+
     it('builds the document envelope', () => {
         const mapping = register(new APIController());
         const doc = new OpenAPISpecGenerator().generate([mapping], { title: 'Demo API', version: '1.2.3' });
